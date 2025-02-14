@@ -1,0 +1,116 @@
+namespace DCLib.Core.Game;
+
+using System;
+using DCLib.Core.Data;
+using DCLib.Core.Data.Types;
+using DCLib.Core.Services;
+
+public sealed class Game
+{
+    private readonly Dictionary<Player, GameField> players;
+
+    private readonly Dictionary<Guid, GameCard> gameCardIdentifiers;
+
+    private readonly IGameMessageService gameMessageService;
+
+    private int gameMemory = 0;
+
+    public Game(IGameMessageService gameMessageService, IEnumerable<Card> player0, IEnumerable<Card> player1)
+    {
+        var player0Cards = player0.Select(c => MapToGameCard(c, 0));
+        var player1Cards = player1.Select(c => MapToGameCard(c, 1));
+
+        this.gameMessageService = gameMessageService;
+        this.players = [];
+        this.players.Add(0, new GameField(0, player0Cards));
+        this.players.Add(1, new GameField(1, player1Cards));
+
+        gameCardIdentifiers = player0Cards.Concat(player1Cards).ToDictionary(c => c.FieldId);
+
+        static GameCard MapToGameCard(Card card, Player player)
+        {
+            return new GameCard
+            {
+                CardData = card,
+                CardLocation = card.CardType is CardTypes.DigiEgg ? Location.DigiEggDeck : Location.Deck,
+                Owner = player,
+                Controller = player
+            };
+        }
+    }
+
+    /// <summary>
+    /// Draws a number of cards for a player.
+    /// </summary>
+    /// <param name="sourcePlayer">The player whose effect is causing the draw.</param>
+    /// <param name="toDraw">The number of cards to draw.</param>
+    /// <param name="targetPlayer">The player that will draw.</param>
+    public void Draw(Player sourcePlayer, int toDraw, Player? targetPlayer = null)
+    {
+        targetPlayer ??= sourcePlayer;
+        var targetField = players[targetPlayer.Value];
+        var cardsDrawn = targetField.Draw(toDraw);
+        foreach (var fieldId in cardsDrawn)
+        {
+            gameCardIdentifiers[fieldId].CardLocation = Location.Hand;
+        }
+    }
+
+    /// <summary>
+    /// Retrieves the game card associated with the particular field id.
+    /// </summary>
+    /// <param name="fieldId">The field id to find.</param>
+    /// <returns>The card that is associated with the field id.</returns>
+    public GameCard? GetCardFromFieldId(Guid fieldId)
+    {
+        return gameCardIdentifiers.GetValueOrDefault(fieldId);
+    }
+
+    /// <summary>
+    /// Plays a Digimon or Tamer to the field.
+    /// </summary>    
+    /// <param name="sourcePlayer">The player that owns the effect that is playing a card.</param>
+    /// <param name="gameCard">The card to play to the field.</param>
+    /// <param name="targetPlayer">The player that will play the game card.</param>
+    public void PlayCard(Player sourcePlayer, GameCard gameCard, Player? targetPlayer = null)
+    {
+        targetPlayer ??= sourcePlayer;
+
+        // Pay memory cost.
+        var cost = sourcePlayer == 1 ? -gameCard.CardData.Cost : gameCard.CardData.Cost;
+        this.gameMemory -= cost;
+
+        // Plays the card to the battle area as a new instance.
+        players[targetPlayer.Value].CreateInstance(gameCard, Location.BattleArea);
+    }
+
+    /// <summary>
+    /// Recovers a number of cards for a player.
+    /// </summary>
+    /// <param name="sourcePlayer">The player whose effect is causing the recovery.</param>
+    /// <param name="toDraw">The number of cards to recover.</param>
+    /// <param name="targetPlayer">The player that will recover.</param>
+    public void Recover(Player sourcePlayer, int toDraw, Player? targetPlayer = null)
+    {
+        targetPlayer ??= sourcePlayer;
+        var targetField = players[targetPlayer.Value];
+        var cardsDrawn = targetField.Recover(toDraw);
+        foreach (var fieldId in cardsDrawn)
+        {
+            gameCardIdentifiers[fieldId].CardLocation = Location.Security;
+        }
+    }
+
+    /// <summary>
+    /// Sets up the game initially for each player.
+    /// </summary>
+    public async Task SetUpGameAsync()
+    {
+        Draw(0, 5);
+        Draw(1, 5);
+        
+        // Request player's input for mulligan.
+        Recover(0, 5);
+        Recover(0, 5);
+    }
+}
