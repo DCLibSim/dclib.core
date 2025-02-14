@@ -1,0 +1,140 @@
+﻿namespace DCLib.Core.Game;
+
+using DCLib.Core.Data.Types;
+using DCLib.Core.Extensions;
+using NLua;
+
+public sealed class Ability
+{
+    /// <summary>
+    /// The original source of the ability, used to determine which card is attempting to affect
+    /// <see cref="Handler"/>.
+    /// </summary>
+    public required GameCard Source { get; init; }
+
+    /// <summary>
+    /// The card that this ability or effect is being applied to.
+    /// </summary>
+    public GameCard? Handler { get; internal set; }
+
+    /// <summary>
+    /// The ability type which determines how an effect activates.
+    /// </summary>
+    /// <remarks>
+    /// An unknown ability type never activates.
+    /// </remarks>
+    public AbilityType AbilityType { get; private set; } = AbilityType.Unknown;
+
+    /// <summary>
+    /// A property used purely for categorising the effect for other effects to reference.
+    /// It determines the timing the ability is allowed to occur.
+    /// </summary>
+    public uint CategoryTiming { get; private set; } = (uint) Timing.None;
+
+    /// <summary>
+    /// A property used purely for categorising the effect for other effects to reference.
+    /// It determines which keyword the ability is. It only tracks the keywords that aren't
+    /// called by other abilities. (e.g. Collision, Blocker)
+    /// </summary>
+    public uint CategoryKeywordAbility { get; private set; } = (uint) AbilityKeyword.None;
+
+    /// <summary>
+    /// A property used purely for categorising the effect for other effects to reference.
+    /// It determines which keyword(s) the ability calls. It only tracks the keywords that are
+    /// called by other abilities. (e.g. Blitz)
+    /// </summary>
+    public uint CategoryKeywordEffect { get; private set; } = (uint) EffectKeyword.None;
+
+    /// <summary>
+    /// A property used purely for categorising the effect for other effects to reference.
+    /// It determines which effect icon(s) the ability has attached to it.
+    /// </summary>
+    public uint CategoryEffectIcon { get; private set; } = (uint) EffectIcon.None;
+
+    /// <summary>
+    /// A list of special properties belonging to the card, used for categorisation and determines
+    /// how an effect may apply.
+    /// </summary>
+    public AbilityProperty Properties { get; private set; }
+
+    /// <summary>
+    /// The event that causes a <see cref="AbilityType.Triggered"/> or <see cref="AbilityType.Immediate"/> to trigger,
+    /// it is not relevant to other ability types.
+    /// If a triggered or immediate ability has a no trigger, it will never trigger or activate.
+    /// </summary>
+    public TriggerEvent Event { get; private set; } = TriggerEvent.None;
+
+    /// <summary>
+    /// The event that causes the ability to be removed from its <see cref="Handler"/>, and no longer apply.
+    /// Should only be used for 
+    /// </summary>
+    public TriggerEvent ResetEvent { get; private set; }
+
+    /// <summary>
+    /// The locations this ability can be applied.
+    /// Is not necessary for <see cref="AbilityType.Single"/> <see cref="AbilityType.Continuous"/> abilities.
+    /// </summary>
+    public Location Location { get; private set; } = Location.Unknown;
+
+    /// <summary>
+    /// The trigger condition of the ability, if an event is triggered. This determines
+    /// if the effect can be triggered based off the event parameters to prepare it for activation.
+    /// </summary>
+    public Func<bool>? Condition { get; private set; } = () => true;
+
+    /// <summary>
+    /// The activation condition of the ability, if this condition is not fulfilled the effect will
+    /// not consume its count limit.
+    /// </summary>
+    public Func<bool>? Activation { get; private set; } = () => true;
+
+    /// <summary>
+    /// The effects that get applied when activating the card.
+    /// If a <see cref="AbilityType.Continuous"/> has this set, it will never apply.
+    /// </summary>
+    public Action? Operation { get; private set; } = () => { };
+
+    /// <summary>
+    /// The effect that gets applied by a continuous ability, if the condition
+    /// is fulfilled.
+    /// </summary>
+    public AppliedEffect Effect { get; private set; } = AppliedEffect.None;
+
+    /// <summary>
+    /// Determines whether the effect is active for a continuous ability.
+    /// </summary>
+    public Func<int>? Value { get; private set; } = () => 1;
+
+    /// <summary>
+    /// Determines if the ability 
+    /// </summary>
+    /// <param name="abilityType"></param>
+    public void SetType(AbilityType abilityType)
+    {
+        AbilityType = abilityType;
+    }
+
+    // public void SetDescription(string description)
+    // {
+    //     Description = description;
+    // }
+
+    public void SetActivate(Func<bool> condition)
+    {
+        Activation = condition;
+    }
+
+    public void SetOperation(Action operation)
+    {
+        Operation = operation;
+    }
+
+    internal static void RegisterFunctions(Lua lua)
+    {
+        lua.RegisterFunction("CreateAbility", typeof(Ability).GetConstructor(Type.EmptyTypes));
+        lua.RegisterFunction<Ability>(nameof(SetType));
+        // lua.RegisterFunction<Ability>(nameof(SetDescription));
+        lua.RegisterFunction<Ability>(nameof(SetActivate));
+        lua.RegisterFunction<Ability>(nameof(SetOperation));
+    }
+}
