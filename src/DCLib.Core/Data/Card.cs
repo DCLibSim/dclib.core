@@ -1,0 +1,68 @@
+﻿namespace DCLib.Core.Data;
+
+using DCLib.Core.Data.Types;
+
+public sealed class Card
+{
+    /// <summary>
+    /// The type of the card, some cards can have multiple card types
+    /// during a game.
+    /// </summary>
+    public required CardTypes CardType { get; init; } = 0;
+
+    /// <summary>
+    /// The colours associated with a card, a card can have multiple colours.
+    /// </summary>
+    /// <remarks>
+    /// Currently, there are no gameplay benefits to the sequence of a card's
+    /// colours, so a flag is used instead.
+    /// </remarks>
+    public required Colour Colour { get; init; } = 0;
+
+    /// <summary>
+    /// The card name Id assigned to the card.
+    /// The text can change based on the client's language translation.
+    /// However, all game interactions should remain the same.
+    /// </summary>
+    public required int CardName { get; init; }
+
+    /// <summary>
+    /// Other card names assigned to the card.
+    /// The text can change based on the client's language translation.
+    /// However, all game interactions should remain the same.
+    /// </summary>
+    public HashSet<int> CardAliases { get; init; } = [];
+
+    /// <summary>
+    /// The play cost of the card.
+    /// </summary>
+    public required short Cost { get; init; } = 0;
+
+    /// <summary>
+    /// The Digimon's Power.
+    /// </summary>
+    public int DP { get; init; } = -1;
+
+    /// <summary>
+    /// The level of the Digimon.
+    /// </summary>
+    public int Level { get; init; } = -1;
+
+    /// <summary>
+    /// The Set Number of the card, and identifier for the card's data.
+    /// </summary>
+    public required string SetId { get; init; }
+
+    /// <summary>
+    /// A set of the card's traits (Form, Attribute, and Type)
+    /// used for classification of certain cards.
+    /// </summary>
+    public HashSet<Trait> Traits { get; init; } = [];
+
+    /// <summary>
+    /// A list of all archetypes the card belongs to.
+    /// Archetypes are defined as unsigned integers with their own
+    /// unique comparison.
+    /// </summary>
+    public HashSet<Archetype> Archetypes { get; init; } = [];
+}
