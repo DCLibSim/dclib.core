@@ -1,5 +1,5 @@
 CREATE TABLE "Cards" (
-    Id              INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    Id              INTEGER NOT NULL PRIMARY KEY, --A 32-bit unsigned integer hash generated based off the SetId using the CRC-32 algorithm.
     SetId           TEXT NOT NULL UNIQUE,
     NameId          INTEGER NOT NULL, -- The original name of the card
     CardType        INTEGER,
