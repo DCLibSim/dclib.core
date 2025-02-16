@@ -16,11 +16,11 @@ lua.RegisterFunction("WriteMessage", typeof(Console).GetMethod("WriteLine", new[
 var card = new Card
 {
     Archetypes = [],
-    Colour = Colour.Red,
-    Cost = 0,
+    Colour = Colour.Blue,
+    Cost = 3,
     SetId = string.Empty,
     CardType = CardTypes.Digimon,
     CardName = 0
 };
 
-lua.DoFile(@"/mnt/Data/Ere/source/repos/DCLib/src/DCLib.Console/test.lua");
+lua.DoFile(@"/mnt/Data/Ere/source/repos/DCLib/src/DCLib.Console/Gabumon.lua");
