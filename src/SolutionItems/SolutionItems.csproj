@@ -8,7 +8,7 @@
     <None Include="..\..\.editorconfig" />
     <None Include="..\..\.gitignore" />
     <None Include="..\..\LICENSE" />
-    <None Include="..\..\.github\**\*" Link="github\%(RecursiveDir)\%(Filename)%(Extension)" />
+    <None Include="..\..\.github\**\*" Link="/github/%(RecursiveDir)/%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>
