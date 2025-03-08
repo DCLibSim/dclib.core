@@ -21,7 +21,7 @@ jobs:
         
     - name: Restore dependencies
       run: dotnet restore
-      working-directory: /src/
+      working-directory: src/
 
     - name: Build the project
       run: >
@@ -29,7 +29,7 @@ jobs:
         --configuration Release
         --no-restore
         /p:TreatWarningsAsErrors
-      working-directory: /src/
+      working-directory: src/
 
     - name: Run tests
       run: >
@@ -37,4 +37,4 @@ jobs:
         --configuration Release
         --no-build
         --verbosity normal
-      working-directory: /src/
+      working-directory: src/
