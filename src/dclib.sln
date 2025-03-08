@@ -13,6 +13,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tests", "Tests", "{0AB3BF05
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DCLib.Core.UnitTests", "DCLib.Core.UnitTests\DCLib.Core.UnitTests.csproj", "{ED69579F-EC16-4243-9FD2-00022DD50695}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionItems", "SolutionItems", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SolutionItems", "SolutionItems\SolutionItems.csproj", "{DE94E576-C377-1DE2-CC5F-4E2403F064E6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -35,11 +39,19 @@ Global
 		{ED69579F-EC16-4243-9FD2-00022DD50695}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{ED69579F-EC16-4243-9FD2-00022DD50695}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{ED69579F-EC16-4243-9FD2-00022DD50695}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DE94E576-C377-1DE2-CC5F-4E2403F064E6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DE94E576-C377-1DE2-CC5F-4E2403F064E6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DE94E576-C377-1DE2-CC5F-4E2403F064E6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DE94E576-C377-1DE2-CC5F-4E2403F064E6}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{ED69579F-EC16-4243-9FD2-00022DD50695} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{DE94E576-C377-1DE2-CC5F-4E2403F064E6} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {323588B8-45F2-42AE-BD38-F07855BE49BD}
 	EndGlobalSection
 EndGlobal

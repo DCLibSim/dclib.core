@@ -8,6 +8,7 @@ using DCLib.Core.Services.Models;
 /// A service used for sending back messages to the server from the Core Game Calculator.
 /// </summary>
 public sealed class GameMessageService : IGameMessageService
+
 {
     List<GameMessage> messageHistory;
 
@@ -18,7 +19,6 @@ public sealed class GameMessageService : IGameMessageService
 
     public void InitializeGame(Dictionary<Guid, GameCard> cards)
     {
-        
     }
 
     public bool ChooseYesNo(Player player)

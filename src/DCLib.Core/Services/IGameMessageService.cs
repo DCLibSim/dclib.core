@@ -12,16 +12,16 @@ public interface IGameMessageService
     /// <param name="player">The player who should make the choice.</param>
     /// <param name="chooseableCards">The list of field identifiers.</param>
     /// <returns>The field identifier chosen by the client.</returns>
-    Guid ChooseCard(Player player, List<Guid> chooseableCards);
+    public Guid ChooseCard(Player player, List<Guid> chooseableCards);
 
     /// <summary>
     /// Sends back a Yes/No question to the client.
     /// </summary>
     /// <param name="player"></param>
     /// <returns></returns>
-    bool ChooseYesNo(Player player);
+    public bool ChooseYesNo(Player player);
 
-    void InitializeGame(Dictionary<Guid, GameCard> cards);
+    public void InitializeGame(Dictionary<Guid, GameCard> cards);
 
-    void UpdateCardPosition(Guid fieldIdentifier, Location location, global::System.Boolean suspended, global::System.Boolean faceUp);
+    public void UpdateCardPosition(Guid fieldIdentifier, Location location, global::System.Boolean suspended, global::System.Boolean faceUp);
 }

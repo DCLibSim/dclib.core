@@ -104,7 +104,7 @@ public sealed class Game
     /// <summary>
     /// Sets up the game initially for each player.
     /// </summary>
-    public async Task SetUpGameAsync()
+    public Task SetUpGameAsync()
     {
         Draw(0, 5);
         Draw(1, 5);
@@ -112,5 +112,7 @@ public sealed class Game
         // Request player's input for mulligan.
         Recover(0, 5);
         Recover(0, 5);
+
+        return Task.CompletedTask;
     }
 }
