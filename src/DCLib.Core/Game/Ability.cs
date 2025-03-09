@@ -2,6 +2,7 @@
 
 using DCLib.Core.Data.Types;
 using DCLib.Core.Extensions;
+using DCLib.Core.Game.Delegates;
 using NLua;
 
 public sealed class Ability
@@ -80,7 +81,7 @@ public sealed class Ability
     /// The trigger condition of the ability, if an event is triggered. This determines
     /// if the effect can be triggered based off the event parameters to prepare it for activation.
     /// </summary>
-    public Func<bool>? Condition { get; private set; } = () => true;
+    public ConditionFunc? Condition { get; private set; } = (_, _, _, _, _, _, _) => true;
 
     /// <summary>
     /// The activation condition of the ability, if this condition is not fulfilled the effect will
