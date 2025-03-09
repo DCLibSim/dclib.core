@@ -87,7 +87,7 @@ public sealed class Ability
     /// The activation condition of the ability, if this condition is not fulfilled the effect will
     /// not consume its count limit.
     /// </summary>
-    public Func<bool>? Activation { get; private set; } = () => true;
+    public ConditionFunc Activation { get; private set; } = (_, _, _, _, _, _, _) => true;
 
     /// <summary>
     /// The effects that get applied when activating the card.
