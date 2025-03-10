@@ -81,19 +81,19 @@ public sealed class Ability
     /// The trigger condition of the ability, if an event is triggered. This determines
     /// if the effect can be triggered based off the event parameters to prepare it for activation.
     /// </summary>
-    public ConditionFunc Condition { get; private set; } = (_, _, _, _, _, _, _) => true;
+    public ConditionFunc Condition { get; private set; } = DefaultFunctions.DefaultConditionFunction;
 
     /// <summary>
     /// The activation condition of the ability, if this condition is not fulfilled the effect will
     /// not consume its count limit.
     /// </summary>
-    public ConditionFunc Activation { get; private set; } = (_, _, _, _, _, _, _) => true;
+    public ConditionFunc Activation { get; private set; } = DefaultFunctions.DefaultConditionFunction;
 
     /// <summary>
     /// The effects that get applied when activating the card.
     /// If a <see cref="AbilityType.Continuous"/> has this set, it will never apply.
     /// </summary>
-    public Action? Operation { get; private set; } = () => { };
+    public OperationFunc? Operation { get; private set; }
 
     /// <summary>
     /// The effect that gets applied by a continuous ability, if the condition
@@ -120,12 +120,12 @@ public sealed class Ability
     //     Description = description;
     // }
 
-    public void SetActivate(Func<bool> condition)
+    public void SetActivate(ConditionFunc condition)
     {
         Activation = condition;
     }
 
-    public void SetOperation(Action operation)
+    public void SetOperation(OperationFunc operation)
     {
         Operation = operation;
     }
