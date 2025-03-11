@@ -7,6 +7,6 @@ function s4061529794.initialize(c)
     a1:SetEvent(1) --Played
     a1:SetOperation(s.activate)
 end
-function s.activate()
-    Game.Draw()
+function s.activate(e,tp,eg,ep,ev,re,rp)
+    Game.Draw(tp,1,tp)
 end

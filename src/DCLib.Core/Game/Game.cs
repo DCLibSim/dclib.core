@@ -3,7 +3,10 @@ namespace DCLib.Core.Game;
 using System;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
+using DCLib.Core.Extensions;
 using DCLib.Core.Services;
+using NLua;
+
 
 public sealed class Game
 {
@@ -114,5 +117,13 @@ public sealed class Game
         Recover(0, 5);
 
         return Task.CompletedTask;
+    }
+
+    internal static void RegisterFunctions(Lua lua)
+    {
+        lua.RegisterFunction<Game>(nameof(Draw));
+        // lua.RegisterFunction<Ability>(nameof(SetDescription));
+        // lua.RegisterFunction<Ability>(nameof(PlayCard));
+        lua.RegisterFunction<Ability>(nameof(Recover));
     }
 }
