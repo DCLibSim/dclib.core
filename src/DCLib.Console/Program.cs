@@ -1,7 +1,9 @@
 ﻿// See https://aka.ms/new-console-template for more information
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
+using DCLib.Core.Game;
 using DCLib.Core.Scripts;
+using DCLib.Core.Services;
 using NLua;
 
 Console.WriteLine("Hello, World!");
@@ -22,5 +24,8 @@ var card = new Card
     CardType = CardTypes.Digimon,
     CardName = 0
 };
+
+var gameService = new GameMessageService();
+var game = new Game(gameService, [card], []);
 
 lua.DoFile(@"/mnt/Data/Ere/source/repos/DCLib/src/DCLib.Console/Gabumon.lua");
