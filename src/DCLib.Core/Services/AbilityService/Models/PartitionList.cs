@@ -1,4 +1,5 @@
 namespace DCLib.Core.Services.AbilityService.Models;
+
 using DCLib.Core.Game;
 
 /// <summary>
@@ -6,8 +7,14 @@ using DCLib.Core.Game;
 /// </summary>
 internal sealed class AbilitySet
 {
-    public List<Ability> ContinuousAbilities { get;set; } = [];
+    /// <summary>
+    /// A list of continuous abilities to track each time an event occurs.
+    /// </summary>
+    public List<Ability> ContinuousAbilities { get; set; } = [];
 
+    /// <summary>
+    /// A list of triggered non-immediate abilities to retrieve from, when an event is called.
+    /// </summary>
     public TriggeredAbilityList TriggeredAbilities { get; set; } = [];
 
     /// <summary>
