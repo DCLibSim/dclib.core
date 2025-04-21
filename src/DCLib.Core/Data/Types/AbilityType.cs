@@ -20,17 +20,3 @@ public enum AbilityType
     // However, it activates before the an action occurs.
     Immediate = 4,
 }
-
-[Flags]
-public enum AbilityTypeModifier
-{
-    None = 0,
-    // Only applies to Triggered and Immediate effects, determines if the player can cancel
-    // their effect selection
-    Optional = 1 << 1,
-    // Determines whether a Continuous, Triggered, or Immediate effect takes in account the entire
-    // field or just the card the ability belongs to.
-    Field = 1 << 2,
-    // An ability given to the Digimon that has this card as its digivolution card.
-    Inherited = 1 << 3,
-}

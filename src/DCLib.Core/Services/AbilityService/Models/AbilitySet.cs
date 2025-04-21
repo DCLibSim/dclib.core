@@ -28,8 +28,16 @@ internal sealed class AbilitySet
     /// </summary>
     public TriggeredAbilityList ImmediateAbilities { get; init; } = [];
 
-    public Dictionary<TriggerEvent, Ability> AbilitiesToReset { get; init; } = [];
+    /// <summary>
+    /// A dictionary to track an ability that has been added to one of the above lists
+    /// and needs to be reset (completely removed from the game).
+    /// </summary>
+    public Dictionary<TriggerEvent, List<Ability>> AbilitiesToReset { get; init; } = Enum.GetValues<TriggerEvent>().ToDictionary(v => v, _ => new List<Ability>());
 
+    /// <summary>
+    /// Adds an ability to this set's tracking.
+    /// </summary>
+    /// <param name="ability">The ability to be added.</param>
     public void AddToSet(Ability ability)
     {
         switch (ability.AbilityType)
@@ -55,13 +63,39 @@ internal sealed class AbilitySet
             var resetEvents = ability.GetResetEventsForAbility();
             foreach (var resetEvent in resetEvents)
             {
-                AbilitiesToReset.Add(resetEvent, ability);
+                AbilitiesToReset[resetEvent].Add(ability);
             }
         }
     }
 
+    /// <summary>
+    /// Resets all abilities upon a trigger event occurring.
+    /// </summary>
+    /// <param name="triggerEvent"></param>
+    /// <returns></returns>
+    public IEnumerable<Ability> ResetAbilities(TriggerEvent triggerEvent)
+    {
+        var resetAbilities = AbilitiesToReset[triggerEvent];
+        resetAbilities.Select(ResetAbility);
+        return resetAbilities;
+    }
+
+    /// <summary>
+    /// Removes an ability completely from the set and from the game.
+    /// </summary>
+    /// <param name="ability">The ability to be reset.</param>
+    /// <returns>If the ability was removed.</returns>
     public bool ResetAbility(Ability ability)
     {
+        if (ability.ResetEvent > 0)
+        {
+            var resetEvents = ability.GetResetEventsForAbility();
+            foreach (var resetEvent in resetEvents)
+            {
+                AbilitiesToReset[resetEvent].Remove(ability);
+            }
+        }
+
         return ability.AbilityType switch
         {
             AbilityType.Continuous => ContinuousAbilities.Remove(ability),
