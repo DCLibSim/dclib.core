@@ -4,9 +4,9 @@ using System;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Extensions;
-using DCLib.Core.Services;
-using NLua;
+using DCLib.Core.Services.GameMessageService;
 
+using NLua;
 
 public sealed class Game
 {

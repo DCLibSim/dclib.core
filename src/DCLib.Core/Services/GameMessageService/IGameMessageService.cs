@@ -1,4 +1,4 @@
-namespace DCLib.Core.Services;
+namespace DCLib.Core.Services.GameMessageService;
 
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
@@ -23,5 +23,5 @@ public interface IGameMessageService
 
     public void InitializeGame(Dictionary<Guid, GameCard> cards);
 
-    public void UpdateCardPosition(Guid fieldIdentifier, Location location, global::System.Boolean suspended, global::System.Boolean faceUp);
+    public void UpdateCardPosition(Guid fieldIdentifier, Location location, bool suspended, bool faceUp);
 }
