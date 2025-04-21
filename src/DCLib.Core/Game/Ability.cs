@@ -27,6 +27,14 @@ public sealed class Ability
     public AbilityType AbilityType { get; private set; } = AbilityType.Unknown;
 
     /// <summary>
+    /// The ability type modifier, which determines how the ability type interacts with the game.
+    /// </summary>
+    /// <remarks>
+    /// 
+    /// </remarks>
+    public AbilityTypeModifier AbilityTypeModifier { get; private set; } = AbilityTypeModifier.None;
+
+    /// <summary>
     /// A property used purely for categorising the effect for other effects to reference.
     /// It determines the timing the ability is allowed to occur.
     /// </summary>
@@ -105,6 +113,27 @@ public sealed class Ability
     /// Determines whether the effect is active for a continuous ability.
     /// </summary>
     public Func<int>? Value { get; private set; } = () => 1;
+
+
+    /// <summary>
+    /// Separates the trigger events individually from flags into explicit values.
+    /// </summary>
+    /// <returns>A list of trigger events that this ability's trigger event is comprised of.</returns>
+    public IEnumerable<TriggerEvent> GetEventsForAbility()
+    {
+        var values = Enum.GetValues<TriggerEvent>();
+        return values.Where(ev => (Event & ev) > 0);
+    }
+
+    /// <summary>
+    /// Separates the reset events individually from flags into explicit values.
+    /// </summary>
+    /// <returns>A list of trigger events that this ability's reset event is comprised of.</returns>
+    public IEnumerable<TriggerEvent> GetResetEventsForAbility()
+    {
+        var values = Enum.GetValues<TriggerEvent>();
+        return values.Where(ev => (ResetEvent & ev) > 0);
+    }
 
     /// <summary>
     /// Determines if the ability 
