@@ -1,6 +1,5 @@
 namespace DCLib.Core.Game;
 
-using System.Collections.Generic;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Extensions;
@@ -40,11 +39,6 @@ public sealed class GameCard
     /// If the card is face-up in the zone without being revealed.
     /// </summary>
     public bool IsFaceup { get; init; }
-
-    /// <summary>
-    /// The abilities associated with the card.
-    /// </summary>
-    public List<Ability> Abilities = [];
 
     /// <summary>
     /// Creates an ability coming from this card, that can be applied to
