@@ -4,6 +4,7 @@ using System;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Extensions;
+using DCLib.Core.Services.AbilityService;
 using DCLib.Core.Services.GameMessageService;
 
 using NLua;
@@ -13,6 +14,8 @@ public sealed class Game
     private readonly Dictionary<Player, GameField> players;
 
     private readonly Dictionary<Guid, GameCard> gameCardIdentifiers;
+
+    private readonly IAbilityService abilityService;
 
     private readonly IGameMessageService gameMessageService;
 
@@ -24,6 +27,7 @@ public sealed class Game
         var player1Cards = player1.Select(c => MapToGameCard(c, 1));
 
         this.gameMessageService = gameMessageService;
+        this.abilityService = new AbilityService();
         this.players = [];
         this.players.Add(0, new GameField(0, player0Cards));
         this.players.Add(1, new GameField(1, player1Cards));

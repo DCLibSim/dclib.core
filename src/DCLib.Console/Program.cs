@@ -3,7 +3,7 @@ using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 using DCLib.Core.Scripts;
-using DCLib.Core.Services;
+using DCLib.Core.Services.GameMessageService;
 using NLua;
 
 Console.WriteLine("Hello, World!");

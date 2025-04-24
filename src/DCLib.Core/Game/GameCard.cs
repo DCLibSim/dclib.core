@@ -59,7 +59,7 @@ public sealed class GameCard
     /// <param name="ability">The ability to add ot this card.</param>
     public void AddAbility(Ability ability)
     {
-        Abilities.Add(ability);
+        // Abilities.Add(ability);
         ability.Handler = this;
     }
 
