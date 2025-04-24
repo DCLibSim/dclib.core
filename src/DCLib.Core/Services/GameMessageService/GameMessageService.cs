@@ -4,7 +4,6 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 using DCLib.Core.Services.GameMessageService.Models;
 
-
 /// <summary>
 /// A service used for sending back messages to the server from the Core Game Calculator.
 /// </summary>

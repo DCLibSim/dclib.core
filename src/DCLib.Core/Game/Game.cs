@@ -4,6 +4,7 @@ using System;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Extensions;
+using DCLib.Core.Game.Models;
 using DCLib.Core.Services.AbilityService;
 using DCLib.Core.Services.GameMessageService;
 
@@ -20,6 +21,8 @@ public sealed class Game
     private readonly IGameMessageService gameMessageService;
 
     private int gameMemory = 0;
+
+    private readonly AbilityStack abilityStack;
 
     public Game(IGameMessageService gameMessageService, IEnumerable<Card> player0, IEnumerable<Card> player1)
     {
@@ -79,7 +82,7 @@ public sealed class Game
     /// <param name="sourcePlayer">The player that owns the effect that is playing a card.</param>
     /// <param name="gameCard">The card to play to the field.</param>
     /// <param name="targetPlayer">The player that will play the game card.</param>
-    public void PlayCard(Player sourcePlayer, GameCard gameCard, Player? targetPlayer = null)
+    public void PlayCard(Player sourcePlayer, GameCard gameCard, Ability? reasonAbility = null, Player? targetPlayer = null)
     {
         targetPlayer ??= sourcePlayer;
 
@@ -90,7 +93,8 @@ public sealed class Game
         // Plays the card to the battle area as a new instance.
         players[targetPlayer.Value].CreateInstance(gameCard, Location.BattleArea);
 
-        abilityService.GetTriggeredAbilities(TriggerEvent.Played, [gameCard], targetPlayer.Value, null, sourcePlayer);
+        var abilities = abilityService.GetTriggeredAbilities(TriggerEvent.Played, [gameCard], targetPlayer.Value, reasonAbility, sourcePlayer);
+        abilityStack.AddToPendingTrigger(abilities);
     }
 
     /// <summary>
@@ -128,8 +132,7 @@ public sealed class Game
     internal static void RegisterFunctions(Lua lua)
     {
         lua.RegisterFunction<Game>(nameof(Draw));
-        // lua.RegisterFunction<Ability>(nameof(SetDescription));
-        // lua.RegisterFunction<Ability>(nameof(PlayCard));
-        lua.RegisterFunction<Ability>(nameof(Recover));
+        lua.RegisterFunction<Game>(nameof(PlayCard));
+        lua.RegisterFunction<Game>(nameof(Recover));
     }
 }

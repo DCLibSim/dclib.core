@@ -4,7 +4,7 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 using DCLib.Core.Services.AbilityService.Models;
 
-public sealed class AbilityService : IAbilityService
+internal sealed class AbilityService : IAbilityService
 {
     private readonly AbilitySet abilitySet;
 

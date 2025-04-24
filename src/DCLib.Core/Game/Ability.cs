@@ -161,7 +161,7 @@ public sealed class Ability
     /// <summary>
     /// Determines the type of ability, determines whether it's an activated, continuous, triggered, or immediate ability.
     /// </summary>
-    /// <param name="abilityType"></param>
+    /// <param name="abilityType">The type of ability this ability is.</param>
     public void SetType(AbilityType abilityType)
     {
         AbilityType = abilityType;

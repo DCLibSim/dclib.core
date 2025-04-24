@@ -22,4 +22,12 @@ public enum TriggerEvent
     /// If an instance is deleted from the battle area.
     /// </summary>
     Deleted = 1 << 2,
+    /// <summary>
+    /// If a card was added to a player's security.
+    /// </summary>
+    SecurityAdded = 1 << 3,
+    /// <summary>
+    /// If a card was added to a player's security.
+    /// </summary>
+    SecurityRemoved = 1 << 4,
 }

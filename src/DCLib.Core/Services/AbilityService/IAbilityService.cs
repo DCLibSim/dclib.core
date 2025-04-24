@@ -3,7 +3,7 @@ namespace DCLib.Core.Services.AbilityService;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 
-public interface IAbilityService
+internal interface IAbilityService
 {
     /// <summary>
     /// Adds an ability to the ability service for it to track.
