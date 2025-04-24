@@ -17,12 +17,17 @@ public sealed class AbilityService : IAbilityService
 
     public void AddAbility(Ability ability)
     {
+        if (ability.Handler is null)
+        {
+            return;
+        }
+
         abilitySet.AddToSet(ability);
     }
 
-    public IEnumerable<Ability> GetTriggeredAbilities(TriggerEvent triggerEvent)
+    public IEnumerable<Ability> GetTriggeredAbilities(TriggerEvent triggerEvent, IEnumerable<GameCard> targets, Player targetPlayer, Ability? reasonAbility, Player? reasonPlayer)
     {
-        return abilitySet.TriggeredAbilities[triggerEvent];
+        return abilitySet.TriggeredAbilities[triggerEvent].Where(ab => ab.Condition(ab, ab.HandlerPlayer!.Value, targets, targetPlayer, triggerEvent, reasonAbility, reasonPlayer ?? reasonAbility?.HandlerPlayer));
     }
 
     public IEnumerable<Ability> GetImmediateAbilities(TriggerEvent triggerEvent)

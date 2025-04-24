@@ -164,6 +164,7 @@ public sealed class GameCard
 
     internal static void RegisterFunctions(Lua lua)
     {
+        lua.RegisterFunction<GameCard>(nameof(CreateAbility));
         lua.RegisterFunction<GameCard>(nameof(IsArchetype));
         lua.RegisterFunction<GameCard>(nameof(IsColour));
         lua.RegisterFunction<GameCard>(nameof(IsTrait));

@@ -19,6 +19,11 @@ public sealed class Ability
     public GameCard? Handler { get; internal set; }
 
     /// <summary>
+    /// The player that this ability is registered on.
+    /// </summary>
+    public Player? HandlerPlayer { get; internal set; }
+
+    /// <summary>
     /// The ability type which determines how an effect activates.
     /// </summary>
     /// <remarks>
@@ -114,7 +119,6 @@ public sealed class Ability
     /// </summary>
     public Func<int>? Value { get; private set; } = () => 1;
 
-
     /// <summary>
     /// Separates the trigger events individually from flags into explicit values.
     /// </summary>
@@ -136,7 +140,26 @@ public sealed class Ability
     }
 
     /// <summary>
-    /// Determines if the ability 
+    /// Gets the player that is associated with this ability.
+    /// </summary>
+    /// <returns>The player that is associated with this ability.</returns>
+    public Player GetHandlerPlayer()
+    {
+        if (Handler is not null)
+        {
+            return Handler.Controller;
+        }
+
+        if (HandlerPlayer is not null)
+        {
+            return HandlerPlayer.Value;
+        }
+
+        throw new InvalidDataException("An ability must be registered to a card or player to be used.");
+    }
+
+    /// <summary>
+    /// Determines the type of ability, determines whether it's an activated, continuous, triggered, or immediate ability.
     /// </summary>
     /// <param name="abilityType"></param>
     public void SetType(AbilityType abilityType)
@@ -144,10 +167,24 @@ public sealed class Ability
         AbilityType = abilityType;
     }
 
+    /// <summary>
+    /// Determines the interactions of the ability based on its ability type.
+    /// </summary>
+    /// <param name="abilityTypeModifier">A set of ability type modifiers.</param>
+    public void SetTypeModifier(AbilityTypeModifier abilityTypeModifier)
+    {
+        AbilityTypeModifier = abilityTypeModifier;
+    }
+
     // public void SetDescription(string description)
     // {
     //     Description = description;
     // }
+
+    public void SetCondition(ConditionFunc condition)
+    {
+        Condition = condition;
+    }
 
     public void SetActivate(ConditionFunc condition)
     {
@@ -161,9 +198,10 @@ public sealed class Ability
 
     internal static void RegisterFunctions(Lua lua)
     {
-        lua.RegisterFunction("CreateAbility", typeof(Ability).GetConstructor(Type.EmptyTypes));
         lua.RegisterFunction<Ability>(nameof(SetType));
+        lua.RegisterFunction<Ability>(nameof(SetTypeModifier));
         // lua.RegisterFunction<Ability>(nameof(SetDescription));
+        lua.RegisterFunction<Ability>(nameof(SetCondition));
         lua.RegisterFunction<Ability>(nameof(SetActivate));
         lua.RegisterFunction<Ability>(nameof(SetOperation));
     }

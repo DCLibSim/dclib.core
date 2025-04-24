@@ -89,6 +89,8 @@ public sealed class Game
 
         // Plays the card to the battle area as a new instance.
         players[targetPlayer.Value].CreateInstance(gameCard, Location.BattleArea);
+
+        abilityService.GetTriggeredAbilities(TriggerEvent.Played, [gameCard], targetPlayer.Value, null, sourcePlayer);
     }
 
     /// <summary>
