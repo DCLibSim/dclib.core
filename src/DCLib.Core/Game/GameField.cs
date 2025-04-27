@@ -2,22 +2,24 @@ namespace DCLib.Core.Game;
 
 using System.Linq;
 using DCLib.Core.Data.Types;
+using DCLib.Core.Game.Models;
+
 
 internal sealed class GameField
 {
-    private readonly List<Guid> deck;
+    private readonly List<GameCardId> deck;
 
-    private readonly List<Guid> digiEggDeck;
+    private readonly List<GameCardId> digiEggDeck;
 
-    private readonly List<GameInstance> battleArea;
+    private readonly List<GameInstanceId> battleArea;
 
-    private GameInstance? breedingArea;
+    private GameInstanceId? breedingArea;
 
-    private readonly List<Guid> security;
+    private readonly List<GameCardId> security;
 
-    private readonly List<Guid> trash;
+    private readonly List<GameCardId> trash;
 
-    private readonly List<Guid> hand;
+    private readonly List<GameCardId> hand;
 
     public GameField(Player player, IEnumerable<GameCard> playerCards)
     {
@@ -82,7 +84,7 @@ internal sealed class GameField
     /// </summary>
     /// <param name="drawNumber">The number of cards to draw.</param>
     /// <returns>The list of cards that were drawn.</returns>
-    public IEnumerable<Guid> Draw(int drawNumber)
+    public IEnumerable<GameCardId> Draw(int drawNumber)
     {
         var cardsToDraw = deck.Take(drawNumber);
         deck.RemoveRange(0, drawNumber);
@@ -95,7 +97,7 @@ internal sealed class GameField
     /// </summary>
     /// <param name="recoverNumber">The number of cards to recover.</param>
     /// <returns>The list of cards that were recovered.</returns>
-    public IEnumerable<Guid> Recover(int recoverNumber)
+    public IEnumerable<GameCardId> Recover(int recoverNumber)
     {
         var cardsToRecover = deck.Take(recoverNumber);
         deck.RemoveRange(0, recoverNumber);
@@ -107,7 +109,7 @@ internal sealed class GameField
     /// Shuffles the zone provided.
     /// </summary>
     /// <param name="zone">The list to shuffle.</param>
-    private List<Guid> ShuffleLocation(List<Guid> zone)
+    private List<GameCardId> ShuffleLocation(List<GameCardId> zone)
     {
         var rand = new Random();
         for (var i = zone.Count - 1; i > 0; i--)

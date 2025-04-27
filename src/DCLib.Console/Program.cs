@@ -2,6 +2,7 @@
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
+using DCLib.Core.Game.Models;
 using DCLib.Core.Scripts;
 using DCLib.Core.Services.GameMessageService;
 using NLua;
@@ -42,12 +43,12 @@ internal sealed class ConsoleGameMessageService : IGameMessageService
         throw new NotImplementedException();
     }
 
-    public void InitializeGame(Dictionary<Guid, GameCard> cards)
+    public void InitializeGame(Dictionary<GameCardId, MessageCardData> cards)
     {
         throw new NotImplementedException();
     }
 
-    public void UpdateGameCard(Guid fieldIdentifier, Location location, bool suspended, bool faceUp)
+    public void UpdateGameCard(Guid fieldIdentifier, MessageCardData card)
     {
         throw new NotImplementedException();
     }

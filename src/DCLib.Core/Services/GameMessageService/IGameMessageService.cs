@@ -1,6 +1,7 @@
 namespace DCLib.Core.Services.GameMessageService;
 
 using DCLib.Core.Data.Types;
+using DCLib.Core.Game.Models;
 
 /// <summary>
 /// A service used to send information back to the client(s).
@@ -27,7 +28,7 @@ public interface IGameMessageService
     /// Initialises the game data for both players, with a list of cards and their data.
     /// </summary>
     /// <param name="cards">The cards and their specified unique identifiers.</param>
-    public void InitializeGame(Dictionary<Guid, MessageCardData> cards);
+    public void InitializeGame(Dictionary<GameCardId, MessageCardData> cards);
 
     /// <summary>
     /// Updates the card information and data for a specific card.

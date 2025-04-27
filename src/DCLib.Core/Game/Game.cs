@@ -14,7 +14,9 @@ internal sealed class Game
 {
     private readonly Dictionary<Player, GameField> players;
 
-    private readonly Dictionary<Guid, GameCard> gameCardIdentifiers;
+    private readonly Dictionary<GameCardId, GameCard> gameCardIdentifiers;
+
+    private readonly Dictionary<GameInstanceId, GameInstance> gameInstanceIdentifiers;
 
     private readonly IAbilityService abilityService;
 
@@ -41,7 +43,8 @@ internal sealed class Game
         this.abilityStack = new();
         this.interruptAbilityStack = new();
 
-        gameCardIdentifiers = player0Cards.Concat(player1Cards).ToDictionary(c => c.FieldId);
+        this.gameCardIdentifiers = player0Cards.Concat(player1Cards).ToDictionary(c => c.FieldId);
+        this.gameInstanceIdentifiers = new();
 
         GameCard MapToGameCard(Card card, Player player)
         {

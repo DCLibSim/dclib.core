@@ -3,6 +3,7 @@ namespace DCLib.Core.Game;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Extensions;
+using DCLib.Core.Game.Models;
 using DCLib.Core.Services.AbilityService;
 using NLua;
 
@@ -27,7 +28,7 @@ internal sealed class GameCard
     /// <summary>
     /// The unique identifier for the card as part of the game.
     /// </summary>
-    public Guid FieldId { get; init; } = Guid.NewGuid();
+    public GameCardId FieldId { get; init; } = new();
 
     /// <summary>
     /// The original data for the card.
