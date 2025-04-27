@@ -5,7 +5,7 @@ using DCLib.Core.Data.Types;
 /// <summary>
 /// Refers to the entity that appears in the <see cref="Location.BattleArea"/> or <see cref="Location.BreedingArea"/>.
 /// </summary>
-public sealed class GameInstance
+internal sealed class GameInstance
 {
     /// <summary>
     /// The location of the entity, it can only ever be part of either the <see cref="Location.BattleArea"/> or <see cref="Location.BreedingArea"/>.

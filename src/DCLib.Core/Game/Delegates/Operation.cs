@@ -12,7 +12,7 @@ using DCLib.Core.Data.Types;
 /// <param name="triggerEvent"></param>
 /// <param name="reasonAbility"></param>
 /// <param name="reasonPlayer"></param>
-public delegate void OperationFunc(
+internal delegate void OperationFunc(
     Ability ability,
     Player user,
     IEnumerable<GameCard> targets,

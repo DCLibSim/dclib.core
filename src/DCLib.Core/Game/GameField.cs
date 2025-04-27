@@ -3,7 +3,7 @@ namespace DCLib.Core.Game;
 using System.Linq;
 using DCLib.Core.Data.Types;
 
-public sealed class GameField
+internal sealed class GameField
 {
     private readonly List<Guid> deck;
 

@@ -3,10 +3,27 @@ namespace DCLib.Core.Game;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Extensions;
+using DCLib.Core.Services.AbilityService;
 using NLua;
 
-public sealed class GameCard
+internal sealed class GameCard
 {
+    private readonly IAbilityService abilityService;
+
+    /// <summary>
+    /// Initialises a card that belongs to the game.
+    /// </summary>
+    /// <param name="card"></param>
+    /// <param name="player"></param>
+    /// <param name="abilityService"></param>
+    public GameCard(Card card, Player player, IAbilityService abilityService)
+    {
+        this.abilityService = abilityService;
+        this.CardData = card;
+        this.Owner = player;
+        this.Controller = player;
+    }
+
     /// <summary>
     /// The unique identifier for the card as part of the game.
     /// </summary>
@@ -25,7 +42,7 @@ public sealed class GameCard
     /// <summary>
     /// The player that this card currently belongs to on the field.
     /// </summary>
-    public required Player Controller { get; init; }
+    public required Player Controller { get;  set; }
 
     /// <summary>
     /// The zone that the card is located in. The card should start in the deck.
@@ -39,6 +56,11 @@ public sealed class GameCard
     /// If the card is face-up in the zone without being revealed.
     /// </summary>
     public bool IsFaceup { get; init; }
+
+    /// <summary>
+    /// If the card is turned horizontally.
+    /// </summary>
+    public bool IsSuspended { get; init; }
 
     /// <summary>
     /// Creates an ability coming from this card, that can be applied to

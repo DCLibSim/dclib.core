@@ -10,7 +10,7 @@ using DCLib.Core.Services.GameMessageService;
 
 using NLua;
 
-public sealed class Game
+internal sealed class Game
 {
     private readonly Dictionary<Player, GameField> players;
 
@@ -24,22 +24,28 @@ public sealed class Game
 
     private readonly AbilityStack abilityStack;
 
+    private readonly AbilityStack interruptAbilityStack;
+
     public Game(IGameMessageService gameMessageService, IEnumerable<Card> player0, IEnumerable<Card> player1)
     {
+        this.gameMessageService = gameMessageService;
+        this.abilityService = new AbilityService();
+
         var player0Cards = player0.Select(c => MapToGameCard(c, 0));
         var player1Cards = player1.Select(c => MapToGameCard(c, 1));
 
-        this.gameMessageService = gameMessageService;
-        this.abilityService = new AbilityService();
         this.players = [];
         this.players.Add(0, new GameField(0, player0Cards));
         this.players.Add(1, new GameField(1, player1Cards));
 
+        this.abilityStack = new();
+        this.interruptAbilityStack = new();
+
         gameCardIdentifiers = player0Cards.Concat(player1Cards).ToDictionary(c => c.FieldId);
 
-        static GameCard MapToGameCard(Card card, Player player)
+        GameCard MapToGameCard(Card card, Player player)
         {
-            return new GameCard
+            return new GameCard(card, player, this.abilityService)
             {
                 CardData = card,
                 CardLocation = card.CardType is CardTypes.DigiEgg ? Location.DigiEggDeck : Location.Deck,
@@ -74,6 +80,14 @@ public sealed class Game
     public GameCard? GetCardFromFieldId(Guid fieldId)
     {
         return gameCardIdentifiers.GetValueOrDefault(fieldId);
+    }
+
+    /// <summary>
+    /// Returns a list of actions that the user can choose during an open game state.
+    /// </summary>
+    public void GetOpenGameStateOptions()
+    {
+
     }
 
     /// <summary>
@@ -119,6 +133,8 @@ public sealed class Game
     /// </summary>
     public Task SetUpGameAsync()
     {
+        gameMessageService.InitializeGame(gameCardIdentifiers);
+
         Draw(0, 5);
         Draw(1, 5);
         

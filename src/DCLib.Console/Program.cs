@@ -25,7 +25,30 @@ var card = new Card
     CardName = 0
 };
 
-var gameService = new GameMessageService();
+var gameService = new ConsoleGameMessageService();
 var game = new Game(gameService, [card], []);
 
 lua.DoFile(@"/mnt/Data/Ere/source/repos/DCLib/src/DCLib.Console/Gabumon.lua");
+
+internal sealed class ConsoleGameMessageService : IGameMessageService
+{
+    public Guid ChooseCard(Player player, List<Guid> chooseableCards)
+    {
+        throw new NotImplementedException();
+    }
+
+    public bool ChooseYesNo(Player player)
+    {
+        throw new NotImplementedException();
+    }
+
+    public void InitializeGame(Dictionary<Guid, GameCard> cards)
+    {
+        throw new NotImplementedException();
+    }
+
+    public void UpdateGameCard(Guid fieldIdentifier, Location location, bool suspended, bool faceUp)
+    {
+        throw new NotImplementedException();
+    }
+}

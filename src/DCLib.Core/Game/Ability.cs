@@ -5,7 +5,7 @@ using DCLib.Core.Extensions;
 using DCLib.Core.Game.Delegates;
 using NLua;
 
-public sealed class Ability
+internal sealed class Ability
 {
     /// <summary>
     /// The original source of the ability, used to determine which card is attempting to affect

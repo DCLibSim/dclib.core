@@ -13,7 +13,7 @@ using DCLib.Core.Data.Types;
 /// <param name="reasonAbility">The ability that triggered this ability, if it exists.</param>
 /// <param name="reasonPlayer">The player that owned the ability that triggered this ability.</param>
 /// <returns>If the ability is allowed to be triggered.</returns>
-public delegate bool ConditionFunc(
+internal delegate bool ConditionFunc(
     Ability ability,
     Player user,
     IEnumerable<GameCard> targets,
