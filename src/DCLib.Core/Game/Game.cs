@@ -203,7 +203,12 @@ internal sealed class Game
     {
         return new MessageCardData
         {
-            FieldIdentifier = gameCard.FieldId,
+            FieldIdentifier = gameCard.FieldId.ToGuid(),
+            Controller = gameCard.Controller,
+            Owner = gameCard.Owner,
+            CardLocation = gameCard.Location,
+            IsFaceup = gameCard.IsFaceup,
+            IsSuspended = false,
         };
     }
 }

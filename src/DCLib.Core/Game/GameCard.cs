@@ -59,11 +59,6 @@ internal sealed class GameCard
     public bool IsFaceup { get; init; }
 
     /// <summary>
-    /// If the card is turned horizontally.
-    /// </summary>
-    public bool IsSuspended { get; init; }
-
-    /// <summary>
     /// Creates an ability coming from this card, that can be applied to
     /// the same card or another card as the handler.
     /// </summary>

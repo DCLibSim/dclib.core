@@ -36,6 +36,11 @@ public readonly struct GameInstanceId : IValueWrapper<GameInstanceId>
         return cardId.GetHashCode();
     }
 
+    public Guid ToGuid()
+    {
+        return this.cardId;
+    }
+
     public override string ToString()
     {
         return cardId.ToString();
