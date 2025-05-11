@@ -51,7 +51,6 @@ internal sealed class TriggeredAbilityList : ICollection<Ability>
         abilities.CopyTo(array, arrayIndex);
     }
 
-
     public IEnumerator<Ability> GetEnumerator()
     {
         return abilities.GetEnumerator();

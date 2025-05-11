@@ -1,7 +1,6 @@
 ﻿// See https://aka.ms/new-console-template for more information
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Game;
 using DCLib.Core.Game.Models;
 using DCLib.Core.Scripts;
 using DCLib.Core.Services.GameMessageService;

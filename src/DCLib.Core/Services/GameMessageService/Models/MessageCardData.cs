@@ -1,6 +1,5 @@
 using DCLib.Core.Data.Types;
 
-
 /// <summary>
 /// A JSON response object used to send data back to the game message service.
 /// </summary>

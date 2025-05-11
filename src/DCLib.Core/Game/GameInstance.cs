@@ -3,7 +3,6 @@ namespace DCLib.Core.Game;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
 
-
 /// <summary>
 /// Refers to the entity that appears in the <see cref="Location.BattleArea"/> or <see cref="Location.BreedingArea"/>.
 /// </summary>
@@ -12,7 +11,7 @@ internal sealed class GameInstance
     /// <summary>
     /// The unique identifier of the instance on the field.
     /// </summary>
-    public GameInstanceId FieldIdentifier { get; set; }
+    public required GameInstanceId FieldIdentifier { get; set; }
 
     /// <summary>
     /// The location of the entity, it can only ever be part of either the <see cref="Location.BattleArea"/> or <see cref="Location.BreedingArea"/>.

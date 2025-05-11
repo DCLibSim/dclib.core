@@ -108,7 +108,7 @@ internal sealed class Game
         this.gameMemory -= cost;
 
         // Plays the card to the battle area as a new instance.
-        players[targetPlayer.Value].CreateInstance(gameCard, Location.BattleArea);
+        CreateGameInstance(targetPlayer.Value, Location.BattleArea, gameCard);
 
         var abilities = abilityService.GetTriggeredAbilities(TriggerEvent.Played, [gameCard], targetPlayer.Value, reasonAbility, sourcePlayer);
         abilityStack.AddToPendingTrigger(abilities);
@@ -153,5 +153,49 @@ internal sealed class Game
         lua.RegisterFunction<Game>(nameof(Draw));
         lua.RegisterFunction<Game>(nameof(PlayCard));
         lua.RegisterFunction<Game>(nameof(Recover));
+    }
+
+    /// <summary>
+    /// Creates a game instance based off of a card in the game.
+    /// </summary>
+    /// <param name="targetPlayer">The player whose field the instance will be created on.</param>
+    /// <param name="location">Whether the instance will be part of the breeding area or battle area.</param>
+    /// <param name="gameCard">The card to create the instance from.</param>
+    /// <param name="sourcePlayer">The player who is responsible for creating the instance.</param>
+    /// <returns>The unique identifier of the game instance.</returns>
+    private GameInstanceId? CreateGameInstance(Player targetPlayer, Location location, GameCard gameCard)
+    {
+        // Game Instances can only be created on the field in the breeding area or battle area.
+        if (location is not Location.BreedingArea and not Location.BattleArea)
+        {
+            return null;
+        }
+
+        var targetField = players[targetPlayer];
+        if (location is Location.BreedingArea && targetField.BreedingArea is not null)
+        {
+            return null;
+        }
+
+        gameCard.CardLocation = location;
+        var newInstance = new GameInstance
+        {
+            FieldIdentifier = new(),
+            Location = location,
+            TopCard = gameCard
+        };
+
+        this.gameInstanceIdentifiers.Add(newInstance.FieldIdentifier, newInstance);
+        
+        if (location is Location.BattleArea)
+        {
+            targetField.BattleArea.Add(newInstance.FieldIdentifier);
+        }
+        else if (location is Location.BreedingArea)
+        {
+            targetField.BreedingArea = newInstance.FieldIdentifier;
+        }
+
+        return newInstance.FieldIdentifier;
     }
 }

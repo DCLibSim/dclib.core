@@ -4,7 +4,6 @@ using DCLib.Core.Data;
 using DCLib.Core.Game;
 using DCLib.Core.Services.GameMessageService;
 
-
 /// <summary>
 /// The orchestrator and manager of the game, it interprets the open-game state actions of the game.
 /// </summary>

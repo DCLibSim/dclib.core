@@ -4,16 +4,11 @@ using System.Linq;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
 
-
 internal sealed class GameField
 {
     private readonly List<GameCardId> deck;
 
     private readonly List<GameCardId> digiEggDeck;
-
-    private readonly List<GameInstanceId> battleArea;
-
-    private GameInstanceId? breedingArea;
 
     private readonly List<GameCardId> security;
 
@@ -25,7 +20,7 @@ internal sealed class GameField
     {
         this.deck = playerCards.Where(c => c.CardLocation == Location.Deck).Select(c => c.FieldId).ToList();
         this.digiEggDeck = playerCards.Where(c => c.CardLocation == Location.DigiEggDeck).Select(c => c.FieldId).ToList();
-        this.battleArea = [];
+        this.BattleArea = [];
         this.security = [];
         this.trash = [];
         this.hand = [];
@@ -38,45 +33,21 @@ internal sealed class GameField
     public Player Player { get; }
 
     /// <summary>
+    /// The unique identifier of the game instance that exists in the breeding area.
+    /// </summary>
+    public GameInstanceId? BreedingArea { get; set; }
+
+    /// <summary>
+    /// The list of game instances in the battle area for the player.
+    /// </summary>
+    public List<GameInstanceId> BattleArea { get; }
+
+    /// <summary>
     /// Shuffles the player's deck.
     /// </summary>
     public void ShuffleDeck()
     {
         _ = ShuffleLocation(deck);
-    }
-
-    /// <summary>
-    /// Creates a game instance based off a game card.
-    /// </summary>
-    /// <param name="gameCard"></param>
-    public GameInstance? CreateInstance(GameCard gameCard, Location location)
-    {
-        if (location is Location.BreedingArea && breedingArea is not null)
-        {
-            return null;
-        }
-        else if (location is not Location.BreedingArea and not Location.BattleArea)
-        {
-            return null;
-        }
-
-        gameCard.CardLocation = location;
-        var newInstance = new GameInstance
-        {
-            Location = location,
-            TopCard = gameCard
-        };
-        
-        if (location is Location.BattleArea)
-        {
-            this.battleArea.Add(newInstance);
-        }
-        else if (location is Location.BreedingArea)
-        {
-            breedingArea = newInstance;
-        }
-
-        return newInstance;
     }
 
     /// <summary>
