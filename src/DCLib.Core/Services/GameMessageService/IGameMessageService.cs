@@ -9,26 +9,33 @@ using DCLib.Core.Game.Models;
 public interface IGameMessageService
 {
     /// <summary>
-    /// Requests the client chooses a card from among the listed
-    /// Field Ids.
+    /// Requests the client chooses a card from among the listed Field Ids.
     /// </summary>
     /// <param name="player">The player who should make the choice.</param>
     /// <param name="chooseableCards">The list of field identifiers.</param>
     /// <returns>The field identifier chosen by the client.</returns>
-    public Guid ChooseCard(Player player, List<Guid> chooseableCards);
+    public GameCardId ChooseCard(Player player, List<GameCardId> chooseableCards);
+
+    /// <summary>
+    /// Requests the client chooses a card from among the listed Game Instance Field Ids.
+    /// </summary>
+    /// <param name="player">The player who should make the choice.</param>
+    /// <param name="chooseableInstances">The game instance identifiers that can be chosen from.</param>
+    /// <returns>The instance identifier chosen by the client.</returns>
+    public GameInstanceId ChooseInstanceId(Player player, List<GameInstanceId> chooseableInstances);
 
     /// <summary>
     /// Sends back a Yes/No question to the client.
     /// </summary>
-    /// <param name="player"></param>
-    /// <returns></returns>
+    /// <param name="player">The player that needs to make the decision.</param>
+    /// <returns>True, if the player chose 'yes'. False, if the player chose 'no'.</returns>
     public bool ChooseYesNo(Player player);
 
     /// <summary>
     /// Initialises the game data for both players, with a list of cards and their data.
     /// </summary>
     /// <param name="cards">The cards and their specified unique identifiers.</param>
-    public void InitializeGame(Dictionary<GameCardId, MessageCardData> cards);
+    public void InitialiseGame(Dictionary<GameCardId, MessageCardData> cards);
 
     /// <summary>
     /// Updates the card information and data for a specific card.

@@ -1,6 +1,7 @@
 namespace DCLib.Core.Game;
 
 using System;
+using System.Collections.Frozen;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Extensions;
@@ -24,9 +25,9 @@ internal sealed class Game
 
     private int gameMemory = 0;
 
-    private readonly AbilityStack abilityStack;
+    internal AbilityStack AbilityStack { get; }
 
-    private readonly AbilityStack interruptAbilityStack;
+    internal AbilityStack ImmediateAbilityStack { get; }
 
     public Game(IGameMessageService gameMessageService, IEnumerable<Card> player0, IEnumerable<Card> player1)
     {
@@ -40,8 +41,8 @@ internal sealed class Game
         this.players.Add(0, new GameField(0, player0Cards));
         this.players.Add(1, new GameField(1, player1Cards));
 
-        this.abilityStack = new();
-        this.interruptAbilityStack = new();
+        this.AbilityStack = new();
+        this.ImmediateAbilityStack = new();
 
         this.gameCardIdentifiers = player0Cards.Concat(player1Cards).ToDictionary(c => c.FieldId);
         this.gameInstanceIdentifiers = new();
@@ -111,7 +112,7 @@ internal sealed class Game
         CreateGameInstance(targetPlayer.Value, Location.BattleArea, gameCard);
 
         var abilities = abilityService.GetTriggeredAbilities(TriggerEvent.Played, [gameCard], targetPlayer.Value, reasonAbility, sourcePlayer);
-        abilityStack.AddToPendingTrigger(abilities);
+        AbilityStack.AddToPendingTrigger(abilities);
     }
 
     /// <summary>
@@ -136,7 +137,8 @@ internal sealed class Game
     /// </summary>
     public Task SetUpGameAsync()
     {
-        gameMessageService.InitializeGame(gameCardIdentifiers);
+        var initialisedCards = gameCardIdentifiers.ToDictionary(kv => kv.Key, kv => MapToMessageCard(kv.Value));
+        gameMessageService.InitialiseGame(initialisedCards);
 
         Draw(0, 5);
         Draw(1, 5);
@@ -206,7 +208,7 @@ internal sealed class Game
             FieldIdentifier = gameCard.FieldId.ToGuid(),
             Controller = gameCard.Controller,
             Owner = gameCard.Owner,
-            CardLocation = gameCard.Location,
+            CardLocation = gameCard.CardLocation,
             IsFaceup = gameCard.IsFaceup,
             IsSuspended = false,
         };

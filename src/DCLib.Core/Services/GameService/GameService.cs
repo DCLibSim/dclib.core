@@ -11,7 +11,7 @@ internal sealed class GameService
 {
     private readonly IGameMessageService gameMessageService;
 
-    public Game? game;
+    private Game? _game;
 
     public GameService(IGameMessageService gameMessageService)
     {
@@ -20,7 +20,7 @@ internal sealed class GameService
 
     public async Task StartGameAsync(IEnumerable<Card> player0, IEnumerable<Card> player1, CancellationToken cancellationToken)
     {
-        this.game = new Game(gameMessageService, player0, player1);
+        this._game = new Game(gameMessageService, player0, player1);
 
         while (true)
         {
@@ -35,6 +35,17 @@ internal sealed class GameService
 
     private async Task HandleAsync(CancellationToken cancellationToken = default)
     {
-
+        if (Game.ImmediateAbilityStack.Count > 0)
+        {
+        }
+        else if (Game.AbilityStack.Count > 0)
+        {
+        }
+        else
+        {
+            var openGameStateOptions = Game.GetOpenGameStateOptions();
+        }
     }
+
+    private Game Game => _game ?? throw new NullReferenceException("Game has not been started, and cannot be retrieved.");
 }
