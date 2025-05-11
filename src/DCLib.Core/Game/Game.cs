@@ -198,4 +198,12 @@ internal sealed class Game
 
         return newInstance.FieldIdentifier;
     }
+
+    private MessageCardData MapToMessageCard(GameCard gameCard)
+    {
+        return new MessageCardData
+        {
+            FieldIdentifier = gameCard.FieldId,
+        };
+    }
 }
