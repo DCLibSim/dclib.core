@@ -5,7 +5,6 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 using DCLib.Core.UnitTests.DefaultService;
 
-
 public sealed class CardIsColourShould
 {
     [Theory]

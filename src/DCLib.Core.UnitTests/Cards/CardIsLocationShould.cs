@@ -5,7 +5,6 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 using DCLib.Core.UnitTests.DefaultService;
 
-
 public sealed class CardIsLocationShould
 {
     [Theory]
@@ -23,7 +22,10 @@ public sealed class CardIsLocationShould
             Colour = Colour.None,
             Cost = 5,
         };
-        var card = new GameCard(cardData, 0, new DefaultAbilityService());
+        var card = new GameCard(cardData, 0, new DefaultAbilityService())
+        {
+            CardLocation = cardLocation
+        };
         Assert.False(card.IsLocation(searchLocations));
     }
 
@@ -41,7 +43,10 @@ public sealed class CardIsLocationShould
             Colour = Colour.None,
             Cost = 5,
         };
-        var card = new GameCard(cardData, 0, new DefaultAbilityService());
+        var card = new GameCard(cardData, 0, new DefaultAbilityService())
+        {
+            CardLocation = cardLocation
+        };
         Assert.True(card.IsLocation(searchLocations));
     }
 }

@@ -1,7 +1,6 @@
 namespace DCLib.Core.Game;
 
 using System;
-using System.Collections.Frozen;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Extensions;

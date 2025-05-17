@@ -5,7 +5,6 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 using DCLib.Core.Services.AbilityService;
 
-
 internal sealed class DefaultAbilityService : IAbilityService
 {
     public void AddAbility(Ability ability)

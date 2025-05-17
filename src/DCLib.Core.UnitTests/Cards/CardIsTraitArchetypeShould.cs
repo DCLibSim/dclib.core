@@ -5,7 +5,6 @@ using DCLib.Core.Data;
 using DCLib.Core.Game;
 using DCLib.Core.UnitTests.DefaultService;
 
-
 public sealed class CardIsTraitArchetypeShould
 {
     private readonly GameCard mockCard;
