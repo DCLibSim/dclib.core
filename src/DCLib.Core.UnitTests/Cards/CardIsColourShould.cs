@@ -3,6 +3,8 @@ namespace DCLib.Core.UnitTests.Cards;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
+using DCLib.Core.UnitTests.DefaultService;
+
 
 public sealed class CardIsColourShould
 {
@@ -15,19 +17,15 @@ public sealed class CardIsColourShould
     [InlineData(Colour.Black|Colour.Green|Colour.Purple, Colour.Red|Colour.Blue|Colour.White|Colour.Yellow)]
     public void CardIsColourShouldReturnFalse_WhenNotMatched(Colour cardColours, Colour colours)
     {
-        var card = new GameCard
+        var cardData = new Card
         {
-            CardData = new Card
-            {
-                SetId = string.Empty,
-                CardName = 0,
-                CardType = CardTypes.Digimon,
-                Colour = cardColours,
-                Cost = 5,
-            },
-            Owner = 0,
-            Controller = 0
+            SetId = string.Empty,
+            CardName = 0,
+            CardType = CardTypes.Digimon,
+            Colour = cardColours,
+            Cost = 5,
         };
+        var card = new GameCard(cardData, 0, new DefaultAbilityService());
         Assert.False(card.IsColour(colours));
     }
 
@@ -39,19 +37,15 @@ public sealed class CardIsColourShould
     [InlineData(Colour.Black|Colour.Green|Colour.Purple, Colour.Red|Colour.Black)]
     public void CardIsColourShouldReturnTrue_WhenMatched(Colour cardColours, Colour colours)
     {
-        var card = new GameCard
+        var cardData = new Card
         {
-            CardData = new Card
-            {
-                SetId = string.Empty,
-                CardType = CardTypes.Digimon,
-                CardName = 0,
-                Colour = cardColours,
-                Cost = 5,
-            },
-            Owner = 0,
-            Controller = 0
+            SetId = string.Empty,
+            CardType = CardTypes.Digimon,
+            CardName = 0,
+            Colour = cardColours,
+            Cost = 5,
         };
+        var card = new GameCard(cardData, 0, new DefaultAbilityService());
         Assert.True(card.IsColour(colours));
     }
 }

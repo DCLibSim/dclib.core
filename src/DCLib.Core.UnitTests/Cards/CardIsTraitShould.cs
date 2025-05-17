@@ -3,6 +3,8 @@ namespace DCLib.Core.UnitTests.Cards;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Data;
 using DCLib.Core.Game;
+using DCLib.Core.UnitTests.DefaultService;
+
 
 public sealed class CardIsTraitShould
 {
@@ -10,20 +12,16 @@ public sealed class CardIsTraitShould
 
     public CardIsTraitShould()
     {
-        mockCard = new GameCard
+        var cardData = new Card
         {
-            CardData = new Card
-            {
-                SetId = string.Empty,
-                CardType = CardTypes.Digimon,
-                CardName = 0,
-                Colour = Colour.White,
-                Cost = 5,
-                Traits = [0x500,0x511,0x2f12,0x1abc]
-            },
-            Owner = 0,
-            Controller = 0
+            SetId = string.Empty,
+            CardType = CardTypes.Digimon,
+            CardName = 0,
+            Colour = Colour.White,
+            Cost = 5,
+            Traits = [0x500, 0x511, 0x2f12, 0x1abc]
         };
+        mockCard = new GameCard(cardData, 0, new DefaultAbilityService());
     }
 
     [Theory]

@@ -33,17 +33,17 @@ internal sealed class GameCard
     /// <summary>
     /// The original data for the card.
     /// </summary>
-    public required Card CardData { get; init; }
+    public Card CardData { get; init; }
 
     /// <summary>
     /// The player that this card belongs to at the start of the game.
     /// </summary>
-    public required Player Owner { get; init; }
+    public Player Owner { get; init; }
 
     /// <summary>
     /// The player that this card currently belongs to on the field.
     /// </summary>
-    public required Player Controller { get;  set; }
+    public Player Controller { get;  set; }
 
     /// <summary>
     /// The zone that the card is located in. The card should start in the deck.

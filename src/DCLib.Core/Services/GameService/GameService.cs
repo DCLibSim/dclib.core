@@ -37,13 +37,15 @@ internal sealed class GameService
     {
         if (Game.ImmediateAbilityStack.Count > 0)
         {
+            // Resolve Immediate abilities
         }
         else if (Game.AbilityStack.Count > 0)
         {
+            // Resolve normal ability stack.
         }
         else
         {
-            var openGameStateOptions = Game.GetOpenGameStateOptions();
+            // Open Game State Options
         }
     }
 
