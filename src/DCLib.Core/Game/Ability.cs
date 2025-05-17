@@ -3,10 +3,16 @@
 using DCLib.Core.Data.Types;
 using DCLib.Core.Extensions;
 using DCLib.Core.Game.Delegates;
+using DCLib.Core.Game.Models;
 using NLua;
 
 internal sealed class Ability
 {
+    /// <summary>
+    /// THe unique identifier of the ability.
+    /// </summary>
+    public required AbilityId AbilityIdentifier { get; init; }
+
     /// <summary>
     /// The original source of the ability, used to determine which card is attempting to affect
     /// <see cref="Handler"/>.

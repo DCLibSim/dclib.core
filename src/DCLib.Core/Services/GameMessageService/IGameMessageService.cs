@@ -9,6 +9,14 @@ using DCLib.Core.Game.Models;
 public interface IGameMessageService
 {
     /// <summary>
+    /// Requests the client choose an ability to activate from the available ability stack.
+    /// </summary>
+    /// <param name="player">The player who should make the choice.</param>
+    /// <param name="chooseableAbilities">The list of ability identifiers.</param>
+    /// <returns>The ability identifier chosen by the client.</returns>
+    public AbilityId ChooseAbility(Player player, List<AbilityId> chooseableAbilities);
+
+    /// <summary>
     /// Requests the client chooses a card from among the listed Field Ids.
     /// </summary>
     /// <param name="player">The player who should make the choice.</param>

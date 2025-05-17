@@ -32,6 +32,11 @@ lua.DoFile(@"/mnt/Data/Ere/source/repos/DCLib/src/DCLib.Console/Gabumon.lua");
 
 internal sealed class ConsoleGameMessageService : IGameMessageService
 {
+    public AbilityId ChooseAbility(Player player, List<AbilityId> chooseableAbilities)
+    {
+        throw new NotImplementedException();
+    }
+
     public GameCardId ChooseCard(Player player, List<GameCardId> chooseableCards)
     {
         throw new NotImplementedException();

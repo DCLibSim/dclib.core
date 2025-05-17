@@ -67,6 +67,7 @@ internal sealed class GameCard
     {
         return new Ability
         {
+            AbilityIdentifier = new(),
             Source = this
         };
     }
