@@ -1,32 +1,49 @@
 namespace DCLib.Core.Game;
 
-using System.Collections.Generic;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Extensions;
+using DCLib.Core.Game.Models;
+using DCLib.Core.Services.AbilityService;
 using NLua;
 
-public sealed class GameCard
+internal sealed class GameCard
 {
+    private readonly IAbilityService abilityService;
+
+    /// <summary>
+    /// Initialises a card that belongs to the game.
+    /// </summary>
+    /// <param name="card"></param>
+    /// <param name="player"></param>
+    /// <param name="abilityService"></param>
+    public GameCard(Card card, Player player, IAbilityService abilityService)
+    {
+        this.abilityService = abilityService;
+        this.CardData = card;
+        this.Owner = player;
+        this.Controller = player;
+    }
+
     /// <summary>
     /// The unique identifier for the card as part of the game.
     /// </summary>
-    public Guid FieldId { get; init; } = Guid.NewGuid();
+    public GameCardId FieldId { get; init; } = new();
 
     /// <summary>
     /// The original data for the card.
     /// </summary>
-    public required Card CardData { get; init; }
+    public Card CardData { get; init; }
 
     /// <summary>
     /// The player that this card belongs to at the start of the game.
     /// </summary>
-    public required Player Owner { get; init; }
+    public Player Owner { get; init; }
 
     /// <summary>
     /// The player that this card currently belongs to on the field.
     /// </summary>
-    public required Player Controller { get; init; }
+    public Player Controller { get;  set; }
 
     /// <summary>
     /// The zone that the card is located in. The card should start in the deck.
@@ -42,11 +59,6 @@ public sealed class GameCard
     public bool IsFaceup { get; init; }
 
     /// <summary>
-    /// The abilities associated with the card.
-    /// </summary>
-    public List<Ability> Abilities = [];
-
-    /// <summary>
     /// Creates an ability coming from this card, that can be applied to
     /// the same card or another card as the handler.
     /// </summary>
@@ -55,6 +67,7 @@ public sealed class GameCard
     {
         return new Ability
         {
+            AbilityIdentifier = new(),
             Source = this
         };
     }
@@ -65,7 +78,7 @@ public sealed class GameCard
     /// <param name="ability">The ability to add ot this card.</param>
     public void AddAbility(Ability ability)
     {
-        Abilities.Add(ability);
+        // Abilities.Add(ability);
         ability.Handler = this;
     }
 
@@ -170,6 +183,7 @@ public sealed class GameCard
 
     internal static void RegisterFunctions(Lua lua)
     {
+        lua.RegisterFunction<GameCard>(nameof(CreateAbility));
         lua.RegisterFunction<GameCard>(nameof(IsArchetype));
         lua.RegisterFunction<GameCard>(nameof(IsColour));
         lua.RegisterFunction<GameCard>(nameof(IsTrait));

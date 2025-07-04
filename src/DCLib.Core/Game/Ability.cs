@@ -2,10 +2,17 @@
 
 using DCLib.Core.Data.Types;
 using DCLib.Core.Extensions;
+using DCLib.Core.Game.Delegates;
+using DCLib.Core.Game.Models;
 using NLua;
 
-public sealed class Ability
+internal sealed class Ability
 {
+    /// <summary>
+    /// THe unique identifier of the ability.
+    /// </summary>
+    public required AbilityId AbilityIdentifier { get; init; }
+
     /// <summary>
     /// The original source of the ability, used to determine which card is attempting to affect
     /// <see cref="Handler"/>.
@@ -18,12 +25,25 @@ public sealed class Ability
     public GameCard? Handler { get; internal set; }
 
     /// <summary>
+    /// The player that this ability is registered on.
+    /// </summary>
+    public Player? HandlerPlayer { get; internal set; }
+
+    /// <summary>
     /// The ability type which determines how an effect activates.
     /// </summary>
     /// <remarks>
     /// An unknown ability type never activates.
     /// </remarks>
     public AbilityType AbilityType { get; private set; } = AbilityType.Unknown;
+
+    /// <summary>
+    /// The ability type modifier, which determines how the ability type interacts with the game.
+    /// </summary>
+    /// <remarks>
+    /// 
+    /// </remarks>
+    public AbilityTypeModifier AbilityTypeModifier { get; private set; } = AbilityTypeModifier.None;
 
     /// <summary>
     /// A property used purely for categorising the effect for other effects to reference.
@@ -80,19 +100,19 @@ public sealed class Ability
     /// The trigger condition of the ability, if an event is triggered. This determines
     /// if the effect can be triggered based off the event parameters to prepare it for activation.
     /// </summary>
-    public Func<bool>? Condition { get; private set; } = () => true;
+    public ConditionFunc Condition { get; private set; } = DefaultFunctions.DefaultConditionFunction;
 
     /// <summary>
     /// The activation condition of the ability, if this condition is not fulfilled the effect will
     /// not consume its count limit.
     /// </summary>
-    public Func<bool>? Activation { get; private set; } = () => true;
+    public ConditionFunc Activation { get; private set; } = DefaultFunctions.DefaultConditionFunction;
 
     /// <summary>
     /// The effects that get applied when activating the card.
     /// If a <see cref="AbilityType.Continuous"/> has this set, it will never apply.
     /// </summary>
-    public Action? Operation { get; private set; } = () => { };
+    public OperationFunc? Operation { get; private set; }
 
     /// <summary>
     /// The effect that gets applied by a continuous ability, if the condition
@@ -106,12 +126,60 @@ public sealed class Ability
     public Func<int>? Value { get; private set; } = () => 1;
 
     /// <summary>
-    /// Determines if the ability 
+    /// Separates the trigger events individually from flags into explicit values.
     /// </summary>
-    /// <param name="abilityType"></param>
+    /// <returns>A list of trigger events that this ability's trigger event is comprised of.</returns>
+    public IEnumerable<TriggerEvent> GetEventsForAbility()
+    {
+        var values = Enum.GetValues<TriggerEvent>();
+        return values.Where(ev => (Event & ev) > 0);
+    }
+
+    /// <summary>
+    /// Separates the reset events individually from flags into explicit values.
+    /// </summary>
+    /// <returns>A list of trigger events that this ability's reset event is comprised of.</returns>
+    public IEnumerable<TriggerEvent> GetResetEventsForAbility()
+    {
+        var values = Enum.GetValues<TriggerEvent>();
+        return values.Where(ev => (ResetEvent & ev) > 0);
+    }
+
+    /// <summary>
+    /// Gets the player that is associated with this ability.
+    /// </summary>
+    /// <returns>The player that is associated with this ability.</returns>
+    public Player GetHandlerPlayer()
+    {
+        if (Handler is not null)
+        {
+            return Handler.Controller;
+        }
+
+        if (HandlerPlayer is not null)
+        {
+            return HandlerPlayer.Value;
+        }
+
+        throw new InvalidDataException("An ability must be registered to a card or player to be used.");
+    }
+
+    /// <summary>
+    /// Determines the type of ability, determines whether it's an activated, continuous, triggered, or immediate ability.
+    /// </summary>
+    /// <param name="abilityType">The type of ability this ability is.</param>
     public void SetType(AbilityType abilityType)
     {
         AbilityType = abilityType;
+    }
+
+    /// <summary>
+    /// Determines the interactions of the ability based on its ability type.
+    /// </summary>
+    /// <param name="abilityTypeModifier">A set of ability type modifiers.</param>
+    public void SetTypeModifier(AbilityTypeModifier abilityTypeModifier)
+    {
+        AbilityTypeModifier = abilityTypeModifier;
     }
 
     // public void SetDescription(string description)
@@ -119,21 +187,27 @@ public sealed class Ability
     //     Description = description;
     // }
 
-    public void SetActivate(Func<bool> condition)
+    public void SetCondition(ConditionFunc condition)
+    {
+        Condition = condition;
+    }
+
+    public void SetActivate(ConditionFunc condition)
     {
         Activation = condition;
     }
 
-    public void SetOperation(Action operation)
+    public void SetOperation(OperationFunc operation)
     {
         Operation = operation;
     }
 
     internal static void RegisterFunctions(Lua lua)
     {
-        lua.RegisterFunction("CreateAbility", typeof(Ability).GetConstructor(Type.EmptyTypes));
         lua.RegisterFunction<Ability>(nameof(SetType));
+        lua.RegisterFunction<Ability>(nameof(SetTypeModifier));
         // lua.RegisterFunction<Ability>(nameof(SetDescription));
+        lua.RegisterFunction<Ability>(nameof(SetCondition));
         lua.RegisterFunction<Ability>(nameof(SetActivate));
         lua.RegisterFunction<Ability>(nameof(SetOperation));
     }

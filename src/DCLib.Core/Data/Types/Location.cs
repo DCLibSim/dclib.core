@@ -10,6 +10,10 @@ public enum Location
     Hand = 1 << 3,
     BreedingArea = 1 << 4,
     BattleArea = 1 << 5,
-    Security = 1 << 6,
-    Trash = 1 << 7
+    Field = BreedingArea | BattleArea,
+    Instance = 1 << 6,
+    DigivolutionCard = 1 << 7,
+    LinkedCard = 1 << 8,
+    Security = 1 << 9,
+    Trash = 1 << 10
 }
