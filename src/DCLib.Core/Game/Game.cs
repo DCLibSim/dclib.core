@@ -6,7 +6,6 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Extensions;
 using DCLib.Core.Game.Models;
 using DCLib.Core.Services.AbilityService;
-using DCLib.Core.Services.GameMessageService;
 
 using NLua;
 
@@ -20,17 +19,14 @@ internal sealed class Game
 
     private readonly IAbilityService abilityService;
 
-    private readonly IGameMessageService gameMessageService;
-
     private int gameMemory = 0;
 
     internal AbilityStack AbilityStack { get; }
 
     internal AbilityStack ImmediateAbilityStack { get; }
 
-    public Game(IGameMessageService gameMessageService, IEnumerable<Card> player0, IEnumerable<Card> player1)
+    public Game(IEnumerable<Card> player0, IEnumerable<Card> player1)
     {
-        this.gameMessageService = gameMessageService;
         this.abilityService = new AbilityService();
 
         var player0Cards = player0.Select(c => MapToGameCard(c, 0));
@@ -136,9 +132,6 @@ internal sealed class Game
     /// </summary>
     public Task SetUpGameAsync()
     {
-        var initialisedCards = gameCardIdentifiers.ToDictionary(kv => kv.Key, kv => MapToMessageCard(kv.Value));
-        gameMessageService.InitialiseGame(initialisedCards);
-
         Draw(0, 5);
         Draw(1, 5);
         
@@ -198,18 +191,5 @@ internal sealed class Game
         }
 
         return newInstance.FieldIdentifier;
-    }
-
-    private MessageCardData MapToMessageCard(GameCard gameCard)
-    {
-        return new MessageCardData
-        {
-            FieldIdentifier = gameCard.FieldId.ToGuid(),
-            Controller = gameCard.Controller,
-            Owner = gameCard.Owner,
-            CardLocation = gameCard.CardLocation,
-            IsFaceup = gameCard.IsFaceup,
-            IsSuspended = false,
-        };
     }
 }
