@@ -35,7 +35,7 @@ internal sealed class Ability
     /// <remarks>
     /// An unknown ability type never activates.
     /// </remarks>
-    public AbilityType AbilityType { get; private set; } = AbilityType.Unknown;
+    public AbilityType AbilityType { get; internal set; } = AbilityType.Unknown;
 
     /// <summary>
     /// The ability type modifier, which determines how the ability type interacts with the game.
@@ -43,7 +43,7 @@ internal sealed class Ability
     /// <remarks>
     /// 
     /// </remarks>
-    public AbilityTypeModifier AbilityTypeModifier { get; private set; } = AbilityTypeModifier.None;
+    public AbilityTypeModifier AbilityTypeModifier { get; internal set; } = AbilityTypeModifier.None;
 
     /// <summary>
     /// A property used purely for categorising the effect for other effects to reference.
@@ -88,7 +88,7 @@ internal sealed class Ability
     /// The event that causes the ability to be removed from its <see cref="Handler"/>, and no longer apply.
     /// Should only be used for 
     /// </summary>
-    public TriggerEvent ResetEvent { get; private set; }
+    public TriggerEvent ResetEvent { get; internal set; } = TriggerEvent.None;
 
     /// <summary>
     /// The locations this ability can be applied.
