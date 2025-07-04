@@ -3,9 +3,26 @@ namespace DCLib.Core.UnitTests.AbilitySets;
 using DCLib.Core.Services.AbilityService.Models;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
+using DCLib.Core.UnitTests.DefaultService;
+using DCLib.Core.Data;
 
 public class AbilitySetAddToSetShould
 {
+    private readonly GameCard sourceCard;
+
+    public AbilitySetAddToSetShould()
+    {
+        var cardData = new Card
+        {
+            SetId = string.Empty,
+            CardName = 0,
+            CardType = CardTypes.Digimon,
+            Colour = Colour.White,
+            Cost = 5,
+        };
+        sourceCard = new GameCard(cardData, 0, new DefaultAbilityService());
+    }
+
     [Fact]
     public void AddToSet_AddsContinuousAbility()
     {
@@ -68,21 +85,19 @@ public class AbilitySetAddToSetShould
     public void AddToSet_RegistersResetEvent()
     {
         var set = new AbilitySet();
-        var ability = CreateAbility(AbilityType.Triggered, TriggerEvent.OnPlay);
+        var ability = CreateAbility(AbilityType.Triggered, TriggerEvent.Played);
 
         set.AddToSet(ability);
 
-        Assert.Contains(ability, set.AbilitiesToReset[TriggerEvent.OnPlay]);
+        Assert.Contains(ability, set.AbilitiesToReset[TriggerEvent.Played]);
     }
 
-    private static Ability CreateAbility(
-    AbilityType type,
-    TriggerEvent resetEvent = 0)
+    private Ability CreateAbility(AbilityType type, TriggerEvent resetEvent = 0)
     {
         return new Ability
         {
             AbilityIdentifier = Guid.NewGuid(),
-            Source = null,
+            Source = sourceCard,
             AbilityType = type,
             ResetEvent = resetEvent,
         };

@@ -1,23 +1,39 @@
-using System;
+namespace DCLib.Core.UnitTests.AbilitySets;
+
+using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 using DCLib.Core.Services.AbilityService.Models;
+using DCLib.Core.UnitTests.DefaultService;
 
-namespace DCLib.Core.UnitTests.AbilitySets;
-
-public class ResetAbilitiesTests
+public class AbilitySetResetAbilitiesShould
 {
+    private readonly GameCard sourceCard;
+
+    public AbilitySetResetAbilitiesShould()
+    {
+        var cardData = new Card
+        {
+            SetId = string.Empty,
+            CardName = 0,
+            CardType = CardTypes.Digimon,
+            Colour = Colour.White,
+            Cost = 5,
+        };
+        sourceCard = new GameCard(cardData, 0, new DefaultAbilityService());
+    }
+
     [Fact]
     public void ResetAbilities_ReturnsCorrectAbilities()
     {
         var set = new AbilitySet();
-        var ability1 = CreateAbility(AbilityType.Immediate, TriggerEvent.OnAttack);
-        var ability2 = CreateAbility(AbilityType.Continuous, TriggerEvent.OnAttack);
+        var ability1 = CreateAbility(AbilityType.Immediate, TriggerEvent.Attack);
+        var ability2 = CreateAbility(AbilityType.Continuous, TriggerEvent.Attack);
 
         set.AddToSet(ability1);
         set.AddToSet(ability2);
 
-        var resetList = set.ResetAbilities(TriggerEvent.OnAttack).ToList();
+        var resetList = set.ResetAbilities(TriggerEvent.Attack).ToList();
 
         Assert.Contains(ability1, resetList);
         Assert.Contains(ability2, resetList);
@@ -27,7 +43,7 @@ public class ResetAbilitiesTests
     public void ResetAbility_RemovesFromCorrectList()
     {
         var set = new AbilitySet();
-        var ability = CreateAbility(AbilityType.Triggered, TriggerEvent.OnDelete);
+        var ability = CreateAbility(AbilityType.Triggered, TriggerEvent.Deleted);
 
         set.AddToSet(ability);
 
@@ -35,26 +51,28 @@ public class ResetAbilitiesTests
 
         Assert.True(removed);
         Assert.DoesNotContain(ability, set.TriggeredAbilities);
-        Assert.DoesNotContain(ability, set.AbilitiesToReset[TriggerEvent.OnDelete]);
+        Assert.DoesNotContain(ability, set.AbilitiesToReset[TriggerEvent.Deleted]);
     }
 
     [Fact]
     public void ResetAbility_ReturnsFalseIfNotPresent()
     {
         var set = new AbilitySet();
-        var ability = CreateAbility(AbilityType.Triggered, TriggerEvent.OnDelete);
+        var ability = CreateAbility(AbilityType.Triggered, TriggerEvent.Deleted);
 
         var result = set.ResetAbility(ability);
 
         Assert.False(result);
     }
 
-    private static Ability CreateAbility(AbilityType type, TriggerEvent resetEvent = 0)
+    private Ability CreateAbility(AbilityType type, TriggerEvent resetEvent = 0)
     {
-        var mock = new Mock<Ability>();
-        mock.Setup(a => a.AbilityType).Returns(type);
-        mock.Setup(a => a.ResetEvent).Returns(resetEvent);
-        mock.Setup(a => a.GetResetEventsForAbility()).Returns(resetEvent != 0 ? new[] { resetEvent } : []);
-        return mock.Object;
+        return new Ability
+        {
+            AbilityIdentifier = Guid.NewGuid(),
+            Source = sourceCard,
+            AbilityType = type,
+            ResetEvent = resetEvent,
+        };
     }
 }
