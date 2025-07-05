@@ -71,6 +71,7 @@ public class AbilitySetResetAbilitiesShould
         {
             AbilityIdentifier = Guid.NewGuid(),
             Source = sourceCard,
+            Event = TriggerEvent.Played,
             AbilityType = type,
             ResetEvent = resetEvent,
         };

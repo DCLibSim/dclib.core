@@ -82,7 +82,7 @@ internal sealed class Ability
     /// it is not relevant to other ability types.
     /// If a triggered or immediate ability has a no trigger, it will never trigger or activate.
     /// </summary>
-    public TriggerEvent Event { get; private set; } = TriggerEvent.None;
+    public TriggerEvent Event { get; internal set; } = TriggerEvent.None;
 
     /// <summary>
     /// The event that causes the ability to be removed from its <see cref="Handler"/>, and no longer apply.
