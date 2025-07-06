@@ -7,12 +7,27 @@ namespace DCLib.Core.Data.Types;
 public enum AbilityTypeModifier
 {
     None = 0,
-    // Only applies to Triggered and Immediate effects, determines if the player can cancel
-    // after selecting the effect without consuming a count limit.
+    
+    /// <summary>
+    /// Only applies to Triggered and Immediate effects, determines if the player can cancel
+    /// after selecting the effect without consuming a count limit.
+    /// </summary>
     Optional = 1 << 1,
-    // Determines whether a Continuous, Triggered, or Immediate effect takes in account the entire
-    // field or just the card the ability belongs to.
+
+    /// <summary>
+    /// Determines whether a Continuous, Triggered, or Immediate effect takes in account the entire
+    /// field or just the card the ability belongs to.
+    /// </summary>
     Field = 1 << 2,
-    // An ability given to the Digimon that has this card as its digivolution card.
+
+    /// <summary>
+    /// An ability given to the Digimon that has this card as its digivolution card.
+    /// </summary>
     Inherited = 1 << 3,
+
+    /// <summary>
+    /// If the ability is treated as a rule instead of an effect.
+    /// This allows it to be used inside the Breeding Area.
+    /// </summary>
+    Rule = 1 << 4,
 }

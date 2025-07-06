@@ -2,6 +2,8 @@ namespace DCLib.Core.Services.AbilityService;
 
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
+using DCLib.Core.Services.AbilityService.Models;
+
 
 internal interface IAbilityService
 {
@@ -20,5 +22,5 @@ internal interface IAbilityService
     /// <param name="reasonAbility">The ability that caused this event.</param>
     /// <param name="reasonPlayer">The player that caused this event.</param>
     /// <returns>A list of abilities that were triggered.</returns>
-    public IEnumerable<Ability> GetTriggeredAbilities(TriggerEvent triggerEvent, IEnumerable<GameCard> targets, Player targetPlayer, Ability? reasonAbility, Player? reasonPlayer);
+    public IEnumerable<Ability> GetTriggeredAbilities(TriggerEvent triggerEvent, TriggerParameters triggerParameters);
 }
