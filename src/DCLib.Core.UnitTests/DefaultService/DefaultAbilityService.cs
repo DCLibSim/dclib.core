@@ -11,9 +11,13 @@ internal sealed class DefaultAbilityService : IAbilityService
     public void AddAbility(Ability ability)
     {
     }
-
-    public IEnumerable<Ability> GetTriggeredAbilities(TriggerEvent triggerEvent, EventProperties triggerParameters)
+    
+    public IEnumerable<Ability> PopTriggeredAbilities()
     {
         return [];
+    }
+
+    public void TriggerAbilitiesByEvent(TriggerEvent triggerEvent, EventProperties eventProperties)
+    {
     }
 }

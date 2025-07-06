@@ -6,13 +6,13 @@ using DCLib.Core.Game;
 using DCLib.Core.Game.Delegates;
 using DCLib.Core.Services.AbilityService;
 
-public class AddAbilityShould
+public class GetContinuousListShould
 {
     private readonly AbilityService abilityService;
 
     private readonly GameCard sourceCard;
 
-    public AddAbilityShould()
+    public GetContinuousListShould()
     {
         abilityService = new AbilityService();
         var cardData = new Card
@@ -27,21 +27,6 @@ public class AddAbilityShould
         {
             CardLocation = Location.BattleArea,
         };
-    }
-
-    [Fact]
-    public void AddAbility_ShouldAddToActivatedList_IfValid()
-    {
-        var ability = CreateTestAbility(AbilityType.Activated);
-
-        abilityService.AddAbility(ability);
-        abilityService.UpdateContinuousAbilities();
-
-        var actResult = abilityService.GetActivatedAbilities();
-        Assert.Contains(ability, actResult);
-
-        var contResult = abilityService.GetContinuousAbilities();
-        Assert.DoesNotContain(ability, contResult);
     }
 
     [Fact]
