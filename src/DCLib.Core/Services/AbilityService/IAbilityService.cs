@@ -4,7 +4,6 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 using DCLib.Core.Services.AbilityService.Models;
 
-
 internal interface IAbilityService
 {
     /// <summary>
@@ -14,13 +13,15 @@ internal interface IAbilityService
     public void AddAbility(Ability ability);
 
     /// <summary>
-    /// Gets the abilities that have triggered based on the provided parameters.
+    /// Pops out all of the abilities that got triggered before the trigger window.
     /// </summary>
-    /// <param name="triggerEvent">The event that occurred.</param>
-    /// <param name="targets">The cards that the event affected.</param>
-    /// <param name="targetPlayer">The player that the event affected.</param>
-    /// <param name="reasonAbility">The ability that caused this event.</param>
-    /// <param name="reasonPlayer">The player that caused this event.</param>
-    /// <returns>A list of abilities that were triggered.</returns>
-    public IEnumerable<Ability> GetTriggeredAbilities(TriggerEvent triggerEvent, TriggerParameters triggerParameters);
+    /// <returns>A list of abilities that have been triggered before its window.</returns>
+    public IEnumerable<Ability> PopTriggeredAbilities();
+
+    /// <summary>
+    /// Finds all the triggered abilities that trigger from an event and its event parameters.
+    /// </summary>
+    /// <param name="triggerEvent">The event that occurred and used to find the events that triggered.</param>
+    /// <param name="eventProperties">A set of event properties to be used as parameters inside the trigger conditions.</param>
+    public void TriggerAbilitiesByEvent(TriggerEvent triggerEvent, EventProperties eventProperties);
 }

@@ -3,7 +3,7 @@ namespace DCLib.Core.Services.AbilityService.Models;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 
-internal sealed record TriggerParameters
+internal sealed record EventProperties
 {
     /// <summary>
     /// The cards that the event targeted.

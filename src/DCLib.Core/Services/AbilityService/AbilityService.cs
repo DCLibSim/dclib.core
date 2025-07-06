@@ -10,6 +10,10 @@ internal sealed class AbilityService : IAbilityService
 
     private IEnumerable<Ability> activeContinuousAbilities = [];
 
+    private readonly List<Ability> pendingTriggerAbilities = [];
+
+    private readonly List<Ability> pendingImmediateAbilities = [];
+
     public AbilityService()
     {
         abilitySet = new();
@@ -30,19 +34,35 @@ internal sealed class AbilityService : IAbilityService
         return abilitySet.ActivatedAbilities.Where(ab => FilterAbilities(ab));
     }
 
-    public IEnumerable<Ability> GetTriggeredAbilities(TriggerEvent triggerEvent, TriggerParameters triggerParameters)
-    {
-        return abilitySet.TriggeredAbilities[triggerEvent].Where(ab => FilterAbilities(ab, triggerEvent, triggerParameters));
-    }
-
-    public IEnumerable<Ability> GetImmediateAbilities(TriggerEvent triggerEvent, TriggerParameters triggerParameters)
-    {
-        return abilitySet.ImmediateAbilities[triggerEvent].Where(ab => FilterAbilities(ab, triggerEvent, triggerParameters));
-    }
-
     public IEnumerable<Ability> GetContinuousAbilities()
     {
         return activeContinuousAbilities;
+    }
+
+    public IEnumerable<Ability> PopImmediateAbilities()
+    {
+        var triggeredAbilities = pendingImmediateAbilities.ToList();
+        pendingImmediateAbilities.Clear();
+        return triggeredAbilities;
+    }
+
+    public IEnumerable<Ability> PopTriggeredAbilities()
+    {
+        var triggeredAbilities = pendingTriggerAbilities.ToList();
+        pendingTriggerAbilities.Clear();
+        return triggeredAbilities;
+    }
+
+    public void TriggerAbilitiesByEvent(TriggerEvent triggerEvent, EventProperties triggerParameters)
+    {
+        var triggeredAbilities = abilitySet.TriggeredAbilities[triggerEvent].Where(ab => FilterAbilities(ab, triggerEvent, triggerParameters));
+        pendingTriggerAbilities.AddRange(triggeredAbilities);
+    }
+
+    public void TriggerImmediateAbilitiesByEvent(TriggerEvent triggerEvent, EventProperties triggerParameters)
+    {
+        var triggeredAbilities = abilitySet.ImmediateAbilities[triggerEvent].Where(ab => FilterAbilities(ab, triggerEvent, triggerParameters));
+        pendingImmediateAbilities.AddRange(triggeredAbilities);
     }
 
     public void UpdateContinuousAbilities()
@@ -50,7 +70,7 @@ internal sealed class AbilityService : IAbilityService
         activeContinuousAbilities = abilitySet.ContinuousAbilities.Where(ab => ab.Condition(ab, ab.Handler!.Controller, [], null, null, null, null));
     }
 
-    private static bool FilterAbilities(Ability ability, TriggerEvent? triggerEvent = null, TriggerParameters? conditionParameters = null)
+    private static bool FilterAbilities(Ability ability, TriggerEvent? triggerEvent = null, EventProperties? conditionParameters = null)
     {
         // All inherited abilities must be a digivolution card to be an active ability to get triggered.
         if (ability.AbilityTypeModifier == AbilityTypeModifier.Inherited && ability.Source.CardLocation != Location.DigivolutionCard)

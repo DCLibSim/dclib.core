@@ -12,7 +12,7 @@ internal sealed class DefaultAbilityService : IAbilityService
     {
     }
 
-    public IEnumerable<Ability> GetTriggeredAbilities(TriggerEvent triggerEvent, TriggerParameters triggerParameters)
+    public IEnumerable<Ability> GetTriggeredAbilities(TriggerEvent triggerEvent, EventProperties triggerParameters)
     {
         return [];
     }
