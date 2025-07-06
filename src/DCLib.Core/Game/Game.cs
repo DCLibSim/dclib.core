@@ -106,7 +106,12 @@ internal sealed class Game
         // Plays the card to the battle area as a new instance.
         CreateGameInstance(targetPlayer.Value, Location.BattleArea, gameCard);
 
-        var abilities = abilityService.GetTriggeredAbilities(TriggerEvent.Played, [gameCard], targetPlayer.Value, reasonAbility, sourcePlayer);
+        var abilities = abilityService.GetTriggeredAbilities(TriggerEvent.Played, new()
+        {
+            Targets = [gameCard],
+            TargetPlayer = targetPlayer,
+            ReasonAbility = reasonAbility,
+        });
         AbilityStack.AddToPendingTrigger(abilities);
     }
 
@@ -174,6 +179,7 @@ internal sealed class Game
         gameCard.CardLocation = location;
         var newInstance = new GameInstance
         {
+            Controller = targetPlayer,
             FieldIdentifier = new(),
             Location = location,
             TopCard = gameCard

@@ -14,6 +14,11 @@ internal sealed class GameInstance
     public required GameInstanceId FieldIdentifier { get; set; }
 
     /// <summary>
+    /// The player that owns the game instance.
+    /// </summary>
+    public required Player Controller { get; set; }
+
+    /// <summary>
     /// The location of the entity, it can only ever be part of either the <see cref="Location.BattleArea"/> or <see cref="Location.BreedingArea"/>.
     /// </summary>
     public Location Location { get; set; }

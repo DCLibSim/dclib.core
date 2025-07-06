@@ -23,6 +23,6 @@ internal sealed record TriggerParameters
     /// <summary>
     /// The player that owned the ability that triggered the event.
     /// </summary>
-    public Player? ReasonPlayer => ReasonAbility?.HandlerPlayer;
+    public Player? ReasonPlayer => ReasonAbility?.GetHandlerPlayer();
 
 }

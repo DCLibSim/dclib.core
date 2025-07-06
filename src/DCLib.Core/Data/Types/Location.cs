@@ -15,5 +15,6 @@ public enum Location
     DigivolutionCard = 1 << 7,
     LinkedCard = 1 << 8,
     Security = 1 << 9,
-    Trash = 1 << 10
+    Trash = 1 << 10,
+    AllZones = (1 << 11) - 1,
 }

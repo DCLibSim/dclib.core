@@ -26,6 +26,7 @@ internal sealed class Ability
 
     /// <summary>
     /// The player that this ability is registered on.
+    /// If you need to get the player the ability belongs to use <see cref="GetHandlerPlayer"/>.
     /// </summary>
     public Player? HandlerPlayer { get; internal set; }
 
@@ -94,7 +95,7 @@ internal sealed class Ability
     /// The locations this ability can be applied.
     /// Is not necessary for <see cref="AbilityType.Single"/> <see cref="AbilityType.Continuous"/> abilities.
     /// </summary>
-    public Location Location { get; private set; } = Location.Unknown;
+    public Location Location { get; private set; } = Location.AllZones;
 
     /// <summary>
     /// The trigger condition of the ability, if an event is triggered. This determines
@@ -204,6 +205,8 @@ internal sealed class Ability
 
     internal static void RegisterFunctions(Lua lua)
     {
+        lua.RegisterFunction<Ability>(nameof(GetHandlerPlayer));
+
         lua.RegisterFunction<Ability>(nameof(SetType));
         lua.RegisterFunction<Ability>(nameof(SetTypeModifier));
         // lua.RegisterFunction<Ability>(nameof(SetDescription));
