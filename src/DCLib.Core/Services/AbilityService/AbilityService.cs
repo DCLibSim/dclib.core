@@ -67,7 +67,7 @@ internal sealed class AbilityService : IAbilityService
 
     public void UpdateContinuousAbilities()
     {
-        activeContinuousAbilities = abilitySet.ContinuousAbilities.Where(ab => ab.Condition(ab, ab.Handler!.Controller, [], null, null, null, null));
+        activeContinuousAbilities = abilitySet.ContinuousAbilities.Where(ab => FilterAbilities(ab));
     }
 
     private static bool FilterAbilities(Ability ability, TriggerEvent? triggerEvent = null, EventProperties? conditionParameters = null)

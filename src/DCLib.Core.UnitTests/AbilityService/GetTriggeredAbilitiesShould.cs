@@ -12,7 +12,6 @@
 
 //     private readonly GameCard sourceCard;
 
-
 //     public GetTriggeredAbilitiesShould()
 //     {
 //         sut = new AbilityService();
