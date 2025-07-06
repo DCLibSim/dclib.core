@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 using DCLib.Core.Services.AbilityService;
+using DCLib.Core.Services.AbilityService.Models;
 
 internal sealed class DefaultAbilityService : IAbilityService
 {
@@ -11,7 +12,7 @@ internal sealed class DefaultAbilityService : IAbilityService
     {
     }
 
-    public IEnumerable<Ability> GetTriggeredAbilities(TriggerEvent triggerEvent, IEnumerable<GameCard> targets, Player targetPlayer, Ability? reasonAbility, Player? reasonPlayer)
+    public IEnumerable<Ability> GetTriggeredAbilities(TriggerEvent triggerEvent, TriggerParameters triggerParameters)
     {
         return [];
     }

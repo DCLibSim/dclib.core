@@ -17,7 +17,7 @@ internal sealed class AbilityService : IAbilityService
 
     public void AddAbility(Ability ability)
     {
-        if (ability.Handler is null)
+        if (ability.Handler is null && ability.HandlerPlayer is null)
         {
             return;
         }

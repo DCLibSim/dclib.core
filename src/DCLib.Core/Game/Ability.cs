@@ -95,7 +95,7 @@ internal sealed class Ability
     /// The locations this ability can be applied.
     /// Is not necessary for <see cref="AbilityType.Single"/> <see cref="AbilityType.Continuous"/> abilities.
     /// </summary>
-    public Location Location { get; private set; } = Location.AllZones;
+    public Location Location { get; internal set; } = Location.AllZones;
 
     /// <summary>
     /// The trigger condition of the ability, if an event is triggered. This determines
