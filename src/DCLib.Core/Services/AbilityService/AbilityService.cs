@@ -55,13 +55,17 @@ internal sealed class AbilityService : IAbilityService
 
     public void TriggerAbilitiesByEvent(TriggerEvent triggerEvent, EventProperties triggerParameters)
     {
-        var triggeredAbilities = abilitySet.TriggeredAbilities[triggerEvent].Where(ab => FilterAbilities(ab, triggerEvent, triggerParameters));
+        var triggeredAbilities = abilitySet.TriggeredAbilities[triggerEvent]
+            .Where(ab => FilterAbilities(ab, triggerEvent, triggerParameters))
+            .Except(pendingTriggerAbilities);
         pendingTriggerAbilities.AddRange(triggeredAbilities);
     }
 
     public void TriggerImmediateAbilitiesByEvent(TriggerEvent triggerEvent, EventProperties triggerParameters)
     {
-        var triggeredAbilities = abilitySet.ImmediateAbilities[triggerEvent].Where(ab => FilterAbilities(ab, triggerEvent, triggerParameters));
+        var triggeredAbilities = abilitySet.ImmediateAbilities[triggerEvent]
+            .Where(ab => FilterAbilities(ab, triggerEvent, triggerParameters))
+            .Except(pendingImmediateAbilities);
         pendingImmediateAbilities.AddRange(triggeredAbilities);
     }
 
