@@ -56,7 +56,7 @@ internal sealed class AbilityService : IAbilityService
     public void TriggerAbilitiesByEvent(TriggerEvent triggerEvent, EventProperties triggerParameters)
     {
         var triggeredAbilities = abilitySet.TriggeredAbilities[triggerEvent]
-            .Where(ab => FilterAbilities(ab, triggerEvent, triggerParameters))
+            .Where(ab => FilterTriggeredAbilities(ab, triggerEvent, triggerParameters))
             .Except(pendingTriggerAbilities);
         pendingTriggerAbilities.AddRange(triggeredAbilities);
     }
@@ -64,7 +64,7 @@ internal sealed class AbilityService : IAbilityService
     public void TriggerImmediateAbilitiesByEvent(TriggerEvent triggerEvent, EventProperties triggerParameters)
     {
         var triggeredAbilities = abilitySet.ImmediateAbilities[triggerEvent]
-            .Where(ab => FilterAbilities(ab, triggerEvent, triggerParameters))
+            .Where(ab => FilterTriggeredAbilities(ab, triggerEvent, triggerParameters))
             .Except(pendingImmediateAbilities);
         pendingImmediateAbilities.AddRange(triggeredAbilities);
     }
@@ -77,13 +77,13 @@ internal sealed class AbilityService : IAbilityService
     private static bool FilterAbilities(Ability ability, TriggerEvent? triggerEvent = null, EventProperties? conditionParameters = null)
     {
         // All inherited abilities must be a digivolution card to be an active ability to get triggered.
-        if (ability.AbilityTypeModifier == AbilityTypeModifier.Inherited && ability.Source.CardLocation != Location.DigivolutionCard)
+        if (ability.AbilityTypeModifier is AbilityTypeModifier.Inherited && ability.Source.CardLocation != Location.DigivolutionCard)
         {
             return false;
         }
 
         // For all non-inherited abilities, it checks the location of the ability.
-        if (ability.AbilityTypeModifier != AbilityTypeModifier.Inherited && (ability.Location & ability.Source.CardLocation) == 0)
+        if (ability.AbilityTypeModifier is not AbilityTypeModifier.Inherited && (ability.Location & ability.Source.CardLocation) == 0)
         {
             return false;
         }
@@ -94,5 +94,16 @@ internal sealed class AbilityService : IAbilityService
         }
 
         return ability.Condition(ability, ability.GetHandlerPlayer(), conditionParameters.Targets, conditionParameters.TargetPlayer, triggerEvent, conditionParameters.ReasonAbility, conditionParameters.ReasonPlayer);
+    }
+
+    public static bool FilterTriggeredAbilities(Ability ability, TriggerEvent triggerEvent, EventProperties conditionParameters)
+    {
+        // A triggered ability that is not a field effect must be affected by the event directly.
+        if (ability.AbilityTypeModifier is not AbilityTypeModifier.Field && conditionParameters.Targets.Contains(ability.Handler))
+        {
+            return false;
+        }
+
+        return FilterAbilities(ability, triggerEvent, conditionParameters);
     }
 }

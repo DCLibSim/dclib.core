@@ -1,129 +1,140 @@
-// namespace DCLib.Core.UnitTests.AbilityService;
+namespace DCLib.Core.UnitTests.AbilityService;
 
-// using DCLib.Core.Data;
-// using DCLib.Core.Data.Types;
-// using DCLib.Core.Game;
-// using DCLib.Core.Services.AbilityService;
-// using DCLib.Core.Services.AbilityService.Models;
+using DCLib.Core.Data;
+using DCLib.Core.Data.Types;
+using DCLib.Core.Game;
+using DCLib.Core.Game.Delegates;
+using DCLib.Core.Services.AbilityService;
+using DCLib.Core.Services.AbilityService.Models;
 
-// public class GetTriggeredAbilitiesShould
-// {
-//     private readonly AbilityService sut;
+public class GetTriggeredListShould
+{
+    private readonly AbilityService abilityService;
 
-//     private readonly GameCard sourceCard;
+    private readonly GameCard sourceCard;
 
-//     public GetTriggeredAbilitiesShould()
-//     {
-//         sut = new AbilityService();
-//         var cardData = new Card
-//         {
-//             SetId = string.Empty,
-//             CardName = 0,
-//             CardType = CardTypes.Digimon,
-//             Colour = Colour.White,
-//             Cost = 5,
-//         };
-//         sourceCard = new GameCard(cardData, 0, sut)
-//         {
-//             CardLocation = Location.BattleArea,
-//         };
-//     }
+    private readonly EventProperties defaultParameters;
 
-//     [Fact]
-//     public void GetTriggeredAbilities_ShouldFilterOutNonMatchingAbilities()
-//     {
-//         var handler = Substitute.For<GameCard>();
-//         handler.Controller.Returns(Player.One);
+    public GetTriggeredListShould()
+    {
+        abilityService = new AbilityService();
 
-//         var ability = Substitute.For<Ability>();
-//         ability.Handler.Returns(handler);
-//         ability.HandlerPlayer.Returns(Player.One);
-//         ability.AbilityType.Returns(AbilityType.Triggered);
-//         ability.AbilityTypeModifier.Returns(AbilityTypeModifier.Normal);
-//         ability.Source.Returns(new GameCard { CardLocation = Location.BattleArea });
-//         ability.Location.Returns(Location.BattleArea);
-//         ability.Condition.Returns((ab, hp, t, tp, te, ra, rp) => true);
+        var cardData = new Card
+        {
+            SetId = string.Empty,
+            CardName = 0,
+            CardType = CardTypes.Digimon,
+            Colour = Colour.White,
+            Cost = 5,
+        };
 
-//         sut.AddAbility(ability);
+        sourceCard = new GameCard(cardData, 0, abilityService)
+        {
+            CardLocation = Location.BattleArea,
+        };
 
-//         var result = sut.GetTriggeredAbilities(TriggerEvent.Attack, new EventProperties());
+        defaultParameters = new EventProperties
+        {
+            Targets = [sourceCard],
+            TargetPlayer = sourceCard.Controller,
+            ReasonAbility = null,
+        };
+    }
 
-//         Assert.Contains(ability, result);
-//     }
+    [Fact]
+    public void NotReturnAbility_IfConditionFails()
+    {
+        var ability = CreateTestAbility(TriggerEvent.Played, (a, b, c, d, e, f, g) => false);
 
-//     [Fact]
-//     public void GetImmediateAbilities_ShouldCallConditionAndReturnIfTrue()
-//     {
-//         var handler = Substitute.For<GameCard>();
-//         handler.Controller.Returns(Player.One);
+        abilityService.AddAbility(ability);
 
-//         var ability = Substitute.For<Ability>();
-//         ability.Handler.Returns(handler);
-//         ability.HandlerPlayer.Returns(Player.One);
-//         ability.AbilityType.Returns(AbilityType.Immediate);
-//         ability.AbilityTypeModifier.Returns(AbilityTypeModifier.Normal);
-//         ability.Source.Returns(new GameCard { CardLocation = Location.BattleArea });
-//         ability.Location.Returns(Location.BattleArea);
-//         ability.Condition.Returns((ab, hp, t, tp, te, ra, rp) => true);
+        abilityService.TriggerAbilitiesByEvent(TriggerEvent.Played, defaultParameters);
+        var result = abilityService.PopTriggeredAbilities();
 
-//         sut.AddAbility(ability);
+        Assert.Empty(result);
+    }
 
-//         var result = sut.GetImmediateAbilities(TriggerEvent.Attack, new EventProperties());
+    [Fact]
+    public void NotReturnAbility_IfLocationDoesNotMatch()
+    {
+        var ability = CreateTestAbility(TriggerEvent.Played, null, Location.Hand);
 
-//         Assert.Contains(ability, result);
-//     }
+        abilityService.AddAbility(ability);
 
-//     [Fact]
-//     public void GetContinuousAbilities_ShouldReturnOnlyFilteredOnes_AfterUpdate()
-//     {
-//         var valid = Substitute.For<Ability>();
-//         var invalid = Substitute.For<Ability>();
+        abilityService.TriggerAbilitiesByEvent(TriggerEvent.Played, defaultParameters);
+        var result = abilityService.PopTriggeredAbilities();
 
-//         valid.Handler.Returns(Substitute.For<GameCard>());
-//         valid.Handler.Controller.Returns(Player.One);
-//         valid.AbilityType.Returns(AbilityType.Continuous);
-//         valid.AbilityTypeModifier.Returns(AbilityTypeModifier.Normal);
-//         valid.Source.Returns(new GameCard { CardLocation = Location.BattleArea });
-//         valid.Location.Returns(Location.BattleArea);
-//         valid.Condition.Returns((ab, hp, t, tp, te, ra, rp) => true);
+        Assert.Empty(result);
+    }
 
-//         invalid.Handler.Returns(Substitute.For<GameCard>());
-//         invalid.Handler.Controller.Returns(Player.One);
-//         invalid.AbilityType.Returns(AbilityType.Continuous);
-//         invalid.AbilityTypeModifier.Returns(AbilityTypeModifier.Normal);
-//         invalid.Source.Returns(new GameCard { CardLocation = Location.BattleArea });
-//         invalid.Location.Returns(Location.BattleArea);
-//         invalid.Condition.Returns((ab, hp, t, tp, te, ra, rp) => false);
+    [Fact]
+    public void NotReturnInheritedAbility_IfNotDigivolutionCard()
+    {
+        var ability = CreateTestAbility(TriggerEvent.Played, null, null, true);
 
-//         sut.AddAbility(valid);
-//         sut.AddAbility(invalid);
+        abilityService.AddAbility(ability);
 
-//         sut.UpdateContinuousAbilities();
+        abilityService.TriggerAbilitiesByEvent(TriggerEvent.Played, defaultParameters);
+        var result = abilityService.PopTriggeredAbilities();
 
-//         var result = sut.GetContinuousAbilities();
+        Assert.Empty(result);
+    }
 
-//         Assert.Single(result);
-//         Assert.Contains(valid, result);
-//     }
+    [Fact]
+    public void ReturnInheritedAbility_IfDigivolutionCard()
+    {
+        sourceCard.CardLocation = Location.DigivolutionCard;
+        var ability = CreateTestAbility(TriggerEvent.Played, null, null, true);
 
-//     [Fact]
-//     public void FilterAbilities_ShouldExcludeInherited_WhenNotInDigivolutionLocation()
-//     {
-//         var ability = Substitute.For<Ability>();
-//         ability.AbilityTypeModifier.Returns(AbilityTypeModifier.Inherited);
-//         ability.Source.Returns(new GameCard { CardLocation = Location.BattleArea });
+        abilityService.AddAbility(ability);
 
-//         var result = sut.GetTriggeredAbilities(TriggerEvent.Attack, new EventProperties());
+        abilityService.TriggerAbilitiesByEvent(TriggerEvent.Played, defaultParameters);
+        var result = abilityService.PopTriggeredAbilities();
 
-//         Assert.Empty(result);
-//     }
+        Assert.Contains(ability, result);
+    }
 
-//     private Ability CreateTestAbility()
-//     {
-//         return new()
-//         {
-//             AbilityIdentifier = Guid.NewGuid(),
-//             Source = sourceCard,
-//         };
-//     }
-// }
+    [Fact]
+    public void ReturnAbility_IfConditionIsNull()
+    {
+        var ability = CreateTestAbility(TriggerEvent.Played);
+
+        abilityService.AddAbility(ability);
+
+        abilityService.TriggerAbilitiesByEvent(TriggerEvent.Played, defaultParameters);
+        var result = abilityService.PopTriggeredAbilities();
+
+        Assert.Contains(ability, result);
+    }
+
+    [Fact]
+    public void ReturnAbility_IfConditionReturnsTrue()
+    {
+        var ability = CreateTestAbility(TriggerEvent.Played, (a, b, c, d, e, f, g) => true);
+
+        abilityService.AddAbility(ability);
+
+        abilityService.TriggerAbilitiesByEvent(TriggerEvent.Played, new EventProperties());
+        var result = abilityService.PopTriggeredAbilities();
+
+        Assert.Contains(ability, result);
+    }
+
+    private Ability CreateTestAbility(TriggerEvent triggerEvent, ConditionFunc? conditionFunc = null, Location? cardLocation = null, bool isInherited = false)
+    {
+        conditionFunc ??= DefaultFunctions.DefaultConditionFunction;
+
+        var ability = new Ability
+        {
+            AbilityIdentifier = Guid.NewGuid(),
+            Source = sourceCard,
+            Handler = sourceCard,
+            AbilityType = AbilityType.Triggered,
+            Event = triggerEvent,
+            AbilityTypeModifier = isInherited ? AbilityTypeModifier.Inherited : AbilityTypeModifier.None,
+            Location = cardLocation ?? sourceCard.CardLocation,
+        };
+        ability.SetCondition(conditionFunc);
+        return ability;
+    }
+}
