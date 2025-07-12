@@ -6,7 +6,7 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Extensions;
 using DCLib.Core.Game.Models;
 using DCLib.Core.Services.AbilityService;
-
+using DCLib.Core.Services.InstanceService;
 using NLua;
 
 internal sealed class Game
@@ -15,9 +15,9 @@ internal sealed class Game
 
     private readonly Dictionary<GameCardId, GameCard> gameCardIdentifiers;
 
-    private readonly Dictionary<GameInstanceId, GameInstance> gameInstanceIdentifiers;
-
     private readonly IAbilityService abilityService;
+
+    private readonly IInstanceService instanceService;
 
     private int gameMemory = 0;
 
@@ -28,6 +28,7 @@ internal sealed class Game
     public Game(IEnumerable<Card> player0, IEnumerable<Card> player1)
     {
         this.abilityService = new AbilityService();
+        this.instanceService = new InstanceService();
 
         var player0Cards = player0.Select(c => MapToGameCard(c, 0));
         var player1Cards = player1.Select(c => MapToGameCard(c, 1));
@@ -40,7 +41,6 @@ internal sealed class Game
         this.ImmediateAbilityStack = new();
 
         this.gameCardIdentifiers = player0Cards.Concat(player1Cards).ToDictionary(c => c.FieldId);
-        this.gameInstanceIdentifiers = new();
 
         GameCard MapToGameCard(Card card, Player player)
         {
@@ -163,38 +163,7 @@ internal sealed class Game
     /// <returns>The unique identifier of the game instance.</returns>
     private GameInstanceId? CreateGameInstance(Player targetPlayer, Location location, GameCard gameCard)
     {
-        // Game Instances can only be created on the field in the breeding area or battle area.
-        if (location is not Location.BreedingArea and not Location.BattleArea)
-        {
-            return null;
-        }
-
-        var targetField = players[targetPlayer];
-        if (location is Location.BreedingArea && targetField.BreedingArea is not null)
-        {
-            return null;
-        }
-
-        gameCard.CardLocation = location;
-        var newInstance = new GameInstance
-        {
-            Controller = targetPlayer,
-            FieldIdentifier = new(),
-            Location = location,
-            TopCard = gameCard
-        };
-
-        this.gameInstanceIdentifiers.Add(newInstance.FieldIdentifier, newInstance);
-        
-        if (location is Location.BattleArea)
-        {
-            targetField.BattleArea.Add(newInstance.FieldIdentifier);
-        }
-        else if (location is Location.BreedingArea)
-        {
-            targetField.BreedingArea = newInstance.FieldIdentifier;
-        }
-
-        return newInstance.FieldIdentifier;
+        var newInstance = instanceService.CreateInstance(targetPlayer, location, gameCard, players[targetPlayer]);
+        return newInstance?.FieldIdentifier;
     }
 }
