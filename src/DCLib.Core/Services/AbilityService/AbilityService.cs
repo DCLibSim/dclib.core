@@ -77,13 +77,13 @@ internal sealed class AbilityService : IAbilityService
     private static bool FilterAbilities(Ability ability, TriggerEvent? triggerEvent = null, EventProperties? conditionParameters = null)
     {
         // All inherited abilities must be a digivolution card to be an active ability to get triggered.
-        if (ability.AbilityTypeModifier is AbilityTypeModifier.Inherited && ability.Source.CardLocation != Location.DigivolutionCard)
+        if (ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Inherited) && ability.Source.CardLocation != Location.DigivolutionCard)
         {
             return false;
         }
 
         // For all non-inherited abilities, it checks the location of the ability.
-        if (ability.AbilityTypeModifier is not AbilityTypeModifier.Inherited && (ability.Location & ability.Source.CardLocation) == 0)
+        if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Inherited) && (ability.Location & ability.Source.CardLocation) == 0)
         {
             return false;
         }
@@ -99,7 +99,7 @@ internal sealed class AbilityService : IAbilityService
     public static bool FilterTriggeredAbilities(Ability ability, TriggerEvent triggerEvent, EventProperties conditionParameters)
     {
         // A triggered ability that is not a field effect must be affected by the event directly.
-        if (((ability.AbilityTypeModifier & AbilityTypeModifier.Field) == AbilityTypeModifier.None) && conditionParameters.Targets.Contains(ability.Handler))
+        if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field) && conditionParameters.Targets.Contains(ability.Handler))
         {
             return false;
         }
