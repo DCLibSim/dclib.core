@@ -17,7 +17,6 @@ internal sealed class InstanceService : IInstanceService
 
         if (location == Location.BreedingArea && targetField.BreedingArea is not null)
         {
-
             return null;
         }
 
