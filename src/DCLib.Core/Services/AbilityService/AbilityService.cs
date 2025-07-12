@@ -99,7 +99,7 @@ internal sealed class AbilityService : IAbilityService
     public static bool FilterTriggeredAbilities(Ability ability, TriggerEvent triggerEvent, EventProperties conditionParameters)
     {
         // A triggered ability that is not a field effect must be affected by the event directly.
-        if (ability.AbilityTypeModifier is not AbilityTypeModifier.Field && conditionParameters.Targets.Contains(ability.Handler))
+        if (((ability.AbilityTypeModifier & AbilityTypeModifier.Field) == AbilityTypeModifier.None) && conditionParameters.Targets.Contains(ability.Handler))
         {
             return false;
         }

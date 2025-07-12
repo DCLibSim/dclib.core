@@ -124,6 +124,8 @@ public class GetTriggeredListShould
     {
         conditionFunc ??= DefaultFunctions.DefaultConditionFunction;
 
+        var isInheritedModifier = isInherited ? AbilityTypeModifier.Inherited : AbilityTypeModifier.None;
+        var isFieldModifier = AbilityTypeModifier.Field;
         var ability = new Ability
         {
             AbilityIdentifier = Guid.NewGuid(),
@@ -131,7 +133,7 @@ public class GetTriggeredListShould
             Handler = sourceCard,
             AbilityType = AbilityType.Triggered,
             Event = triggerEvent,
-            AbilityTypeModifier = isInherited ? AbilityTypeModifier.Inherited : AbilityTypeModifier.None,
+            AbilityTypeModifier = isFieldModifier | isInheritedModifier,
             Location = cardLocation ?? sourceCard.CardLocation,
         };
         ability.SetCondition(conditionFunc);
