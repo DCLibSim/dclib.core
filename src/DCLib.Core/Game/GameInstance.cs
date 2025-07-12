@@ -79,6 +79,21 @@ internal sealed class GameInstance
         return previousTopCard;
     }
 
+    public bool IsStackContains(GameCardId gameCardId)
+    {
+        if (this.TopCard.FieldId == gameCardId)
+        {
+            return true;
+        }
+
+        if (this.Stack.Any(c => c.FieldId == gameCardId))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
     private void UpdateTopCard(GameCard gameCard)
     {
         TopCard = gameCard;

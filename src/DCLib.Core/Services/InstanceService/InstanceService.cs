@@ -50,7 +50,7 @@ internal sealed class InstanceService : IInstanceService
 
     public GameInstance? FindByCard(GameCardId cardId)
     {
-        return instanceMap.Values.FirstOrDefault(inst => inst.TopCard.FieldId == cardId);
+        return instanceMap.Values.FirstOrDefault(inst => inst.IsStackContains(cardId));
     }
 
     public GameInstance? GetInstance(GameInstanceId instanceId)
