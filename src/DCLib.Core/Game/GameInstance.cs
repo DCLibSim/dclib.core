@@ -79,6 +79,11 @@ internal sealed class GameInstance
         return previousTopCard;
     }
 
+    /// <summary>
+    /// Checks if any card in this instance is the game card id. (Top Card, Linked Card(s), or Digivolution card(s).)
+    /// </summary>
+    /// <param name="gameCardId">The unique identifier of the card.</param>
+    /// <returns>If the identifier is part of this instance.</returns>
     public bool IsStackContains(GameCardId gameCardId)
     {
         if (this.TopCard.FieldId == gameCardId)
