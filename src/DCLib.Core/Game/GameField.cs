@@ -2,28 +2,25 @@ namespace DCLib.Core.Game;
 
 using System.Linq;
 using DCLib.Core.Data.Types;
+using DCLib.Core.Game.Models;
 
-public sealed class GameField
+internal sealed class GameField
 {
-    private readonly List<Guid> deck;
+    private readonly List<GameCardId> deck;
 
-    private readonly List<Guid> digiEggDeck;
+    private readonly List<GameCardId> digiEggDeck;
 
-    private readonly List<GameInstance> battleArea;
+    private readonly List<GameCardId> security;
 
-    private GameInstance? breedingArea;
+    private readonly List<GameCardId> trash;
 
-    private readonly List<Guid> security;
-
-    private readonly List<Guid> trash;
-
-    private readonly List<Guid> hand;
+    private readonly List<GameCardId> hand;
 
     public GameField(Player player, IEnumerable<GameCard> playerCards)
     {
         this.deck = playerCards.Where(c => c.CardLocation == Location.Deck).Select(c => c.FieldId).ToList();
         this.digiEggDeck = playerCards.Where(c => c.CardLocation == Location.DigiEggDeck).Select(c => c.FieldId).ToList();
-        this.battleArea = [];
+        this.BattleArea = [];
         this.security = [];
         this.trash = [];
         this.hand = [];
@@ -36,6 +33,16 @@ public sealed class GameField
     public Player Player { get; }
 
     /// <summary>
+    /// The unique identifier of the game instance that exists in the breeding area.
+    /// </summary>
+    public GameInstanceId? BreedingArea { get; set; }
+
+    /// <summary>
+    /// The list of game instances in the battle area for the player.
+    /// </summary>
+    public List<GameInstanceId> BattleArea { get; }
+
+    /// <summary>
     /// Shuffles the player's deck.
     /// </summary>
     public void ShuffleDeck()
@@ -44,45 +51,11 @@ public sealed class GameField
     }
 
     /// <summary>
-    /// Creates a game instance based off a game card.
-    /// </summary>
-    /// <param name="gameCard"></param>
-    public GameInstance? CreateInstance(GameCard gameCard, Location location)
-    {
-        if (location is Location.BreedingArea && breedingArea is not null)
-        {
-            return null;
-        }
-        else if (location is not Location.BreedingArea and not Location.BattleArea)
-        {
-            return null;
-        }
-
-        gameCard.CardLocation = location;
-        var newInstance = new GameInstance
-        {
-            Location = location,
-            TopCard = gameCard
-        };
-        
-        if (location is Location.BattleArea)
-        {
-            this.battleArea.Add(newInstance);
-        }
-        else if (location is Location.BreedingArea)
-        {
-            breedingArea = newInstance;
-        }
-
-        return newInstance;
-    }
-
-    /// <summary>
     /// Draws a number of cards for the player.
     /// </summary>
     /// <param name="drawNumber">The number of cards to draw.</param>
     /// <returns>The list of cards that were drawn.</returns>
-    public IEnumerable<Guid> Draw(int drawNumber)
+    public IEnumerable<GameCardId> Draw(int drawNumber)
     {
         var cardsToDraw = deck.Take(drawNumber);
         deck.RemoveRange(0, drawNumber);
@@ -95,7 +68,7 @@ public sealed class GameField
     /// </summary>
     /// <param name="recoverNumber">The number of cards to recover.</param>
     /// <returns>The list of cards that were recovered.</returns>
-    public IEnumerable<Guid> Recover(int recoverNumber)
+    public IEnumerable<GameCardId> Recover(int recoverNumber)
     {
         var cardsToRecover = deck.Take(recoverNumber);
         deck.RemoveRange(0, recoverNumber);
@@ -107,7 +80,7 @@ public sealed class GameField
     /// Shuffles the zone provided.
     /// </summary>
     /// <param name="zone">The list to shuffle.</param>
-    private List<Guid> ShuffleLocation(List<Guid> zone)
+    private List<GameCardId> ShuffleLocation(List<GameCardId> zone)
     {
         var rand = new Random();
         for (var i = zone.Count - 1; i > 0; i--)

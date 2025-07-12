@@ -7,8 +7,7 @@ using DCLib.Core.Services.Models;
 /// <summary>
 /// A service used for sending back messages to the server from the Core Game Calculator.
 /// </summary>
-public sealed class GameMessageService : IGameMessageService
-
+internal sealed class GameMessageService : IGameMessageService
 {
     List<GameMessage> messageHistory;
 

@@ -3,33 +3,48 @@ namespace DCLib.Core.Game;
 using System;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Services;
+using DCLib.Core.Extensions;
+using DCLib.Core.Game.Models;
+using DCLib.Core.Services.AbilityService;
 
-public sealed class Game
+using NLua;
+
+internal sealed class Game
 {
     private readonly Dictionary<Player, GameField> players;
 
-    private readonly Dictionary<Guid, GameCard> gameCardIdentifiers;
+    private readonly Dictionary<GameCardId, GameCard> gameCardIdentifiers;
 
-    private readonly IGameMessageService gameMessageService;
+    private readonly Dictionary<GameInstanceId, GameInstance> gameInstanceIdentifiers;
+
+    private readonly IAbilityService abilityService;
 
     private int gameMemory = 0;
 
-    public Game(IGameMessageService gameMessageService, IEnumerable<Card> player0, IEnumerable<Card> player1)
+    internal AbilityStack AbilityStack { get; }
+
+    internal AbilityStack ImmediateAbilityStack { get; }
+
+    public Game(IEnumerable<Card> player0, IEnumerable<Card> player1)
     {
+        this.abilityService = new AbilityService();
+
         var player0Cards = player0.Select(c => MapToGameCard(c, 0));
         var player1Cards = player1.Select(c => MapToGameCard(c, 1));
 
-        this.gameMessageService = gameMessageService;
         this.players = [];
         this.players.Add(0, new GameField(0, player0Cards));
         this.players.Add(1, new GameField(1, player1Cards));
 
-        gameCardIdentifiers = player0Cards.Concat(player1Cards).ToDictionary(c => c.FieldId);
+        this.AbilityStack = new();
+        this.ImmediateAbilityStack = new();
 
-        static GameCard MapToGameCard(Card card, Player player)
+        this.gameCardIdentifiers = player0Cards.Concat(player1Cards).ToDictionary(c => c.FieldId);
+        this.gameInstanceIdentifiers = new();
+
+        GameCard MapToGameCard(Card card, Player player)
         {
-            return new GameCard
+            return new GameCard(card, player, this.abilityService)
             {
                 CardData = card,
                 CardLocation = card.CardType is CardTypes.DigiEgg ? Location.DigiEggDeck : Location.Deck,
@@ -67,12 +82,20 @@ public sealed class Game
     }
 
     /// <summary>
+    /// Returns a list of actions that the user can choose during an open game state.
+    /// </summary>
+    public void GetOpenGameStateOptions()
+    {
+
+    }
+
+    /// <summary>
     /// Plays a Digimon or Tamer to the field.
     /// </summary>    
     /// <param name="sourcePlayer">The player that owns the effect that is playing a card.</param>
     /// <param name="gameCard">The card to play to the field.</param>
     /// <param name="targetPlayer">The player that will play the game card.</param>
-    public void PlayCard(Player sourcePlayer, GameCard gameCard, Player? targetPlayer = null)
+    public void PlayCard(Player sourcePlayer, GameCard gameCard, Ability? reasonAbility = null, Player? targetPlayer = null)
     {
         targetPlayer ??= sourcePlayer;
 
@@ -81,7 +104,14 @@ public sealed class Game
         this.gameMemory -= cost;
 
         // Plays the card to the battle area as a new instance.
-        players[targetPlayer.Value].CreateInstance(gameCard, Location.BattleArea);
+        CreateGameInstance(targetPlayer.Value, Location.BattleArea, gameCard);
+
+        abilityService.TriggerAbilitiesByEvent(TriggerEvent.Played, new()
+        {
+            Targets = [gameCard],
+            TargetPlayer = targetPlayer,
+            ReasonAbility = reasonAbility,
+        });
     }
 
     /// <summary>
@@ -114,5 +144,57 @@ public sealed class Game
         Recover(0, 5);
 
         return Task.CompletedTask;
+    }
+
+    internal static void RegisterFunctions(Lua lua)
+    {
+        lua.RegisterFunction<Game>(nameof(Draw));
+        lua.RegisterFunction<Game>(nameof(PlayCard));
+        lua.RegisterFunction<Game>(nameof(Recover));
+    }
+
+    /// <summary>
+    /// Creates a game instance based off of a card in the game.
+    /// </summary>
+    /// <param name="targetPlayer">The player whose field the instance will be created on.</param>
+    /// <param name="location">Whether the instance will be part of the breeding area or battle area.</param>
+    /// <param name="gameCard">The card to create the instance from.</param>
+    /// <param name="sourcePlayer">The player who is responsible for creating the instance.</param>
+    /// <returns>The unique identifier of the game instance.</returns>
+    private GameInstanceId? CreateGameInstance(Player targetPlayer, Location location, GameCard gameCard)
+    {
+        // Game Instances can only be created on the field in the breeding area or battle area.
+        if (location is not Location.BreedingArea and not Location.BattleArea)
+        {
+            return null;
+        }
+
+        var targetField = players[targetPlayer];
+        if (location is Location.BreedingArea && targetField.BreedingArea is not null)
+        {
+            return null;
+        }
+
+        gameCard.CardLocation = location;
+        var newInstance = new GameInstance
+        {
+            Controller = targetPlayer,
+            FieldIdentifier = new(),
+            Location = location,
+            TopCard = gameCard
+        };
+
+        this.gameInstanceIdentifiers.Add(newInstance.FieldIdentifier, newInstance);
+        
+        if (location is Location.BattleArea)
+        {
+            targetField.BattleArea.Add(newInstance.FieldIdentifier);
+        }
+        else if (location is Location.BreedingArea)
+        {
+            targetField.BreedingArea = newInstance.FieldIdentifier;
+        }
+
+        return newInstance.FieldIdentifier;
     }
 }

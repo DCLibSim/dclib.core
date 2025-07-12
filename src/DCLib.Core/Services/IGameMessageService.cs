@@ -21,7 +21,7 @@ public interface IGameMessageService
     /// <returns></returns>
     public bool ChooseYesNo(Player player);
 
-    public void InitializeGame(Dictionary<Guid, GameCard> cards);
+    internal void InitializeGame(Dictionary<Guid, GameCard> cards);
 
     public void UpdateCardPosition(Guid fieldIdentifier, Location location, global::System.Boolean suspended, global::System.Boolean faceUp);
 }
