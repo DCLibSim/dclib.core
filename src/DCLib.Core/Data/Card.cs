@@ -3,7 +3,7 @@
 using DCLib.Core.Data.Types;
 
 /// <summary>
-/// Represents a card's data and information.
+/// The card data from the database.
 /// </summary>
 public sealed class Card
 {

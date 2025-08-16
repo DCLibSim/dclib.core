@@ -17,7 +17,9 @@ internal sealed class Game
 
     private readonly IAbilityService abilityService;
 
-    private readonly IInstanceService instanceService;
+    private readonly IGetInstanceService getInstanceService;
+    
+    private readonly IUpdateInstanceService updateInstanceService;
 
     private int gameMemory = 0;
 
@@ -28,7 +30,10 @@ internal sealed class Game
     public Game(IEnumerable<Card> player0, IEnumerable<Card> player1)
     {
         this.abilityService = new AbilityService();
-        this.instanceService = new InstanceService();
+        var instanceService = new InstanceService();
+        
+        this.getInstanceService = instanceService;
+        this.updateInstanceService = instanceService;
 
         var player0Cards = player0.Select(c => MapToGameCard(c, 0));
         var player1Cards = player1.Select(c => MapToGameCard(c, 1));
@@ -163,7 +168,7 @@ internal sealed class Game
     /// <returns>The unique identifier of the game instance.</returns>
     private GameInstanceId? CreateGameInstance(Player targetPlayer, Location location, GameCard gameCard)
     {
-        var newInstance = instanceService.CreateInstance(targetPlayer, location, gameCard, players[targetPlayer]);
+        var newInstance = updateInstanceService.CreateInstance(targetPlayer, location, gameCard, players[targetPlayer]);
         return newInstance?.FieldIdentifier;
     }
 }

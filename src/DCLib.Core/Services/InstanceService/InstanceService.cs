@@ -4,7 +4,7 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 using DCLib.Core.Game.Models;
 
-internal sealed class InstanceService : IInstanceService
+internal sealed class InstanceService : IUpdateInstanceService
 {
     private readonly Dictionary<GameInstanceId, GameInstance> instanceMap = new();
 
