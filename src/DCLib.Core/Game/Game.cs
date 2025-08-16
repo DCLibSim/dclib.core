@@ -17,8 +17,6 @@ internal sealed class Game
 
     private readonly IAbilityService abilityService;
 
-    private readonly IGetInstanceService getInstanceService;
-    
     private readonly IUpdateInstanceService updateInstanceService;
 
     private int gameMemory = 0;
@@ -30,10 +28,8 @@ internal sealed class Game
     public Game(IEnumerable<Card> player0, IEnumerable<Card> player1)
     {
         this.abilityService = new AbilityService();
-        var instanceService = new InstanceService();
         
-        this.getInstanceService = instanceService;
-        this.updateInstanceService = instanceService;
+        this.updateInstanceService = new InstanceService();
 
         var player0Cards = player0.Select(c => MapToGameCard(c, 0));
         var player1Cards = player1.Select(c => MapToGameCard(c, 1));
