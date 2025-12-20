@@ -3,6 +3,9 @@ namespace DCLib.Core.Services;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 
+/// <summary>
+/// A service used for sending back messages to the server from the Core Game Calculator.
+/// </summary>
 public interface IGameMessageService
 {
     /// <summary>
@@ -23,5 +26,12 @@ public interface IGameMessageService
 
     internal void InitializeGame(Dictionary<Guid, GameCard> cards);
 
-    public void UpdateCardPosition(Guid fieldIdentifier, Location location, global::System.Boolean suspended, global::System.Boolean faceUp);
+    /// <summary>
+    /// Updates the card position for a card.
+    /// </summary>
+    /// <param name="fieldIdentifier">The card's field identifier.</param>
+    /// <param name="location">The location to move the card to.</param>
+    /// <param name="suspended">If the card is suspended.</param>
+    /// <param name="faceUp">If the card is face-up.</param>
+    public void UpdateCardPosition(Guid fieldIdentifier, Location location, bool suspended, bool faceUp);
 }

@@ -10,7 +10,7 @@ var archetype = new Archetype(100);
 Console.WriteLine((archetype == new Archetype(50)).ToString());
 
 var lua = new Lua();
-lua.RegisterDCLibFunctions();
+lua.RegisterDcLibFunctions();
 lua.RegisterFunction("WriteMessage", typeof(Console).GetMethod("WriteLine", new[] { typeof(string) }));
 
 var card = new Card

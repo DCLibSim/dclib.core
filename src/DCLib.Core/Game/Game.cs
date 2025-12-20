@@ -94,6 +94,7 @@ internal sealed class Game
     /// </summary>    
     /// <param name="sourcePlayer">The player that owns the effect that is playing a card.</param>
     /// <param name="gameCard">The card to play to the field.</param>
+    /// <param name="reasonAbility">The ability causing the card to be played.</param>
     /// <param name="targetPlayer">The player that will play the game card.</param>
     public void PlayCard(Player sourcePlayer, GameCard gameCard, Ability? reasonAbility = null, Player? targetPlayer = null)
     {
@@ -159,7 +160,6 @@ internal sealed class Game
     /// <param name="targetPlayer">The player whose field the instance will be created on.</param>
     /// <param name="location">Whether the instance will be part of the breeding area or battle area.</param>
     /// <param name="gameCard">The card to create the instance from.</param>
-    /// <param name="sourcePlayer">The player who is responsible for creating the instance.</param>
     /// <returns>The unique identifier of the game instance.</returns>
     private GameInstanceId? CreateGameInstance(Player targetPlayer, Location location, GameCard gameCard)
     {

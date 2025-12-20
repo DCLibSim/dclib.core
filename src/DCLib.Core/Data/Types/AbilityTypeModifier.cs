@@ -6,6 +6,9 @@ namespace DCLib.Core.Data.Types;
 [Flags]
 public enum AbilityTypeModifier
 {
+    /// <summary>
+    /// Has no ability type modifier.
+    /// </summary>
     None = 0,
     
     /// <summary>
