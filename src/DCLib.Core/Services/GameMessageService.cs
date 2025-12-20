@@ -9,12 +9,7 @@ using DCLib.Core.Services.Models;
 /// </summary>
 internal sealed class GameMessageService : IGameMessageService
 {
-    List<GameMessage> messageHistory;
-
-    public GameMessageService()
-    {
-        messageHistory = [];
-    }
+    private readonly List<GameMessage> messageHistory = [];
 
     public void InitializeGame(Dictionary<Guid, GameCard> cards)
     {

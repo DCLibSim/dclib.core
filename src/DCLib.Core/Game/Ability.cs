@@ -93,7 +93,6 @@ internal sealed class Ability
 
     /// <summary>
     /// The locations this ability can be applied.
-    /// Is not necessary for <see cref="AbilityType.Single"/> <see cref="AbilityType.Continuous"/> abilities.
     /// </summary>
     public Location Location { get; internal set; } = Location.AllZones;
 

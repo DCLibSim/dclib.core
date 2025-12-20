@@ -7,14 +7,24 @@ namespace DCLib.Core.Data.Types;
 [Flags]
 public enum AbilityProperty
 {
-    // An ability that has no special properties. Should not be applied to an ability.
+    /// <summary>
+    /// An ability that has no special properties. Should not be applied to an ability.
+    /// </summary>
     None = 0,
-    // An effect applied by an ability, (e.g. -DP for turn)
+    /// <summary>
+    /// An effect applied by an ability, (e.g. -DP for turn)
+    /// </summary>
     Effect = 1 << 0,
-    // An ability given to a card (e.g. '[On Deletion] Gain 1 memory')
+    /// <summary>
+    /// An ability given to a card (e.g. '[On Deletion] Gain 1 memory')
+    /// </summary>
     Ability = 1 << 1,
-    // A property that is part of the card (e.g. Digivolve)
+    /// <summary>
+    /// A property that is part of the card (e.g. Digivolve)
+    /// </summary>
     Rule = 1 << 2,
-    // A special rule that is part of the card (e.g. Special Digivolve/DNA Digivolve/DigiXros)
+    /// <summary>
+    /// A special rule that is part of the card (e.g. Special Digivolve/DNA Digivolve/DigiXros)
+    /// </summary>
     SpecialRule = 1 << 3
 }

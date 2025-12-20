@@ -5,5 +5,8 @@ namespace DCLib.Core.Data.Types;
 /// </summary>
 public enum AppliedEffect
 {
+    /// <summary>
+    /// No effect to apply, not a continuous ability.
+    /// </summary>
     None = 0,
 }
