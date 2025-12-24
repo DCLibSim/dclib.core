@@ -65,20 +65,6 @@ internal sealed class GameCard
     }
 
     /// <summary>
-    /// Determines if the current card belongs to any of the locations provided.
-    /// </summary>
-    /// <param name="location">All locations that are to be checked.</param>
-    /// <returns>If the card belongs to any of the locations provided.</returns>
-    public bool IsLocation(Location location)
-    {
-        // A card cannot be in multiple locations at once.
-        // However, it can be in a location and revealed at the same time.
-        // Revealed cards are generally not considered in the same location as the
-        // original location. So we don't want revealed cards to match the location.
-        return (location & this.CardLocation) == this.CardLocation;
-    }
-
-    /// <summary>
     /// Determines whether card has the designated colour.
     /// </summary>
     /// <param name="colours">A flag of all the different colours.</param>
