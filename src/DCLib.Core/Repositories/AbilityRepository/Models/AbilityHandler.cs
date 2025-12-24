@@ -1,6 +1,5 @@
 namespace DCLib.Core.Repositories.AbilityRepository.Models;
 
-using DCLib.Core.Game;
 using Game.Models;
 
 /// <summary>
