@@ -1,47 +1,18 @@
 # Gameplay Services
 ```mermaid
+graph TD
+    GameService --> GameplayService
+    GameplayService --> AbilityService
+    GameplayService --> GameFieldService
+    AbilityService --> AbilityRepository
+    AbilityService --> GameFieldRepository
+    GameFieldService --> GameFieldRepository
+    GameFieldService --> GameCardRepository
+    GameFieldService --> GameInstanceRepository
+```
+
+```mermaid
 classDiagram
-%% Orchestration / Rules
-    class GameService {
-        +startGame()
-        +endGame()
-        +interpretPlayerAction(action)
-        +watch()
-    }
-
-    class GameplayService {
-        +processTurn(player)
-        +activateAbility(action)
-        +attack()
-        +digivolveCard()
-        +playCard()
-        +assignAbilities(card)
-        +executeAbility(abilityId)
-    }
-
-%% Repositories
-    class GameCardRepository {
-        +createCard(attributes)
-        +modifyCard(id, newAttributes)
-        +getCard(id)
-    }
-
-    class GameInstanceRepository {
-        +createInstance(type, attributes)
-        +getInstance(id)
-        +deleteInstance(id)
-    }
-
-    class AbilityRepository {
-        +createAbility(attributes)
-        +getAbility(id)
-    }
-
-    class FieldRepository {
-        +moveCard(cardId, fromZone, toZone)
-        +getZoneContents(zoneId)
-    }
-
 %% Domain Entities (with bidirectional IDs)
     class GameCard {
         +Id
@@ -67,12 +38,6 @@ classDiagram
     }
 
 %% Dependencies / Relationships
-    GameService --> GameplayService : orchestrates
-    GameplayService --> GameCardRepository : reads/writes
-    GameplayService --> GameInstanceRepository : reads/writes
-    GameplayService --> AbilityRepository : reads/writes
-    GameplayService --> FieldRepository : reads/writes
-
     GameInstance --> GameCard : contains (via ContainedCardIds)
     GameCard --> Ability : owns (via AssignedAbilityIds)
     GameInstance --> Ability : owns (AssignedAbilityIds)

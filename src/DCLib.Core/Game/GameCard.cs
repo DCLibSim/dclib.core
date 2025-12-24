@@ -39,14 +39,6 @@ internal sealed class GameCard
     public Player Controller { get;  set; }
 
     /// <summary>
-    /// The zone that the card is located in. The card should start in the deck.
-    /// </summary>
-    /// <remarks>
-    /// A card can only be in one location, but may be revealed as well.
-    /// </remarks>
-    public Location CardLocation { get; internal set; }
-
-    /// <summary>
     /// If the card is face-up in the zone without being revealed.
     /// </summary>
     public bool IsFaceup { get; init; }
