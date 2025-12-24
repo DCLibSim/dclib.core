@@ -13,8 +13,8 @@ public class CreateInstanceShould
     {
         // Arrange
         var player = DefaultInstances.DefaultPlayer;
-        var card = DefaultInstances.DefaultGameCard;
-        var field = DefaultInstances.DefaultField;
+        var card = DefaultInstances.DefaultGameCard();
+        var field = DefaultInstances.DefaultField(card);
         var instanceService = new InstanceService();
 
         // Act
@@ -29,10 +29,9 @@ public class CreateInstanceShould
     {
         // Arrange
         var player = DefaultInstances.DefaultPlayer;
-        var card1 = new GameCard(DefaultInstances.DefaultCard, player, new DefaultAbilityService());
-        var card2 = new GameCard(DefaultInstances.DefaultCard, player, new DefaultAbilityService());
-        var field = DefaultInstances.DefaultField;
-        field.AddNewCards(card1.FieldId, card2.FieldId);
+        var card1 = DefaultInstances.DefaultGameCard();
+        var card2 = DefaultInstances.DefaultGameCard();
+        var field = DefaultInstances.DefaultField(card1, card2);
         var instanceService = new InstanceService();
 
         // Act
@@ -48,8 +47,8 @@ public class CreateInstanceShould
     {
         // Arrange
         var player = DefaultInstances.DefaultPlayer;
-        var card = DefaultInstances.DefaultGameCard;
-        var field = DefaultInstances.DefaultField;
+        var card = DefaultInstances.DefaultGameCard();
+        var field = DefaultInstances.DefaultField(card);
         var instanceService = new InstanceService();
 
         // Act
@@ -67,8 +66,8 @@ public class CreateInstanceShould
     {
         // Arrange
         var player = DefaultInstances.DefaultPlayer;
-        var card = DefaultInstances.DefaultGameCard;
-        var field = DefaultInstances.DefaultField;
+        var card = DefaultInstances.DefaultGameCard();
+        var field = DefaultInstances.DefaultField(card);
         var instanceService = new InstanceService();
 
         // Act

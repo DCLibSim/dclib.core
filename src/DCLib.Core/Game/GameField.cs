@@ -77,15 +77,6 @@ internal class GameField
     }
 
     /// <summary>
-    /// A method only used for testing to add new cards to the deck.
-    /// </summary>
-    /// <param name="cards">New cards to add.</param>
-    internal void AddNewCards(params GameCardId[] cards)
-    {
-        this.deck.AddRange(cards);
-    }
-
-    /// <summary>
     /// Shuffles the zone provided.
     /// </summary>
     /// <param name="zone">The list to shuffle.</param>

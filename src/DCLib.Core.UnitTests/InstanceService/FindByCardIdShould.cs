@@ -12,8 +12,8 @@ public class FindByCardIdShould
     {
         // Arrange
         var player = DefaultInstances.DefaultPlayer;
-        var card = DefaultInstances.DefaultGameCard;
-        var field = DefaultInstances.DefaultField;
+        var card = DefaultInstances.DefaultGameCard();
+        var field = DefaultInstances.DefaultField(card);
         var instanceService = new InstanceService();
         var instance = instanceService.CreateInstance(player, Location.BattleArea, card, field)!;
 
