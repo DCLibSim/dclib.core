@@ -16,7 +16,7 @@ internal class GameField
 
     private readonly List<GameCardId> hand;
 
-    public GameField(Player player, IEnumerable<GameCard> playerCards)
+    public GameField(Player player, IEnumerable<GameCardId> playerCards)
     {
         this.deck = playerCards.Where(c => c.CardLocation == Location.Deck).Select(c => c.FieldId).ToList();
         this.digiEggDeck = playerCards.Where(c => c.CardLocation == Location.DigiEggDeck).Select(c => c.FieldId).ToList();
@@ -63,6 +63,43 @@ internal class GameField
         return cardsToDraw;
     }
 
+    public bool MoveCard(GameCardId card, Location location)
+    {
+        var cardLocation = 
+        
+        switch (location)
+        {
+            case Location.Deck:
+                break;
+            case Location.DigiEggDeck:
+                break;
+            case Location.Hand:
+                break;
+            case Location.BreedingArea:
+                break;
+            case Location.BattleArea:
+                break;
+            case Location.Field:
+                break;
+            case Location.Instance:
+                break;
+            case Location.DigivolutionCard:
+                break;
+            case Location.LinkedCard:
+                break;
+            case Location.Security:
+                break;
+            case Location.Trash:
+                break;
+            case Location.AllZones:
+                break;
+            case Location.Unknown:
+            case Location.Revealed:
+            default:
+                return false;
+        }
+    }
+
     /// <summary>
     /// Adds a number of cards from the deck to the top of the player's security.
     /// </summary>
@@ -74,6 +111,11 @@ internal class GameField
         deck.RemoveRange(0, recoverNumber);
         security.InsertRange(0, cardsToRecover);
         return cardsToRecover;
+    }
+    
+    public IEnumerable<GameCardId> TrashCards(params GameCardId[] cardsToTrash)
+    {
+        
     }
 
     /// <summary>

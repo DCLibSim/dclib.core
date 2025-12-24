@@ -26,6 +26,7 @@ internal interface IUpdateInstanceService : IGetInstanceService
     /// Returns true if the instance was successfully deleted, false otherwise.
     /// </summary>
     /// <param name="instanceId">The identifier of the instance to delete.</param>
+    /// <param name="moveTo">The location to move the top card to.</param>
     /// <returns>True if the instance was deleted; otherwise, false.</returns>
-    public bool DeleteInstance(GameInstanceId instanceId);
+    public bool DeleteInstance(GameInstanceId instanceId, Location moveTo);
 }

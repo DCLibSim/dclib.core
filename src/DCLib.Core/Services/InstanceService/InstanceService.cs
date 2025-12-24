@@ -6,7 +6,9 @@ using DCLib.Core.Game.Models;
 
 internal sealed class InstanceService : IUpdateInstanceService
 {
-    private readonly Dictionary<GameInstanceId, GameInstance> instanceMap = new();
+    private record InstanceInformation(GameField Field, GameInstance Instance);
+    
+    private readonly Dictionary<GameInstanceId, InstanceInformation> instanceMap = new();
 
     public GameInstance? CreateInstance(Player targetPlayer, Location location, GameCard gameCard, GameField targetField)
     {
@@ -29,7 +31,7 @@ internal sealed class InstanceService : IUpdateInstanceService
             TopCard = gameCard
         };
 
-        instanceMap[instance.FieldIdentifier] = instance;
+        instanceMap[instance.FieldIdentifier] = new(targetField, instance);
 
         if (location == Location.BattleArea)
         {
@@ -43,18 +45,29 @@ internal sealed class InstanceService : IUpdateInstanceService
         return instance;
     }
 
-    public bool DeleteInstance(GameInstanceId instanceId)
+    public bool DeleteInstance(GameInstanceId instanceId, Location moveTo)
     {
+        var instanceInformation = instanceMap.GetValueOrDefault(instanceId);
+        if (instanceInformation is null)
+        {
+            return false;
+        }
+        
+        instanceMap.Remove(instanceId);
+        var field = instanceInformation.Field;
+        var topCard = instanceInformation.Instance.TopCard;
+        var otherCards = instanceInformation.Instance.Stack;
+        
         return instanceMap.Remove(instanceId);
     }
 
     public GameInstance? FindByCard(GameCardId cardId)
     {
-        return instanceMap.Values.FirstOrDefault(inst => inst.IsStackContains(cardId));
+        return instanceMap.Values.FirstOrDefault(inst => inst.Instance.IsStackContains(cardId))?.Instance;
     }
 
     public GameInstance? GetInstance(GameInstanceId instanceId)
     {
-        return instanceMap.GetValueOrDefault(instanceId);
+        return instanceMap.GetValueOrDefault(instanceId)?.Instance;
     }
 }

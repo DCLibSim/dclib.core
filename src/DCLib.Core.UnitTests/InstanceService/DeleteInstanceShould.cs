@@ -18,7 +18,7 @@ public class DeleteInstanceShould
         var instance = instanceService.CreateInstance(player, Location.BattleArea, card, field)!;
 
         // Act
-        var result = instanceService.DeleteInstance(instance.FieldIdentifier);
+        var result = instanceService.DeleteInstance(instance.FieldIdentifier, Location.Trash);
 
         // Assert
         Assert.True(result);
@@ -33,7 +33,7 @@ public class DeleteInstanceShould
         var instanceService = new InstanceService();
         
         // Act
-        var result = instanceService.DeleteInstance(new GameInstanceId());
+        var result = instanceService.DeleteInstance(new GameInstanceId(), Location.Trash);
 
         // Assert
         Assert.False(result);

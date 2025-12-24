@@ -8,14 +8,15 @@ using DCLib.Core.Game.Models;
 using DCLib.Core.Services.AbilityService;
 using DCLib.Core.Services.InstanceService;
 using NLua;
+using Services.GameCardService;
 
 internal sealed class Game
 {
     private readonly Dictionary<Player, GameField> players;
 
-    private readonly Dictionary<GameCardId, GameCard> gameCardIdentifiers;
-
     private readonly IAbilityService abilityService;
+
+    private readonly GameCardService gameCardService;
 
     private readonly IUpdateInstanceService updateInstanceService;
 
@@ -28,31 +29,17 @@ internal sealed class Game
     public Game(IEnumerable<Card> player0, IEnumerable<Card> player1)
     {
         this.abilityService = new AbilityService();
-        
         this.updateInstanceService = new InstanceService();
-
-        var player0Cards = player0.Select(c => MapToGameCard(c, 0));
-        var player1Cards = player1.Select(c => MapToGameCard(c, 1));
+        this.gameCardService = new GameCardService(player0, player1, this.abilityService);
 
         this.players = [];
-        this.players.Add(0, new GameField(0, player0Cards));
+        this.players.Add(0, new GameField(0, gameCardService.GetCardsForPlayer(0)));
         this.players.Add(1, new GameField(1, player1Cards));
 
         this.AbilityStack = new();
         this.ImmediateAbilityStack = new();
 
-        this.gameCardIdentifiers = player0Cards.Concat(player1Cards).ToDictionary(c => c.FieldId);
-
-        GameCard MapToGameCard(Card card, Player player)
-        {
-            return new GameCard(card, player, this.abilityService)
-            {
-                CardData = card,
-                CardLocation = card.CardType is CardTypes.DigiEgg ? Location.DigiEggDeck : Location.Deck,
-                Owner = player,
-                Controller = player
-            };
-        }
+        
     }
 
     /// <summary>
