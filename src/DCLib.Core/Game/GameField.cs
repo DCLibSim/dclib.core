@@ -4,7 +4,7 @@ using System.Linq;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
 
-internal sealed class GameField
+internal class GameField
 {
     private readonly List<GameCardId> deck;
 
@@ -74,6 +74,15 @@ internal sealed class GameField
         deck.RemoveRange(0, recoverNumber);
         security.InsertRange(0, cardsToRecover);
         return cardsToRecover;
+    }
+
+    /// <summary>
+    /// A method only used for testing to add new cards to the deck.
+    /// </summary>
+    /// <param name="cards">New cards to add.</param>
+    internal void AddNewCards(params GameCardId[] cards)
+    {
+        this.deck.AddRange(cards);
     }
 
     /// <summary>
