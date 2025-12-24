@@ -1,76 +1,118 @@
 namespace DCLib.Core.Repositories.GameFieldRepository;
 
-using Data.Types;
-using Game.Models;
 using System.Collections.Generic;
+using Data.Types;
 using Game;
+using Game.Models;
 
 /// <summary>
-/// Repository for managing the state of cards and instances on the game field.
-/// Handles locations of cards, player zones, and instance placement.
+/// Repository for managing the structural state of cards and instances on the game field.
+/// This repository tracks locations and ownership, but does not enforce game rules.
 /// </summary>
 internal interface IGameFieldRepository
 {
     /// <summary>
-    /// Initializes the game field for a player with their starting cards.
+    /// Adds a new card directly to a specific location on the field.
+    /// Intended for token creation or other dynamic card generation.
     /// </summary>
-    /// <param name="player">The player to set up the field for.</param>
-    /// <param name="playerCards">The cards that the player is starting off with in their deck.</param>
+    /// <param name="player">The owner of the card.</param>
+    /// <param name="cardId">The card to add.</param>
+    /// <param name="location">The location to place the card in.</param>
+    public void AddCard(Player player, GameCardId cardId, Location location);
+
+    /// <summary>
+    /// Initializes the game field for a player using their starting card pool.
+    /// Cards are split into appropriate starting zones (e.g. Deck, DigiEgg Deck).
+    /// </summary>
+    /// <param name="player">The player whose field is being initialized.</param>
+    /// <param name="playerCards">The cards the player starts the game with.</param>
     public void AddPlayerField(Player player, IEnumerable<GameCard> playerCards);
-    
-    /// <summary>
-    /// Gets all cards currently in the player's deck.
-    /// </summary>
-    public IEnumerable<GameCardId> GetCardsInDeck(Player player);
 
     /// <summary>
-    /// Gets all cards currently in the player's DigiEgg deck.
+    /// Adds a new game instance to the field at the specified location.
     /// </summary>
-    public IEnumerable<GameCardId> GetCardsInDigiEggDeck(Player player);
-
-    /// <summary>
-    /// Gets all cards currently in the player's hand.
-    /// </summary>
-    public IEnumerable<GameCardId> GetCardsInHand(Player player);
-
-    /// <summary>
-    /// Gets all cards currently in the player's security zone.
-    /// </summary>
-    public IEnumerable<GameCardId> GetCardsInSecurity(Player player);
-
-    /// <summary>
-    /// Gets all cards currently in the player's trash zone.
-    /// </summary>
-    public IEnumerable<GameCardId> GetCardsInTrash(Player player);
-
-    /// <summary>
-    /// Moves a card to a new location.
-    /// The repository updates internal state, but rules (like stacking or zone limits) are enforced elsewhere.
-    /// </summary>
-    /// <param name="cardId">The card to move.</param>
-    /// <param name="newLocation">The target location.</param>
-    /// <returns>True if the move succeeded, false otherwise.</returns>
-    public bool MoveCard(GameCardId cardId, Location newLocation);
+    /// <param name="player">The owner of the instance.</param>
+    /// <param name="instanceId">The instance to add.</param>
+    /// <param name="location">The location to place the instance in.</param>
+    public void AddInstance(Player player, GameInstanceId instanceId, Location location);
 
     /// <summary>
     /// Retrieves the current location of a card.
     /// </summary>
     /// <param name="cardId">The card to check.</param>
-    /// <returns>The card's current location, or Location.Unknown if not found.</returns>
+    /// <returns>The card's current location, or <see cref="Location.Unknown"/> if not found.</returns>
     public Location GetCardLocation(GameCardId cardId);
+
+    /// <summary>
+    /// Gets all cards currently in the player's deck.
+    /// </summary>
+    /// <param name="player">The player whose deck is being queried.</param>
+    /// <returns>A collection of card IDs in the deck.</returns>
+    public IEnumerable<GameCardId> GetCardsInDeck(Player player);
+
+    /// <summary>
+    /// Gets all cards currently in the player's DigiEgg deck.
+    /// </summary>
+    /// <param name="player">The player whose DigiEgg deck is being queried.</param>
+    /// <returns>A collection of card IDs in the DigiEgg deck.</returns>
+    public IEnumerable<GameCardId> GetCardsInDigiEggDeck(Player player);
+
+    /// <summary>
+    /// Gets all cards currently in the player's hand.
+    /// </summary>
+    /// <param name="player">The player whose hand is being queried.</param>
+    /// <returns>A collection of card IDs in the hand.</returns>
+    public IEnumerable<GameCardId> GetCardsInHand(Player player);
+
+    /// <summary>
+    /// Gets all cards currently in the player's security zone.
+    /// </summary>
+    /// <param name="player">The player whose security zone is being queried.</param>
+    /// <returns>A collection of card IDs in the security zone.</returns>
+    public IEnumerable<GameCardId> GetCardsInSecurity(Player player);
+
+    /// <summary>
+    /// Gets all cards currently in the player's trash.
+    /// </summary>
+    /// <param name="player">The player whose trash is being queried.</param>
+    /// <returns>A collection of card IDs in the trash.</returns>
+    public IEnumerable<GameCardId> GetCardsInTrash(Player player);
 
     /// <summary>
     /// Retrieves the current location of a game instance.
     /// </summary>
     /// <param name="instanceId">The instance to check.</param>
-    /// <returns>The instance's current location, or Location.Unknown if not found.</returns>
+    /// <returns>The instance's current location, or <see cref="Location.Unknown"/> if not found.</returns>
     public Location GetInstanceLocation(GameInstanceId instanceId);
 
     /// <summary>
-    /// Moves a game instance to a new location (e.g., BreedingArea or BattleArea).
+    /// Moves a card to a new location on the field.
+    /// The repository performs the structural move only; legality is enforced elsewhere.
+    /// </summary>
+    /// <param name="cardId">The card to move.</param>
+    /// <param name="newLocation">The destination location.</param>
+    /// <returns>True if the move succeeded; otherwise false.</returns>
+    public bool MoveCard(GameCardId cardId, Location newLocation);
+
+    /// <summary>
+    /// Moves a game instance to a new location (e.g. Breeding Area to Battle Area).
     /// </summary>
     /// <param name="instanceId">The instance to move.</param>
-    /// <param name="newLocation">The target location.</param>
-    /// <returns>True if the move succeeded, false otherwise.</returns>
+    /// <param name="newLocation">The destination location.</param>
+    /// <returns>True if the move succeeded; otherwise false.</returns>
     public bool MoveInstance(GameInstanceId instanceId, Location newLocation);
+
+    /// <summary>
+    /// Completely removes a card from the game field.
+    /// Used when cards leave play permanently or tokens expire.
+    /// </summary>
+    /// <param name="cardId">The card to remove.</param>
+    public void RemoveCard(GameCardId cardId);
+
+    /// <summary>
+    /// Removes a game instance from the field.
+    /// Any associated cards are expected to be handled by higher-level services.
+    /// </summary>
+    /// <param name="instanceId">The instance to remove.</param>
+    public void RemoveInstance(GameInstanceId instanceId);
 }
