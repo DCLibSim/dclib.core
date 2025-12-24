@@ -2,7 +2,6 @@ namespace DCLib.Core.UnitTests.InstanceService;
 
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
-using DCLib.Core.Game.Models;
 using DCLib.Core.Services.InstanceService;
 using DefaultService;
 using Xunit;
