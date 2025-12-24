@@ -94,12 +94,12 @@ internal sealed class AbilityRepository : IAbilityRepository
 
     public IEnumerable<Ability> GetManualAbilities() => activatedAbilities;
 
-    public IEnumerable<Ability> GetTriggeredAbilitiesByEvent(TriggerEvent triggerEvent, EventProperties eventProperties)
+    public IEnumerable<Ability> GetTriggeredAbilitiesByEvent(TriggerEvent triggerEvent)
     {
         return triggeredAbilities[triggerEvent];
     }
 
-    public IEnumerable<Ability> GetImmediateAbilitiesByEvent(TriggerEvent triggerEvent, EventProperties eventProperties)
+    public IEnumerable<Ability> GetImmediateAbilitiesByEvent(TriggerEvent triggerEvent)
     {
         return immediateAbilities[triggerEvent];
     }

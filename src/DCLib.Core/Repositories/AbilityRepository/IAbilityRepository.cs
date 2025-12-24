@@ -2,7 +2,6 @@ namespace DCLib.Core.Repositories.AbilityRepository;
 
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
-using Models;
 
 internal interface IAbilityRepository
 {
@@ -33,11 +32,10 @@ internal interface IAbilityRepository
     /// Gets all the immediate triggered abilities that are triggered by a specific event.
     /// </summary>
     /// <param name="triggerEvent">The event which will trigger the ability.</param>
-    /// <param name="eventProperties">The properties of the event to check the ability condition.</param>
     /// <returns>
     /// A collection of immediate abilities that are triggered by an event.
     /// </returns>
-    public IEnumerable<Ability> GetImmediateAbilitiesByEvent(TriggerEvent triggerEvent, EventProperties eventProperties);
+    public IEnumerable<Ability> GetImmediateAbilitiesByEvent(TriggerEvent triggerEvent);
 
     /// <summary>
     /// Gets all the abilities that a player can activate during an open game state.
@@ -51,11 +49,10 @@ internal interface IAbilityRepository
     /// Gets all the normal triggered abilities that are triggered by a specific event.
     /// </summary>
     /// <param name="triggerEvent">The event which will trigger the ability.</param>
-    /// <param name="eventProperties">The properties of the event to check the ability condition.</param>
     /// <returns>
     /// A collection of abilities that can be triggered by the event.
     /// </returns>
-    public IEnumerable<Ability> GetTriggeredAbilitiesByEvent(TriggerEvent triggerEvent, EventProperties eventProperties);
+    public IEnumerable<Ability> GetTriggeredAbilitiesByEvent(TriggerEvent triggerEvent);
 
     /// <summary>
     /// Removes an ability from the ability repository.
