@@ -100,7 +100,6 @@ public class AbilitySetAddToSetShould
             Event = TriggerEvent.Played,
             AbilityType = type,
             ResetEvent = resetEvent,
-            HandlerPlayer = sourceCard.Controller,
         };
     }
 }

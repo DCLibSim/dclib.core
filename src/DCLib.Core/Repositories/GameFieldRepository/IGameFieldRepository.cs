@@ -34,6 +34,13 @@ internal interface IGameFieldRepository
     /// <param name="instanceId">The instance to add.</param>
     /// <param name="location">The location to place the instance in.</param>
     public void AddInstance(Player player, GameInstanceId instanceId, Location location);
+    
+    /// <summary>
+    /// Gets the current controller of a card.
+    /// </summary>
+    /// <param name="cardId">The unique identifier of the card.</param>
+    /// <returns>The player that the card currently belongs to on the field.</returns>
+    public Player? GetCardController(GameCardId cardId);
 
     /// <summary>
     /// Retrieves the current location of a card.
@@ -76,6 +83,13 @@ internal interface IGameFieldRepository
     /// <param name="player">The player whose trash is being queried.</param>
     /// <returns>A collection of card IDs in the trash.</returns>
     public IEnumerable<GameCardId> GetCardsInTrash(Player player);
+    
+    /// <summary>
+    /// Retrieves the current controller of a game instance.
+    /// </summary>
+    /// <param name="instanceId">The instance to check.</param>
+    /// <returns>The instance's current controller.</returns>
+    public Player? GetInstanceController(GameInstanceId instanceId);
 
     /// <summary>
     /// Retrieves the current location of a game instance.

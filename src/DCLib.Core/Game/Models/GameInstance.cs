@@ -1,80 +1,43 @@
 namespace DCLib.Core.Game.Models;
 
-using DCLib.Core.Data.Types;
-
 /// <summary>
-/// Refers to the entity that appears in the <see cref="Location.BattleArea"/> or <see cref="Location.BreedingArea"/>.
+/// Represents a Digimon or Tamer instance on the field.
+/// Holds only instance state; rules are enforced elsewhere.
 /// </summary>
 internal sealed class GameInstance
 {
     /// <summary>
-    /// The unique identifier of the instance on the field.
+    /// Unique identifier for this instance.
     /// </summary>
-    public required GameInstanceId FieldIdentifier { get; init; }
+    public GameInstanceId FieldIdentifier { get; init; } = new();
 
     /// <summary>
-    /// The player that owns the game instance.
+    /// Cards beneath the top card (digivolution sources).
+    /// Order is top → bottom.
     /// </summary>
-    public required Player Controller { get; set; }
+    public List<GameCardId> DigivolutionCards { get; } = [];
+    
+    /// <summary>
+    /// Cards that have been plugged into (linked) this instance.
+    /// </summary>
+    /// <remarks>
+    /// Game rules dictates that only 1 card can be added to the linked cards at a time,
+    /// However, there exist effects that can increase the instance's maximum linked cards,
+    /// </remarks>
+    public List<GameCardId> LinkedCards { get; } = [];
 
     /// <summary>
-    /// The cards that belong as digivolution cards for the Digimon or Tamer instance.
-    /// It determines the inherited abilities that the Digimon has gained.
+    /// An instance property that defines the maximum number of <see cref="LinkedCards"/>.
     /// </summary>
-    public List<GameCard> Stack { get; private set; } = [];
+    public int MaximumLinkedCards { get; set; } = 1;
 
     /// <summary>
-    /// The top card of the instance, it determines all of its properties.
-    /// </summary>
-    public required GameCard TopCard { get; set; }
-
-    /// <summary>
-    /// If the game instance on the field is suspended.
+    /// Whether the instance is suspended.
     /// </summary>
     public bool Suspended { get; set; }
 
     /// <summary>
-    /// Changes the top card to a new card.
+    /// The card currently defining this instance.
     /// </summary>
-    /// <param name="gameCard">The new card to be added to the stack.</param>
-    public void AddTopCard(GameCard gameCard)
-    {
-        this.Stack.Add(TopCard);
-        UpdateTopCard(gameCard);
-    }
-
-    /// <summary>
-    /// Digivolves the instance into a new card.
-    /// </summary>
-    /// <param name="gameCard">The card to place as the new top-card.</param>
-    public void Digivolve(GameCard gameCard)
-    {
-        this.Stack.Insert(0, TopCard);
-        TopCard = gameCard;
-    }
-
-    /// <summary>
-    /// Removes the top card from the instance, and provides it back.
-    /// If the card has no other cards in the stack, it will not remove the top card
-    /// and will not provide anything back.
-    /// </summary>
-    /// <returns>The card that got removed from the stack.</returns>
-    public GameCard? RemoveTopCard()
-    {
-        // The top card cannot be removed if it's the only card in the instance.
-        if (Stack.Count == 0)
-        {
-            return null;
-        }
-
-        var previousTopCard = TopCard;
-        UpdateTopCard(this.Stack[0]);
-        this.Stack.RemoveAt(0);
-        return previousTopCard;
-    }
-
-    private void UpdateTopCard(GameCard gameCard)
-    {
-        TopCard = gameCard;
-    }
+    public required GameCardId TopCard { get; set; }
 }

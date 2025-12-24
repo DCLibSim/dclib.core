@@ -14,7 +14,6 @@ internal sealed class GameCard
     {
         this.CardData = card;
         this.Owner = player;
-        this.Controller = player;
     }
 
     /// <summary>
@@ -31,11 +30,6 @@ internal sealed class GameCard
     /// The player that this card belongs to at the start of the game.
     /// </summary>
     public Player Owner { get; init; }
-
-    /// <summary>
-    /// The player that this card currently belongs to on the field.
-    /// </summary>
-    public Player Controller { get;  set; }
 
     /// <summary>
     /// If the card is face-up in the zone without being revealed.

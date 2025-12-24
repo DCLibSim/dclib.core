@@ -1,0 +1,36 @@
+namespace DCLib.Core.Repositories.GameCardRepository;
+
+using Data;
+using Data.Types;
+using Game.Models;
+
+internal interface IGameCardRepository
+{
+    /// <summary>
+    /// Creates a new game card based on existing card data and assigns it to an owner.
+    /// </summary>
+    /// <param name="card">The card data.</param>
+    /// <param name="owner">The player which the card is initialized for.</param>
+    public void Add(Card card, Player owner);
+    
+    /// <summary>
+    /// Gets a card by its unique field identifier.
+    /// </summary>
+    /// <param name="cardId">The unique identifier of the card.</param>
+    /// <returns>A nullable game card if the unique identifier is found.</returns>
+    public GameCard? Get(GameCardId cardId);
+    
+    /// <summary>
+    /// Gets multiple cards by their unique field identifiers.
+    /// </summary>
+    /// <param name="cardIds">A collection of unique identifiers.</param>
+    /// <returns>A collection of game cards that were found.</returns>
+    public IEnumerable<GameCard> GetValues(params GameCardId[] cardIds);
+    
+    /// <summary>
+    /// Removes a card by its unique identifier.
+    /// Should only be used for tokens or other pseudo-cards.
+    /// </summary>
+    /// <param name="cardId">The unique identifier of the card to remove.</param>
+    public bool Remove(GameCardId cardId);
+}

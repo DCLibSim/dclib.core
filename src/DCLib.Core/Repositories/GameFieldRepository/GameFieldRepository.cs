@@ -11,8 +11,9 @@ internal sealed class GameFieldRepository : IGameFieldRepository
     private readonly Dictionary<Player, GameField> playerFields = new();
 
     // Dictionaries used for quick-lookups of card/instance ownership and location.
-    private readonly Dictionary<GameCardId, Player> cardOwners = new();
+    private readonly Dictionary<GameCardId, Player> cardControllers = new();
     private readonly Dictionary<GameCardId, Location> cardLocations = new();
+    private readonly Dictionary<GameInstanceId, Player> instanceControllers = new();
     private readonly Dictionary<GameInstanceId, Location> instanceLocations = new();
     
     public void AddCard(Player player, GameCardId cardId, Location location)
@@ -32,7 +33,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
             throw new InvalidOperationException("Player field not found.");
         }
 
-        AddInstanceInternal(field, instanceId, location);
+        AddInstanceInternal(field, player, instanceId, location);
     }
 
     public void AddPlayerField(Player player, IEnumerable<GameCard> playerCards)
@@ -59,16 +60,22 @@ internal sealed class GameFieldRepository : IGameFieldRepository
     public IEnumerable<GameCardId> GetCardsInSecurity(Player player) => playerFields[player].Security;
 
     public IEnumerable<GameCardId> GetCardsInTrash(Player player) => playerFields[player].Trash;
+    
+    public Player? GetCardController(GameCardId cardId) =>
+        cardControllers.GetValueOrDefault(cardId);
 
     public Location GetCardLocation(GameCardId cardId) =>
         cardLocations.GetValueOrDefault(cardId, Location.Unknown);
+    
+    public Player? GetInstanceController(GameInstanceId instanceId) =>
+        instanceControllers.GetValueOrDefault(instanceId);
 
     public Location GetInstanceLocation(GameInstanceId instanceId) =>
         instanceLocations.GetValueOrDefault(instanceId, Location.Unknown);
 
     public bool MoveCard(GameCardId cardId, Location newLocation)
     {
-        if (!cardOwners.TryGetValue(cardId, out var owner))
+        if (!cardControllers.TryGetValue(cardId, out var owner))
         {
             throw new InvalidOperationException("Card owner not found.");
         }
@@ -99,14 +106,14 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         var field = playerFields[owner.Value];
 
         RemoveInstanceInternal(field, instanceId, oldLocation);
-        AddInstanceInternal(field, instanceId, newLocation);
+        AddInstanceInternal(field, field.Player, instanceId, newLocation);
 
         return true;
     }
 
     public void RemoveCard(GameCardId cardId)
     {
-        if (!cardOwners.TryGetValue(cardId, out var owner))
+        if (!cardControllers.TryGetValue(cardId, out var owner))
         {
             return;
         }
@@ -161,11 +168,11 @@ internal sealed class GameFieldRepository : IGameFieldRepository
                 throw new InvalidOperationException($"Unknown card location: {location}");
         }
 
-        cardOwners[cardId] = player;
+        cardControllers[cardId] = player;
         cardLocations[cardId] = location;
     }
 
-    private void AddInstanceInternal(GameField field, GameInstanceId instanceId, Location location)
+    private void AddInstanceInternal(GameField field, Player controller, GameInstanceId instanceId, Location location)
     {
         switch (location)
         {
@@ -184,6 +191,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
                 throw new InvalidOperationException("Invalid instance location.");
         }
 
+        instanceControllers.Add(instanceId, controller);
         instanceLocations[instanceId] = location;
     }
 
@@ -215,7 +223,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
                 throw new InvalidOperationException($"Unknown card location: {location}");
         }
 
-        cardOwners.Remove(cardId);
+        cardControllers.Remove(cardId);
         cardLocations.Remove(cardId);
     }
 
@@ -231,6 +239,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
                 break;
         }
 
+        instanceControllers.Remove(instanceId);
         instanceLocations.Remove(instanceId);
     }
 }

@@ -23,6 +23,10 @@ internal sealed record EventProperties
     /// <summary>
     /// The player that owned the ability that triggered the event.
     /// </summary>
-    public Player? ReasonPlayer => ReasonAbility?.HandlerPlayer;
+    /// <remarks>
+    /// Should be set to either the <see cref="ReasonAbility"/>.Handler if it's a player,
+    /// or the Controller of the <see cref="ReasonAbility"/>.Handler if it's a card or instance.
+    /// </remarks>
+    public Player? ReasonPlayer { get; init; }
 
 }

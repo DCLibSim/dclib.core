@@ -3,7 +3,6 @@ namespace DCLib.Core.UnitTests.AbilitySets;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
-using Game.Models;
 using Repositories.AbilityRepository.Models;
 
 public class AbilitySetResetAbilitiesShould
@@ -74,7 +73,6 @@ public class AbilitySetResetAbilitiesShould
             Event = TriggerEvent.Played,
             AbilityType = type,
             ResetEvent = resetEvent,
-            HandlerPlayer = sourceCard.Controller,
         };
     }
 }

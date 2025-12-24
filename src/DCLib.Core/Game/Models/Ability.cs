@@ -22,12 +22,6 @@ internal sealed class Ability
     public AbilityHandler? Handler { get; internal set; }
 
     /// <summary>
-    /// The player that this ability is registered on.
-    /// Should be assigned alongside <see cref="Handler"/> or on its own.
-    /// </summary>
-    public required Player HandlerPlayer { get; internal set; }
-
-    /// <summary>
     /// The ability type which determines how an effect activates.
     /// </summary>
     /// <remarks>
