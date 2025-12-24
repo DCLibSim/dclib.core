@@ -9,18 +9,18 @@ using Game.Models;
 /// </summary>
 internal readonly struct AbilityHandler
 {
-    private readonly GameCard? card;
+    private readonly GameCardId? card;
 
-    private readonly GameInstance? instance;
+    private readonly GameInstanceId? instance;
 
     private readonly Player? player;
 
-    private AbilityHandler(GameCard card)
+    private AbilityHandler(GameCardId card)
     {
         this.card = card;
     }
 
-    private AbilityHandler(GameInstance instance)
+    private AbilityHandler(GameInstanceId instance)
     {
         this.instance = instance;
     }
@@ -59,6 +59,9 @@ internal readonly struct AbilityHandler
     }
     
     // Implicit conversions
-    public static implicit operator AbilityHandler(GameCard card) => new(card);
-    public static implicit operator AbilityHandler(GameInstance instance) => new(instance);
+    public static implicit operator AbilityHandler(GameCardId card) => new(card);
+    
+    public static implicit operator AbilityHandler(GameInstanceId instance) => new(instance);
+
+    public static implicit operator AbilityHandler(Player player) => new(player);
 }

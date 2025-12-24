@@ -1,26 +1,12 @@
 namespace DCLib.Core.UnitTests.AbilitySets;
 
+using Core.Repositories.AbilityRepository.Models;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Data;
 using Game.Models;
-using Repositories.AbilityRepository.Models;
 
-public class AbilitySetAddToSetShould
+public sealed class AbilitySetAddToSetShould
 {
-    private readonly GameCard sourceCard;
-
-    public AbilitySetAddToSetShould()
-    {
-        var cardData = new Card
-        {
-            SetId = string.Empty,
-            CardName = 0,
-            CardType = CardTypes.Digimon,
-            Colour = Colour.White,
-            Cost = 5,
-        };
-        sourceCard = new GameCard(cardData, 0);
-    }
+    private readonly GameCardId sourceCard = new();
 
     [Fact]
     public void AddToSet_AddsContinuousAbility()

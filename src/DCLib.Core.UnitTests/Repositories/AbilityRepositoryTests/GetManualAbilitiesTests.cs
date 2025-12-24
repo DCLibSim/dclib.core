@@ -1,0 +1,29 @@
+namespace DCLib.Core.UnitTests.Repositories.AbilityRepositoryTests;
+
+using Core.Repositories.AbilityRepository;
+using Data.Types;
+using Game.Models;
+
+public sealed class GetManualAbilitiesTests
+{
+    [Fact]
+    public void ReturnsAllActivatedAbilities()
+    {
+        // Arrange
+        var ability = new Ability
+        {
+            AbilityIdentifier = Guid.NewGuid(),
+            AbilityType = AbilityType.Activated,
+            Source = new GameCardId(),
+            Handler = new GameInstanceId(),
+        };
+        var repository = new AbilityRepository();
+        repository.AddAbility(ability);
+
+        // Act
+        var result = repository.GetManualAbilities();
+
+        // Assert
+        Assert.Contains(ability, result);
+    }
+}
