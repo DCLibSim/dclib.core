@@ -1,8 +1,8 @@
 namespace DCLib.Core.UnitTests.AbilitySets;
 
 using DCLib.Core.Data.Types;
-using DCLib.Core.Game;
 using DCLib.Core.Data;
+using Game.Models;
 using Repositories.AbilityRepository.Models;
 
 public class AbilitySetAddToSetShould

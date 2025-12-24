@@ -1,6 +1,7 @@
 namespace DCLib.Core.Repositories.AbilityRepository.Models;
 
 using DCLib.Core.Game;
+using Game.Models;
 
 /// <summary>
 /// A discriminated union between either a <see cref="GameCard"/> or a <see cref="GameInstance"/>.

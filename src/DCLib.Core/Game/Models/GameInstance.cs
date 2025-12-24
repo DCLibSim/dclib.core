@@ -1,7 +1,6 @@
-namespace DCLib.Core.Game;
+namespace DCLib.Core.Game.Models;
 
 using DCLib.Core.Data.Types;
-using DCLib.Core.Game.Models;
 
 /// <summary>
 /// Refers to the entity that appears in the <see cref="Location.BattleArea"/> or <see cref="Location.BreedingArea"/>.

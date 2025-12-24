@@ -3,6 +3,7 @@ namespace DCLib.Core.Services;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 using DCLib.Core.Services.Models;
+using Game.Models;
 
 /// <summary>
 /// A service used for sending back messages to the server from the Core Game Calculator.

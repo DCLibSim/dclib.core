@@ -3,6 +3,7 @@ namespace DCLib.Core.UnitTests.Cards;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Data;
 using DCLib.Core.Game;
+using Game.Models;
 
 public sealed class CardIsTraitArchetypeShould
 {

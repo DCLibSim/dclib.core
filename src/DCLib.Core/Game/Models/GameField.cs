@@ -1,7 +1,6 @@
-namespace DCLib.Core.Game;
+namespace DCLib.Core.Game.Models;
 
 using DCLib.Core.Data.Types;
-using DCLib.Core.Game.Models;
 
 /// <summary>
 /// A model class that represents the state of a player's field in the game.

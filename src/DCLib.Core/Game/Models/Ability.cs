@@ -1,9 +1,8 @@
-﻿namespace DCLib.Core.Game;
+﻿namespace DCLib.Core.Game.Models;
 
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Delegates;
-using DCLib.Core.Game.Models;
-using Repositories.AbilityRepository.Models;
+using DCLib.Core.Repositories.AbilityRepository.Models;
 
 internal sealed class Ability
 {

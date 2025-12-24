@@ -1,8 +1,7 @@
-namespace DCLib.Core.Game;
+namespace DCLib.Core.Game.Models;
 
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Game.Models;
 
 internal sealed class GameCard
 {
