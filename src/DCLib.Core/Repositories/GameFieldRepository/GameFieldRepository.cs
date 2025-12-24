@@ -1,71 +1,174 @@
 namespace DCLib.Core.Repositories.GameFieldRepository;
 
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using Data.Types;
 using Game;
 using Game.Models;
 
-internal sealed class GameFieldRepository
+internal sealed class GameFieldRepository : IGameFieldRepository
 {
-    private Dictionary<Player, GameField> playerFields = new();
-    
-    Dictionary<GameCardId, Player> cardOwners = new();
-    
-    Dictionary<GameCardId, Location> cardLocations = new();
+    private readonly Dictionary<Player, GameField> playerFields = new();
 
-    public GameFieldRepository()
+    // Quick lookup dictionaries
+    private readonly Dictionary<GameCardId, Player> cardOwners = new();
+    private readonly Dictionary<GameCardId, Location> cardLocations = new();
+    private readonly Dictionary<GameInstanceId, Location> instanceLocations = new();
+    
+    public void AddPlayerField(Player player, IEnumerable<GameCard> playerCards)
     {
+        playerFields[player] = new GameField(player);
+        
+        var mainDeck = playerCards.Where(c => c.CardData.CardType != CardTypes.DigiEgg);
+        foreach (var gameCard in mainDeck)
+        {
+            cardOwners.Add(gameCard.FieldId, player);
+            cardLocations.Add(gameCard.FieldId, Location.Deck);
+            playerFields[player].Deck.Add(gameCard.FieldId);
+        }
+        
+        var digiEggDeck = playerCards.Where(c => c.CardData.CardType == CardTypes.DigiEgg);
+        foreach (var gameCard in digiEggDeck)
+        {
+            cardOwners.Add(gameCard.FieldId, player);
+            cardLocations.Add(gameCard.FieldId, Location.DigiEggDeck);
+            playerFields[player].DigiEggDeck.Add(gameCard.FieldId);
+        }
     }
 
-    public bool MoveCard(GameCardId cardId, Location location)
+    public IEnumerable<GameCardId> GetCardsInDeck(Player player) => playerFields[player].Deck;
+    
+    public IEnumerable<GameCardId> GetCardsInDigiEggDeck(Player player) => playerFields[player].DigiEggDeck;
+    
+    public IEnumerable<GameCardId> GetCardsInHand(Player player) => playerFields[player].Hand;
+    
+    public IEnumerable<GameCardId> GetCardsInSecurity(Player player) => playerFields[player].Security;
+    
+    public IEnumerable<GameCardId> GetCardsInTrash(Player player) => playerFields[player].Trash;
+
+    public bool MoveCard(GameCardId cardId, Location newLocation)
     {
-        // Remove card from current location.
-        var currentLocation = cardLocations[cardId];
-        var owner = cardOwners[cardId];
-        if (currentLocation.HasFlag(Location.Deck))
+        if (!cardOwners.TryGetValue(cardId, out var owner))
         {
-            playerFields[owner].Deck.Remove(cardId);
+            throw new InvalidOperationException("Card owner not found.");
         }
 
-        if (currentLocation.HasFlag(Location.DigiEggDeck))
+        var field = playerFields[owner];
+
+        // Remove from old zone
+        var oldLocation = cardLocations[cardId];
+        switch (oldLocation)
         {
-            playerFields[owner].DigiEggDeck.Remove(cardId);
+            case Location.Deck:
+                field.Deck.Remove(cardId);
+                break;
+            case Location.DigiEggDeck:
+                field.DigiEggDeck.Remove(cardId);
+                break;
+            case Location.Hand:
+                field.Hand.Remove(cardId);
+                break;
+            case Location.Security:
+                field.Security.Remove(cardId);
+                break;
+            case Location.Trash:
+                field.Trash.Remove(cardId);
+                break;
+            case Location.DigivolutionCard:
+            case Location.LinkedCard:
+            case Location.Instance:
+                // Leave up to the service to handle these locations.
+                break;
+            default:
+                throw new InvalidOperationException($"Unknown card location: {oldLocation}");
         }
 
-        if (currentLocation.HasFlag(Location.Hand))
+        // Add to new zone
+        switch (newLocation)
         {
-            playerFields[owner].Hand.Remove(cardId);
+            case Location.Deck:
+                field.Deck.Add(cardId);
+                break;
+            case Location.DigiEggDeck:
+                field.DigiEggDeck.Add(cardId);
+                break;
+            case Location.Hand:
+                field.Hand.Add(cardId);
+                break;
+            case Location.Security:
+                field.Security.Add(cardId);
+                break;
+            case Location.Trash:
+                field.Trash.Add(cardId);
+                break;
+            case Location.DigivolutionCard:
+            case Location.LinkedCard:
+            case Location.Instance:
+                // Do not add anywhere here, must be added via the service.
+                break;
+            default:
+                throw new InvalidOperationException($"Unknown target location: {newLocation}");
         }
 
-        if (currentLocation.HasFlag(Location.Instance))
-        {
-            throw new InvalidOperationException("Cannot move top stacked card from field using this method.");
-        }
-
-        if (currentLocation.HasFlag(Location.DigivolutionCard))
-        {
-            // Find the instance that has this digivolution card.
-            // Remove the card from the instance's stack.
-        }
-
-        if (currentLocation.HasFlag(Location.LinkedCard))
-        {
-            // Find the instance that has this digivolution card.
-            // Remove the card from the instance's stack.
-        }
-
-        if (currentLocation.HasFlag(Location.Security))
-        {
-            playerFields[owner].Security.Remove(cardId);
-        }
-
-        if (currentLocation.HasFlag(Location.Trash))
-        {
-            playerFields[owner].Trash.Remove(cardId);
-        }
+        cardLocations[cardId] = newLocation;
+        return true;
     }
 
     public Location GetCardLocation(GameCardId cardId)
+        => cardLocations.GetValueOrDefault(cardId, Location.Unknown);
+
+    public Location GetInstanceLocation(GameInstanceId instanceId)
+        => instanceLocations.GetValueOrDefault(instanceId, Location.Unknown);
+
+    public bool MoveInstance(GameInstanceId instanceId, Location newLocation)
     {
-        
+        if (!instanceLocations.TryGetValue(instanceId, out var oldLocation))
+        {
+            throw new NullReferenceException("Instance not found.");
+        }
+
+        // Find owner
+        var owner = playerFields.Values.FirstOrDefault(f => f.BattleArea.Contains(instanceId) || f.BreedingArea == instanceId)?.Player;
+        if (!owner.HasValue)
+        {
+            throw new NullReferenceException("Owner of instance not found.");
+        }
+
+        var field = playerFields[owner.Value];
+
+        // Remove from old zone
+        switch (oldLocation)
+        {
+            case Location.BreedingArea:
+                field.BreedingArea = null;
+                break;
+            case Location.BattleArea:
+                field.BattleArea.Remove(instanceId);
+                break;
+            default:
+                throw new InvalidOperationException("Cannot move instance from current location.");
+        }
+
+        // Add to new zone
+        switch (newLocation)
+        {
+            case Location.BreedingArea:
+                if (field.BreedingArea.HasValue)
+                {
+                    return false;
+                }
+                
+                field.BreedingArea = instanceId;
+                break;
+            case Location.BattleArea:
+                field.BattleArea.Add(instanceId);
+                break;
+            default:
+                throw new InvalidOperationException("Cannot move instance to this location.");
+        }
+
+        instanceLocations[instanceId] = newLocation;
+        return true;
     }
 }

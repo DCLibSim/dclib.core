@@ -44,7 +44,7 @@ internal interface IAbilityRepository
     /// Gets all the abilities that a player can activate during an open game state.
     /// </summary>
     /// <returns>
-    /// A collection of active abilities that the player can activate during an open game state.
+    /// A collection of abilities that the player can activate during an open game state.
     /// </returns>
     public IEnumerable<Ability> GetManualAbilities();
 

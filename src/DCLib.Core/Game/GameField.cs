@@ -21,12 +21,12 @@ internal sealed record GameField
     /// <summary>
     /// A collection of cards that belong to the player's deck.
     /// </summary>
-    public List<GameCardId> Deck { get; } = [];
+    public List<GameCardId> Deck { get; init; } = [];
     
     /// <summary>
     /// A collection of cards that belong to the player's Digi-Egg deck.
     /// </summary>
-    public List<GameCardId> DigiEggDeck { get; } = [];
+    public List<GameCardId> DigiEggDeck { get; init; } = [];
     
     /// <summary>
     /// A collection of cards that belong to the player's security.
