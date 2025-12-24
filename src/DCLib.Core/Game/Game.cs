@@ -5,9 +5,8 @@ using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Extensions;
 using DCLib.Core.Game.Models;
-using DCLib.Core.Services.AbilityService;
-
 using NLua;
+using Repositories.AbilityRepository;
 
 internal sealed class Game
 {
@@ -17,7 +16,7 @@ internal sealed class Game
 
     private readonly Dictionary<GameInstanceId, GameInstance> gameInstanceIdentifiers;
 
-    private readonly IAbilityService abilityService;
+    private readonly IAbilityRepository abilityRepository;
 
     private int gameMemory = 0;
 
@@ -27,7 +26,7 @@ internal sealed class Game
 
     public Game(IEnumerable<Card> player0, IEnumerable<Card> player1)
     {
-        this.abilityService = new AbilityService();
+        this.abilityRepository = new AbilityRepository();
 
         var player0Cards = player0.Select(c => MapToGameCard(c, 0));
         var player1Cards = player1.Select(c => MapToGameCard(c, 1));
@@ -44,7 +43,7 @@ internal sealed class Game
 
         GameCard MapToGameCard(Card card, Player player)
         {
-            return new GameCard(card, player, this.abilityService)
+            return new GameCard(card, player)
             {
                 CardData = card,
                 CardLocation = card.CardType is CardTypes.DigiEgg ? Location.DigiEggDeck : Location.Deck,
@@ -107,7 +106,7 @@ internal sealed class Game
         // Plays the card to the battle area as a new instance.
         CreateGameInstance(targetPlayer.Value, Location.BattleArea, gameCard);
 
-        abilityService.TriggerAbilitiesByEvent(TriggerEvent.Played, new()
+        abilityRepository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played, new()
         {
             Targets = [gameCard],
             TargetPlayer = targetPlayer,

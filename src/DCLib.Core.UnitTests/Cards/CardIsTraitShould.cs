@@ -3,7 +3,6 @@ namespace DCLib.Core.UnitTests.Cards;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Data;
 using DCLib.Core.Game;
-using DCLib.Core.UnitTests.DefaultService;
 
 public sealed class CardIsTraitShould
 {
@@ -20,7 +19,7 @@ public sealed class CardIsTraitShould
             Cost = 5,
             Traits = [0x500, 0x511, 0x2f12, 0x1abc]
         };
-        mockCard = new GameCard(cardData, 0, new DefaultAbilityService());
+        mockCard = new GameCard(cardData, 0);
     }
 
     [Theory]

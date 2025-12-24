@@ -46,7 +46,7 @@ internal sealed class AbilityStack// : IEnumerable<ReadOnlyDictionary<Player, IL
         }
 
         var highestPriority = abilityStack.Last();
-        highestPriority.TryGetValue(ability.GetHandlerPlayer(), out var abilities);
+        highestPriority.TryGetValue(ability.HandlerPlayer, out var abilities);
 
         // Failed to remove the ability, so the ability wasn't removed.
         if (abilities?.Remove(ability) != true)
@@ -74,7 +74,7 @@ internal sealed class AbilityStack// : IEnumerable<ReadOnlyDictionary<Player, IL
         }
 
         var triggeredAbilities = pendingTriggerAbilities
-            .GroupBy(ab => ab.GetHandlerPlayer())
+            .GroupBy(ab => ab.HandlerPlayer)
             .ToDictionary<IGrouping<Player, Ability>, Player, IList<Ability>>(kv => kv.Key, kv => kv.ToList())
             .AsReadOnly();
         abilityStack.Add(triggeredAbilities);

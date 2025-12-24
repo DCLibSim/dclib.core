@@ -1,10 +1,9 @@
 ﻿namespace DCLib.Core.Game;
 
 using DCLib.Core.Data.Types;
-using DCLib.Core.Extensions;
 using DCLib.Core.Game.Delegates;
 using DCLib.Core.Game.Models;
-using NLua;
+using Repositories.AbilityRepository.Models;
 
 internal sealed class Ability
 {
@@ -14,21 +13,20 @@ internal sealed class Ability
     public required AbilityId AbilityIdentifier { get; init; }
 
     /// <summary>
-    /// The original source of the ability, used to determine which card is attempting to affect
-    /// <see cref="Handler"/>.
+    /// The original source of the ability, used to determine which card is attempting to affect <see cref="Handler"/>.
     /// </summary>
-    public required GameCard Source { get; init; }
+    public required AbilityHandler Source { get; init; }
 
     /// <summary>
     /// The card that this ability or effect is being applied to.
     /// </summary>
-    public GameCard? Handler { get; internal set; }
+    public AbilityHandler? Handler { get; internal set; }
 
     /// <summary>
     /// The player that this ability is registered on.
-    /// If you need to get the player the ability belongs to use <see cref="GetHandlerPlayer"/>.
+    /// Should be assigned alongside <see cref="Handler"/> or on its own.
     /// </summary>
-    public Player? HandlerPlayer { get; internal set; }
+    public required Player HandlerPlayer { get; internal set; }
 
     /// <summary>
     /// The ability type which determines how an effect activates.
@@ -100,35 +98,35 @@ internal sealed class Ability
     /// The trigger condition of the ability, if an event is triggered. This determines
     /// if the effect can be triggered based off the event parameters to prepare it for activation.
     /// </summary>
-    public ConditionFunc Condition { get; private set; } = DefaultFunctions.DefaultConditionFunction;
+    public ConditionFunc Condition { get; init; } = DefaultFunctions.DefaultConditionFunction;
 
     /// <summary>
     /// The activation condition of the ability, if this condition is not fulfilled the effect will
     /// not consume its count limit.
     /// </summary>
-    public ConditionFunc Activation { get; private set; } = DefaultFunctions.DefaultConditionFunction;
+    public ConditionFunc Activation { get; init; } = DefaultFunctions.DefaultConditionFunction;
 
     /// <summary>
     /// The effects that get applied when activating the card.
     /// If a <see cref="AbilityType.Continuous"/> has this set, it will never apply.
     /// </summary>
-    public OperationFunc? Operation { get; private set; }
+    public OperationFunc? Operation { get; init; }
 
     /// <summary>
     /// The effect that gets applied by a continuous ability, if the condition
     /// is fulfilled.
     /// </summary>
-    public AppliedEffect Effect { get; private set; } = AppliedEffect.None;
+    public AppliedEffect Effect { get; init; } = AppliedEffect.None;
 
     /// <summary>
     /// Determines whether the effect is active for a continuous ability.
     /// </summary>
-    public Func<int>? Value { get; private set; } = () => 1;
+    public Func<int>? Value { get; init; } = () => 1;
 
     /// <summary>
     /// Separates the trigger events individually from flags into explicit values.
     /// </summary>
-    /// <returns>A list of trigger events that this ability's trigger event is comprised of.</returns>
+    /// <returns>A list of trigger events that this ability's trigger event comprises.</returns>
     public IEnumerable<TriggerEvent> GetEventsForAbility()
     {
         var values = Enum.GetValues<TriggerEvent>();
@@ -138,79 +136,10 @@ internal sealed class Ability
     /// <summary>
     /// Separates the reset events individually from flags into explicit values.
     /// </summary>
-    /// <returns>A list of trigger events that this ability's reset event is comprised of.</returns>
+    /// <returns>A list of trigger events that this ability's reset event comprises.</returns>
     public IEnumerable<TriggerEvent> GetResetEventsForAbility()
     {
         var values = Enum.GetValues<TriggerEvent>();
         return values.Where(ev => (ResetEvent & ev) > 0);
-    }
-
-    /// <summary>
-    /// Gets the player that is associated with this ability.
-    /// </summary>
-    /// <returns>The player that is associated with this ability.</returns>
-    public Player GetHandlerPlayer()
-    {
-        if (Handler is not null)
-        {
-            return Handler.Controller;
-        }
-
-        if (HandlerPlayer is not null)
-        {
-            return HandlerPlayer.Value;
-        }
-
-        throw new InvalidDataException("An ability must be registered to a card or player to be used.");
-    }
-
-    /// <summary>
-    /// Determines the type of ability, determines whether it's an activated, continuous, triggered, or immediate ability.
-    /// </summary>
-    /// <param name="abilityType">The type of ability this ability is.</param>
-    public void SetType(AbilityType abilityType)
-    {
-        AbilityType = abilityType;
-    }
-
-    /// <summary>
-    /// Determines the interactions of the ability based on its ability type.
-    /// </summary>
-    /// <param name="abilityTypeModifier">A set of ability type modifiers.</param>
-    public void SetTypeModifier(AbilityTypeModifier abilityTypeModifier)
-    {
-        AbilityTypeModifier = abilityTypeModifier;
-    }
-
-    // public void SetDescription(string description)
-    // {
-    //     Description = description;
-    // }
-
-    public void SetCondition(ConditionFunc condition)
-    {
-        Condition = condition;
-    }
-
-    public void SetActivate(ConditionFunc condition)
-    {
-        Activation = condition;
-    }
-
-    public void SetOperation(OperationFunc operation)
-    {
-        Operation = operation;
-    }
-
-    internal static void RegisterFunctions(Lua lua)
-    {
-        lua.RegisterFunction<Ability>(nameof(GetHandlerPlayer));
-
-        lua.RegisterFunction<Ability>(nameof(SetType));
-        lua.RegisterFunction<Ability>(nameof(SetTypeModifier));
-        // lua.RegisterFunction<Ability>(nameof(SetDescription));
-        lua.RegisterFunction<Ability>(nameof(SetCondition));
-        lua.RegisterFunction<Ability>(nameof(SetActivate));
-        lua.RegisterFunction<Ability>(nameof(SetOperation));
     }
 }

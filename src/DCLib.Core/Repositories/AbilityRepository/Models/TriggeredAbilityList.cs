@@ -1,4 +1,4 @@
-namespace DCLib.Core.Services.AbilityService.Models;
+namespace DCLib.Core.Repositories.AbilityRepository.Models;
 
 using System.Collections;
 using DCLib.Core.Data.Types;

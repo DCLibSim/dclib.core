@@ -4,12 +4,12 @@ using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 using DCLib.Core.Game.Delegates;
-using DCLib.Core.Services.AbilityService;
-using DCLib.Core.Services.AbilityService.Models;
+using Repositories.AbilityRepository;
+using Repositories.AbilityRepository.Models;
 
 public class GetTriggeredListShould
 {
-    private readonly AbilityService abilityService;
+    private readonly AbilityRepository abilityRepository;
 
     private readonly GameCard sourceCard;
 
@@ -17,7 +17,7 @@ public class GetTriggeredListShould
 
     public GetTriggeredListShould()
     {
-        abilityService = new AbilityService();
+        abilityRepository = new AbilityRepository();
 
         var cardData = new Card
         {
@@ -28,7 +28,7 @@ public class GetTriggeredListShould
             Cost = 5,
         };
 
-        sourceCard = new GameCard(cardData, 0, abilityService)
+        sourceCard = new GameCard(cardData, 0)
         {
             CardLocation = Location.BattleArea,
         };
@@ -46,10 +46,9 @@ public class GetTriggeredListShould
     {
         var ability = CreateTestAbility(TriggerEvent.Played, (a, b, c, d, e, f, g) => false);
 
-        abilityService.AddAbility(ability);
+        abilityRepository.AddAbility(ability);
 
-        abilityService.TriggerAbilitiesByEvent(TriggerEvent.Played, defaultParameters);
-        var result = abilityService.PopTriggeredAbilities();
+        var result = abilityRepository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played, defaultParameters);
 
         Assert.Empty(result);
     }
@@ -59,10 +58,9 @@ public class GetTriggeredListShould
     {
         var ability = CreateTestAbility(TriggerEvent.Played, null, Location.Hand);
 
-        abilityService.AddAbility(ability);
+        abilityRepository.AddAbility(ability);
 
-        abilityService.TriggerAbilitiesByEvent(TriggerEvent.Played, defaultParameters);
-        var result = abilityService.PopTriggeredAbilities();
+        var result = abilityRepository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played, defaultParameters);
 
         Assert.Empty(result);
     }
@@ -72,10 +70,9 @@ public class GetTriggeredListShould
     {
         var ability = CreateTestAbility(TriggerEvent.Played, null, null, true);
 
-        abilityService.AddAbility(ability);
-
-        abilityService.TriggerAbilitiesByEvent(TriggerEvent.Played, defaultParameters);
-        var result = abilityService.PopTriggeredAbilities();
+        abilityRepository.AddAbility(ability);
+        
+        var result = abilityRepository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played, defaultParameters);
 
         Assert.Empty(result);
     }
@@ -86,10 +83,9 @@ public class GetTriggeredListShould
         sourceCard.CardLocation = Location.DigivolutionCard;
         var ability = CreateTestAbility(TriggerEvent.Played, null, null, true);
 
-        abilityService.AddAbility(ability);
+        abilityRepository.AddAbility(ability);
 
-        abilityService.TriggerAbilitiesByEvent(TriggerEvent.Played, defaultParameters);
-        var result = abilityService.PopTriggeredAbilities();
+        var result = abilityRepository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played, defaultParameters);
 
         Assert.Contains(ability, result);
     }
@@ -99,10 +95,9 @@ public class GetTriggeredListShould
     {
         var ability = CreateTestAbility(TriggerEvent.Played);
 
-        abilityService.AddAbility(ability);
+        abilityRepository.AddAbility(ability);
 
-        abilityService.TriggerAbilitiesByEvent(TriggerEvent.Played, defaultParameters);
-        var result = abilityService.PopTriggeredAbilities();
+        var result = abilityRepository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played, defaultParameters);
 
         Assert.Contains(ability, result);
     }
@@ -112,10 +107,9 @@ public class GetTriggeredListShould
     {
         var ability = CreateTestAbility(TriggerEvent.Played, (a, b, c, d, e, f, g) => true);
 
-        abilityService.AddAbility(ability);
+        abilityRepository.AddAbility(ability);
 
-        abilityService.TriggerAbilitiesByEvent(TriggerEvent.Played, new EventProperties());
-        var result = abilityService.PopTriggeredAbilities();
+        var result = abilityRepository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played, new EventProperties());
 
         Assert.Contains(ability, result);
     }
@@ -135,8 +129,9 @@ public class GetTriggeredListShould
             Event = triggerEvent,
             AbilityTypeModifier = isFieldModifier | isInheritedModifier,
             Location = cardLocation ?? sourceCard.CardLocation,
+            HandlerPlayer = sourceCard.Controller,
+            Condition = conditionFunc,
         };
-        ability.SetCondition(conditionFunc);
         return ability;
     }
 }

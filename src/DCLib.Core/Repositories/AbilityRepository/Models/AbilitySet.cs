@@ -1,4 +1,4 @@
-namespace DCLib.Core.Services.AbilityService.Models;
+namespace DCLib.Core.Repositories.AbilityRepository.Models;
 
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;

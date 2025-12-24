@@ -4,17 +4,17 @@ using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 using DCLib.Core.Game.Delegates;
-using DCLib.Core.Services.AbilityService;
+using Repositories.AbilityRepository;
 
 public class GetActivatedListShould
 {
-    private readonly AbilityService abilityService;
+    private readonly AbilityRepository abilityRepository;
 
     private readonly GameCard sourceCard;
 
     public GetActivatedListShould()
     {
-        abilityService = new AbilityService();
+        abilityRepository = new AbilityRepository();
         var cardData = new Card
         {
             SetId = string.Empty,
@@ -23,7 +23,7 @@ public class GetActivatedListShould
             Colour = Colour.White,
             Cost = 5,
         };
-        sourceCard = new GameCard(cardData, 0, abilityService)
+        sourceCard = new GameCard(cardData, 0)
         {
             CardLocation = Location.BattleArea,
         };
@@ -34,9 +34,9 @@ public class GetActivatedListShould
     {
         var ability = CreateTestAbility(AbilityType.Activated, (a, b, c, d, e, f, g) => false);
 
-        abilityService.AddAbility(ability);
+        abilityRepository.AddAbility(ability);
 
-        var actResult = abilityService.GetActivatedAbilities();
+        var actResult = abilityRepository.GetManualAbilities();
         Assert.Empty(actResult);
     }
 
@@ -45,9 +45,9 @@ public class GetActivatedListShould
     {
         var ability = CreateTestAbility(AbilityType.Activated, null, Location.Hand);
 
-        abilityService.AddAbility(ability);
+        abilityRepository.AddAbility(ability);
 
-        var actResult = abilityService.GetActivatedAbilities();
+        var actResult = abilityRepository.GetManualAbilities();
         Assert.Empty(actResult);
     }
 
@@ -56,9 +56,9 @@ public class GetActivatedListShould
     {
         var ability = CreateTestAbility(AbilityType.Activated, null, null, true);
 
-        abilityService.AddAbility(ability);
+        abilityRepository.AddAbility(ability);
 
-        var actResult = abilityService.GetActivatedAbilities();
+        var actResult = abilityRepository.GetManualAbilities();
         Assert.Empty(actResult);
     }
 
@@ -67,9 +67,9 @@ public class GetActivatedListShould
     {
         var ability = CreateTestAbility(AbilityType.Activated);
 
-        abilityService.AddAbility(ability);
+        abilityRepository.AddAbility(ability);
 
-        var actResult = abilityService.GetActivatedAbilities();
+        var actResult = abilityRepository.GetManualAbilities();
         Assert.Contains(ability, actResult);
     }
 
@@ -78,9 +78,9 @@ public class GetActivatedListShould
     {
         var ability = CreateTestAbility(AbilityType.Activated, (a, b, c, d, e, f, g) => true);
 
-        abilityService.AddAbility(ability);
+        abilityRepository.AddAbility(ability);
 
-        var actResult = abilityService.GetActivatedAbilities();
+        var actResult = abilityRepository.GetManualAbilities();
         Assert.Contains(ability, actResult);
     }
 
@@ -91,9 +91,9 @@ public class GetActivatedListShould
 
         sourceCard.CardLocation = Location.DigivolutionCard;
 
-        abilityService.AddAbility(ability);
+        abilityRepository.AddAbility(ability);
 
-        var actResult = abilityService.GetActivatedAbilities();
+        var actResult = abilityRepository.GetManualAbilities();
         Assert.Contains(ability, actResult);
     }
 
@@ -109,8 +109,9 @@ public class GetActivatedListShould
             AbilityType = abilityType,
             AbilityTypeModifier = isInherited ? AbilityTypeModifier.Inherited : AbilityTypeModifier.None,
             Location = cardLocation ?? sourceCard.CardLocation,
+            HandlerPlayer = sourceCard.Controller,
+            Condition = conditionFunc,
         };
-        ability.SetCondition(conditionFunc);
         return ability;
     }
 }

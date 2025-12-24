@@ -4,17 +4,17 @@ using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
 using DCLib.Core.Game.Delegates;
-using DCLib.Core.Services.AbilityService;
+using Repositories.AbilityRepository;
 
 public class GetContinuousListShould
 {
-    private readonly AbilityService abilityService;
+    private readonly AbilityRepository abilityRepository;
 
     private readonly GameCard sourceCard;
 
     public GetContinuousListShould()
     {
-        abilityService = new AbilityService();
+        abilityRepository = new AbilityRepository();
         var cardData = new Card
         {
             SetId = string.Empty,
@@ -23,7 +23,7 @@ public class GetContinuousListShould
             Colour = Colour.White,
             Cost = 5,
         };
-        sourceCard = new GameCard(cardData, 0, abilityService)
+        sourceCard = new GameCard(cardData, 0)
         {
             CardLocation = Location.BattleArea,
         };
@@ -34,10 +34,9 @@ public class GetContinuousListShould
     {
         var ability = CreateTestAbility(AbilityType.Continuous, (a, b, c, d, e, f, g) => false);
 
-        abilityService.AddAbility(ability);
-        abilityService.UpdateContinuousAbilities();
+        abilityRepository.AddAbility(ability);
 
-        var actResult = abilityService.GetContinuousAbilities();
+        var actResult = abilityRepository.GetContinuousAbilities();
         Assert.Empty(actResult);
     }
 
@@ -46,10 +45,9 @@ public class GetContinuousListShould
     {
         var ability = CreateTestAbility(AbilityType.Continuous, null, Location.Hand);
 
-        abilityService.AddAbility(ability);
-        abilityService.UpdateContinuousAbilities();
+        abilityRepository.AddAbility(ability);
 
-        var actResult = abilityService.GetContinuousAbilities();
+        var actResult = abilityRepository.GetContinuousAbilities();
         Assert.Empty(actResult);
     }
 
@@ -58,10 +56,9 @@ public class GetContinuousListShould
     {
         var ability = CreateTestAbility(AbilityType.Continuous, null, null, true);
 
-        abilityService.AddAbility(ability);
-        abilityService.UpdateContinuousAbilities();
+        abilityRepository.AddAbility(ability);
 
-        var actResult = abilityService.GetContinuousAbilities();
+        var actResult = abilityRepository.GetContinuousAbilities();
         Assert.Empty(actResult);
     }
 
@@ -70,10 +67,9 @@ public class GetContinuousListShould
     {
         var ability = CreateTestAbility(AbilityType.Continuous);
 
-        abilityService.AddAbility(ability);
-        abilityService.UpdateContinuousAbilities();
+        abilityRepository.AddAbility(ability);
 
-        var actResult = abilityService.GetContinuousAbilities();
+        var actResult = abilityRepository.GetContinuousAbilities();
         Assert.Contains(ability, actResult);
     }
 
@@ -82,10 +78,9 @@ public class GetContinuousListShould
     {
         var ability = CreateTestAbility(AbilityType.Continuous, (a, b, c, d, e, f, g) => true);
 
-        abilityService.AddAbility(ability);
-        abilityService.UpdateContinuousAbilities();
+        abilityRepository.AddAbility(ability);
 
-        var actResult = abilityService.GetContinuousAbilities();
+        var actResult = abilityRepository.GetContinuousAbilities();
         Assert.Contains(ability, actResult);
     }
 
@@ -96,10 +91,9 @@ public class GetContinuousListShould
 
         sourceCard.CardLocation = Location.DigivolutionCard;
 
-        abilityService.AddAbility(ability);
-        abilityService.UpdateContinuousAbilities();
+        abilityRepository.AddAbility(ability);
 
-        var actResult = abilityService.GetContinuousAbilities();
+        var actResult = abilityRepository.GetContinuousAbilities();
         Assert.Contains(ability, actResult);
     }
 
@@ -115,8 +109,9 @@ public class GetContinuousListShould
             AbilityType = abilityType,
             AbilityTypeModifier = isInherited ? AbilityTypeModifier.Inherited : AbilityTypeModifier.None,
             Location = cardLocation ?? sourceCard.CardLocation,
+            HandlerPlayer = sourceCard.Controller,
+            Condition = conditionFunc,
         };
-        ability.SetCondition(conditionFunc);
         return ability;
     }
 }

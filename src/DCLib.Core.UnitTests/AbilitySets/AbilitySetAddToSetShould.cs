@@ -1,10 +1,9 @@
 namespace DCLib.Core.UnitTests.AbilitySets;
 
-using DCLib.Core.Services.AbilityService.Models;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
-using DCLib.Core.UnitTests.DefaultService;
 using DCLib.Core.Data;
+using Repositories.AbilityRepository.Models;
 
 public class AbilitySetAddToSetShould
 {
@@ -20,7 +19,7 @@ public class AbilitySetAddToSetShould
             Colour = Colour.White,
             Cost = 5,
         };
-        sourceCard = new GameCard(cardData, 0, new DefaultAbilityService());
+        sourceCard = new GameCard(cardData, 0);
     }
 
     [Fact]
@@ -101,6 +100,7 @@ public class AbilitySetAddToSetShould
             Event = TriggerEvent.Played,
             AbilityType = type,
             ResetEvent = resetEvent,
+            HandlerPlayer = sourceCard.Controller,
         };
     }
 }

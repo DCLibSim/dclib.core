@@ -2,24 +2,17 @@ namespace DCLib.Core.Game;
 
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Extensions;
 using DCLib.Core.Game.Models;
-using DCLib.Core.Services.AbilityService;
-using NLua;
 
 internal sealed class GameCard
 {
-    private readonly IAbilityService abilityService;
-
     /// <summary>
     /// Initialises a card that belongs to the game.
     /// </summary>
     /// <param name="card"></param>
     /// <param name="player"></param>
-    /// <param name="abilityService"></param>
-    public GameCard(Card card, Player player, IAbilityService abilityService)
+    public GameCard(Card card, Player player)
     {
-        this.abilityService = abilityService;
         this.CardData = card;
         this.Owner = player;
         this.Controller = player;
@@ -57,30 +50,6 @@ internal sealed class GameCard
     /// If the card is face-up in the zone without being revealed.
     /// </summary>
     public bool IsFaceup { get; init; }
-
-    /// <summary>
-    /// Creates an ability coming from this card, that can be applied to
-    /// the same card or another card as the handler.
-    /// </summary>
-    /// <returns>A new instance of an <see cref="Ability"/> object.</returns>
-    public Ability CreateAbility()
-    {
-        return new Ability
-        {
-            AbilityIdentifier = new(),
-            Source = this
-        };
-    }
-
-    /// <summary>
-    /// Used to add a new ability to the card, and sets the handler of the ability.
-    /// </summary>
-    /// <param name="ability">The ability to add ot this card.</param>
-    public void AddAbility(Ability ability)
-    {
-        ability.Handler = this;
-        abilityService.AddAbility(ability);
-    }
 
     /// <summary>
     /// Determines whether the card belongs to any of the requested archetypes.
@@ -179,14 +148,5 @@ internal sealed class GameCard
         }
 
         return false;
-    }
-
-    internal static void RegisterFunctions(Lua lua)
-    {
-        lua.RegisterFunction<GameCard>(nameof(CreateAbility));
-        lua.RegisterFunction<GameCard>(nameof(IsArchetype));
-        lua.RegisterFunction<GameCard>(nameof(IsColour));
-        lua.RegisterFunction<GameCard>(nameof(IsTrait));
-        lua.RegisterFunction<GameCard>(nameof(IsTraitArchetype));
     }
 }

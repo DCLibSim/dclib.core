@@ -15,4 +15,11 @@
     <InternalsVisibleTo Include="DCLib.Core.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Repositories\FieldRepository\" />
+    <Folder Include="Repositories\GameCardRepository\" />
+    <Folder Include="Repositories\GameInstanceRepository\" />
+    <Folder Include="Services\AbilityService\" />
+  </ItemGroup>
+
 </Project>

@@ -1,4 +1,4 @@
-namespace DCLib.Core.Services.AbilityService.Models;
+namespace DCLib.Core.Repositories.AbilityRepository.Models;
 
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
@@ -23,6 +23,6 @@ internal sealed record EventProperties
     /// <summary>
     /// The player that owned the ability that triggered the event.
     /// </summary>
-    public Player? ReasonPlayer => ReasonAbility?.GetHandlerPlayer();
+    public Player? ReasonPlayer => ReasonAbility?.HandlerPlayer;
 
 }

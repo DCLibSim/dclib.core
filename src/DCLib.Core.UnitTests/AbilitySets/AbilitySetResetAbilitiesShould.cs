@@ -3,8 +3,7 @@ namespace DCLib.Core.UnitTests.AbilitySets;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game;
-using DCLib.Core.Services.AbilityService.Models;
-using DCLib.Core.UnitTests.DefaultService;
+using Repositories.AbilityRepository.Models;
 
 public class AbilitySetResetAbilitiesShould
 {
@@ -20,7 +19,7 @@ public class AbilitySetResetAbilitiesShould
             Colour = Colour.White,
             Cost = 5,
         };
-        sourceCard = new GameCard(cardData, 0, new DefaultAbilityService());
+        sourceCard = new GameCard(cardData, 0);
     }
 
     [Fact]
@@ -74,6 +73,7 @@ public class AbilitySetResetAbilitiesShould
             Event = TriggerEvent.Played,
             AbilityType = type,
             ResetEvent = resetEvent,
+            HandlerPlayer = sourceCard.Controller,
         };
     }
 }

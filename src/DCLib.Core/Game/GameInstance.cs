@@ -11,7 +11,7 @@ internal sealed class GameInstance
     /// <summary>
     /// The unique identifier of the instance on the field.
     /// </summary>
-    public required GameInstanceId FieldIdentifier { get; set; }
+    public required GameInstanceId FieldIdentifier { get; init; }
 
     /// <summary>
     /// The player that owns the game instance.
