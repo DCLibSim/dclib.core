@@ -6,30 +6,25 @@ public enum Location
 {
     Unknown = 0,
     /// <summary>
-    /// If the card is revealed in its current location.
-    /// It is not considered part of the location itself for the purposes of counting.
-    /// </summary>
-    Revealed = 1,
-    /// <summary>
     /// If the card is in the player's deck.
     /// </summary>
-    Deck = 1 << 1,
+    Deck = 1 << 0,
     /// <summary>
     /// If the card is in the player's Digi-Egg deck.
     /// </summary>
-    DigiEggDeck = 1 << 2,
+    DigiEggDeck = 1 << 1,
     /// <summary>
     /// If the card is in the player's hand.
     /// </summary>
-    Hand = 1 << 3,
+    Hand = 1 << 2,
     /// <summary>
     /// If the card is part of a game instance on the Breeding Area.
     /// </summary>
-    BreedingArea = 1 << 4,
+    BreedingArea = 1 << 3,
     /// <summary>
     /// If the card is part of a game instance on the Battle Area.
     /// </summary>
-    BattleArea = 1 << 5,
+    BattleArea = 1 << 4,
     /// <summary>
     /// If the card is part of either the <see cref="BreedingArea"/> or <see cref="BattleArea"/>.
     /// </summary>
@@ -37,25 +32,25 @@ public enum Location
     /// <summary>
     /// If the card is the top card of a game instance.
     /// </summary>
-    Instance = 1 << 6,
+    Instance = 1 << 5,
     /// <summary>
     /// If the card is a digivolution card attached to a game instance.
     /// </summary>
-    DigivolutionCard = 1 << 7,
+    DigivolutionCard = 1 << 6,
     /// <summary>
     /// If the card is linked to a game instance.
     /// </summary>
-    LinkedCard = 1 << 8,
+    LinkedCard = 1 << 7,
     /// <summary>
     /// If the card is in the player's security stack.
     /// </summary>
-    Security = 1 << 9,
+    Security = 1 << 8,
     /// <summary>
     /// If the card is in the player's trash.
     /// </summary>
-    Trash = 1 << 10,
+    Trash = 1 << 9,
     /// <summary>
     /// All possible zones combined.
     /// </summary>
-    AllZones = (1 << 11) - 1,
+    AllZones = (1 << 10) - 1,
 }

@@ -177,7 +177,8 @@ internal sealed class GameFieldRepository : IGameFieldRepository
             case Location.DigivolutionCard:
             case Location.LinkedCard:
             case Location.Instance:
-                throw new InvalidOperationException("Cards in these locations must be added via instances.");
+                field.InstanceCards.Add(cardId);
+                break;
             default:
                 throw new InvalidOperationException($"Unknown card location: {location}");
         }
@@ -231,7 +232,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
             case Location.DigivolutionCard:
             case Location.LinkedCard:
             case Location.Instance:
-                // Should be handled by service logic
+                field.InstanceCards.Remove(cardId);
                 break;
             default:
                 throw new InvalidOperationException($"Unknown card location: {location}");

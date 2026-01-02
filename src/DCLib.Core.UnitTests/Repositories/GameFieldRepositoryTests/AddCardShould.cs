@@ -39,6 +39,6 @@ public sealed class AddCardShould
         repo.AddPlayerField(player, Array.Empty<GameCard>());
 
         Assert.Throws<InvalidOperationException>(() =>
-            repo.AddCard(player, new GameCardId(), Location.Instance));
+            repo.AddCard(player, new GameCardId(), Location.Unknown));
     }
 }

@@ -51,4 +51,9 @@ internal sealed record GameField
     /// The list of game instances in the battle area for the player.
     /// </summary>
     public List<GameInstanceId> BattleArea { get; } = [];
+
+    /// <summary>
+    /// A list of cards that were added to an instance in either the Breeding Area or the Battle Area.
+    /// </summary>
+    public List<GameCardId> InstanceCards { get; } = [];
 }

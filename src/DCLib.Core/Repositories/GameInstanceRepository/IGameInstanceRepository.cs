@@ -24,11 +24,12 @@ internal interface IGameInstanceRepository
     /// Creates a new game instance with the specified top card.
     /// </summary>
     public GameInstance Create(GameCardId topCardId);
-    
+
     /// <summary>
     /// Retrieves a single game instance by its ID.
     /// Returns null if not found.
     /// </summary>
+    /// <param name="instanceId">The unique identifier of the instance.</param>
     public GameInstance? Get(GameInstanceId instanceId);
     
     /// <summary>
