@@ -38,16 +38,16 @@ internal readonly struct AbilityHandler
     
     public object Value => (card as object) ?? (instance as object) ?? throw new InvalidOperationException("AbilityHandler has no value.");
 
-    public T Match<T>(Func<GameCard, T> onCard, Func<GameInstance, T> onInstance, Func<Player, T> onPlayer)
+    public T Match<T>(Func<GameCardId, T> onCard, Func<GameInstanceId, T> onInstance, Func<Player, T> onPlayer)
     {
         if (IsCard)
         {
-            return onCard(card!);
+            return onCard(card!.Value);
         }
 
         if (IsInstance)
         {
-            return onInstance(instance!);
+            return onInstance(instance!.Value);
         }
 
         if (IsPlayer)

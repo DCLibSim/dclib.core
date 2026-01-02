@@ -83,4 +83,23 @@ public sealed class AddAbilityTests
 
         Assert.Contains(ability, repository.GetImmediateAbilitiesByEvent(TriggerEvent.Played).Concat(repository.GetImmediateAbilitiesByEvent(TriggerEvent.Attack)));
     }
+    
+    [Fact]
+    public void DoesNothing_WhenAbilityTypeIsInvalid()
+    {
+        var repo = new AbilityRepository();
+        var ability = new Ability
+        {
+            AbilityIdentifier = Guid.NewGuid(),
+            AbilityType = AbilityType.Unknown,
+            Source = new GameCardId(),
+            Handler = new GameInstanceId(),
+        };
+
+        repo.AddAbility(ability);
+
+        Assert.Null(repo.GetAbilityById(ability.AbilityIdentifier));
+        Assert.Empty(repo.GetContinuousAbilities());
+        Assert.Empty(repo.GetManualAbilities());
+    }
 }
