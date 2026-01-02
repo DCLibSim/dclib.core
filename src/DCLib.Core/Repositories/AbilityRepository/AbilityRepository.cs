@@ -112,7 +112,7 @@ internal sealed class AbilityRepository : IAbilityRepository
 
     public IEnumerable<Ability> ResetAbilities(TriggerEvent triggerEvent)
     {
-        var resetListIds = abilitiesToReset[triggerEvent];
+        var resetListIds = abilitiesToReset[triggerEvent].ToList();
         var resetList = new List<Ability>();
         foreach (var abilityId in resetListIds)
         {

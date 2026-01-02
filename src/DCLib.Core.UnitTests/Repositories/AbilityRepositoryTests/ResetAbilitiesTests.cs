@@ -14,7 +14,8 @@ public sealed class ResetAbilitiesTests
         {
             AbilityIdentifier = Guid.NewGuid(),
             AbilityType = AbilityType.Triggered,
-            ResetEvent = TriggerEvent.Played,
+            Event = TriggerEvent.Played,
+            ResetEvent = TriggerEvent.Attack,
             Source = new GameCardId(),
             Handler = new GameInstanceId(),
         };
@@ -22,7 +23,7 @@ public sealed class ResetAbilitiesTests
         repository.AddAbility(ability);
 
         // Act
-        var resetAbilities = repository.ResetAbilities(TriggerEvent.Played);
+        var resetAbilities = repository.ResetAbilities(TriggerEvent.Attack);
 
         // Assert
         Assert.Contains(ability, resetAbilities);

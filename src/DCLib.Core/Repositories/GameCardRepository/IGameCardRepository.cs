@@ -11,7 +11,8 @@ internal interface IGameCardRepository
     /// </summary>
     /// <param name="card">The card data.</param>
     /// <param name="owner">The player which the card is initialized for.</param>
-    public void Add(Card card, Player owner);
+    /// <returns>The <see cref="GameCard"/> that was created from the Card.</returns>
+    public GameCard Add(Card card, Player owner);
     
     /// <summary>
     /// Gets a card by its unique field identifier.

@@ -58,6 +58,7 @@ public sealed class AddAbilityTests
             AbilityType = AbilityType.Triggered,
             Source = new GameCardId(),
             Handler = new GameInstanceId(),
+            Event =  TriggerEvent.Played,
         };
         var repository = new AbilityRepository();
         
@@ -77,6 +78,7 @@ public sealed class AddAbilityTests
             AbilityType = AbilityType.Immediate,
             Source = new GameCardId(),
             Handler = new GameInstanceId(),
+            Event = TriggerEvent.Played,
         };
         var repository = new AbilityRepository();
         repository.AddAbility(ability);

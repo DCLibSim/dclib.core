@@ -9,10 +9,11 @@ internal sealed class GameCardRepository : IGameCardRepository
 {
     private readonly Dictionary<GameCardId, GameCard> cards = new();
     
-    public void Add(Card card, Player owner)
+    public GameCard Add(Card card, Player owner)
     {
         var gameCard = new GameCard(card, owner);
-        cards[gameCard.FieldId] = gameCard;
+        cards.Add(gameCard.FieldId, gameCard);
+        return gameCard;
     }
 
     public GameCard? Get(GameCardId cardId)
