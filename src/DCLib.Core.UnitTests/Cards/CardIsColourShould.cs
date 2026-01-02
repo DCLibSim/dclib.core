@@ -2,8 +2,7 @@ namespace DCLib.Core.UnitTests.Cards;
 
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Game;
-using DCLib.Core.UnitTests.DefaultService;
+using Game.Models;
 
 public sealed class CardIsColourShould
 {
@@ -24,7 +23,7 @@ public sealed class CardIsColourShould
             Colour = cardColours,
             Cost = 5,
         };
-        var card = new GameCard(cardData, 0, new DefaultAbilityService());
+        var card = new GameCard(cardData, 0);
         Assert.False(card.IsColour(colours));
     }
 
@@ -44,7 +43,7 @@ public sealed class CardIsColourShould
             Colour = cardColours,
             Cost = 5,
         };
-        var card = new GameCard(cardData, 0, new DefaultAbilityService());
+        var card = new GameCard(cardData, 0);
         Assert.True(card.IsColour(colours));
     }
 }

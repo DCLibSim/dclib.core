@@ -15,4 +15,8 @@
     <InternalsVisibleTo Include="DCLib.Core.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Services\AbilityService\" />
+  </ItemGroup>
+
 </Project>

@@ -1,7 +1,6 @@
 ﻿// See https://aka.ms/new-console-template for more information
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Scripts;
 using NLua;
 
 Console.WriteLine("Hello, World!");
@@ -10,8 +9,8 @@ var archetype = new Archetype(100);
 Console.WriteLine((archetype == new Archetype(50)).ToString());
 
 var lua = new Lua();
-lua.RegisterDcLibFunctions();
-lua.RegisterFunction("WriteMessage", typeof(Console).GetMethod("WriteLine", new[] { typeof(string) }));
+// lua.RegisterDcLibFunctions();
+// lua.RegisterFunction("WriteMessage", typeof(Console).GetMethod("WriteLine", new[] { typeof(string) }));
 
 var card = new Card
 {

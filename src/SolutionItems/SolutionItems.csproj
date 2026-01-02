@@ -9,6 +9,7 @@
     <None Include="..\..\.gitignore" />
     <None Include="..\..\LICENSE" />
     <None Include="..\..\.github\**\*" Link="/github/%(RecursiveDir)/%(Filename)%(Extension)" />
+    <None Include="..\..\*.md" />
   </ItemGroup>
 
 </Project>

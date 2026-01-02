@@ -2,6 +2,7 @@ namespace DCLib.Core.Game.Delegates;
 
 using System.Diagnostics.CodeAnalysis;
 using DCLib.Core.Data.Types;
+using DCLib.Core.Game.Models;
 
 internal static class DefaultFunctions
 {

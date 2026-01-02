@@ -1,6 +1,5 @@
 ﻿namespace DCLib.Core.Data.Types;
 
-using System;
 using DCLib.Core.Wrappers;
 
 /// <summary>
@@ -45,7 +44,7 @@ public readonly struct Player : IValueWrapper<Player>
     /// <inheritdoc/>
     public override int GetHashCode()
     {
-        throw new NotImplementedException();
+        return this.value.GetHashCode();
     }
 
     /// <summary>

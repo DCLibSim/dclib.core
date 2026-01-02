@@ -1,0 +1,107 @@
+namespace DCLib.Core.UnitTests.Repositories.AbilityRepositoryTests;
+
+using System;
+using Core.Repositories.AbilityRepository;
+using DCLib.Core.Data.Types;
+using DCLib.Core.Game.Models;
+using Xunit;
+
+public sealed class AddAbilityShould
+{
+    [Fact]
+    public void AddsContinuousAbilityToRepository()
+    {
+        // Arrange
+        var ability = new Ability
+        {
+            AbilityIdentifier = new AbilityId(),
+            AbilityType = AbilityType.Continuous,
+            Source = new GameCardId(),
+            Handler = new GameInstanceId(),
+        };
+        var repository = new AbilityRepository();
+        
+        // Act
+        repository.AddAbility(ability);
+
+        // Assert
+        Assert.Contains(ability, repository.GetContinuousAbilities());
+    }
+
+    [Fact]
+    public void AddsActivatedAbilityToRepository()
+    {
+        // Arrange
+        var ability = new Ability
+        {
+            AbilityIdentifier = Guid.NewGuid(),
+            AbilityType = AbilityType.Activated,
+            Source = new GameCardId(),
+            Handler = new GameInstanceId(),
+        };
+        var repository = new AbilityRepository();
+        
+        // Act
+        repository.AddAbility(ability);
+
+        // Assert
+        Assert.Contains(ability, repository.GetManualAbilities());
+    }
+
+    [Fact]
+    public void AddsTriggeredAbilityToRepository()
+    {
+        // Arrange
+        var ability = new Ability
+        {
+            AbilityIdentifier = Guid.NewGuid(),
+            AbilityType = AbilityType.Triggered,
+            Source = new GameCardId(),
+            Handler = new GameInstanceId(),
+            Event =  TriggerEvent.Played,
+        };
+        var repository = new AbilityRepository();
+        
+        // Act
+        repository.AddAbility(ability);
+
+        // Assert
+        Assert.Contains(ability, repository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played).Concat(repository.GetTriggeredAbilitiesByEvent(TriggerEvent.Attack))); 
+    }
+
+    [Fact]
+    public void AddsImmediateAbilityToRepository()
+    {
+        var ability = new Ability
+        {
+            AbilityIdentifier = Guid.NewGuid(),
+            AbilityType = AbilityType.Immediate,
+            Source = new GameCardId(),
+            Handler = new GameInstanceId(),
+            Event = TriggerEvent.Played,
+        };
+        var repository = new AbilityRepository();
+        repository.AddAbility(ability);
+
+        Assert.Contains(ability, repository.GetImmediateAbilitiesByEvent(TriggerEvent.Played).Concat(repository.GetImmediateAbilitiesByEvent(TriggerEvent.Attack)));
+    }
+    
+    [Fact]
+    public void DoesNothing_WhenAbilityTypeIsInvalid()
+    {
+        var repo = new AbilityRepository();
+        var ability = new Ability
+        {
+            AbilityIdentifier = Guid.NewGuid(),
+            AbilityType = AbilityType.Unknown,
+            Source = new GameCardId(),
+            Handler = new GameInstanceId(),
+        };
+
+        repo.AddAbility(ability);
+
+        Assert.Null(repo.GetAbilityById(ability.AbilityIdentifier));
+        Assert.Empty(repo.GetContinuousAbilities());
+        Assert.Empty(repo.GetManualAbilities());
+    }
+}

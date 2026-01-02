@@ -2,8 +2,7 @@ namespace DCLib.Core.UnitTests.Cards;
 
 using DCLib.Core.Data.Types;
 using DCLib.Core.Data;
-using DCLib.Core.Game;
-using DCLib.Core.UnitTests.DefaultService;
+using Game.Models;
 
 public sealed class CardIsTraitArchetypeShould
 {
@@ -20,7 +19,7 @@ public sealed class CardIsTraitArchetypeShould
             Cost = 5,
             Traits = [0x501, 0x514]
         };
-        mockCard = new GameCard(cardData, 0, new DefaultAbilityService());
+        mockCard = new GameCard(cardData, 0);
     }
 
     [Theory]
