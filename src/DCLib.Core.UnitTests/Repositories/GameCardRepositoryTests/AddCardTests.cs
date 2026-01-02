@@ -1,0 +1,63 @@
+namespace DCLib.Core.UnitTests.Repositories.GameCardRepositoryTests;
+
+using Data;
+using DCLib.Core.Data.Types;
+using DCLib.Core.Repositories.GameCardRepository;
+using Xunit;
+
+public sealed class AddCardTests
+{
+    [Fact]
+    public void AddCardSuccessfully()
+    {
+        // Arrange
+        var repo = new GameCardRepository();
+        var card = new Card
+        {
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Black,
+            CardName = 1,
+            Cost = 10,
+            SetId = "T-001",
+        };
+        var owner = new Player();
+
+        // Act
+        var gameCard = repo.Add(card, owner);
+
+        // Assert
+        var stored = repo.Get(gameCard.FieldId);
+        Assert.NotNull(stored);
+        Assert.Equal(gameCard, stored);
+        Assert.Equal(owner, stored.Owner);
+    }
+
+    [Fact]
+    public void KeepCardWhenSameCardAdded()
+    {
+        // Arrange
+        var repo = new GameCardRepository();
+        var card = new Card
+        {
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Black,
+            CardName = 1,
+            Cost = 10,
+            SetId = "T-001",
+        };
+        var owner1 = new Player();
+        var owner2 = new Player();
+
+        // Act
+        var first = repo.Add(card, owner1);
+
+        // Re-add same card data
+        var second = repo.Add(card, owner2);
+
+        // Assert
+        Assert.Equal(2, repo.GetValues(first.FieldId, second.FieldId).Count());
+        Assert.NotNull(second);
+        Assert.NotEqual(first.FieldId, second.FieldId);
+        Assert.Equal(owner2, second.Owner);
+    }
+}
