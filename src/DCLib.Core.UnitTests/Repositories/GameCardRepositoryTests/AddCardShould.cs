@@ -5,7 +5,7 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Repositories.GameCardRepository;
 using Xunit;
 
-public sealed class AddCardTests
+public sealed class AddCardShould
 {
     [Fact]
     public void AddCardSuccessfully()

@@ -4,7 +4,7 @@ using Core.Repositories.AbilityRepository;
 using Data.Types;
 using Game.Models;
 
-public sealed class GetTriggeredAbilitiesByEventTests
+public sealed class GetTriggeredAbilitiesByEventShould
 {
     [Fact]
     public void ReturnsAllTriggeredAbilitiesForEvent()

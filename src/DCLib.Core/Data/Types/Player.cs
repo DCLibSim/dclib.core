@@ -45,7 +45,7 @@ public readonly struct Player : IValueWrapper<Player>
     /// <inheritdoc/>
     public override int GetHashCode()
     {
-        throw new NotImplementedException();
+        return this.value.GetHashCode();
     }
 
     /// <summary>

@@ -60,15 +60,29 @@ internal sealed class GameFieldRepository : IGameFieldRepository
     public IEnumerable<GameCardId> GetCardsInSecurity(Player player) => playerFields[player].Security;
 
     public IEnumerable<GameCardId> GetCardsInTrash(Player player) => playerFields[player].Trash;
-    
-    public Player? GetCardController(GameCardId cardId) =>
-        cardControllers.GetValueOrDefault(cardId);
+
+    public Player? GetCardController(GameCardId cardId)
+    {
+        if (cardControllers.TryGetValue(cardId, out var controller))
+        {
+            return controller;
+        }
+
+        return null;
+    }
 
     public Location GetCardLocation(GameCardId cardId) =>
         cardLocations.GetValueOrDefault(cardId, Location.Unknown);
     
-    public Player? GetInstanceController(GameInstanceId instanceId) =>
-        instanceControllers.GetValueOrDefault(instanceId);
+    public Player? GetInstanceController(GameInstanceId instanceId)
+    {
+        if (instanceControllers.TryGetValue(instanceId, out var controller))
+        {
+            return controller;
+        }
+
+        return null;
+    }
 
     public Location GetInstanceLocation(GameInstanceId instanceId) =>
         instanceLocations.GetValueOrDefault(instanceId, Location.Unknown);

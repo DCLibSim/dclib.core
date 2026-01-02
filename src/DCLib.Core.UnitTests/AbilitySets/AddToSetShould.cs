@@ -4,7 +4,7 @@ using Core.Repositories.AbilityRepository.Models;
 using DCLib.Core.Data.Types;
 using Game.Models;
 
-public sealed class AbilitySetAddToSetShould
+public sealed class AddToSetShould
 {
     private readonly GameCardId sourceCard = new();
 

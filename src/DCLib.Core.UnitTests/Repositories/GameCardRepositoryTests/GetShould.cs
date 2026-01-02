@@ -5,7 +5,7 @@ using Data;
 using Data.Types;
 using Game.Models;
 
-public sealed class GetTests
+public sealed class GetShould
 {
     [Fact]
     public void ReturnCard_WhenCardExists()

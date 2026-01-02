@@ -4,7 +4,7 @@ using Core.Repositories.AbilityRepository;
 using Data.Types;
 using Game.Models;
 
-public sealed class ResetAbilitiesTests
+public sealed class ResetAbilitiesShould
 {
     [Fact]
     public void ResetsAbilitiesForTriggerEvent()

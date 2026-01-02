@@ -5,7 +5,7 @@ using Data;
 using Data.Types;
 using Game.Models;
 
-public sealed class GetValuesTest
+public sealed class GetValuesShould
 {
     [Fact]
     public void ReturnOnlyExistingCards()

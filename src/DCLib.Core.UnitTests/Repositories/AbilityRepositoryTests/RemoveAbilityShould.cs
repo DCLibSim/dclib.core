@@ -4,10 +4,10 @@ using Core.Repositories.AbilityRepository;
 using Data.Types;
 using Game.Models;
 
-public sealed class GetAbilityByIdTests
+public sealed class RemoveAbilityShould
 {
     [Fact]
-    public void ReturnsAbilityIfExists()
+    public void RemovesAbilitySuccessfully()
     {
         // Arrange
         var ability = new Ability
@@ -21,22 +21,23 @@ public sealed class GetAbilityByIdTests
         repository.AddAbility(ability);
 
         // Act
-        var result = repository.GetAbilityById(ability.AbilityIdentifier);
+        var removed = repository.RemoveAbility(ability.AbilityIdentifier);
 
         // Assert
-        Assert.Equal(ability, result);
+        Assert.True(removed);
+        Assert.DoesNotContain(ability, repository.GetContinuousAbilities());
     }
 
     [Fact]
-    public void ReturnsNullIfNotFound()
+    public void ReturnsFalseIfAbilityNotFound()
     {
         // Arrange
         var repository = new AbilityRepository();
         
         // Act
-        var result = repository.GetAbilityById(Guid.NewGuid());
+        var result = repository.RemoveAbility(Guid.NewGuid());
         
         // Assert
-        Assert.Null(result);
+        Assert.False(result);
     }
 }

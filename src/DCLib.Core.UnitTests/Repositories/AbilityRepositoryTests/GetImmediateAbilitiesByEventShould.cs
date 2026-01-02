@@ -4,7 +4,7 @@ using Core.Repositories.AbilityRepository;
 using Data.Types;
 using Game.Models;
 
-public sealed class GetImmediateAbilitiesByEventTests
+public sealed class GetImmediateAbilitiesByEventShould
 {
     [Fact]
     public void ReturnsAllImmediateAbilitiesForEvent()

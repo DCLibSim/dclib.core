@@ -4,7 +4,7 @@ using Core.Repositories.AbilityRepository.Models;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
 
-public sealed class AbilitySetResetAbilitiesShould
+public sealed class ResetAbilitiesShould
 {
     private readonly GameCardId sourceCard = new();
 

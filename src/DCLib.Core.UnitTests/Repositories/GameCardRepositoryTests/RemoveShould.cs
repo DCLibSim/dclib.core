@@ -5,7 +5,7 @@ using Data;
 using Data.Types;
 using Game.Models;
 
-public sealed class RemoveTests
+public sealed class RemoveShould
 {
     [Fact]
     public void RemoveCard_WhenCardExists()

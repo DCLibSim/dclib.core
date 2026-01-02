@@ -6,7 +6,7 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
 using Xunit;
 
-public sealed class AddAbilityTests
+public sealed class AddAbilityShould
 {
     [Fact]
     public void AddsContinuousAbilityToRepository()

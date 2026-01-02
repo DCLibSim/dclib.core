@@ -4,16 +4,16 @@ using Core.Repositories.AbilityRepository;
 using Data.Types;
 using Game.Models;
 
-public sealed class GetManualAbilitiesTests
+public sealed class GetContinuousAbilitiesShould
 {
     [Fact]
-    public void ReturnsAllActivatedAbilities()
+    public void ReturnsAllContinuousAbilities()
     {
         // Arrange
         var ability = new Ability
         {
             AbilityIdentifier = Guid.NewGuid(),
-            AbilityType = AbilityType.Activated,
+            AbilityType = AbilityType.Continuous,
             Source = new GameCardId(),
             Handler = new GameInstanceId(),
         };
@@ -21,7 +21,7 @@ public sealed class GetManualAbilitiesTests
         repository.AddAbility(ability);
 
         // Act
-        var result = repository.GetManualAbilities();
+        var result = repository.GetContinuousAbilities();
 
         // Assert
         Assert.Contains(ability, result);
