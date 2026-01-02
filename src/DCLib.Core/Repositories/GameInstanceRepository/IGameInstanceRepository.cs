@@ -93,4 +93,7 @@ internal interface IGameInstanceRepository
     /// Sets the suspended state of the specified instance.
     /// </summary>
     public bool SetSuspended(GameInstanceId instanceId, bool suspended);
+
+    bool AddBottomDigivolutionCard(GameInstanceId gameInstanceId, GameCardId cardId);
+    bool AddTopDigivolutionCard(GameInstanceId gameInstanceId, GameCardId cardId);
 }

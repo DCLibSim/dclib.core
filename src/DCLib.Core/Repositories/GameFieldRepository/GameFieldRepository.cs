@@ -157,7 +157,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
 
     private void AddCardInternal(GameField field, Player player, GameCardId cardId, Location location)
     {
-        switch (location)
+        switch (location & ~Location.Field)
         {
             case Location.Deck:
                 field.Deck.Add(cardId);
@@ -179,6 +179,8 @@ internal sealed class GameFieldRepository : IGameFieldRepository
             case Location.Instance:
                 field.InstanceCards.Add(cardId);
                 break;
+            case Location.Unknown:
+            case Location.AllZones:
             default:
                 throw new InvalidOperationException($"Unknown card location: {location}");
         }
@@ -212,7 +214,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
 
     private void RemoveCardInternal(GameField field, GameCardId cardId, Location location)
     {
-        switch (location)
+        switch (location & ~Location.Field)
         {
             case Location.Deck:
                 field.Deck.Remove(cardId);
@@ -234,6 +236,8 @@ internal sealed class GameFieldRepository : IGameFieldRepository
             case Location.Instance:
                 field.InstanceCards.Remove(cardId);
                 break;
+            case Location.Unknown:
+            case Location.AllZones:
             default:
                 throw new InvalidOperationException($"Unknown card location: {location}");
         }

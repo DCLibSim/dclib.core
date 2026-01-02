@@ -22,6 +22,32 @@ internal sealed class GameInstanceRepository : IGameInstanceRepository
         return true;
     }
 
+    public bool AddBottomDigivolutionCard(GameInstanceId gameInstanceId, GameCardId cardId)
+    {
+        var instance = instances.GetValueOrDefault(gameInstanceId);
+        if (instance is null)
+        {
+            return false;
+        }
+
+        instance.DigivolutionCards.Add(cardId);
+        cardInstanceMap.Add(cardId, gameInstanceId);
+        return true;
+    }
+
+    public bool AddTopDigivolutionCard(GameInstanceId gameInstanceId, GameCardId cardId)
+    {
+        var instance = instances.GetValueOrDefault(gameInstanceId);
+        if (instance is null)
+        {
+            return false;
+        }
+
+        instance.DigivolutionCards.Insert(0, cardId);
+        cardInstanceMap.Add(cardId, gameInstanceId);
+        return true;
+    }
+
     public bool AddLinkedCard(GameInstanceId instanceId, GameCardId cardId)
     {
         var instance = instances.GetValueOrDefault(instanceId);
