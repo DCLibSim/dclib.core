@@ -30,7 +30,7 @@ public sealed class GetValuesShould
         var owner = new Player();
 
         var added1 = repo.Add(card1, owner);
-        var added2 = repo.Add(card2, owner);
+        _ = repo.Add(card2, owner);
 
         var result = repo.GetValues(added1.FieldId, new GameCardId()).ToList();
 
@@ -70,8 +70,6 @@ public sealed class GetValuesShould
             Cost = 5,
             SetId = "T-001",
         }, owner);
-
-        var stored = repo.GetValues().ToList();
 
         var result = repo.GetValues(added1.FieldId, added2.FieldId).ToList();
 

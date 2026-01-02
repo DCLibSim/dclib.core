@@ -28,5 +28,4 @@ internal sealed record EventProperties
     /// or the Controller of the <see cref="ReasonAbility"/>.Handler if it's a card or instance.
     /// </remarks>
     public Player? ReasonPlayer { get; init; }
-
 }

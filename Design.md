@@ -75,8 +75,6 @@ classDiagram
     
     class LuaAbility { }
     
-    class LuaField { }
-    
     class LuaGame { }
 
     class GameplayService { }
@@ -90,12 +88,12 @@ classDiagram
     class AbilityService { }
     
     LuaGame --> GameplayService : uses
+    LuaGame --> FieldService : uses
     LuaInstance --> InstanceService : uses
     LuaInstance --> CardService : uses
     LuaInstance --> AbilityService : uses
     LuaCard --> AbilityService : uses
     LuaCard --> CardService : uses
-    LuaField --> FieldService : uses
     LuaAbility --> AbilityService : uses
     LuaAbility --> CardService : uses
     LuaAbility --> InstanceService : uses

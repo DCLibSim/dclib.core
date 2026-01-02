@@ -138,6 +138,11 @@ internal sealed class GameInstanceRepository : IGameInstanceRepository
         var removedCards = new List<GameCardId>();
         for (var i = 0; i < count; i++)
         {
+            if (instance.DigivolutionCards.Count == 0)
+            {
+                break;
+            }
+            
             var cardToRemove = instance.DigivolutionCards[0]; 
             removedCards.Add(cardToRemove);
             instance.DigivolutionCards.RemoveAt(0);
@@ -158,6 +163,11 @@ internal sealed class GameInstanceRepository : IGameInstanceRepository
         var removedCards = new List<GameCardId>();
         for (var i = 0; i < count; i++)
         {
+            if (instance.DigivolutionCards.Count == 0)
+            {
+                break;
+            }
+            
             var lastIndex = instance.DigivolutionCards.Count - 1;
             var cardToRemove = instance.DigivolutionCards[lastIndex];
             removedCards.Add(cardToRemove);

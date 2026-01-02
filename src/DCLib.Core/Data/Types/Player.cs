@@ -1,6 +1,5 @@
 ﻿namespace DCLib.Core.Data.Types;
 
-using System;
 using DCLib.Core.Wrappers;
 
 /// <summary>
