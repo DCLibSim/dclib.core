@@ -6,6 +6,8 @@ internal sealed class GameInstanceRepository : IGameInstanceRepository
 {
     private readonly Dictionary<GameInstanceId, GameInstance> instances = new();
 
+    private readonly Dictionary<GameCardId, GameInstanceId> cardInstanceMap = new();
+
     public bool AddTopCard(GameInstanceId gameInstanceId, GameCardId newTop)
     {
         var instance = instances.GetValueOrDefault(gameInstanceId);
@@ -16,6 +18,7 @@ internal sealed class GameInstanceRepository : IGameInstanceRepository
 
         instance.DigivolutionCards.Insert(0, instance.TopCard);
         instance.TopCard = newTop;
+        cardInstanceMap.Add(newTop, gameInstanceId);
         return true;
     }
 
@@ -28,6 +31,7 @@ internal sealed class GameInstanceRepository : IGameInstanceRepository
         }
         
         instance.LinkedCards.Add(cardId);
+        cardInstanceMap.Add(cardId, instanceId);
         return true;
     }
     
@@ -36,6 +40,7 @@ internal sealed class GameInstanceRepository : IGameInstanceRepository
         var instance = new GameInstance { TopCard = topCardId, Suspended = false };
 
         instances.Add(instance.FieldIdentifier, instance);
+        cardInstanceMap.Add(topCardId, instance.FieldIdentifier);
         return instance;
     }
 
@@ -47,6 +52,16 @@ internal sealed class GameInstanceRepository : IGameInstanceRepository
     public IEnumerable<GameInstance> GetAll()
     {
         return instances.Values;
+    }
+
+    public GameInstance? GetInstanceFromCard(GameCardId cardId)
+    {
+        if (!cardInstanceMap.TryGetValue(cardId, out var instanceId))
+        {
+            return null;
+        }
+        
+        return instances.GetValueOrDefault(instanceId); 
     }
 
     public IReadOnlyList<GameCardId>? GetLinkedCards(GameInstanceId instanceId)
@@ -70,6 +85,19 @@ internal sealed class GameInstanceRepository : IGameInstanceRepository
 
     public bool Remove(GameInstanceId instanceId)
     {
+        var instance = instances.GetValueOrDefault(instanceId);
+        if (instance is null)
+        {
+            return false;
+        }
+
+        // Remove cards from the instance map.
+        cardInstanceMap.Remove(instance.TopCard);
+        foreach (var cardId in instance.DigivolutionCards.Concat(instance.LinkedCards))
+        {
+            cardInstanceMap.Remove(cardId);
+        }
+        
         return instances.Remove(instanceId);
     }
 
@@ -84,8 +112,10 @@ internal sealed class GameInstanceRepository : IGameInstanceRepository
         var removedCards = new List<GameCardId>();
         for (var i = 0; i < count; i++)
         {
-            removedCards.Add(instance.DigivolutionCards[0]);
+            var cardToRemove = instance.DigivolutionCards[0]; 
+            removedCards.Add(cardToRemove);
             instance.DigivolutionCards.RemoveAt(0);
+            cardInstanceMap.Remove(cardToRemove);
         }
 
         return removedCards;
@@ -103,8 +133,10 @@ internal sealed class GameInstanceRepository : IGameInstanceRepository
         for (var i = 0; i < count; i++)
         {
             var lastIndex = instance.DigivolutionCards.Count - 1;
-            removedCards.Add(instance.DigivolutionCards[lastIndex]);
+            var cardToRemove = instance.DigivolutionCards[lastIndex];
+            removedCards.Add(cardToRemove);
             instance.DigivolutionCards.RemoveAt(lastIndex);
+            cardInstanceMap.Remove(cardToRemove);
         }
 
         return removedCards;
@@ -113,36 +145,41 @@ internal sealed class GameInstanceRepository : IGameInstanceRepository
     public bool? RemoveDigivolutionCard(GameInstanceId instanceId, GameCardId cardId)
     {
         var instance = instances.GetValueOrDefault(instanceId);
+        cardInstanceMap.Remove(cardId);
         return instance?.DigivolutionCards.Remove(cardId);
     }
 
     public bool? RemoveLinkedCard(GameInstanceId instanceId, GameCardId cardId)
     {
         var instance = instances.GetValueOrDefault(instanceId);
+        cardInstanceMap.Remove(cardId);
         return instance?.LinkedCards.Remove(cardId);
     }
 
-    public bool RemoveTopCard(GameInstanceId instanceId)
+    public GameCardId? RemoveTopCard(GameInstanceId instanceId)
     {
         var instance = instances.GetValueOrDefault(instanceId);
         if (instance is null || instance.DigivolutionCards.Count == 0)
         {
-            return false;
+            return null;
         }
 
+        var cardToRemove = instance.TopCard;
+        cardInstanceMap.Remove(cardToRemove);
         instance.TopCard = instance.DigivolutionCards[0];
         instance.DigivolutionCards.RemoveAt(0);
-        return true;
+        return cardToRemove;
     }
 
     public bool SetSuspended(GameInstanceId instanceId, bool suspended)
     {
-        if (instances[instanceId].Suspended == suspended)
+        var instance = instances.GetValueOrDefault(instanceId);
+        if (instance is null || instance.Suspended == suspended)
         {
             return false;
         }
         
-        instances[instanceId].Suspended = suspended;
+        instance.Suspended = suspended;
         return true;
     }
 }

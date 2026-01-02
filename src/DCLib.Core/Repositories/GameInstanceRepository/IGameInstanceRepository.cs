@@ -38,6 +38,13 @@ internal interface IGameInstanceRepository
     public IEnumerable<GameInstance> GetAll();
     
     /// <summary>
+    /// Retrieves the specific instance that a card is a part of.
+    /// </summary>
+    /// <param name="cardId">The card's unqiue identifier.</param>
+    /// <returns>The game instance that card is a part of.</returns>
+    public GameInstance? GetInstanceFromCard(GameCardId cardId);
+    
+    /// <summary>
     /// Retrieves the linked card IDs of the specified instance.
     /// </summary>
     public IReadOnlyList<GameCardId>? GetLinkedCards(GameInstanceId instanceId);
@@ -79,7 +86,8 @@ internal interface IGameInstanceRepository
     /// Removes the top card from the instance stack, keeping the rest intact.
     /// Returns true if successful.
     /// </summary>
-    public bool RemoveTopCard(GameInstanceId instanceId);
+    /// <returns>The card that was removed from the instance.</returns>
+    public GameCardId? RemoveTopCard(GameInstanceId instanceId);
     
     /// <summary>
     /// Sets the suspended state of the specified instance.
