@@ -17,16 +17,14 @@ public readonly struct Player : IValueWrapper<Player>
     /// A constructor for the player value-type.
     /// </summary>
     /// <param name="value">The player.</param>
-    private Player(byte value)
+    internal Player(byte value)
     {
         this.value = value switch
         {
             0 => false,
             1 => true,
-            _ => this.value
+            _ => throw new InvalidCastException("A player can only be listed as the turn player or the opponent."),
         };
-
-        throw new InvalidCastException("A player can only be listed as the turn player or the opponent.");
     }
 
     /// <summary>
