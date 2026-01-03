@@ -1,6 +1,7 @@
 namespace DCLib.Core.UnitTests.Repositories.GameInstanceRepositoryTests;
 
 using Core.Repositories.GameInstanceRepository;
+using Data.Types;
 using Game.Models;
 
 public sealed class SetSuspendedShould
@@ -11,8 +12,8 @@ public sealed class SetSuspendedShould
         var repo = new GameInstanceRepository();
         var instance = repo.Create(new GameCardId());
 
-        Assert.True(repo.SetSuspended(instance.FieldIdentifier, true));
-        Assert.True(instance.Suspended);
+        Assert.True(repo.SetSuspended(instance.FieldIdentifier, Position.Suspended));
+        Assert.Equal(Position.Suspended, instance.Suspended);
     }
 
     [Fact]
@@ -21,7 +22,7 @@ public sealed class SetSuspendedShould
         var repo = new GameInstanceRepository();
         var instance = repo.Create(new GameCardId());
 
-        Assert.False(repo.SetSuspended(instance.FieldIdentifier, false));
+        Assert.False(repo.SetSuspended(instance.FieldIdentifier, Position.Unsuspended));
     }
 
     [Fact]
@@ -29,6 +30,6 @@ public sealed class SetSuspendedShould
     {
         var repo = new GameInstanceRepository();
 
-        Assert.False(repo.SetSuspended(new GameInstanceId(), true));
+        Assert.False(repo.SetSuspended(new GameInstanceId(), Position.Suspended));
     }
 }
