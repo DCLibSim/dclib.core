@@ -19,7 +19,7 @@ internal sealed class Ability
     /// <summary>
     /// The card that this ability or effect is being applied to.
     /// </summary>
-    public AbilityHandler? Handler { get; internal set; }
+    public AbilityHandler Handler { get; internal set; }
 
     /// <summary>
     /// The ability type which determines how an effect activates.

@@ -1,5 +1,7 @@
 namespace DCLib.Core.Game.Models;
 
+using Data.Types;
+
 /// <summary>
 /// Represents a Digimon or Tamer instance on the field.
 /// Holds only instance state; rules are enforced elsewhere.
@@ -34,7 +36,7 @@ internal sealed class GameInstance
     /// <summary>
     /// Whether the instance is suspended.
     /// </summary>
-    public bool Suspended { get; set; }
+    public Position Suspended { get; set; }
 
     /// <summary>
     /// The card currently defining this instance.
