@@ -128,7 +128,7 @@ internal sealed class AbilityService
         }
         
         // Update the activation details of the ability (count limit and etc.).
-        
+        abilityRepository.RegisterHandlerActivationCount();
 
         // If there is no operation to activate, then we simply return false.
         if (ability.Operation is null)
@@ -152,6 +152,32 @@ internal sealed class AbilityService
                 c => gameFieldRepository.GetCardController(c)!.Value,
                 i => gameFieldRepository.GetInstanceController(i)!.Value,
                 p => p);
+    }
+
+    private (HandlerEffectGroup? HandlerGroup, GlobalEffectGroup? GlobalGroup, int Count, TriggerEvent ResetEvent)
+        GetAbilityActivationCountInformation(Ability ability)
+    {
+        if (ability.ActivationLimit is null)
+        {
+            return (null, null, 0, TriggerEvent.None);
+        }
+        
+        if (!string.IsNullOrWhiteSpace(ability.ActivationLimit.SetId))
+        {
+            return (null, new(ability.ActivationLimit.SetId, ability.ActivationLimit.Group), (int)ability.ActivationLimit.Count, GetResetEvent(ability.ActivationLimit.ResetType));
+        }
+        
+        return (new HandlerEffectGroup(ability.Handler, ability.ActivationLimit.Group), null, (int)ability.ActivationLimit.Count, GetResetEvent(ability.ActivationLimit.ResetType));
+
+        static TriggerEvent GetResetEvent(AbilityCountResetType resetType)
+        {
+            return resetType switch
+            {
+                AbilityCountResetType.Turn => TriggerEvent.TurnEnd,
+                AbilityCountResetType.Game => TriggerEvent.None,
+                _ => throw new ArgumentOutOfRangeException(nameof(resetType), resetType, null)
+            };
+        }
     }
 
     private void IncrementAbilityCount(Ability ability)

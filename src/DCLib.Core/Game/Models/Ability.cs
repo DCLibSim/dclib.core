@@ -161,13 +161,7 @@ public enum AbilityCountResetType
 /// The activation limit for the ability.
 /// </summary>
 /// <param name="Count">How many times the ability can be activated before reaching its limit.</param>
+/// <param name="Group">The activation count group to check against.</param>
 /// <param name="ResetType">When the activation limit resets, by default it is <see cref="AbilityCountResetType.Turn"/>.</param>
-/// <param name="GlobalFlagGroup">The global flag group key that it applies to. If it is not specified, it is implied to be the handler.</param>
-public sealed record AbilityCountLimit(uint Count, AbilityCountResetType ResetType, GlobalEffectGroup? GlobalFlagGroup = null);
-
-/// <summary>
-/// A global group to assign a flag or count limit to, used as a key. 
-/// </summary>
-/// <param name="SetId">The card's unique identifier to attach it to.</param>
-/// <param name="Group">Which group of the <paramref name="SetId"/> to track against.</param>
-public sealed record GlobalEffectGroup(string SetId, uint Group);
+/// <param name="SetId">The set id to track for the global effect group.</param>
+public sealed record AbilityCountLimit(uint Count, uint Group, AbilityCountResetType ResetType, string? SetId);
