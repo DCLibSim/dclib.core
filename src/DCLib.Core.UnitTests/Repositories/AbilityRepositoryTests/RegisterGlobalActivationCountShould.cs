@@ -15,7 +15,7 @@ public class RegisterGlobalActivationCountShould
         repository.RegisterGlobalActivationCount(group);
 
         // No direct getter, but can verify via ResetActivationCounts
-        Assert.True(repository.ResetActivationCounts(TriggerEvent.None)); // returns true since count > 0
+        Assert.Equal(1, repository.CheckGlobalActivationCount(group)); // returns true since count > 0
     }
 
     [Fact]

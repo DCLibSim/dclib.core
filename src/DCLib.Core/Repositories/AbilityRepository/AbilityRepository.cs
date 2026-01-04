@@ -213,9 +213,9 @@ internal sealed class AbilityRepository : IAbilityRepository
         foreach (var singleResetEvent in resetEvents)
         {
             // Clone the lists.
-            var instanceResets = abilityActivationResets[singleResetEvent].ToImmutableList();
-            var globalResets = globalActivationResets[singleResetEvent].ToImmutableList();
-            if (instanceResets.Count == 0)
+            var instanceResets = abilityActivationResets.GetValueOrDefault(singleResetEvent, []).ToImmutableList();
+            var globalResets = globalActivationResets.GetValueOrDefault(singleResetEvent, []).ToImmutableList();
+            if (instanceResets.Count == 0 && globalResets.Count == 0)
             {
                 continue;
             }
