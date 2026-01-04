@@ -2,6 +2,7 @@ namespace DCLib.Core.Repositories.AbilityRepository;
 
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
+using Models;
 
 internal interface IAbilityRepository
 {
@@ -60,4 +61,41 @@ internal interface IAbilityRepository
     /// <param name="ability">The unique identifier of the ability.</param>
     /// <returns>If an ability was found and removed.</returns>
     public bool RemoveAbility(AbilityId ability);
+
+    /// <summary>
+    /// Gets the activation count for the handler group.
+    /// </summary>
+    /// <param name="group">The handler group.</param>
+    /// <returns>The number of times that handler group has activated without resetting.</returns>
+    public int CheckHandlerActivationCount(HandlerEffectGroup group);
+    
+    /// <summary>
+    /// Increments the activation count for a global group.
+    /// </summary>
+    /// <param name="group">The global effect group.</param>
+    /// <param name="resetEvent">The event on which to reset the count.</param>
+    /// <returns>If the activation count was incremented.</returns>
+    public bool RegisterGlobalActivationCount(GlobalEffectGroup group, TriggerEvent resetEvent = TriggerEvent.None);
+    
+    /// <summary>
+    /// Increments the activation count for a handler group.
+    /// </summary>
+    /// <param name="group">The handler group.</param>
+    /// <param name="resetEvent">The event on which to reset the count.</param>
+    /// <returns>If activation count was incremented.</returns>
+    public bool RegisterHandlerActivationCount(HandlerEffectGroup group, TriggerEvent resetEvent = TriggerEvent.None);
+    
+    /// <summary>
+    /// Resets all abilities for a reset event.
+    /// </summary>
+    /// <param name="resetEvent">The reset event occurring.</param>
+    /// <returns>The abilities that got reset.</returns>
+    public IEnumerable<Ability> ResetAbilities(TriggerEvent resetEvent);
+    
+    /// <summary>
+    /// Resets the activation counts for a reset event.
+    /// </summary>
+    /// <param name="resetEvent">The reset event occurring.</param>
+    /// <returns>The abilities that got reset.</returns>
+    public bool ResetActivationCounts(TriggerEvent resetEvent);
 }

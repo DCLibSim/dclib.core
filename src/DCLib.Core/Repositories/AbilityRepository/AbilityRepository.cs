@@ -180,14 +180,14 @@ internal sealed class AbilityRepository : IAbilityRepository
         return ability is not null && ResetAbility(ability);
     }
 
-    public IEnumerable<Ability> ResetAbilities(TriggerEvent triggerEvent)
+    public IEnumerable<Ability> ResetAbilities(TriggerEvent resetEvent)
     {
-        var resetEvents = Enum.GetValues<TriggerEvent>().Where(ev => (triggerEvent & ev) > 0);
+        var resetEvents = Enum.GetValues<TriggerEvent>().Where(ev => (resetEvent & ev) > 0);
         var resetList = new List<Ability>();
-        foreach (var resetEvent in resetEvents)
+        foreach (var singleResetEvent in resetEvents)
         {
             // Clone the list.
-            var resetListIds = abilitiesToReset[resetEvent].ToImmutableList();
+            var resetListIds = abilitiesToReset[singleResetEvent].ToImmutableList();
             if (resetListIds.Count == 0)
             {
                 continue;
@@ -215,8 +215,9 @@ internal sealed class AbilityRepository : IAbilityRepository
                 continue;
             }
             
-            var successfulResets = resetAbilityList.Where(ResetAbility);
-            countWasReset = true;
+            var successfulInstanceReset = instanceResets.Select(ResetHandlerActivationCount);
+            var successfulGlobalReset = globalResets.Select(ResetGlobalActivationCount);
+            countWasReset = successfulInstanceReset.Any(b => b) || successfulGlobalReset.Any(b => b);
 
         }
 
@@ -260,8 +261,25 @@ internal sealed class AbilityRepository : IAbilityRepository
             return false;
         }
         
-        abilityActivationCount[group] -= 1;
-        // Need to be able to trace it back to the correct registration to remove it on the correct registration.
+        // Set the activation count to 0 and remove all instances of the group's resets because any activation counts
+        // requiring separate events per group's registration should instead be separate groups.
+        // As such we are ignoring said complexity and zero-ing it out.
+        abilityActivationCount[group] = 0;
         return abilityActivationResets.Values.Any(handlerEffectGroups => handlerEffectGroups.Remove(group)) || true;
+    }
+
+    private bool ResetGlobalActivationCount(GlobalEffectGroup group)
+    {
+        var activationCount = globalActivationCount.GetValueOrDefault(group, 0);
+        if (activationCount is 0)
+        {
+            return false;
+        }
+        
+        // Set the activation count to 0 and remove all instances of the group's resets because any activation counts
+        // requiring separate events per group's registration should instead be separate groups.
+        // As such we are ignoring said complexity and zero-ing it out.
+        globalActivationCount[group] = 0;
+        return globalActivationResets.Values.Any(handlerEffectGroups => handlerEffectGroups.Remove(group)) || true;
     }
 }

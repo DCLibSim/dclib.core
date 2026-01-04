@@ -1,0 +1,32 @@
+namespace DCLib.Core.UnitTests.Repositories.AbilityRepositoryTests;
+
+using Core.Repositories.AbilityRepository;
+using Core.Repositories.AbilityRepository.Models;
+using Data.Types;
+using Game.Models;
+
+public class RegisterHandlerActivationCountShould
+{
+    private readonly AbilityRepository repository = new();
+
+    [Fact]
+    public void IncrementsCount_WhenCalled()
+    {
+        var group = new HandlerEffectGroup(new GameInstanceId(), 0);
+        repository.RegisterHandlerActivationCount(group);
+
+        Assert.Equal(1, repository.CheckHandlerActivationCount(group));
+    }
+
+    [Fact]
+    public void RegistersResetEvent_AndResetsCount()
+    {
+        var group = new HandlerEffectGroup(new GameInstanceId(), 0);
+        repository.RegisterHandlerActivationCount(group, TriggerEvent.Attack);
+
+        Assert.Equal(1, repository.CheckHandlerActivationCount(group));
+
+        repository.ResetActivationCounts(TriggerEvent.Attack);
+        Assert.Equal(0, repository.CheckHandlerActivationCount(group));
+    }
+}
