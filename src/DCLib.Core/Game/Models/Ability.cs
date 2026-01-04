@@ -38,6 +38,11 @@ internal sealed class Ability
     public AbilityTypeModifier AbilityTypeModifier { get; internal set; } = AbilityTypeModifier.None;
 
     /// <summary>
+    /// 
+    /// </summary>
+    public AbilityCountLimit? ActivationLimit { get; private set; }
+
+    /// <summary>
     /// A property used purely for categorising the effect for other effects to reference.
     /// It determines the timing the ability is allowed to occur.
     /// </summary>
@@ -136,3 +141,33 @@ internal sealed class Ability
         return values.Where(ev => (ResetEvent & ev) > 0);
     }
 }
+
+/// <summary>
+/// At what point the ability's count will reset.
+/// </summary>
+public enum AbilityCountResetType
+{
+    /// <summary>
+    /// Resets when the turn ends by default.
+    /// </summary>
+    Turn = 0,
+    /// <summary>
+    /// The ability count does not reset.
+    /// </summary>
+    Game = 1,
+}
+
+/// <summary>
+/// The activation limit for the ability.
+/// </summary>
+/// <param name="Count">How many times the ability can be activated before reaching its limit.</param>
+/// <param name="ResetType">When the activation limit resets, by default it is <see cref="AbilityCountResetType.Turn"/>.</param>
+/// <param name="GlobalFlagGroup">The global flag group key that it applies to. If it is not specified, it is implied to be the handler.</param>
+public sealed record AbilityCountLimit(uint Count, AbilityCountResetType ResetType, GlobalEffectGroup? GlobalFlagGroup = null);
+
+/// <summary>
+/// A global group to assign a flag or count limit to, used as a key. 
+/// </summary>
+/// <param name="SetId">The card's unique identifier to attach it to.</param>
+/// <param name="Group">Which group of the <paramref name="SetId"/> to track against.</param>
+public sealed record GlobalEffectGroup(string SetId, uint Group);

@@ -1,5 +1,6 @@
 namespace DCLib.Core.Repositories.AbilityRepository;
 
+using System.Collections.Immutable;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
 using Models;
@@ -37,6 +38,14 @@ internal sealed class AbilityRepository : IAbilityRepository
     private readonly Dictionary<TriggerEvent, List<AbilityId>> abilitiesToReset
         = Enum.GetValues<TriggerEvent>().ToDictionary(v => v, _ => new List<AbilityId>());
 
+    private readonly Dictionary<HandlerEffectGroup, int> abilityActivationCount = new();
+    
+    private readonly Dictionary<TriggerEvent, List<HandlerEffectGroup>> abilityActivationResets = new();
+    
+    private readonly Dictionary<GlobalEffectGroup, int> globalActivationCount = new();
+    
+    private readonly Dictionary<TriggerEvent, List<GlobalEffectGroup>> globalActivationResets = new();
+
     public void AddAbility(Ability ability)
     {
         switch (ability.AbilityType)
@@ -64,6 +73,11 @@ internal sealed class AbilityRepository : IAbilityRepository
                 abilitiesToReset[resetEvent].Add(ability.AbilityIdentifier);
             }
         }
+    }
+
+    public int CheckHandlerActivationCount(HandlerEffectGroup group)
+    {
+        return abilityActivationCount.GetValueOrDefault(group, 0);
     }
 
     public Ability? GetAbilityById(AbilityId abilityId)
@@ -103,6 +117,62 @@ internal sealed class AbilityRepository : IAbilityRepository
     {
         return immediateAbilities[triggerEvent];
     }
+    
+    public bool RegisterGlobalActivationCount(GlobalEffectGroup group, TriggerEvent resetEvent = TriggerEvent.None)
+    {
+        // Register the ability activation as 1, otherwise increment it if it has already been registered.
+        if (!globalActivationCount.TryAdd(group, 1))
+        {
+            globalActivationCount[group] += 1;
+        }
+        
+        // Set up the reset for this increment, if there is a reset value.
+        if (resetEvent <= 0)
+        {
+            return true;
+        }
+
+        var resetEvents = Enum.GetValues<TriggerEvent>().Where(ev => (resetEvent & ev) > 0);
+        foreach (var singleResetEvent in resetEvents)
+        {
+            if (globalActivationResets.TryAdd(singleResetEvent, [group]))
+            {
+                continue;
+            }
+
+            globalActivationResets[singleResetEvent].Add(group);
+        }
+
+        return true;
+    }
+
+    public bool RegisterHandlerActivationCount(HandlerEffectGroup group, TriggerEvent resetEvent = TriggerEvent.None)
+    {
+        // Register the ability activation as 1, otherwise increment it if it has already been registered.
+        if (!abilityActivationCount.TryAdd(group, 1))
+        {
+            abilityActivationCount[group] += 1;
+        }
+        
+        // Set up the reset for this increment, if there is a reset value.
+        if (resetEvent <= 0)
+        {
+            return true;
+        }
+
+        var resetEvents = Enum.GetValues<TriggerEvent>().Where(ev => (resetEvent & ev) > 0);
+        foreach (var singleResetEvent in resetEvents)
+        {
+            if (abilityActivationResets.TryAdd(singleResetEvent, [group]))
+            {
+                continue;
+            }
+
+            abilityActivationResets[singleResetEvent].Add(group);
+        }
+
+        return true;
+    }
 
     public bool RemoveAbility(AbilityId abilityId)
     {
@@ -112,20 +182,45 @@ internal sealed class AbilityRepository : IAbilityRepository
 
     public IEnumerable<Ability> ResetAbilities(TriggerEvent triggerEvent)
     {
-        var resetListIds = abilitiesToReset[triggerEvent].ToList();
+        var resetEvents = Enum.GetValues<TriggerEvent>().Where(ev => (triggerEvent & ev) > 0);
         var resetList = new List<Ability>();
-        foreach (var abilityId in resetListIds)
+        foreach (var resetEvent in resetEvents)
         {
-            var ability = GetAbilityById(abilityId);
-            if (ability is null || !ResetAbility(ability))
+            // Clone the list.
+            var resetListIds = abilitiesToReset[resetEvent].ToImmutableList();
+            if (resetListIds.Count == 0)
             {
                 continue;
             }
-
-            resetList.Add(ability);
+            
+            var resetAbilityList = resetListIds.Select(GetAbilityById).OfType<Ability>();
+            var successfulResets = resetAbilityList.Where(ResetAbility);
+            resetList.AddRange(successfulResets);
         }
-        
+
         return resetList;
+    }
+
+    public bool ResetActivationCounts(TriggerEvent resetEvent)
+    {
+        var resetEvents = Enum.GetValues<TriggerEvent>().Where(ev => (resetEvent & ev) > 0);
+        var countWasReset = false;
+        foreach (var singleResetEvent in resetEvents)
+        {
+            // Clone the lists.
+            var instanceResets = abilityActivationResets[singleResetEvent].ToImmutableList();
+            var globalResets = globalActivationResets[singleResetEvent].ToImmutableList();
+            if (instanceResets.Count == 0)
+            {
+                continue;
+            }
+            
+            var successfulResets = resetAbilityList.Where(ResetAbility);
+            countWasReset = true;
+
+        }
+
+        return countWasReset;
     }
 
     private bool ResetAbility(Ability ability)
@@ -155,5 +250,18 @@ internal sealed class AbilityRepository : IAbilityRepository
             AbilityType.Immediate => immediateAbilities.Remove(ability),
             _ => false,
         };
+    }
+
+    private bool ResetHandlerActivationCount(HandlerEffectGroup group)
+    {
+        var activationCount = abilityActivationCount.GetValueOrDefault(group, 0);
+        if (activationCount is 0)
+        {
+            return false;
+        }
+        
+        abilityActivationCount[group] -= 1;
+        // Need to be able to trace it back to the correct registration to remove it on the correct registration.
+        return abilityActivationResets.Values.Any(handlerEffectGroups => handlerEffectGroups.Remove(group)) || true;
     }
 }

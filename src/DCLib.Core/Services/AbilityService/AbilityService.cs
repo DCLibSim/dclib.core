@@ -95,12 +95,28 @@ internal sealed class AbilityService
             : currentTriggerCluster.OpponentAbilities.Select(a => a.Ability.AbilityIdentifier);
     }
 
+    private bool AbilityHandlerIsInCorrectLocation(Ability ability)
+    {
+        return ability.Handler
+            .Match(
+                c => (gameFieldRepository.GetCardLocation(c) & ability.Location) > 0,
+                i => (gameFieldRepository.GetInstanceLocation(i) & ability.Location) > 0,
+                p => true
+            );
+    }
+
     private bool ActivateAbility(Ability ability, EventProperties? properties = null)
     {
         // Only activated, triggered, or immediate abilities can be activated.
         if (ability.AbilityType is not (AbilityType.Activated or AbilityType.Triggered or AbilityType.Immediate))
         {
             throw new ArgumentOutOfRangeException($"Ability type {ability.AbilityType} not supported.");
+        }
+        
+        // Check the ability's handler is in its correct location.
+        if (!AbilityHandlerIsInCorrectLocation(ability))
+        {
+            return false;
         }
 
         // Check the activation condition has been fulfilled.
@@ -111,7 +127,8 @@ internal sealed class AbilityService
             return false;
         }
         
-        // Update the activation details of the ability. 
+        // Update the activation details of the ability (count limit and etc.).
+        
 
         // If there is no operation to activate, then we simply return false.
         if (ability.Operation is null)
@@ -135,5 +152,13 @@ internal sealed class AbilityService
                 c => gameFieldRepository.GetCardController(c)!.Value,
                 i => gameFieldRepository.GetInstanceController(i)!.Value,
                 p => p);
+    }
+
+    private void IncrementAbilityCount(Ability ability)
+    {
+        if (ability.ActivationLimit is null)
+        {
+            return;
+        }
     }
 }
