@@ -75,6 +75,11 @@ internal sealed class AbilityRepository : IAbilityRepository
         }
     }
 
+    public int CheckGlobalActivationCount(GlobalEffectGroup group)
+    {
+        return globalActivationCount.GetValueOrDefault(group, 0);
+    }
+
     public int CheckHandlerActivationCount(HandlerEffectGroup group)
     {
         return abilityActivationCount.GetValueOrDefault(group, 0);

@@ -13,6 +13,20 @@ internal interface IAbilityRepository
     public void AddAbility(Ability ability);
 
     /// <summary>
+    /// Gets the activation count for the global group.
+    /// </summary>
+    /// <param name="group">The global group.</param>
+    /// <returns>The number of times that global group has activated without resetting.</returns>
+    public int CheckGlobalActivationCount(GlobalEffectGroup group);
+
+    /// <summary>
+    /// Gets the activation count for the handler group.
+    /// </summary>
+    /// <param name="group">The handler group.</param>
+    /// <returns>The number of times that handler group has activated without resetting.</returns>
+    public int CheckHandlerActivationCount(HandlerEffectGroup group);
+
+    /// <summary>
     /// Looks through all abilities and returns the ability with the matching id.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability to look for.</param>
@@ -54,20 +68,6 @@ internal interface IAbilityRepository
     /// A collection of abilities that can be triggered by the event.
     /// </returns>
     public IEnumerable<Ability> GetTriggeredAbilitiesByEvent(TriggerEvent triggerEvent);
-
-    /// <summary>
-    /// Removes an ability from the ability repository.
-    /// </summary>
-    /// <param name="ability">The unique identifier of the ability.</param>
-    /// <returns>If an ability was found and removed.</returns>
-    public bool RemoveAbility(AbilityId ability);
-
-    /// <summary>
-    /// Gets the activation count for the handler group.
-    /// </summary>
-    /// <param name="group">The handler group.</param>
-    /// <returns>The number of times that handler group has activated without resetting.</returns>
-    public int CheckHandlerActivationCount(HandlerEffectGroup group);
     
     /// <summary>
     /// Increments the activation count for a global group.
@@ -84,6 +84,13 @@ internal interface IAbilityRepository
     /// <param name="resetEvent">The event on which to reset the count.</param>
     /// <returns>If activation count was incremented.</returns>
     public bool RegisterHandlerActivationCount(HandlerEffectGroup group, TriggerEvent resetEvent = TriggerEvent.None);
+
+    /// <summary>
+    /// Removes an ability from the ability repository.
+    /// </summary>
+    /// <param name="ability">The unique identifier of the ability.</param>
+    /// <returns>If an ability was found and removed.</returns>
+    public bool RemoveAbility(AbilityId ability);
     
     /// <summary>
     /// Resets all abilities for a reset event.
