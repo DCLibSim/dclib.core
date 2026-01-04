@@ -126,8 +126,9 @@ internal sealed class AbilityService
         {
             return false;
         }
-        
+
         // Update the activation details of the ability (count limit and etc.).
+        var Get
         abilityRepository.RegisterHandlerActivationCount();
 
         // If there is no operation to activate, then we simply return false.
