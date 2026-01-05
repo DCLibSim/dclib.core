@@ -3,12 +3,13 @@
 graph TD
     GameService --> GameplayService
     GameplayService --> AbilityService
+    GameplayService --> CardService
     GameplayService --> GameFieldService
+    GameplayService --> InstanceService
     AbilityService --> AbilityRepository
+    AbilityService --> GameStateRepository
     AbilityService --> GameFieldRepository
-    GameFieldService --> GameFieldRepository
-    GameFieldService --> GameCardRepository
-    GameFieldService --> GameInstanceRepository
+    
 ```
 
 ```mermaid
