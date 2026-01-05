@@ -1,4 +1,4 @@
-namespace DCLib.Core.Services.Models;
+namespace DCLib.Core.Services.GameMessageService.Models;
 
 /// <summary>
 /// A message provided to the server, in order to determine details that have changed

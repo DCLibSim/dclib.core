@@ -2,6 +2,7 @@ namespace DCLib.Core.Repositories.GameInstanceRepository;
 
 using Game.Models;
 using System.Collections.Generic;
+using Game.Types;
 
 /// <summary>
 /// Repository interface for managing <see cref="GameInstance"/> objects on the field.
@@ -138,7 +139,7 @@ internal interface IGameInstanceRepository
     /// Sets the suspended state of the specified instance.
     /// </summary>
     /// <param name="instanceId">The instance to change to suspended or unsuspended.</param>
-    /// <param name="suspended">If the instance should become suspended.</param>
+    /// <param name="suspended">If the instance should become the suspended position.</param>
     /// <returns>If the instance's suspended state has changed.</returns>
-    public bool SetSuspended(GameInstanceId instanceId, bool suspended);
+    public bool SetSuspended(GameInstanceId instanceId, Position suspended);
 }

@@ -70,14 +70,14 @@ public sealed class AddToSetShould
     public void AddToSet_RegistersResetEvent()
     {
         var set = new AbilitySet();
-        var ability = CreateAbility(AbilityType.Triggered, TriggerEvent.Played);
+        var ability = CreateAbility(AbilityType.Triggered, ResetEvent.TurnEnd);
 
         set.AddToSet(ability);
 
-        Assert.Contains(ability, set.AbilitiesToReset[TriggerEvent.Played]);
+        Assert.Contains(ability, set.AbilitiesToReset[ResetEvent.TurnEnd]);
     }
 
-    private Ability CreateAbility(AbilityType type, TriggerEvent resetEvent = 0)
+    private Ability CreateAbility(AbilityType type, ResetEvent resetEvent = 0)
     {
         return new Ability
         {
@@ -85,7 +85,7 @@ public sealed class AddToSetShould
             Source = sourceCard,
             Event = TriggerEvent.Played,
             AbilityType = type,
-            ResetEvent = resetEvent,
+            ResetInformation = new(resetEvent, 0),
         };
     }
 }

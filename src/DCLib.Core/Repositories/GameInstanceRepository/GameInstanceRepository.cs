@@ -1,6 +1,7 @@
 namespace DCLib.Core.Repositories.GameInstanceRepository;
 
 using Game.Models;
+using Game.Types;
 
 internal sealed class GameInstanceRepository : IGameInstanceRepository
 {
@@ -63,7 +64,7 @@ internal sealed class GameInstanceRepository : IGameInstanceRepository
     
     public GameInstance Create(GameCardId topCardId)
     {
-        var instance = new GameInstance { TopCard = topCardId, Suspended = false };
+        var instance = new GameInstance { TopCard = topCardId, Suspended = Position.Unsuspended };
 
         instances.Add(instance.FieldIdentifier, instance);
         cardInstanceMap.Add(topCardId, instance.FieldIdentifier);
@@ -207,7 +208,7 @@ internal sealed class GameInstanceRepository : IGameInstanceRepository
         return cardToRemove;
     }
 
-    public bool SetSuspended(GameInstanceId instanceId, bool suspended)
+    public bool SetSuspended(GameInstanceId instanceId, Position suspended)
     {
         var instance = instances.GetValueOrDefault(instanceId);
         if (instance is null || instance.Suspended == suspended)

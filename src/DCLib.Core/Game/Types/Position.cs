@@ -1,4 +1,4 @@
-namespace DCLib.Core.Data.Types;
+namespace DCLib.Core.Game.Types;
 
 /// <summary>
 /// The position a card is in.

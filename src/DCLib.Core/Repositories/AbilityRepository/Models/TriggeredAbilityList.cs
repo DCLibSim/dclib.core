@@ -10,9 +10,9 @@ using DCLib.Core.Game.Models;
 /// </summary>
 internal sealed class TriggeredAbilityList : ICollection<Ability>
 {
-    private HashSet<Ability> abilities;
+    private readonly HashSet<Ability> abilities;
 
-    private Dictionary<TriggerEvent, List<Ability>> abilitiesByEvent;
+    private readonly Dictionary<TriggerEvent, List<Ability>> abilitiesByEvent;
 
     public TriggeredAbilityList()
     {

@@ -8,6 +8,11 @@ using DCLib.Core.Data.Types;
 public sealed class Card
 {
     /// <summary>
+    /// The Set Number of the card, and identifier for the card's data.
+    /// </summary>
+    public required string SetId { get; init; }
+    
+    /// <summary>
     /// The type of the card, some cards can have multiple card types
     /// during a game.
     /// </summary>
@@ -50,11 +55,6 @@ public sealed class Card
     /// The level of the Digimon.
     /// </summary>
     public int Level { get; init; } = -1;
-
-    /// <summary>
-    /// The Set Number of the card, and identifier for the card's data.
-    /// </summary>
-    public required string SetId { get; init; }
 
     /// <summary>
     /// A set of the card's traits (Form, Attribute, and Type)

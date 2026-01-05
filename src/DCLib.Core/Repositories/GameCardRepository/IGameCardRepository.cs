@@ -1,8 +1,8 @@
 namespace DCLib.Core.Repositories.GameCardRepository;
 
 using Data;
-using Data.Types;
 using Game.Models;
+using Game.Types;
 
 internal interface IGameCardRepository
 {

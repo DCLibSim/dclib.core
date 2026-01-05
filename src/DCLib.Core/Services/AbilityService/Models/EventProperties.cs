@@ -1,7 +1,8 @@
-namespace DCLib.Core.Repositories.AbilityRepository.Models;
+namespace DCLib.Core.Services.AbilityService.Models;
 
-using DCLib.Core.Data.Types;
-using DCLib.Core.Game.Models;
+using Data.Types;
+using Game.Models;
+using Game.Types;
 
 internal sealed record EventProperties
 {
@@ -28,4 +29,9 @@ internal sealed record EventProperties
     /// or the Controller of the <see cref="ReasonAbility"/>.Handler if it's a card or instance.
     /// </remarks>
     public Player? ReasonPlayer { get; init; }
+
+    /// <summary>
+    /// The full event that is being triggered.
+    /// </summary>
+    public TriggerEvent TriggerEvent { get; init; }
 }

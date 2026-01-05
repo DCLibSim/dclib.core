@@ -15,7 +15,7 @@ public sealed class ResetAbilitiesShould
             AbilityIdentifier = Guid.NewGuid(),
             AbilityType = AbilityType.Triggered,
             Event = TriggerEvent.Played,
-            ResetEvent = TriggerEvent.Attack,
+            ResetInformation = new(ResetEvent.TurnEnd,0),
             Source = new GameCardId(),
             Handler = new GameInstanceId(),
         };
@@ -23,7 +23,7 @@ public sealed class ResetAbilitiesShould
         repository.AddAbility(ability);
 
         // Act
-        var resetAbilities = repository.ResetAbilities(TriggerEvent.Attack);
+        var resetAbilities = repository.ResetAbilities(ResetEvent.TurnEnd);
 
         // Assert
         Assert.Contains(ability, resetAbilities);
@@ -38,15 +38,88 @@ public sealed class ResetAbilitiesShould
         {
             AbilityIdentifier = Guid.NewGuid(),
             AbilityType = AbilityType.Continuous,
-            ResetEvent = TriggerEvent.None,
+            ResetInformation = new(ResetEvent.None, 0),
             Source = new GameCardId(),
             Handler = new GameInstanceId(),
         };
 
         repo.AddAbility(ability);
-        var reset = repo.ResetAbilities(TriggerEvent.SecurityAdded);
+        var reset = repo.ResetAbilities(ResetEvent.TurnEnd);
 
         Assert.Empty(reset);
         Assert.Contains(ability, repo.GetContinuousAbilities());
+    }
+
+    [Fact]
+    public void DecrementCountdownAndRemoveWhenZero()
+    {
+        // Arrange
+        var abilityToRemove = new Ability
+        {
+            AbilityIdentifier = Guid.NewGuid(),
+            AbilityType = AbilityType.Triggered,
+            Event = TriggerEvent.Played,
+            ResetInformation = new(ResetEvent.TurnEnd,0),
+            Source = new GameCardId(),
+            Handler = new GameInstanceId(),
+        };
+        var abilityToDecrement = new Ability
+        {
+            AbilityIdentifier = Guid.NewGuid(),
+            AbilityType = AbilityType.Triggered,
+            Event = TriggerEvent.Played,
+            ResetInformation = new(ResetEvent.TurnEnd,1),
+            Source = new GameCardId(),
+            Handler = new GameInstanceId(),
+        };
+        var repository = new AbilityRepository();
+        repository.AddAbility(abilityToRemove);
+        repository.AddAbility(abilityToDecrement);
+
+        // Act - First reset
+        var result1 = repository.ResetAbilities(ResetEvent.TurnEnd);
+
+        // Assert - First reset
+        // First reset - countdown decremented, ability not removed
+        Assert.Contains(result1, a => a.AbilityIdentifier == abilityToRemove.AbilityIdentifier);
+        Assert.Null(repository.GetAbilityById(abilityToRemove.AbilityIdentifier));
+        Assert.NotNull(repository.GetAbilityById(abilityToDecrement.AbilityIdentifier));
+        
+        // Act - Second reset
+        var result2 = repository.ResetAbilities(ResetEvent.TurnEnd);
+        
+        // Assert - Second reset
+        Assert.DoesNotContain(result2, a => a.AbilityIdentifier == abilityToRemove.AbilityIdentifier);
+        Assert.Contains(result2, a => a.AbilityIdentifier == abilityToDecrement.AbilityIdentifier);
+        Assert.Null(repository.GetAbilityById(abilityToRemove.AbilityIdentifier));
+        Assert.Null(repository.GetAbilityById(abilityToDecrement.AbilityIdentifier));
+    }
+
+    [Fact]
+    public void ResetAbilitiesMultipleResetEventsDecrementsSeparately()
+    {
+        // Arrange
+        var ability = new Ability
+        {
+            AbilityIdentifier = Guid.NewGuid(),
+            AbilityType = AbilityType.Triggered,
+            Event = TriggerEvent.Played,
+            ResetInformation = new(ResetEvent.TurnEnd|ResetEvent.BattleEnd,1),
+            Source = new GameCardId(),
+            Handler = new GameInstanceId(),
+        };
+        var repository = new AbilityRepository();
+        repository.AddAbility(ability);
+
+        // Reset only one event
+        var resetResult = repository.ResetAbilities(ResetEvent.BattleEnd).ToList();
+        Assert.Empty(resetResult);
+        Assert.NotNull(repository.GetAbilityById(ability.AbilityIdentifier));
+
+        // Reset the other event - should remove the ability now
+        resetResult = repository.ResetAbilities(ResetEvent.TurnEnd).ToList();
+        Assert.Single(resetResult);
+        Assert.Equal(ability.AbilityIdentifier, resetResult.Single().AbilityIdentifier);
+        Assert.Null(repository.GetAbilityById(ability.AbilityIdentifier));
     }
 }

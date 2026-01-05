@@ -32,7 +32,7 @@ internal sealed class AbilitySet
     /// A dictionary to track an ability that has been added to one of the above lists
     /// and needs to be reset (completely removed from the game).
     /// </summary>
-    public Dictionary<TriggerEvent, List<Ability>> AbilitiesToReset { get; init; } = Enum.GetValues<TriggerEvent>().ToDictionary(v => v, _ => new List<Ability>());
+    public Dictionary<ResetEvent, List<Ability>> AbilitiesToReset { get; init; } = Enum.GetValues<ResetEvent>().ToDictionary(v => v, _ => new List<Ability>());
 
     /// <summary>
     /// Adds an ability to this set's tracking.
@@ -58,7 +58,7 @@ internal sealed class AbilitySet
                 break;
         }
 
-        if (ability.ResetEvent > 0)
+        if (ability.ResetInformation.ResetEvent > 0)
         {
             var resetEvents = ability.GetResetEventsForAbility();
             foreach (var resetEvent in resetEvents)
@@ -73,7 +73,7 @@ internal sealed class AbilitySet
     /// </summary>
     /// <param name="triggerEvent"></param>
     /// <returns></returns>
-    public IEnumerable<Ability> ResetAbilities(TriggerEvent triggerEvent)
+    public IEnumerable<Ability> ResetAbilities(ResetEvent triggerEvent)
     {
         var resetAbilities = AbilitiesToReset[triggerEvent];
         resetAbilities.Select(ResetAbility);
@@ -87,7 +87,7 @@ internal sealed class AbilitySet
     /// <returns>If the ability was removed.</returns>
     public bool ResetAbility(Ability ability)
     {
-        if (ability.ResetEvent > 0)
+        if (ability.ResetInformation.ResetEvent > 0)
         {
             var resetEvents = ability.GetResetEventsForAbility();
             foreach (var resetEvent in resetEvents)

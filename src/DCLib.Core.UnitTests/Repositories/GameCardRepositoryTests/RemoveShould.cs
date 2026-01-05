@@ -4,6 +4,7 @@ using Core.Repositories.GameCardRepository;
 using Data;
 using Data.Types;
 using Game.Models;
+using Game.Types;
 
 public sealed class RemoveShould
 {

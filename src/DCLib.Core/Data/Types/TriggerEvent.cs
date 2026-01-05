@@ -30,4 +30,8 @@ public enum TriggerEvent
     /// If a card was added to a player's security.
     /// </summary>
     SecurityRemoved = 1 << 4,
+    /// <summary>
+    /// When the current turn starts ending.
+    /// </summary>
+    TurnEnd = 1 << 5,
 }

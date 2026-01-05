@@ -2,6 +2,7 @@ namespace DCLib.Core.Game.Models;
 
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
+using Types;
 
 internal sealed class GameCard
 {
