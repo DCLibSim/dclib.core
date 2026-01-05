@@ -44,3 +44,5 @@ public enum ResetEvent
     /// </summary>
     StackResolved = 1 << 5,
 }
+
+public sealed record ResetInformation(ResetEvent ResetEvent, int Count);
