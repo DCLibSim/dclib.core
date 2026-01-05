@@ -35,16 +35,16 @@ internal sealed class AbilityRepository : IAbilityRepository
     /// <summary>
     /// Tracks abilities that must be reset for specific trigger events.
     /// </summary>
-    private readonly Dictionary<TriggerEvent, List<AbilityId>> abilitiesToReset
-        = Enum.GetValues<TriggerEvent>().ToDictionary(v => v, _ => new List<AbilityId>());
+    private readonly Dictionary<ResetEvent, List<AbilityId>> abilitiesToReset
+        = Enum.GetValues<ResetEvent>().ToDictionary(v => v, _ => new List<AbilityId>());
 
     private readonly Dictionary<HandlerEffectGroup, int> abilityActivationCount = new();
     
-    private readonly Dictionary<TriggerEvent, List<HandlerEffectGroup>> abilityActivationResets = new();
+    private readonly Dictionary<ResetEvent, List<HandlerEffectGroup>> abilityActivationResets = new();
     
     private readonly Dictionary<GlobalEffectGroup, int> globalActivationCount = new();
     
-    private readonly Dictionary<TriggerEvent, List<GlobalEffectGroup>> globalActivationResets = new();
+    private readonly Dictionary<ResetEvent, List<GlobalEffectGroup>> globalActivationResets = new();
 
     public void AddAbility(Ability ability)
     {
@@ -123,7 +123,7 @@ internal sealed class AbilityRepository : IAbilityRepository
         return immediateAbilities[triggerEvent];
     }
     
-    public bool RegisterGlobalActivationCount(GlobalEffectGroup group, TriggerEvent resetEvent = TriggerEvent.None)
+    public bool RegisterGlobalActivationCount(GlobalEffectGroup group, ResetEvent resetEvent = ResetEvent.None)
     {
         // Register the ability activation as 1, otherwise increment it if it has already been registered.
         if (!globalActivationCount.TryAdd(group, 1))
@@ -137,7 +137,7 @@ internal sealed class AbilityRepository : IAbilityRepository
             return true;
         }
 
-        var resetEvents = Enum.GetValues<TriggerEvent>().Where(ev => (resetEvent & ev) > 0);
+        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetEvent & ev) > 0);
         foreach (var singleResetEvent in resetEvents)
         {
             if (globalActivationResets.TryAdd(singleResetEvent, [group]))
@@ -151,7 +151,7 @@ internal sealed class AbilityRepository : IAbilityRepository
         return true;
     }
 
-    public bool RegisterHandlerActivationCount(HandlerEffectGroup group, TriggerEvent resetEvent = TriggerEvent.None)
+    public bool RegisterHandlerActivationCount(HandlerEffectGroup group, ResetEvent resetEvent = ResetEvent.None)
     {
         // Register the ability activation as 1, otherwise increment it if it has already been registered.
         if (!abilityActivationCount.TryAdd(group, 1))
@@ -165,7 +165,7 @@ internal sealed class AbilityRepository : IAbilityRepository
             return true;
         }
 
-        var resetEvents = Enum.GetValues<TriggerEvent>().Where(ev => (resetEvent & ev) > 0);
+        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetEvent & ev) > 0);
         foreach (var singleResetEvent in resetEvents)
         {
             if (abilityActivationResets.TryAdd(singleResetEvent, [group]))
@@ -185,9 +185,9 @@ internal sealed class AbilityRepository : IAbilityRepository
         return ability is not null && ResetAbility(ability);
     }
 
-    public IEnumerable<Ability> ResetAbilities(TriggerEvent resetEvent)
+    public IEnumerable<Ability> ResetAbilities(ResetEvent resetEvent)
     {
-        var resetEvents = Enum.GetValues<TriggerEvent>().Where(ev => (resetEvent & ev) > 0);
+        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetEvent & ev) > 0);
         var resetList = new List<Ability>();
         foreach (var singleResetEvent in resetEvents)
         {
@@ -206,9 +206,9 @@ internal sealed class AbilityRepository : IAbilityRepository
         return resetList;
     }
 
-    public bool ResetActivationCounts(TriggerEvent resetEvent)
+    public bool ResetActivationCounts(ResetEvent resetEvent)
     {
-        var resetEvents = Enum.GetValues<TriggerEvent>().Where(ev => (resetEvent & ev) > 0);
+        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetEvent & ev) > 0);
         var countWasReset = false;
         foreach (var singleResetEvent in resetEvents)
         {

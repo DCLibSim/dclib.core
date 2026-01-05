@@ -85,7 +85,7 @@ internal sealed class Ability
     /// The event that causes the ability to be removed from its <see cref="Handler"/>, and no longer apply.
     /// Should only be used for 
     /// </summary>
-    public TriggerEvent ResetEvent { get; internal set; } = TriggerEvent.None;
+    public ResetEvent ResetEvent { get; internal set; } = ResetEvent.None;
 
     /// <summary>
     /// The locations this ability can be applied.
@@ -135,9 +135,9 @@ internal sealed class Ability
     /// Separates the reset events individually from flags into explicit values.
     /// </summary>
     /// <returns>A list of trigger events that this ability's reset event comprises.</returns>
-    public IEnumerable<TriggerEvent> GetResetEventsForAbility()
+    public IEnumerable<ResetEvent> GetResetEventsForAbility()
     {
-        var values = Enum.GetValues<TriggerEvent>();
-        return values.Where(ev => (ResetEvent & ev) > 0);
+        var values = Enum.GetValues<ResetEvent>();
+        return values.Where(ev => (this.ResetEvent & ev) > 0);
     }
 }

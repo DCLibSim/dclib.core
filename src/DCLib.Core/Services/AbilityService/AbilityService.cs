@@ -101,7 +101,7 @@ internal sealed class AbilityService
             .Match(
                 c => (gameFieldRepository.GetCardLocation(c) & ability.Location) > 0,
                 i => (gameFieldRepository.GetInstanceLocation(i) & ability.Location) > 0,
-                p => true
+                _ => true
             );
     }
 
@@ -136,7 +136,7 @@ internal sealed class AbilityService
             return false;
         }
 
-        // Update the activation details of the ability (count limit and etc.).
+        // Update the activation details of the ability (e.g. count limit, and etc.).
         if (globalGroup is not null)
         {
             abilityRepository.RegisterGlobalActivationCount(globalGroup, resetEvent);
@@ -170,37 +170,36 @@ internal sealed class AbilityService
                 p => p);
     }
 
-    private (HandlerEffectGroup? HandlerGroup, GlobalEffectGroup? GlobalGroup, int Count, TriggerEvent ResetEvent)
-        GetAbilityActivationCountInformation(Ability ability)
+    private static (HandlerEffectGroup? HandlerGroup, GlobalEffectGroup? GlobalGroup, int Count, ResetEvent ResetEvent) GetAbilityActivationCountInformation(Ability ability)
     {
         if (ability.ActivationLimit is null)
         {
-            return (null, null, 0, TriggerEvent.None);
+            return (HandlerGroup: null, GlobalGroup: null, Count: 0, ResetEvent: ResetEvent.None);
         }
         
-        if (!string.IsNullOrWhiteSpace(ability.ActivationLimit.SetId))
+        if (!string.IsNullOrWhiteSpace(value: ability.ActivationLimit.SetId))
         {
-            return (null, new(ability.ActivationLimit.SetId, ability.ActivationLimit.Group), (int)ability.ActivationLimit.Count, GetResetEvent(ability.ActivationLimit.ResetType));
+            return (
+                HandlerGroup: null,
+                GlobalGroup: new (SetId: ability.ActivationLimit.SetId, Group: ability.ActivationLimit.Group),
+                Count: (int)ability.ActivationLimit.Count,
+                ResetEvent: GetResetEvent(resetType: ability.ActivationLimit.ResetType));
         }
         
-        return (new HandlerEffectGroup(ability.Handler, ability.ActivationLimit.Group), null, (int)ability.ActivationLimit.Count, GetResetEvent(ability.ActivationLimit.ResetType));
+        return (
+            HandlerGroup: new HandlerEffectGroup(ability.Handler, ability.ActivationLimit.Group),
+            GlobalGroup: null,
+            Count: (int) ability.ActivationLimit.Count,
+            ResetEvent: GetResetEvent(resetType: ability.ActivationLimit.ResetType));
 
-        static TriggerEvent GetResetEvent(AbilityCountResetType resetType)
+        static ResetEvent GetResetEvent(AbilityCountResetType resetType)
         {
             return resetType switch
             {
-                AbilityCountResetType.Turn => TriggerEvent.TurnEnd,
-                AbilityCountResetType.Game => TriggerEvent.None,
-                _ => throw new ArgumentOutOfRangeException(nameof(resetType), resetType, null)
+                AbilityCountResetType.Turn => ResetEvent.TurnEnd,
+                AbilityCountResetType.Game => ResetEvent.LeaveZone,
+                _ => throw new ArgumentOutOfRangeException(paramName: nameof(resetType), actualValue: resetType, message: null)
             };
-        }
-    }
-
-    private void IncrementAbilityCount(Ability ability)
-    {
-        if (ability.ActivationLimit is null)
-        {
-            return;
         }
     }
 }

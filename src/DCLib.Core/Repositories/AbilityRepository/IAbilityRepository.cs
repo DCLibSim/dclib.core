@@ -75,7 +75,7 @@ internal interface IAbilityRepository
     /// <param name="group">The global effect group.</param>
     /// <param name="resetEvent">The event on which to reset the count.</param>
     /// <returns>If the activation count was incremented.</returns>
-    public bool RegisterGlobalActivationCount(GlobalEffectGroup group, TriggerEvent resetEvent = TriggerEvent.None);
+    public bool RegisterGlobalActivationCount(GlobalEffectGroup group, ResetEvent resetEvent = ResetEvent.None);
     
     /// <summary>
     /// Increments the activation count for a handler group.
@@ -83,7 +83,7 @@ internal interface IAbilityRepository
     /// <param name="group">The handler group.</param>
     /// <param name="resetEvent">The event on which to reset the count.</param>
     /// <returns>If activation count was incremented.</returns>
-    public bool RegisterHandlerActivationCount(HandlerEffectGroup group, TriggerEvent resetEvent = TriggerEvent.None);
+    public bool RegisterHandlerActivationCount(HandlerEffectGroup group, ResetEvent resetEvent = ResetEvent.None);
 
     /// <summary>
     /// Removes an ability from the ability repository.
@@ -97,12 +97,12 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="resetEvent">The reset event occurring.</param>
     /// <returns>The abilities that got reset.</returns>
-    public IEnumerable<Ability> ResetAbilities(TriggerEvent resetEvent);
+    public IEnumerable<Ability> ResetAbilities(ResetEvent resetEvent);
     
     /// <summary>
     /// Resets the activation counts for a reset event.
     /// </summary>
     /// <param name="resetEvent">The reset event occurring.</param>
     /// <returns>The abilities that got reset.</returns>
-    public bool ResetActivationCounts(TriggerEvent resetEvent);
+    public bool ResetActivationCounts(ResetEvent resetEvent);
 }
