@@ -1,8 +1,6 @@
 namespace DCLib.Core.Repositories.AbilityRepository.Models;
 
 using Data.Types;
-using Game.Models;
-
 
 /// <summary>
 /// A global group to assign a flag or count limit to, used as a key. 

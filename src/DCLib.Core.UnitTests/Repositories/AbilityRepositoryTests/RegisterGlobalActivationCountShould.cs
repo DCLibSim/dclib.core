@@ -1,8 +1,8 @@
 namespace DCLib.Core.UnitTests.Repositories.AbilityRepositoryTests;
 
 using Core.Repositories.AbilityRepository;
+using Core.Repositories.AbilityRepository.Models;
 using Data.Types;
-using Game.Models;
 
 public class RegisterGlobalActivationCountShould
 {

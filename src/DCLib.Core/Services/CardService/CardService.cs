@@ -1,6 +1,5 @@
 namespace DCLib.Core.Services.CardService;
 
-using AbilityService;
 using Data.Types;
 using Game.Models;
 using Repositories.GameCardRepository;

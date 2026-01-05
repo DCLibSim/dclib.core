@@ -119,9 +119,11 @@ internal sealed class AbilityService
             return false;
         }
 
-        var activationLimitInformation = GetAbilityActivationCountInformation(ability);
-        if (activationLimitInformation.GlobalGroup is not null && abilityRepository.CheckGlobalActivationCount(activationLimitInformation.GlobalGroup) >= activationLimitInformation.Count)
-            || (activationLimitInformation.HandlerGroup is not null && abilityRepository.RegisterHandlerActivationCount(activationLimitInformation.HandlerGroup, activationLimitInformation.ResetEvent)))
+        var (handlerGroup, globalGroup, count, resetEvent) = GetAbilityActivationCountInformation(ability);
+        if ((globalGroup is not null &&
+             abilityRepository.CheckGlobalActivationCount(globalGroup) >= count) ||
+            (handlerGroup is not null &&
+             abilityRepository.CheckHandlerActivationCount(handlerGroup) >= count))
         {
             return false;
         }
@@ -135,13 +137,13 @@ internal sealed class AbilityService
         }
 
         // Update the activation details of the ability (count limit and etc.).
-        if (activationLimitInformation.GlobalGroup is not null)
+        if (globalGroup is not null)
         {
-            abilityRepository.RegisterGlobalActivationCount(activationLimitInformation.GlobalGroup, activationLimitInformation.ResetEvent);
+            abilityRepository.RegisterGlobalActivationCount(globalGroup, resetEvent);
         }
-        else if (activationLimitInformation.HandlerGroup is not null)
+        else if (handlerGroup is not null)
         {
-            abilityRepository.RegisterHandlerActivationCount(activationLimitInformation.HandlerGroup, activationLimitInformation.ResetEvent);
+            abilityRepository.RegisterHandlerActivationCount(handlerGroup, resetEvent);
         }
 
         // If there is no operation to activate, then we simply return false.
