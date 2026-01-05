@@ -42,11 +42,11 @@ internal sealed class GameplayService
                 continue;
             }
 
-            // Perform DigiXros to reduce play cost.
-
             // Trigger immediate effects.
 
             // Resolve immediate effects.
+
+            // Perform DigiXros and/or Assembly to reduce play cost.
 
             // Pay memory cost.
             gameStateRepository.AddMemory(player.Value, -gameCard.CardData.Cost);
