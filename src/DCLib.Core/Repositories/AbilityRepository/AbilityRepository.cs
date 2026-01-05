@@ -235,8 +235,8 @@ internal sealed class AbilityRepository : IAbilityRepository
         foreach (var singleResetEvent in resetEvents)
         {
             // Clone the list.
-            var resetListIds = abilitiesToReset[singleResetEvent].Where(ReduceResetCountdown);
-            if (!resetListIds.Any())
+            var resetListIds = abilitiesToReset[singleResetEvent].Where(ReduceResetCountdown).ToList();
+            if (resetListIds.Count == 0)
             {
                 continue;
             }

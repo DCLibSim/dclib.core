@@ -11,17 +11,28 @@ public class CheckHandlerActivationCountShould
     [Fact]
     public void ReturnsZero_WhenGroupNotRegistered()
     {
+        // Arrange
         var group = new HandlerEffectGroup(new GameInstanceId(), 0);
-        Assert.Equal(0, repository.CheckHandlerActivationCount(group));
+        
+        // Act
+        var result = repository.CheckHandlerActivationCount(group);
+        
+        // Assert
+        Assert.Equal(0, result);
     }
 
     [Fact]
     public void ReturnsCorrectCount_WhenGroupRegisteredMultipleTimes()
     {
+        // Arrange
         var group = new HandlerEffectGroup(new GameInstanceId(), 0);
         repository.RegisterHandlerActivationCount(group);
         repository.RegisterHandlerActivationCount(group);
+        
+        // Act
+        var result = repository.CheckHandlerActivationCount(group);
 
-        Assert.Equal(2, repository.CheckHandlerActivationCount(group));
+        // Assert
+        Assert.Equal(2, result);
     }
 }

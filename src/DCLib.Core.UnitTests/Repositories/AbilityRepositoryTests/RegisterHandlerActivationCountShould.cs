@@ -12,18 +12,26 @@ public class RegisterHandlerActivationCountShould
     [Fact]
     public void IncrementsCount_WhenCalled()
     {
+        // Arrange
         var group = new HandlerEffectGroup(new GameInstanceId(), 0);
+        
+        // Act
         repository.RegisterHandlerActivationCount(group);
 
+        // Assert
         Assert.Equal(1, repository.CheckHandlerActivationCount(group));
     }
 
     [Fact]
     public void RegistersResetEvent_AndResetsCount()
     {
+        // Arrange
         var group = new HandlerEffectGroup(new GameInstanceId(), 0);
+        
+        // Act
         repository.RegisterHandlerActivationCount(group, new(ResetEvent.TurnEnd, 0));
 
+        // Assert
         Assert.Equal(1, repository.CheckHandlerActivationCount(group));
 
         repository.ResetActivationCounts(ResetEvent.TurnEnd);
