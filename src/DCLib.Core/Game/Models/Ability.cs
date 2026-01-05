@@ -141,27 +141,3 @@ internal sealed class Ability
         return values.Where(ev => (ResetEvent & ev) > 0);
     }
 }
-
-/// <summary>
-/// At what point the ability's count will reset.
-/// </summary>
-public enum AbilityCountResetType
-{
-    /// <summary>
-    /// Resets when the turn ends by default.
-    /// </summary>
-    Turn = 0,
-    /// <summary>
-    /// The ability count does not reset.
-    /// </summary>
-    Game = 1,
-}
-
-/// <summary>
-/// The activation limit for the ability.
-/// </summary>
-/// <param name="Count">How many times the ability can be activated before reaching its limit.</param>
-/// <param name="Group">The activation count group to check against.</param>
-/// <param name="ResetType">When the activation limit resets, by default it is <see cref="AbilityCountResetType.Turn"/>.</param>
-/// <param name="SetId">The set id to track for the global effect group.</param>
-public sealed record AbilityCountLimit(uint Count, uint Group, AbilityCountResetType ResetType, string? SetId);
