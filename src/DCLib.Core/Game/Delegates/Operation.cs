@@ -8,14 +8,16 @@ using Types;
 /// </summary>
 /// <param name="ability">The ability that this operation is attached to.</param>
 /// <param name="user">The player that is activating this ability.</param>
-/// <param name="targets">The targets affected by the event that triggered this ability.</param>
+/// <param name="targetCards">The target cards affected by the event that triggered this ability.</param>
+/// <param name="targetInstances">The target instances affected by the event that triggered this ability.</param>
 /// <param name="targetPlayer">The player targeted by the event that triggered this ability.</param>
 /// <param name="reasonAbility">The ability that triggered this ability.</param>
 /// <param name="reasonPlayer">The player that owned the ability that triggered this ability.</param>
 internal delegate void OperationFunc(
-    Ability ability,
+    AbilityId ability,
     Player user,
-    IEnumerable<GameCard> targets,
+    IEnumerable<GameCardId> targetCards,
+    IEnumerable<GameInstanceId> targetInstances,
     Player? targetPlayer,
-    Ability? reasonAbility,
+    AbilityId? reasonAbility,
     Player? reasonPlayer);

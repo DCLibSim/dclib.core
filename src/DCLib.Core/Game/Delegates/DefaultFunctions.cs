@@ -9,12 +9,13 @@ internal static class DefaultFunctions
 {
     [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "Parameters are discarded and are required to match the type.")]
     public static bool DefaultConditionFunction(
-        Ability _a,
+        AbilityId _a,
         Player _u,
-        IEnumerable<GameCard> _c,
+        IEnumerable<GameCardId> _c,
+        IEnumerable<GameInstanceId> _i,
         Player? _tp,
         TriggerEvent? _ev,
-        Ability? _ra,
+        AbilityId? _ra,
         Player? _rp)
     {
         return true;

@@ -19,6 +19,8 @@ internal sealed class AbilityService
 
     private readonly LinkedList<TriggerCluster> triggeredAbilityStack = new();
 
+    private readonly LinkedList<AbilityId> activatingEffects = new();
+
     private TriggerCluster? nextTriggerCluster;
 
     public AbilityService(IAbilityRepository abilityRepository, IGameFieldRepository gameFieldRepository, IGameStateRepository gameStateRepository)
@@ -43,9 +45,15 @@ internal sealed class AbilityService
         {
             // Check if the ability fulfils its conditions.
             var handlerPlayer = GetHandlerPlayer(ability);
-            var success = ability.Condition(ability, handlerPlayer, properties.Targets, properties.TargetPlayer,
-                properties.TriggerEvent, properties.ReasonAbility,
-                properties.ReasonAbility is null ? null : GetHandlerPlayer(properties.ReasonAbility));
+            var success = ability.Condition(
+                ability: ability.AbilityIdentifier,
+                user: handlerPlayer,
+                targetCards: properties.TargetCards,
+                targetInstaces: properties.TargetInstances,
+                targetPlayer: properties.TargetPlayer,
+                triggerEvent: properties.TriggerEvent,
+                reasonAbility: properties.ReasonAbility.HasValue ? properties.ReasonAbility : null,
+                reasonPlayer: GetReasonPlayer(properties));
             if (!success)
             {
                 continue;
@@ -76,6 +84,11 @@ internal sealed class AbilityService
         
         triggeredAbilityStack.AddLast(nextTriggerCluster);
         return true;
+    }
+
+    public AbilityId? GetCurrentActivatingAbility()
+    {
+        return activatingEffects.LastOrDefault();
     }
 
     public Player GetHandlerPlayer(AbilityId abilityId)
@@ -130,14 +143,21 @@ internal sealed class AbilityService
         }
 
         // Check the activation condition has been fulfilled.
-        if (!ability.Activation(ability, GetHandlerPlayer(ability), properties?.Targets ?? [],
-                properties?.TargetPlayer, properties?.TriggerEvent, properties?.ReasonAbility,
-                properties?.ReasonAbility is null ? null : GetHandlerPlayer(properties.ReasonAbility)))
+        if (!ability.Activation(
+            ability.AbilityIdentifier,
+            GetHandlerPlayer(ability),
+            properties?.TargetCards ?? [],
+            properties?.TargetInstances ?? [],
+            properties?.TargetPlayer,
+            properties?.TriggerEvent,
+            properties?.ReasonAbility,
+            properties is not null ? GetReasonPlayer(properties) : null))
         {
             return false;
         }
 
         // Update the activation details of the ability (e.g. count limit, and etc.).
+        activatingEffects.AddLast(ability.AbilityIdentifier);
         if (globalGroup is not null)
         {
             abilityRepository.RegisterGlobalActivationCount(globalGroup, new(resetEvent, 0));
@@ -153,9 +173,16 @@ internal sealed class AbilityService
             return false;
         }
 
-        ability.Operation(ability, GetHandlerPlayer(ability), properties?.Targets ?? [], properties?.TargetPlayer,
+        ability.Operation(
+            ability.AbilityIdentifier,
+            GetHandlerPlayer(ability),
+            properties?.TargetCards ?? [],
+            properties?.TargetInstances ?? [],
+            properties?.TargetPlayer,
             properties?.ReasonAbility,
-            properties?.ReasonAbility is null ? null : GetHandlerPlayer(properties.ReasonAbility));
+            properties is not null ? GetReasonPlayer(properties) : null);
+
+        activatingEffects.Remove(ability.AbilityIdentifier);
         return true;
     }
 
@@ -175,7 +202,11 @@ internal sealed class AbilityService
     {
         if (ability.ActivationLimit is null)
         {
-            return (HandlerGroup: null, GlobalGroup: null, Count: 0, ResetEvent: ResetEvent.None);
+            return ability.AbilityType switch
+            {
+                AbilityType.Immediate => throw new InvalidOperationException("All immediate abilities should have a corresponding activation limit."),
+                _ => (HandlerGroup: null, GlobalGroup: null, Count: 0, ResetEvent: ResetEvent.None)
+            };
         }
         
         if (!string.IsNullOrWhiteSpace(value: ability.ActivationLimit.SetId))
@@ -199,8 +230,15 @@ internal sealed class AbilityService
             {
                 AbilityCountResetType.Turn => ResetEvent.TurnEnd,
                 AbilityCountResetType.Game => ResetEvent.LeaveZone,
+                AbilityCountResetType.ImmediateTriggerResolved => ResetEvent.ImmediateTriggerEnd,
+                AbilityCountResetType.TriggerResolved => ResetEvent.StackResolved,
                 _ => throw new ArgumentOutOfRangeException(paramName: nameof(resetType), actualValue: resetType, message: null)
             };
         }
+    }
+
+    private Player? GetReasonPlayer(EventProperties eventProperties)
+    {
+        return eventProperties.ReasonAbility.HasValue ? GetHandlerPlayer(eventProperties.ReasonAbility.Value) : eventProperties.ReasonPlayer;
     }
 }

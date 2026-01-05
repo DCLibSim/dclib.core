@@ -9,7 +9,12 @@ internal sealed record EventProperties
     /// <summary>
     /// The cards that the event targeted.
     /// </summary>
-    public IEnumerable<GameCard> Targets { get; init; } = [];
+    public IEnumerable<GameCardId> TargetCards { get; init; } = [];
+
+    /// <summary>
+    /// The cards that the event targeted.
+    /// </summary>
+    public IEnumerable<GameInstanceId> TargetInstances { get; init; } = [];
 
     /// <summary>
     /// The player that was affected by the event.
@@ -19,7 +24,7 @@ internal sealed record EventProperties
     /// <summary>
     /// The ability that triggered the event.
     /// </summary>
-    public Ability? ReasonAbility { get; init; }
+    public AbilityId? ReasonAbility { get; init; }
 
     /// <summary>
     /// The player that owned the ability that triggered the event.
@@ -33,5 +38,5 @@ internal sealed record EventProperties
     /// <summary>
     /// The full event that is being triggered.
     /// </summary>
-    public TriggerEvent TriggerEvent { get; init; }
+    public required TriggerEvent TriggerEvent { get; init; }
 }
