@@ -27,6 +27,31 @@ public sealed class RemoveAbilityShould
         Assert.True(removed);
         Assert.DoesNotContain(ability, repository.GetContinuousAbilities());
     }
+    
+    
+
+    [Fact]
+    public void RemoveAbilityIgnoringCountdown()
+    {
+        // Arrange
+        var ability = new Ability
+        {
+            AbilityIdentifier = Guid.NewGuid(),
+            AbilityType = AbilityType.Continuous,
+            Source = new GameCardId(),
+            Handler = new GameInstanceId(),
+            ResetInformation = new(ResetEvent.TurnEnd, 1),
+        };
+        var repository = new AbilityRepository();
+        repository.AddAbility(ability);
+
+        // Act
+        var result = repository.RemoveAbility(ability.AbilityIdentifier);
+
+        // Assert
+        Assert.True(result);
+        Assert.Null(repository.GetAbilityById(ability.AbilityIdentifier));
+    }
 
     [Fact]
     public void ReturnsFalseIfAbilityNotFound()
