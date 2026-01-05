@@ -1,8 +1,8 @@
 namespace DCLib.Core.UnitTests.Repositories.GameInstanceRepositoryTests;
 
 using Core.Repositories.GameInstanceRepository;
-using Data.Types;
 using Game.Models;
+using Game.Types;
 
 public sealed class SetSuspendedShould
 {

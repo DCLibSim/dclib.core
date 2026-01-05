@@ -1,6 +1,5 @@
 namespace DCLib.Core.Repositories.AbilityRepository;
 
-using System.Collections.Immutable;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
 using Models;
@@ -33,18 +32,48 @@ internal sealed class AbilityRepository : IAbilityRepository
     private readonly TriggeredAbilityList immediateAbilities = [];
 
     /// <summary>
+    /// Tracks the abilities that will skip a number of resets.
+    /// </summary>
+    /// <remarks>
+    /// Should be ignored when an ability is specifically called out to be removed.
+    /// </remarks>
+    private readonly Dictionary<AbilityId, int> abilityResetCountdown = new();
+
+    /// <summary>
     /// Tracks abilities that must be reset for specific trigger events.
     /// </summary>
     private readonly Dictionary<ResetEvent, List<AbilityId>> abilitiesToReset
         = Enum.GetValues<ResetEvent>().ToDictionary(v => v, _ => new List<AbilityId>());
 
+    /// <summary>
+    /// Tracks how many times an ability has activated attached to a handler.
+    /// </summary>
     private readonly Dictionary<HandlerEffectGroup, int> abilityActivationCount = new();
+
+    /// <summary>
+    /// Tracks the handler activation counts to skip a number of resets.
+    /// </summary>
+    private readonly Dictionary<HandlerEffectGroup, int> abilityActivationResetCountdown = new();
     
-    private readonly Dictionary<ResetEvent, List<HandlerEffectGroup>> abilityActivationResets = new();
+    /// <summary>
+    /// Tracks the reset timing for activation counts attached to a handler.
+    /// </summary>
+    private readonly Dictionary<ResetEvent, HashSet<HandlerEffectGroup>> abilityActivationResets = new();
     
+    /// <summary>
+    /// Tracks how many times an ability has activated across all handlers.
+    /// </summary>
     private readonly Dictionary<GlobalEffectGroup, int> globalActivationCount = new();
+
+    /// <summary>
+    /// Tracks the global effect group activation counts to skip a number of resets.
+    /// </summary>
+    private readonly Dictionary<GlobalEffectGroup, int> globalActivationResetCountdown = new();
     
-    private readonly Dictionary<ResetEvent, List<GlobalEffectGroup>> globalActivationResets = new();
+    /// <summary>
+    /// Tracks the reset timing for activation counts attached to a global effect group.
+    /// </summary>
+    private readonly Dictionary<ResetEvent, HashSet<GlobalEffectGroup>> globalActivationResets = new();
 
     public void AddAbility(Ability ability)
     {
@@ -66,7 +95,7 @@ internal sealed class AbilityRepository : IAbilityRepository
                 return;
         }
 
-        if (ability.ResetEvent > 0)
+        if (ability.ResetInformation.ResetEvent > 0)
         {
             foreach (var resetEvent in ability.GetResetEventsForAbility())
             {
@@ -123,7 +152,7 @@ internal sealed class AbilityRepository : IAbilityRepository
         return immediateAbilities[triggerEvent];
     }
     
-    public bool RegisterGlobalActivationCount(GlobalEffectGroup group, ResetEvent resetEvent = ResetEvent.None)
+    public bool RegisterGlobalActivationCount(GlobalEffectGroup group, ResetInformation? resetInformation = null)
     {
         // Register the ability activation as 1, otherwise increment it if it has already been registered.
         if (!globalActivationCount.TryAdd(group, 1))
@@ -132,12 +161,19 @@ internal sealed class AbilityRepository : IAbilityRepository
         }
         
         // Set up the reset for this increment, if there is a reset value.
-        if (resetEvent <= 0)
+        if (resetInformation is null || resetInformation.ResetEvent <= 0)
         {
             return true;
         }
 
-        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetEvent & ev) > 0);
+        // Add the countdown or reset the countdown.
+        if (resetInformation.Countdown > 0 && !globalActivationResetCountdown.TryAdd(group, resetInformation.Countdown))
+        {
+            globalActivationResetCountdown[group] = resetInformation.Countdown;
+        }
+        
+        // Set up the reset events for the global effect group.
+        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetInformation.ResetEvent & ev) > 0);
         foreach (var singleResetEvent in resetEvents)
         {
             if (globalActivationResets.TryAdd(singleResetEvent, [group]))
@@ -151,7 +187,7 @@ internal sealed class AbilityRepository : IAbilityRepository
         return true;
     }
 
-    public bool RegisterHandlerActivationCount(HandlerEffectGroup group, ResetEvent resetEvent = ResetEvent.None)
+    public bool RegisterHandlerActivationCount(HandlerEffectGroup group, ResetInformation? resetInformation = null)
     {
         // Register the ability activation as 1, otherwise increment it if it has already been registered.
         if (!abilityActivationCount.TryAdd(group, 1))
@@ -160,12 +196,19 @@ internal sealed class AbilityRepository : IAbilityRepository
         }
         
         // Set up the reset for this increment, if there is a reset value.
-        if (resetEvent <= 0)
+        if (resetInformation is null || resetInformation.ResetEvent <= 0)
         {
             return true;
         }
 
-        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetEvent & ev) > 0);
+        // Add the countdown or reset the countdown.
+        if (resetInformation.Countdown > 0 && !abilityActivationResetCountdown.TryAdd(group, resetInformation.Countdown))
+        {
+            abilityActivationResetCountdown[group] = resetInformation.Countdown;
+        }
+
+        // Set up the reset events for the handler effect groups.
+        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetInformation.ResetEvent & ev) > 0);
         foreach (var singleResetEvent in resetEvents)
         {
             if (abilityActivationResets.TryAdd(singleResetEvent, [group]))
@@ -192,8 +235,8 @@ internal sealed class AbilityRepository : IAbilityRepository
         foreach (var singleResetEvent in resetEvents)
         {
             // Clone the list.
-            var resetListIds = abilitiesToReset[singleResetEvent].ToImmutableList();
-            if (resetListIds.Count == 0)
+            var resetListIds = abilitiesToReset[singleResetEvent].Where(ReduceResetCountdown);
+            if (!resetListIds.Any())
             {
                 continue;
             }
@@ -204,6 +247,18 @@ internal sealed class AbilityRepository : IAbilityRepository
         }
 
         return resetList;
+
+        bool ReduceResetCountdown(AbilityId abilityId)
+        {
+            var resetCountdown = abilityResetCountdown.GetValueOrDefault(abilityId, 0);
+            if (resetCountdown <= 0)
+            {
+                return true;
+            }
+
+            abilityResetCountdown[abilityId] -= 1;
+            return false;
+        }
     }
 
     public bool ResetActivationCounts(ResetEvent resetEvent)
@@ -213,9 +268,9 @@ internal sealed class AbilityRepository : IAbilityRepository
         foreach (var singleResetEvent in resetEvents)
         {
             // Clone the lists.
-            var instanceResets = abilityActivationResets.GetValueOrDefault(singleResetEvent, []).ToImmutableList();
-            var globalResets = globalActivationResets.GetValueOrDefault(singleResetEvent, []).ToImmutableList();
-            if (instanceResets.Count == 0 && globalResets.Count == 0)
+            var instanceResets = abilityActivationResets.GetValueOrDefault(singleResetEvent, []).Where(ReduceResetHandlerCountdown);
+            var globalResets = globalActivationResets.GetValueOrDefault(singleResetEvent, []).Where(ReduceResetGlobalCountdown);
+            if (!instanceResets.Any() && !globalResets.Any())
             {
                 continue;
             }
@@ -227,27 +282,47 @@ internal sealed class AbilityRepository : IAbilityRepository
         }
 
         return countWasReset;
+
+        bool ReduceResetHandlerCountdown(HandlerEffectGroup group)
+        {
+            var resetCountdown = abilityActivationResetCountdown.GetValueOrDefault(group, 0);
+            if (resetCountdown <= 0)
+            {
+                return true;
+            }
+
+            abilityActivationResetCountdown[group] -= 1;
+            return false;
+        }
+
+        bool ReduceResetGlobalCountdown(GlobalEffectGroup group)
+        {
+            var resetCountdown = globalActivationResetCountdown.GetValueOrDefault(group, 0);
+            if (resetCountdown <= 0)
+            {
+                return true;
+            }
+
+            globalActivationResetCountdown[group] -= 1;
+            return false;
+        }
     }
 
     private bool ResetAbility(Ability ability)
     {
-        if (ability.ResetEvent <= 0)
+        if (ability.ResetInformation.ResetEvent > 0)
         {
-            return ability.AbilityType switch
+            // Remove the ability's reset countdown even if it hasn't met the reset countdown requirement.
+            abilityResetCountdown.Remove(ability.AbilityIdentifier);
+
+            // Remove the ability  from all of its registered reset events.
+            foreach (var resetEvent in ability.GetResetEventsForAbility())
             {
-                AbilityType.Continuous => continuousAbilities.Remove(ability),
-                AbilityType.Activated => activatedAbilities.Remove(ability),
-                AbilityType.Triggered => triggeredAbilities.Remove(ability),
-                AbilityType.Immediate => immediateAbilities.Remove(ability),
-                _ => false,
-            };
+                abilitiesToReset[resetEvent].Remove(ability.AbilityIdentifier);
+            }
         }
 
-        foreach (var resetEvent in ability.GetResetEventsForAbility())
-        {
-            abilitiesToReset[resetEvent].Remove(ability.AbilityIdentifier);
-        }
-
+        // Remove the ability from its corresponding list.
         return ability.AbilityType switch
         {
             AbilityType.Continuous => continuousAbilities.Remove(ability),
@@ -260,31 +335,41 @@ internal sealed class AbilityRepository : IAbilityRepository
 
     private bool ResetHandlerActivationCount(HandlerEffectGroup group)
     {
-        var activationCount = abilityActivationCount.GetValueOrDefault(group, 0);
-        if (activationCount is 0)
+        // Remove the activation count entirely, and then remove all instances of the group because
+        // groups should not mismatch with their reset events, or it's indicative of a greater issue.
+        // As such we are ignoring said complexity and zero-ing it out.
+        if (!abilityActivationCount.Remove(group))
         {
             return false;
         }
         
-        // Set the activation count to 0 and remove all instances of the group's resets because any activation counts
-        // requiring separate events per group's registration should instead be separate groups.
-        // As such we are ignoring said complexity and zero-ing it out.
-        abilityActivationCount[group] = 0;
-        return abilityActivationResets.Values.Any(handlerEffectGroups => handlerEffectGroups.Remove(group)) || true;
+        // Remove the group's inclusion from any reset tracking.
+        abilityActivationResetCountdown.Remove(group);
+        foreach (var resetList in abilityActivationResets.Values)
+        {
+            resetList.Remove(group);
+        }
+        
+        return true;
     }
 
     private bool ResetGlobalActivationCount(GlobalEffectGroup group)
     {
-        var activationCount = globalActivationCount.GetValueOrDefault(group, 0);
-        if (activationCount is 0)
+        // Remove the activation count entirely, and then remove all instances of the group because
+        // groups should not mismatch with their reset events, or it's indicative of a greater issue.
+        // As such we are ignoring said complexity and zero-ing it out.
+        if (!globalActivationCount.Remove(group))
         {
             return false;
         }
         
-        // Set the activation count to 0 and remove all instances of the group's resets because any activation counts
-        // requiring separate events per group's registration should instead be separate groups.
-        // As such we are ignoring said complexity and zero-ing it out.
-        globalActivationCount[group] = 0;
-        return globalActivationResets.Values.Any(handlerEffectGroups => handlerEffectGroups.Remove(group)) || true;
+        // Remove the group's inclusion from any reset tracking.
+        globalActivationResetCountdown.Remove(group);
+        foreach (var resetList in globalActivationResets.Values)
+        {
+            resetList.Remove(group);
+        }
+        
+        return true;
     }
 }

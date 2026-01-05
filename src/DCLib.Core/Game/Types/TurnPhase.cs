@@ -1,4 +1,4 @@
-namespace DCLib.Core.Game.Models;
+namespace DCLib.Core.Game.Types;
 
 public enum TurnPhase
 {

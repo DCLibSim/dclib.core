@@ -1,7 +1,7 @@
 namespace DCLib.Core.Repositories.GameInstanceRepository;
 
-using Data.Types;
 using Game.Models;
+using Game.Types;
 
 internal sealed class GameInstanceRepository : IGameInstanceRepository
 {

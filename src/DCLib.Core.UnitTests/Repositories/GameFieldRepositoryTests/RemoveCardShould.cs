@@ -3,6 +3,7 @@ namespace DCLib.Core.UnitTests.Repositories.GameFieldRepositoryTests;
 using Core.Repositories.GameFieldRepository;
 using Data.Types;
 using Game.Models;
+using Game.Types;
 
 public sealed class RemoveCardShould
 {

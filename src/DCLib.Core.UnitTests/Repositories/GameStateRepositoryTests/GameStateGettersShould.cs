@@ -1,8 +1,7 @@
 namespace DCLib.Core.UnitTests.Repositories.GameStateRepositoryTests;
 
 using Core.Repositories.GameStateRepository;
-using Data.Types;
-using Game.Models;
+using Game.Types;
 
 public sealed class GameStateGettersShould
 {

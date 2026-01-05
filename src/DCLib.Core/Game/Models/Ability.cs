@@ -2,7 +2,7 @@
 
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Delegates;
-using DCLib.Core.Repositories.AbilityRepository.Models;
+using Services.AbilityService.Models;
 
 internal sealed class Ability
 {
@@ -40,7 +40,7 @@ internal sealed class Ability
     /// <summary>
     /// 
     /// </summary>
-    public AbilityCountLimit? ActivationLimit { get; private set; }
+    public ActivationCountLimit? ActivationLimit { get; private set; }
 
     /// <summary>
     /// A property used purely for categorising the effect for other effects to reference.
@@ -85,7 +85,7 @@ internal sealed class Ability
     /// The event that causes the ability to be removed from its <see cref="Handler"/>, and no longer apply.
     /// Should only be used for 
     /// </summary>
-    public ResetEvent ResetEvent { get; internal set; } = ResetEvent.None;
+    public ResetInformation ResetInformation { get; internal set; } = new(ResetEvent.None, 0);
 
     /// <summary>
     /// The locations this ability can be applied.
@@ -138,6 +138,6 @@ internal sealed class Ability
     public IEnumerable<ResetEvent> GetResetEventsForAbility()
     {
         var values = Enum.GetValues<ResetEvent>();
-        return values.Where(ev => (this.ResetEvent & ev) > 0);
+        return values.Where(ev => (this.ResetInformation.ResetEvent & ev) > 0);
     }
 }

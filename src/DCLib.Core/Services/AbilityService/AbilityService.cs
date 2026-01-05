@@ -2,6 +2,7 @@ namespace DCLib.Core.Services.AbilityService;
 
 using Data.Types;
 using Game.Models;
+using Game.Types;
 using Models;
 using Repositories.AbilityRepository;
 using Repositories.AbilityRepository.Models;
@@ -139,11 +140,11 @@ internal sealed class AbilityService
         // Update the activation details of the ability (e.g. count limit, and etc.).
         if (globalGroup is not null)
         {
-            abilityRepository.RegisterGlobalActivationCount(globalGroup, resetEvent);
+            abilityRepository.RegisterGlobalActivationCount(globalGroup, new(resetEvent, 0));
         }
         else if (handlerGroup is not null)
         {
-            abilityRepository.RegisterHandlerActivationCount(handlerGroup, resetEvent);
+            abilityRepository.RegisterHandlerActivationCount(handlerGroup, new (resetEvent, 0));
         }
 
         // If there is no operation to activate, then we simply return false.

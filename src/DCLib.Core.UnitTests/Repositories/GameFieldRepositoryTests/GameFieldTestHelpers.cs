@@ -3,6 +3,7 @@ namespace DCLib.Core.UnitTests.Repositories.GameFieldRepositoryTests;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
+using Game.Types;
 
 internal static class GameFieldTestHelpers
 {

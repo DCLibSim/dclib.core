@@ -3,6 +3,7 @@ namespace DCLib.Core.UnitTests.Repositories.GameCardRepositoryTests;
 using Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Repositories.GameCardRepository;
+using Game.Types;
 using Xunit;
 
 public sealed class AddCardShould

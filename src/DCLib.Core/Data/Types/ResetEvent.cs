@@ -45,4 +45,9 @@ public enum ResetEvent
     StackResolved = 1 << 5,
 }
 
-public sealed record ResetInformation(ResetEvent ResetEvent, int Count);
+/// <summary>
+/// Details the reset information for a flag or ability,
+/// </summary>
+/// <param name="ResetEvent">When it will reset.</param>
+/// <param name="Countdown">How many times the reset event must occur before it resets.</param>
+public sealed record ResetInformation(ResetEvent ResetEvent, int Countdown);

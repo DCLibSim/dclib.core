@@ -1,6 +1,6 @@
 namespace DCLib.Core.Game.Models;
 
-using Data.Types;
+using Types;
 
 /// <summary>
 /// Represents a Digimon or Tamer instance on the field.

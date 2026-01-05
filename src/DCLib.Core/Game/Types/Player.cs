@@ -1,4 +1,4 @@
-﻿namespace DCLib.Core.Data.Types;
+﻿namespace DCLib.Core.Game.Types;
 
 using DCLib.Core.Wrappers;
 

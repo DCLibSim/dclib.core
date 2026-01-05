@@ -1,7 +1,7 @@
 namespace DCLib.Core.UnitTests.Repositories.GameStateRepositoryTests;
 
-using DCLib.Core.Data.Types;
 using DCLib.Core.Repositories.GameStateRepository;
+using Game.Types;
 using Xunit;
 
 public sealed class AddMemoryShould

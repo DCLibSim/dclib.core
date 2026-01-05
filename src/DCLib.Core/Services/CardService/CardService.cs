@@ -2,6 +2,7 @@ namespace DCLib.Core.Services.CardService;
 
 using Data.Types;
 using Game.Models;
+using Game.Types;
 using Repositories.GameCardRepository;
 using Repositories.GameFieldRepository;
 using Repositories.GameInstanceRepository;

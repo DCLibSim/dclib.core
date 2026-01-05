@@ -2,8 +2,8 @@ namespace DCLib.Core.Repositories.GameCardRepository;
 
 using System.Collections.Generic;
 using Data;
-using Data.Types;
 using Game.Models;
+using Game.Types;
 
 internal sealed class GameCardRepository : IGameCardRepository
 {

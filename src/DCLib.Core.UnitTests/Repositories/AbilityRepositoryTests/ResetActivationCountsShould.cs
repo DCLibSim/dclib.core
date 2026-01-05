@@ -15,10 +15,10 @@ public class ResetActivationCountsShould
         var handler = new HandlerEffectGroup(new GameInstanceId(), 0);
         var global = new GlobalEffectGroup("T-001", 0);
 
-        repository.RegisterHandlerActivationCount(handler, TriggerEvent.Attack);
-        repository.RegisterGlobalActivationCount(global, TriggerEvent.Attack);
+        repository.RegisterHandlerActivationCount(handler, new(ResetEvent.TurnEnd, 0));
+        repository.RegisterGlobalActivationCount(global, new(ResetEvent.TurnEnd, 0));
 
-        var result = repository.ResetActivationCounts(TriggerEvent.Attack);
+        var result = repository.ResetActivationCounts(ResetEvent.TurnEnd);
         Assert.True(result);
 
         Assert.Equal(0, repository.CheckHandlerActivationCount(handler));
@@ -27,7 +27,7 @@ public class ResetActivationCountsShould
     [Fact]
     public void ReturnsFalse_WhenNothingToReset()
     {
-        var result = repository.ResetActivationCounts(TriggerEvent.Attack);
+        var result = repository.ResetActivationCounts(ResetEvent.TurnEnd);
         Assert.False(result);
     }
 }

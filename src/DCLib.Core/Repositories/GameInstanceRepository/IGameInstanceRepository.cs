@@ -2,7 +2,7 @@ namespace DCLib.Core.Repositories.GameInstanceRepository;
 
 using Game.Models;
 using System.Collections.Generic;
-using Data.Types;
+using Game.Types;
 
 /// <summary>
 /// Repository interface for managing <see cref="GameInstance"/> objects on the field.

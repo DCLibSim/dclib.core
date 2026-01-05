@@ -73,17 +73,17 @@ internal interface IAbilityRepository
     /// Increments the activation count for a global group.
     /// </summary>
     /// <param name="group">The global effect group.</param>
-    /// <param name="resetEvent">The event on which to reset the count.</param>
+    /// <param name="resetInformation">The event on which to reset the count.</param>
     /// <returns>If the activation count was incremented.</returns>
-    public bool RegisterGlobalActivationCount(GlobalEffectGroup group, ResetEvent resetEvent = ResetEvent.None);
+    public bool RegisterGlobalActivationCount(GlobalEffectGroup group, ResetInformation? resetInformation = null);
     
     /// <summary>
     /// Increments the activation count for a handler group.
     /// </summary>
     /// <param name="group">The handler group.</param>
-    /// <param name="resetEvent">The event on which to reset the count.</param>
+    /// <param name="resetInformation">The event on which to reset the count.</param>
     /// <returns>If activation count was incremented.</returns>
-    public bool RegisterHandlerActivationCount(HandlerEffectGroup group, ResetEvent resetEvent = ResetEvent.None);
+    public bool RegisterHandlerActivationCount(HandlerEffectGroup group, ResetInformation? resetInformation = null);
 
     /// <summary>
     /// Removes an ability from the ability repository.

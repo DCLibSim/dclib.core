@@ -1,7 +1,7 @@
 namespace DCLib.Core.Game.Delegates;
 
-using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
+using Types;
 
 /// <summary>
 /// A method that is called and impacts the game.

@@ -22,9 +22,9 @@ public class RegisterGlobalActivationCountShould
     public void RegistersResetEvent_AndResetsCount()
     {
         var group = new GlobalEffectGroup("T-001", 0);
-        repository.RegisterGlobalActivationCount(group, TriggerEvent.Attack);
+        repository.RegisterGlobalActivationCount(group, new(ResetEvent.TurnEnd, 0));
 
-        var result = repository.ResetActivationCounts(TriggerEvent.Attack);
+        var result = repository.ResetActivationCounts(ResetEvent.TurnEnd);
         Assert.True(result);
     }
 }

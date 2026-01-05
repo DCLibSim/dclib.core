@@ -1,7 +1,6 @@
 namespace DCLib.Core.Repositories.GameStateRepository;
 
-using Data.Types;
-using Game.Models;
+using Game.Types;
 
 internal interface IGameStateRepository
 {

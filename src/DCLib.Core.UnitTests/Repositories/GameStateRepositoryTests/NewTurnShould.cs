@@ -1,7 +1,7 @@
 namespace DCLib.Core.UnitTests.Repositories.GameStateRepositoryTests;
 
 using Core.Repositories.GameStateRepository;
-using Game.Models;
+using Game.Types;
 
 public sealed class NewTurnShould
 {

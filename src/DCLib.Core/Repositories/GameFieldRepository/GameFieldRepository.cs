@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Data.Types;
 using Game.Models;
+using Game.Types;
 
 internal sealed class GameFieldRepository : IGameFieldRepository
 {

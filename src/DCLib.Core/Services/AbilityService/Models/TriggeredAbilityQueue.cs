@@ -1,7 +1,6 @@
 namespace DCLib.Core.Services.AbilityService.Models;
 
 using Game.Models;
-using Repositories.AbilityRepository.Models;
 
 internal sealed record TriggeredAbility(Ability Ability, EventProperties EventProperties);
 

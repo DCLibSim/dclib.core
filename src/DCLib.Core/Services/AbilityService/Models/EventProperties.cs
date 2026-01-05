@@ -1,7 +1,8 @@
-namespace DCLib.Core.Repositories.AbilityRepository.Models;
+namespace DCLib.Core.Services.AbilityService.Models;
 
-using DCLib.Core.Data.Types;
-using DCLib.Core.Game.Models;
+using Data.Types;
+using Game.Models;
+using Game.Types;
 
 internal sealed record EventProperties
 {
