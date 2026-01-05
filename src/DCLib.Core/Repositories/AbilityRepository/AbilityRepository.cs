@@ -95,12 +95,19 @@ internal sealed class AbilityRepository : IAbilityRepository
                 return;
         }
 
-        if (ability.ResetInformation.ResetEvent > 0)
+        if (ability.ResetInformation.ResetEvent <= 0)
         {
-            foreach (var resetEvent in ability.GetResetEventsForAbility())
-            {
-                abilitiesToReset[resetEvent].Add(ability.AbilityIdentifier);
-            }
+            return;
+        }
+
+        foreach (var resetEvent in ability.GetResetEventsForAbility())
+        {
+            abilitiesToReset[resetEvent].Add(ability.AbilityIdentifier);
+        }
+
+        if (ability.ResetInformation.Countdown > 0 && !abilityResetCountdown.TryAdd(ability.AbilityIdentifier, ability.ResetInformation.Countdown))
+        {
+            abilityResetCountdown[ability.AbilityIdentifier] = ability.ResetInformation.Countdown;
         }
     }
 
