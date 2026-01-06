@@ -1,19 +1,19 @@
-﻿namespace DCLib.Core.Services.GameService;
+﻿namespace DCLib.Core.Services.PlayerActionService;
 
 using DCLib.Core.Game.Models;
 using DCLib.Core.Game.Types;
 using DCLib.Core.Services.AbilityService;
-using DCLib.Core.Services.GameplayService;
+using DCLib.Core.Services.GameStateService;
 
 /// <summary>
 /// Defines the actions a player can do explicitly.
 /// </summary>
-internal sealed class GameService
+internal sealed class PlayerActionService
 {
     private readonly AbilityService abilityService;
-    private readonly GameplayService gameplayService;
+    private readonly GameStateService gameplayService;
 
-    public GameService(AbilityService abilityService, GameplayService gameplayService)
+    public PlayerActionService(AbilityService abilityService, GameStateService gameplayService)
     {
         this.abilityService = abilityService;
         this.gameplayService = gameplayService;

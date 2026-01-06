@@ -1,9 +1,8 @@
-﻿namespace DCLib.Core.Services.GameplayService;
+﻿namespace DCLib.Core.Services.GameStateService;
 
 using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
 using DCLib.Core.Game.Types;
-using DCLib.Core.Repositories.AbilityRepository;
 using DCLib.Core.Repositories.GameCardRepository;
 using DCLib.Core.Repositories.GameFieldRepository;
 using DCLib.Core.Repositories.GameInstanceRepository;
@@ -12,9 +11,13 @@ using DCLib.Core.Services.AbilityService;
 using DCLib.Core.Services.AbilityService.Models;
 
 /// <summary>
-/// Defines the rules and the actions performable by effects on the game state.
+/// Defines the rules and the actions performable by effects on the game state,
+/// and not related to a specific card or instance.
 /// </summary>
-internal sealed class GameplayService
+/// <remarks>
+/// Would bundle up actions related to the game field and the game state.
+/// </remarks>
+internal sealed class GameStateService
 {
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameInstanceRepository gameInstanceRepository;
@@ -22,7 +25,7 @@ internal sealed class GameplayService
     private readonly IGameStateRepository gameStateRepository;
     private readonly AbilityService abilityService;
 
-    public GameplayService(IGameCardRepository gameCardRepository,
+    public GameStateService(IGameCardRepository gameCardRepository,
         IGameInstanceRepository gameInstanceRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
