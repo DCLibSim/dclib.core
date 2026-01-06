@@ -19,6 +19,16 @@ internal sealed class PlayerActionService
         this.gameplayService = gameplayService;
     }
 
+    public bool ActivateAbility(AbilityId abilityId)
+    {
+        return abilityService.ActivateAbility(abilityId);
+    }
+
+    public IEnumerable<AbilityId> GetAbilitiesToActivate()
+    {
+
+    }
+
     public bool PlayCard(Player actionPlayer, GameCardId gameCardId)
     {
         var result = gameplayService.PlayCards([gameCardId], actionPlayer, actionPlayer);

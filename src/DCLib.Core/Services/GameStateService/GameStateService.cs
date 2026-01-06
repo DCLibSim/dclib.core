@@ -38,31 +38,28 @@ internal sealed class GameStateService
         this.abilityService = abilityService;
     }
 
-    public int PlayCards(IEnumerable<GameCardId> gameCardIds, Player reasonPlayer, Player? playToField = null)
+    public int PlayCards(IEnumerable<GameCardId> gameCardIds, Player reasonPlayer, Player playToField, bool? ignoreMemoryCost = false)
     {
         var reasonAbility = abilityService.GetCurrentActivatingAbility();
         var successfulPlays = 0;
         var targets = new List<GameInstanceId>();
-        foreach (var gameCardId in gameCardIds)
+
+        var gameCards = gameCardIds.Select(cId => gameCardRepository.Get(cId) ?? throw new InvalidOperationException($"Could not find card for {cId}."));
+        var totalMemoryCost = ignoreMemoryCost == true ? 0 : gameCards.Sum(c => c.CardData.Cost);
+
+        // Trigger immediate effects.
+
+        // Resolve immediate effects.
+
+        // Perform DigiXros and/or Assembly to reduce play cost.
+
+        // Pay memory cost.
+        gameStateRepository.AddMemory(reasonPlayer, -Math.Max(0, totalMemoryCost));
+
+        // Create new field instances.
+        foreach (var gameCard in gameCards)
         {
-            var gameCard = gameCardRepository.Get(gameCardId);
-            playToField ??= gameFieldRepository.GetCardController(gameCardId);
-            if (gameCard is null || playToField is null)
-            {
-                continue;
-            }
-
-            // Trigger immediate effects.
-
-            // Resolve immediate effects.
-
-            // Perform DigiXros and/or Assembly to reduce play cost.
-
-            // Pay memory cost.
-            gameStateRepository.AddMemory(reasonPlayer, -gameCard.CardData.Cost);
-
-            // Create new field instance.
-            var instance = gameInstanceRepository.Create(gameCardId);
+            var instance = gameInstanceRepository.Create(gameCard.FieldId);
             gameFieldRepository.AddInstance(reasonPlayer, instance.FieldIdentifier, Location.BattleArea);
 
             // Increment the cards played by this action.
