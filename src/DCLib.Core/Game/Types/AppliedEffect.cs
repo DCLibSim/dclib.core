@@ -1,4 +1,4 @@
-namespace DCLib.Core.Data.Types;
+namespace DCLib.Core.Game.Types;
 
 /// <summary>
 /// Determines the effect to apply for a continuous ability.

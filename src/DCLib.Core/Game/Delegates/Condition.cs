@@ -1,7 +1,7 @@
 ﻿namespace DCLib.Core.Game.Delegates;
 
-using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
+using DCLib.Core.Game.Types;
 using Types;
 
 /// <summary>

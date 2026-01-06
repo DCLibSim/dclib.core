@@ -1,6 +1,7 @@
 namespace DCLib.Core.Services.GameMessageService;
 
 using Data.Types;
+using DCLib.Core.Game.Types;
 using Game.Models;
 using Game.Types;
 

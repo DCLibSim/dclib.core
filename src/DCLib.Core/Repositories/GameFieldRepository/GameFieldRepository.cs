@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Data.Types;
+using DCLib.Core.Game.Types;
 using Game.Models;
 using Game.Types;
 

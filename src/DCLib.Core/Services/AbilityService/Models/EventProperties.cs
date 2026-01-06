@@ -1,6 +1,7 @@
 namespace DCLib.Core.Services.AbilityService.Models;
 
 using Data.Types;
+using DCLib.Core.Game.Types;
 using Game.Models;
 using Game.Types;
 

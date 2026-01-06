@@ -1,6 +1,7 @@
 namespace DCLib.Core.Services.AbilityService;
 
 using Data.Types;
+using DCLib.Core.Game.Types;
 using DCLib.Core.Repositories.AbilityStackRepository;
 using DCLib.Core.Repositories.AbilityStackRepository.Models;
 using Game.Models;
@@ -21,6 +22,10 @@ internal sealed class AbilityService
     
     private readonly IGameStateRepository gameStateRepository;
 
+    /// <summary>
+    /// An ordered list of abilities that tell us what abilities are still pending resolution,
+    /// and are mid-activation.
+    /// </summary>
     private readonly LinkedList<AbilityId> activatingEffects = new();
 
     public AbilityService(
