@@ -1,15 +1,16 @@
 # Gameplay Services
 ```mermaid
 graph TD
-    GameService --> GameplayService
-    GameplayService --> AbilityService
-    GameplayService --> CardService
-    GameplayService --> GameFieldService
-    GameplayService --> InstanceService
+    PlayerActionService --> GameStateService
+    PlayerActionService --> AbilityService
+    GameStateService --> AbilityRepository
+    GameStateService --> GameFieldRepository
+    GameStateService --> InstanceRepository
     AbilityService --> AbilityRepository
     AbilityService --> GameStateRepository
     AbilityService --> GameFieldRepository
-    
+    GameCardService --> GameCardRepository
+    GameInstanceService --> InstanceRepository
 ```
 
 ```mermaid
@@ -48,8 +49,8 @@ classDiagram
     Field --> GameInstance : contains (via instance IDs)
 ```
 
-## Gameplay Service
-The gameplay service is the overall component responsible for evaluating the rules of the game and manges the following services:
+## Game State Service
+The game state service is the overall component responsible for evaluating the rules of the game and manges the following services:
 * Game Field Service
 * Instance Service
 * Game Card Service
@@ -78,7 +79,7 @@ classDiagram
     
     class LuaGame { }
 
-    class GameplayService { }
+    class GameStateService { }
 
     class FieldService { }
 
@@ -88,8 +89,7 @@ classDiagram
 
     class AbilityService { }
     
-    LuaGame --> GameplayService : uses
-    LuaGame --> FieldService : uses
+    LuaGame --> GameStateService : uses
     LuaInstance --> InstanceService : uses
     LuaInstance --> CardService : uses
     LuaInstance --> AbilityService : uses
