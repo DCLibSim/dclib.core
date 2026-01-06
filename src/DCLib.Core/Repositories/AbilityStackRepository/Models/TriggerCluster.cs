@@ -1,8 +1,6 @@
-namespace DCLib.Core.Services.AbilityService.Models;
+namespace DCLib.Core.Repositories.AbilityStackRepository.Models;
 
 using Game.Models;
-
-internal sealed record TriggeredAbility(Ability Ability, EventProperties EventProperties);
 
 /// <summary>
 /// Represents a set of abilities that were triggered together.

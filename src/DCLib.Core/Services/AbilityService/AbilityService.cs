@@ -1,6 +1,8 @@
 namespace DCLib.Core.Services.AbilityService;
 
 using Data.Types;
+using DCLib.Core.Repositories.AbilityStackRepository;
+using DCLib.Core.Repositories.AbilityStackRepository.Models;
 using Game.Models;
 using Game.Types;
 using Models;
@@ -12,20 +14,23 @@ using Repositories.GameStateRepository;
 internal sealed class AbilityService
 {
     private readonly IAbilityRepository abilityRepository;
-    
+
+    private readonly IAbilityStackRepository abilityStackRepository;
+
     private readonly IGameFieldRepository gameFieldRepository;
     
     private readonly IGameStateRepository gameStateRepository;
 
-    private readonly LinkedList<TriggerCluster> triggeredAbilityStack = new();
-
     private readonly LinkedList<AbilityId> activatingEffects = new();
 
-    private TriggerCluster? nextTriggerCluster;
-
-    public AbilityService(IAbilityRepository abilityRepository, IGameFieldRepository gameFieldRepository, IGameStateRepository gameStateRepository)
+    public AbilityService(
+        IAbilityRepository abilityRepository,
+        IAbilityStackRepository abilityStackRepository,
+        IGameFieldRepository gameFieldRepository,
+        IGameStateRepository gameStateRepository)
     {
         this.abilityRepository = abilityRepository;
+        this.abilityStackRepository = abilityStackRepository;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
     }
@@ -33,14 +38,36 @@ internal sealed class AbilityService
     public bool ActivateAbility(AbilityId abilityId)
     {
         var ability = abilityRepository.GetAbilityById(abilityId)
-                      ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
         return ActivateAbility(ability);
+    }
+
+    public bool ActivateTriggeredAbility(AbilityId abilityId)
+    {
+        var ability = abilityRepository.GetAbilityById(abilityId)
+            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+        if (ability.AbilityType is not AbilityType.Triggered)
+        {
+            return false;
+        }
+
+        // Attempt to remove the ability from the stack if it exists on the most recent stack.
+        if (!abilityStackRepository.RemoveTriggeredAbility(abilityId))
+        {
+            return false;
+        }
+
+        // Regardless of whether the activation was successful, the ability was successfully popped
+        // from the stack.
+        ActivateAbility(ability);
+        return true;
     }
 
     public IReadOnlyList<AbilityId> AddTriggeredAbilitiesToCluster(EventProperties properties)
     {
         var abilities = abilityRepository.GetTriggeredAbilitiesByEvent(properties.TriggerEvent);
         var abilitiesTriggered = new List<AbilityId>();
+        var triggerCluster = new TriggerCluster();
         foreach (var ability in abilities)
         {
             // Check if the ability fulfils its conditions.
@@ -60,30 +87,24 @@ internal sealed class AbilityService
             }
 
             abilitiesTriggered.Add(ability.AbilityIdentifier);
-            nextTriggerCluster ??= new TriggerCluster();
             var turnPlayer = gameStateRepository.GetTurnPlayer();
             if (turnPlayer == handlerPlayer)
             {
-                nextTriggerCluster.TurnPlayerAbilities.Add(new(ability, properties));
+                triggerCluster.TurnPlayerAbilities.Add(new(ability, properties));
             }
             else
             {
-                nextTriggerCluster.OpponentAbilities.Add(new(ability, properties));
+                triggerCluster.OpponentAbilities.Add(new(ability, properties));
             }
         }
 
+        abilityStackRepository.AddToNextTriggerCluster(triggerCluster);
         return abilitiesTriggered;
     }
 
     public bool AddTriggerClusterToAbilityStack()
     {
-        if (nextTriggerCluster is null)
-        {
-            return false;
-        }
-        
-        triggeredAbilityStack.AddLast(nextTriggerCluster);
-        return true;
+        return abilityStackRepository.AddTriggerClusterToAbilityStack();
     }
 
     public AbilityId? GetCurrentActivatingAbility()
@@ -98,15 +119,7 @@ internal sealed class AbilityService
 
     public IEnumerable<AbilityId> GetTriggeredAbilitiesToActivate()
     {
-        if (triggeredAbilityStack.Count == 0 || triggeredAbilityStack.Last is null)
-        {
-            return [];
-        }
-        
-        var currentTriggerCluster = triggeredAbilityStack.Last.Value;
-        return currentTriggerCluster.IsTurnPlayerChoice
-            ? currentTriggerCluster.TurnPlayerAbilities.Select(a => a.Ability.AbilityIdentifier)
-            : currentTriggerCluster.OpponentAbilities.Select(a => a.Ability.AbilityIdentifier);
+        return abilityStackRepository.GetTriggeredAbilitiesToActivate();
     }
 
     private bool AbilityHandlerIsInCorrectLocation(Ability ability)
