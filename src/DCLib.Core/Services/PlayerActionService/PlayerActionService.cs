@@ -21,12 +21,17 @@ internal sealed class PlayerActionService
 
     public bool ActivateAbility(AbilityId abilityId)
     {
+        // Check if it's an immediate ability that can be activated in the immediate trigger cluster.
+
+        // Check if it's a triggered ability that can be activated in the trigger ability trigger cluster.
+
+        // Activate the ability.
         return abilityService.ActivateAbility(abilityId);
     }
 
     public IEnumerable<AbilityId> GetAbilitiesToActivate()
     {
-
+        return abilityService.GetTriggeredAbilitiesToActivate();
     }
 
     public bool PlayCard(Player actionPlayer, GameCardId gameCardId)

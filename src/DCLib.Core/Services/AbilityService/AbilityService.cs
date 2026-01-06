@@ -96,7 +96,7 @@ internal sealed class AbilityService
         return GetHandlerPlayer(abilityRepository.GetAbilityById(abilityId)!);
     }
 
-    public IEnumerable<AbilityId> GetAbilitiesToActivate()
+    public IEnumerable<AbilityId> GetTriggeredAbilitiesToActivate()
     {
         if (triggeredAbilityStack.Count == 0 || triggeredAbilityStack.Last is null)
         {
