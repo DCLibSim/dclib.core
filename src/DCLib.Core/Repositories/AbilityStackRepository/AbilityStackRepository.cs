@@ -33,17 +33,17 @@ internal sealed class AbilityStackRepository : IAbilityStackRepository
         return true;
     }
 
-    public IEnumerable<AbilityId> GetTriggeredAbilitiesToActivate()
+    public (bool, IEnumerable<AbilityId>) GetTriggeredAbilitiesToActivate()
     {
         if (pendingActivationAbilities.Count == 0 || pendingActivationAbilities.Last is null)
         {
-            return [];
+            return (false, []);
         }
 
         var currentTriggerCluster = pendingActivationAbilities.Last.Value;
         return currentTriggerCluster.IsTurnPlayerChoice
-            ? currentTriggerCluster.TurnPlayerAbilities.Select(a => a.Ability.AbilityIdentifier)
-            : currentTriggerCluster.OpponentAbilities.Select(a => a.Ability.AbilityIdentifier);
+            ? (currentTriggerCluster.IsTurnPlayerChoice, currentTriggerCluster.TurnPlayerAbilities.Select(a => a.Ability.AbilityIdentifier))
+            : (currentTriggerCluster.IsTurnPlayerChoice, currentTriggerCluster.OpponentAbilities.Select(a => a.Ability.AbilityIdentifier));
     }
 
     public bool RemoveTriggeredAbility(AbilityId abilityId)

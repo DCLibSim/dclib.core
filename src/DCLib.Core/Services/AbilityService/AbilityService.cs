@@ -5,7 +5,6 @@ using DCLib.Core.Game.Types;
 using DCLib.Core.Repositories.AbilityStackRepository;
 using DCLib.Core.Repositories.AbilityStackRepository.Models;
 using Game.Models;
-using Game.Types;
 using Models;
 using Repositories.AbilityRepository;
 using Repositories.AbilityRepository.Models;
@@ -75,6 +74,15 @@ internal sealed class AbilityService
         var triggerCluster = new TriggerCluster();
         foreach (var ability in abilities)
         {
+            // Check ability's handler is in the correct location.
+            if (ability.Location is not Location.Unknown && !ability.Handler.Match(
+                    onCard: c => (gameFieldRepository.GetCardLocation(c) & ability.Location) > 0,
+                    onInstance: i => (gameFieldRepository.GetInstanceLocation(i) & ability.Location) > 0,
+                    onPlayer: p => false))
+            {
+                continue;
+            }
+
             // Check if the ability fulfils its conditions.
             var handlerPlayer = GetHandlerPlayer(ability);
             var success = ability.Condition(
@@ -122,9 +130,13 @@ internal sealed class AbilityService
         return GetHandlerPlayer(abilityRepository.GetAbilityById(abilityId)!);
     }
 
-    public IEnumerable<AbilityId> GetTriggeredAbilitiesToActivate()
+    public (Player Player, IEnumerable<AbilityId> Abilities) GetTriggeredAbilitiesToActivate()
     {
-        return abilityStackRepository.GetTriggeredAbilitiesToActivate();
+        var (isTurnPlayer, abilities) = abilityStackRepository.GetTriggeredAbilitiesToActivate();
+        var turnPlayer = gameStateRepository.GetTurnPlayer();
+        return (
+            Player: isTurnPlayer ? turnPlayer : Player.InvertPlayer(turnPlayer),
+            Abilities: abilities);
     }
 
     private bool AbilityHandlerIsInCorrectLocation(Ability ability)

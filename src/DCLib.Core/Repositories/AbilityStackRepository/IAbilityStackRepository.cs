@@ -8,6 +8,6 @@ internal interface IAbilityStackRepository
 {
     void AddToNextTriggerCluster(TriggerCluster triggerCluster);
     bool AddTriggerClusterToAbilityStack();
-    IEnumerable<AbilityId> GetTriggeredAbilitiesToActivate();
+    (bool, IEnumerable<AbilityId>) GetTriggeredAbilitiesToActivate();
     bool RemoveTriggeredAbility(AbilityId abilityId);
 }

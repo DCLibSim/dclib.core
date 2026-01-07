@@ -2,7 +2,6 @@
 
 using DCLib.Core.Game.Models;
 using DCLib.Core.Game.Types;
-using Types;
 
 /// <summary>
 /// A delegate provided to lua for checking if an ability is triggered or active.

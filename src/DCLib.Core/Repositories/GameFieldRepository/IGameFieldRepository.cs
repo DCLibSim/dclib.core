@@ -1,10 +1,8 @@
 namespace DCLib.Core.Repositories.GameFieldRepository;
 
 using System.Collections.Generic;
-using Data.Types;
 using DCLib.Core.Game.Types;
 using Game.Models;
-using Game.Types;
 
 /// <summary>
 /// Repository for managing the structural state of cards and instances on the game field.
