@@ -10,12 +10,14 @@ using DCLib.Core.Services.GameStateService;
 /// </summary>
 internal sealed class PlayerActionService
 {
-    private readonly AbilityService abilityService;
+    private readonly IAbilityService abilityService;
+    private readonly IAbilityStackService abilityStackService;
     private readonly GameStateService gameplayService;
 
-    public PlayerActionService(AbilityService abilityService, GameStateService gameplayService)
+    public PlayerActionService(IAbilityService abilityService, IAbilityStackService abilityStackService, GameStateService gameplayService)
     {
         this.abilityService = abilityService;
+        this.abilityStackService = abilityStackService;
         this.gameplayService = gameplayService;
     }
 
@@ -34,7 +36,7 @@ internal sealed class PlayerActionService
 
     public IEnumerable<AbilityId> GetAbilitiesToActivate()
     {
-        return abilityService.GetTriggeredAbilitiesToActivate();
+        return abilityStackService.GetTriggeredAbilitiesToActivate();
     }
 
     public bool PlayCard(Player actionPlayer, GameCardId gameCardId)

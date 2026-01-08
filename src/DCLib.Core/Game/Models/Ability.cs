@@ -69,6 +69,12 @@ internal sealed class Ability
     public uint CategoryEffectIcon { get; private set; } = (uint) EffectIcon.None;
 
     /// <summary>
+    /// A property used for defining what string identifier to use for describing the ability
+    /// in an ability selection screen.
+    /// </summary>
+    public StringIdentifier? Description { get; private set; }
+
+    /// <summary>
     /// A list of special properties belonging to the card, used for categorisation and determines
     /// how an effect may apply.
     /// </summary>

@@ -2,13 +2,12 @@
 using DCLib.Core;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Game.Models;
 using DCLib.Core.Game.Types;
 using DCLib.Core.Interfaces.GameMessageService;
-using DCLib.Core.Interfaces.GameMessageService.Types;
 using DCLib.Core.Repositories.ServiceCollectionExtensions;
 using DCLib.Core.Services.ServiceCollectionExtensions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 const int GabumonName = 0;
 const string GabumonSetId = "BT1-029";
@@ -36,25 +35,12 @@ var card = new Card
 var serviceBuilder = new ServiceCollection();
 serviceBuilder.RegisterGameRepositories()
     .RegisterGameServices()
-    .AddSingleton<GameHandler>();
+    .AddSingleton<GameHandler>()
+    .TryAddScoped<IGameMessageService>(new GameMessageService(CardNames, StringValues));
 var serviceProvider = serviceBuilder.BuildServiceProvider();
 var gameHandler = serviceProvider.GetService<GameHandler>();
 
-sealed class GameMessageService : IGameMessageService
-{
-    public Task<AbilityId> ChooseAbility(Player player, IEnumerable<AbilityId> abilities, CancellationToken cancellationToken = default)
-    {
-        
-        Console.ReadLine();
-    }
-
-    public Task<IGameStateAction> ChooseOpenGameStateAction(Player player, IEnumerable<IGameStateAction> gameStateAction, CancellationToken cancellationToken = default)
-    {
-        throw new NotImplementedException();
-    }
-}
-
 while (true)
 {
-
+    gameHandler
 }

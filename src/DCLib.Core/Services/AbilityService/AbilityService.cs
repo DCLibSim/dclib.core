@@ -11,14 +11,14 @@ using Repositories.AbilityRepository.Models;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
 
-internal sealed class AbilityService
+internal sealed class AbilityService : IAbilityService, IAbilityStackService
 {
     private readonly IAbilityRepository abilityRepository;
 
     private readonly IAbilityStackRepository abilityStackRepository;
 
     private readonly IGameFieldRepository gameFieldRepository;
-    
+
     private readonly IGameStateRepository gameStateRepository;
 
     /// <summary>
@@ -125,6 +125,11 @@ internal sealed class AbilityService
         return activatingEffects.LastOrDefault();
     }
 
+    public StringIdentifier? GetAbilityDescription(AbilityId abilityId)
+    {
+        return abilityRepository.GetAbilityById(abilityId)?.Description;
+    }
+
     public Player GetHandlerPlayer(AbilityId abilityId)
     {
         return GetHandlerPlayer(abilityRepository.GetAbilityById(abilityId)!);
@@ -156,7 +161,7 @@ internal sealed class AbilityService
         {
             throw new ArgumentOutOfRangeException($"Ability type {ability.AbilityType} not supported.");
         }
-        
+
         // Check the ability's handler is in its correct location.
         if (!AbilityHandlerIsInCorrectLocation(ability))
         {
@@ -194,7 +199,7 @@ internal sealed class AbilityService
         }
         else if (handlerGroup is not null)
         {
-            abilityRepository.RegisterHandlerActivationCount(handlerGroup, new (resetEvent, 0));
+            abilityRepository.RegisterHandlerActivationCount(handlerGroup, new(resetEvent, 0));
         }
 
         // If there is no operation to activate, then we simply return false.
@@ -219,7 +224,7 @@ internal sealed class AbilityService
     private Player GetHandlerPlayer(Ability ability)
     {
         ArgumentNullException.ThrowIfNull(ability);
-        
+
         // Get the player that will handle the ability depending on what it's assigned to.
         return ability.Handler
             .Match(
@@ -238,16 +243,16 @@ internal sealed class AbilityService
                 _ => (HandlerGroup: null, GlobalGroup: null, Count: 0, ResetEvent: ResetEvent.None)
             };
         }
-        
+
         if (!string.IsNullOrWhiteSpace(value: ability.ActivationLimit.SetId))
         {
             return (
                 HandlerGroup: null,
-                GlobalGroup: new (SetId: ability.ActivationLimit.SetId, Group: ability.ActivationLimit.Group),
-                Count: (int)ability.ActivationLimit.Count,
+                GlobalGroup: new(SetId: ability.ActivationLimit.SetId, Group: ability.ActivationLimit.Group),
+                Count: (int) ability.ActivationLimit.Count,
                 ResetEvent: GetResetEvent(resetType: ability.ActivationLimit.ResetType));
         }
-        
+
         return (
             HandlerGroup: new HandlerEffectGroup(ability.Handler, ability.ActivationLimit.Group),
             GlobalGroup: null,

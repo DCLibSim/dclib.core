@@ -16,8 +16,4 @@
     <InternalsVisibleTo Include="DCLib.Core.UnitTests" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Interfaces\GameStringService\" />
-  </ItemGroup>
-
 </Project>

@@ -1,6 +1,5 @@
 ﻿namespace DCLib.Core;
 
-using DCLib.Core.Game.Models;
 using DCLib.Core.Game.Types;
 using DCLib.Core.Interfaces.GameMessageService;
 using DCLib.Core.Interfaces.GameMessageService.Types;
@@ -10,13 +9,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 public sealed class GameHandler
 {
-    private readonly AbilityService abilityService;
+    private readonly IAbilityService abilityService;
     private readonly PlayerActionService playerActionService;
     private readonly IGameMessageService gameMessageService;
 
-    public GameHandler(IServiceProvider serviceProvider, IGameMessageService gameMessageService)
+    public GameHandler(IServiceProvider serviceProvider, IAbilityService abilityService, IGameMessageService gameMessageService)
     {
-        this.abilityService = serviceProvider.GetRequiredService<AbilityService>();
+        this.abilityService = abilityService;
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.gameMessageService = gameMessageService;
     }
