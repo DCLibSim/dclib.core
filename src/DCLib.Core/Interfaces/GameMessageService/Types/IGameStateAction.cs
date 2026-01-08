@@ -1,6 +1,7 @@
 ﻿namespace DCLib.Core.Interfaces.GameMessageService.Types;
 /// <summary>
-/// An interface representing a possible game state action the player could take.
+/// An interface representing a possible game state action the player could take in an
+/// open game state.
 /// </summary>
 public interface IGameStateAction
 {

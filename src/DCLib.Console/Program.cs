@@ -6,6 +6,7 @@ using DCLib.Core.Game.Types;
 using DCLib.Core.Interfaces.GameMessageService;
 using DCLib.Core.Repositories.ServiceCollectionExtensions;
 using DCLib.Core.Services.AbilityService;
+using DCLib.Core.Services.CardService;
 using DCLib.Core.Services.ServiceCollectionExtensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -37,7 +38,7 @@ var serviceBuilder = new ServiceCollection();
 serviceBuilder.RegisterGameRepositories()
     .RegisterGameServices()
     .AddSingleton<GameHandler>()
-    .TryAddScoped<IGameMessageService>(sp => new GameMessageService(CardNames, StringValues, sp.GetRequiredService<IAbilityService>()));
+    .TryAddScoped<IGameMessageService>(sp => new GameMessageService(CardNames, StringValues, sp.GetRequiredService<IAbilityService>(), sp.GetRequiredService<ICardService>()));
 var serviceProvider = serviceBuilder.BuildServiceProvider();
 var gameHandler = serviceProvider.GetRequiredService<GameHandler>();
 

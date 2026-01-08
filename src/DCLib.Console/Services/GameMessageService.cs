@@ -48,8 +48,38 @@ internal sealed class GameMessageService : IGameMessageService
         return Task.FromResult(abilities.ElementAt(index));
     }
 
-    public Task<IGameStateAction> ChooseOpenGameStateAction(Player player, IEnumerable<IGameStateAction> gameStateAction, CancellationToken cancellationToken = default)
+    public Task<IGameStateAction> ChooseOpenGameStateAction(Player player, IEnumerable<IGameStateAction> gameStateActions, CancellationToken cancellationToken = default)
     {
-        throw new NotImplementedException();
+        Console.WriteLine("Choose an action to take.");
+        var index = 0;
+        foreach (var gameAction in gameStateActions)
+        {
+            var (actionString, cardName) = gameAction.ActionType switch
+            {
+                GameStateActionType.Play => ("Play", cardService.GetCardName(gameAction.Identifier)),
+                GameStateActionType.Use => ("Use", cardService.GetCardName(gameAction.Identifier)),
+                GameStateActionType.Digivolve => ("Digivolve", cardService.GetCardName(gameAction.Identifier)),
+                GameStateActionType.Activate => ("Activate", cardService.GetCardName(abilityService.GetHandlerCard(gameAction.Identifier)!.Value)),
+                GameStateActionType.Attack => ("Attack", null),
+                _ => throw new NotImplementedException(),
+            };
+
+            Console.WriteLine($"{index}: {actionString} {cardName}");
+            index++;
+        }
+
+        index = -1;
+        do
+        {
+            var input = Console.ReadLine();
+            if (!int.TryParse(input, out var chosenIndex) || chosenIndex < 0 || chosenIndex >= gameStateActions.Count())
+            {
+                continue;
+            }
+
+            index = chosenIndex;
+        } while (index is -1);
+
+        return Task.FromResult(gameStateActions.ElementAt(index));
     }
 }
