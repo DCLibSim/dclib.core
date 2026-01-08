@@ -5,6 +5,7 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Types;
 using DCLib.Core.Interfaces.GameMessageService;
 using DCLib.Core.Repositories.ServiceCollectionExtensions;
+using DCLib.Core.Services.AbilityService;
 using DCLib.Core.Services.ServiceCollectionExtensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -17,7 +18,7 @@ Dictionary<int, string> CardNames = new()
     {GabumonName, "Gabumon"}
 };
 
-Dictionary<StringIdentifier, string> StringValues = new()
+Dictionary<StringIdentifier, string?> StringValues = new()
 {
     { new(GabumonSetId, 0), "Draw 1 card." }
 };
@@ -36,11 +37,11 @@ var serviceBuilder = new ServiceCollection();
 serviceBuilder.RegisterGameRepositories()
     .RegisterGameServices()
     .AddSingleton<GameHandler>()
-    .TryAddScoped<IGameMessageService>(new GameMessageService(CardNames, StringValues));
+    .TryAddScoped<IGameMessageService>(sp => new GameMessageService(CardNames, StringValues, sp.GetRequiredService<IAbilityService>()));
 var serviceProvider = serviceBuilder.BuildServiceProvider();
-var gameHandler = serviceProvider.GetService<GameHandler>();
+var gameHandler = serviceProvider.GetRequiredService<GameHandler>();
 
 while (true)
 {
-    gameHandler
+    await gameHandler.HandleAsync(CancellationToken.None);
 }

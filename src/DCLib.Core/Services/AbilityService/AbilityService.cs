@@ -1,9 +1,9 @@
 namespace DCLib.Core.Services.AbilityService;
 
-using Data.Types;
 using DCLib.Core.Game.Types;
 using DCLib.Core.Repositories.AbilityStackRepository;
 using DCLib.Core.Repositories.AbilityStackRepository.Models;
+using DCLib.Core.Repositories.GameInstanceRepository;
 using Game.Models;
 using Models;
 using Repositories.AbilityRepository;
@@ -19,6 +19,8 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
 
     private readonly IGameFieldRepository gameFieldRepository;
 
+    private readonly IGameInstanceRepository gameInstanceRepository;
+
     private readonly IGameStateRepository gameStateRepository;
 
     /// <summary>
@@ -31,11 +33,13 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
         IAbilityRepository abilityRepository,
         IAbilityStackRepository abilityStackRepository,
         IGameFieldRepository gameFieldRepository,
+        IGameInstanceRepository gameInstanceRepository,
         IGameStateRepository gameStateRepository)
     {
         this.abilityRepository = abilityRepository;
         this.abilityStackRepository = abilityStackRepository;
         this.gameFieldRepository = gameFieldRepository;
+        this.gameInstanceRepository = gameInstanceRepository;
         this.gameStateRepository = gameStateRepository;
     }
 
@@ -128,6 +132,25 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
     public StringIdentifier? GetAbilityDescription(AbilityId abilityId)
     {
         return abilityRepository.GetAbilityById(abilityId)?.Description;
+    }
+
+    public GameCardId? GetHandlerCard(AbilityId abilityId)
+    {
+        var ability = abilityRepository.GetAbilityById(abilityId);
+        return ability?.Handler
+            .Match(
+                onCard: c =>
+                {
+                    if (!ability.Location.HasFlag(Location.DigivolutionCard))
+                    {
+                        return c;
+                    }
+
+                    var instance = gameInstanceRepository.GetInstanceFromCard(c);
+                    return instance?.TopCard ?? c;
+                },
+                onInstance: gameInstanceRepository.GetTopCard,
+                onPlayer: _ => null);
     }
 
     public Player GetHandlerPlayer(AbilityId abilityId)

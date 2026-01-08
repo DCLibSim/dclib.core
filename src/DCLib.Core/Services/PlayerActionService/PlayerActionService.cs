@@ -31,19 +31,19 @@ internal sealed class PlayerActionService
 
     public bool ActivateTriggeredAbility(AbilityId abilityId)
     {
-        return abilityService.ActivateTriggeredAbility(abilityId);
+        return abilityStackService.ActivateTriggeredAbility(abilityId);
     }
 
     public IEnumerable<AbilityId> GetAbilitiesToActivate()
     {
-        return abilityStackService.GetTriggeredAbilitiesToActivate();
+        return abilityStackService.GetTriggeredAbilitiesToActivate().Abilities;
     }
 
     public bool PlayCard(Player actionPlayer, GameCardId gameCardId)
     {
         var result = gameplayService.PlayCards([gameCardId], actionPlayer, actionPlayer);
 
-        abilityService.AddTriggerClusterToAbilityStack();
+        abilityStackService.AddTriggerClusterToAbilityStack();
 
         return result > 0;
     }

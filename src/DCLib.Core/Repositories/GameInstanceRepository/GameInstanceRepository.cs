@@ -96,7 +96,12 @@ internal sealed class GameInstanceRepository : IGameInstanceRepository
         var instance = instances.GetValueOrDefault(instanceId);
         return instance?.LinkedCards;
     }
-    
+
+    public GameCardId? GetTopCard(GameInstanceId gameInstanceId)
+    {
+        return instances.GetValueOrDefault(gameInstanceId)?.TopCard;
+    }
+
     public IEnumerable<GameInstance> GetValues(params GameInstanceId[] instanceIds)
     {
         foreach (var id in instanceIds)

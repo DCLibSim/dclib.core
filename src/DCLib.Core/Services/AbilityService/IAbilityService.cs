@@ -1,6 +1,5 @@
 ﻿namespace DCLib.Core.Services.AbilityService;
 
-using System.Collections.Generic;
 using DCLib.Core.Game.Models;
 using DCLib.Core.Game.Types;
 
@@ -10,8 +9,8 @@ using DCLib.Core.Game.Types;
 public interface IAbilityService
 {
     public bool ActivateAbility(AbilityId abilityId);
-    public bool ActivateTriggeredAbility(AbilityId abilityId);
     public StringIdentifier? GetAbilityDescription(AbilityId abilityId);
     public AbilityId? GetCurrentActivatingAbility();
+    GameCardId? GetHandlerCard(AbilityId abilityId);
     public Player GetHandlerPlayer(AbilityId abilityId);
 }

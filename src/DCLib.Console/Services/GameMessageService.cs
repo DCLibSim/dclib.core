@@ -2,16 +2,19 @@
 using DCLib.Core.Game.Types;
 using DCLib.Core.Interfaces.GameMessageService;
 using DCLib.Core.Interfaces.GameMessageService.Types;
+using DCLib.Core.Services.AbilityService;
 
 internal sealed class GameMessageService : IGameMessageService
 {
     private readonly Dictionary<int, string> cardNames;
-    private readonly Dictionary<StringIdentifier, string> stringValues;
+    private readonly Dictionary<StringIdentifier, string?> stringValues;
+    private readonly IAbilityService abilityService;
 
-    public GameMessageService(Dictionary<int, string> cardNames, Dictionary<StringIdentifier, string> stringValues)
+    public GameMessageService(Dictionary<int, string> cardNames, Dictionary<StringIdentifier, string?> stringValues, IAbilityService abilityService)
     {
         this.cardNames = cardNames;
         this.stringValues = stringValues;
+        this.abilityService = abilityService;
     }
 
     public Task<AbilityId> ChooseAbility(Player player, IEnumerable<AbilityId> abilities, CancellationToken cancellationToken = default)
@@ -20,8 +23,9 @@ internal sealed class GameMessageService : IGameMessageService
         var index = 0;
         foreach (var ability in abilities)
         {
-            
-            Console.WriteLine($"{index}: {}");
+            var handlerCard = abilityService.GetHandlerCard(ability);
+            var description = stringValues.GetValueOrDefault(abilityService.GetAbilityDescription(ability)!, null);
+            Console.WriteLine($"{index}: {description ?? "???"}");
         }
 
         index = -1;

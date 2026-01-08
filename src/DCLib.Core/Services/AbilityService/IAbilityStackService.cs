@@ -7,6 +7,8 @@ using DCLib.Core.Services.AbilityService.Models;
 
 internal interface IAbilityStackService
 {
+    public bool ActivateTriggeredAbility(AbilityId abilityId);
+
     public bool AddTriggerClusterToAbilityStack();
 
     public IReadOnlyList<AbilityId> AddTriggeredAbilitiesToCluster(EventProperties properties);

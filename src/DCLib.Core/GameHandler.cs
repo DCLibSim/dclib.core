@@ -10,23 +10,27 @@ using Microsoft.Extensions.DependencyInjection;
 public sealed class GameHandler
 {
     private readonly IAbilityService abilityService;
+    private readonly IAbilityStackService abilityStackService;
     private readonly PlayerActionService playerActionService;
     private readonly IGameMessageService gameMessageService;
 
-    public GameHandler(IServiceProvider serviceProvider, IAbilityService abilityService, IGameMessageService gameMessageService)
+    public GameHandler(IServiceProvider serviceProvider,
+        IAbilityService abilityService,
+        IGameMessageService gameMessageService)
     {
         this.abilityService = abilityService;
+        this.abilityStackService = serviceProvider.GetRequiredService<IAbilityStackService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.gameMessageService = gameMessageService;
     }
 
     public async Task HandleAsync(CancellationToken cancellationToken)
     {
-        var (player, abilitiesToActivate) = abilityService.GetTriggeredAbilitiesToActivate();
+        var (player, abilitiesToActivate) = abilityStackService.GetTriggeredAbilitiesToActivate();
         if (abilitiesToActivate.Any())
         {
             var chosenAbility = await gameMessageService.ChooseAbility(player, abilitiesToActivate, cancellationToken);
-            abilityService.ActivateTriggeredAbility(chosenAbility);
+            abilityStackService.ActivateTriggeredAbility(chosenAbility);
         }
 
         // Get all available gameplay actions.
