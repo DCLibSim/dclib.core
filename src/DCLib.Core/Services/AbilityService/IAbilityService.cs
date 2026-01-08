@@ -11,6 +11,6 @@ public interface IAbilityService
     public bool ActivateAbility(AbilityId abilityId);
     public StringIdentifier? GetAbilityDescription(AbilityId abilityId);
     public AbilityId? GetCurrentActivatingAbility();
-    GameCardId? GetHandlerCard(AbilityId abilityId);
+    public GameCardId? GetHandlerCard(AbilityId abilityId);
     public Player GetHandlerPlayer(AbilityId abilityId);
 }

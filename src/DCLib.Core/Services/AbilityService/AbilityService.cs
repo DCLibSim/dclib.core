@@ -155,7 +155,13 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
 
     public Player GetHandlerPlayer(AbilityId abilityId)
     {
-        return GetHandlerPlayer(abilityRepository.GetAbilityById(abilityId)!);
+        var ability = abilityRepository.GetAbilityById(abilityId) ?? throw new InvalidOperationException("Could not find ability.");
+        return GetHandlerPlayer(ability);
+    }
+
+    public GameCardId? GetSourceCard(AbilityId abilityId)
+    {
+        return abilityRepository.GetAbilityById(abilityId)?.Source;
     }
 
     public (Player Player, IEnumerable<AbilityId> Abilities) GetTriggeredAbilitiesToActivate()

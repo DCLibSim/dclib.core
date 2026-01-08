@@ -1,6 +1,7 @@
 ﻿namespace DCLib.Core.Services.ServiceCollectionExtensions;
 
 using DCLib.Core.Services.AbilityService;
+using DCLib.Core.Services.CardService;
 using DCLib.Core.Services.GameStateService;
 using DCLib.Core.Services.PlayerActionService;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,7 @@ public static class ServiceCollectionExtensions
         serviceBuilder.TryAddScoped<AbilityService>();
         serviceBuilder.TryAddScoped<IAbilityService>(sp => sp.GetRequiredService<AbilityService>());
         serviceBuilder.TryAddScoped<IAbilityStackService>(sp => sp.GetRequiredService<AbilityService>());
+        serviceBuilder.TryAddScoped<ICardService, CardService>();
         serviceBuilder.TryAddScoped<GameStateService>();
         serviceBuilder.TryAddScoped<PlayerActionService>();
         return serviceBuilder;
