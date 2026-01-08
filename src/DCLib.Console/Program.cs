@@ -1,16 +1,27 @@
 ﻿// See https://aka.ms/new-console-template for more information
+using DCLib.Core;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using NLua;
+using DCLib.Core.Game.Models;
+using DCLib.Core.Game.Types;
+using DCLib.Core.Interfaces.GameMessageService;
+using DCLib.Core.Interfaces.GameMessageService.Types;
+using DCLib.Core.Repositories.ServiceCollectionExtensions;
+using DCLib.Core.Services.ServiceCollectionExtensions;
+using Microsoft.Extensions.DependencyInjection;
 
-Console.WriteLine("Hello, World!");
+const int GabumonName = 0;
+const string GabumonSetId = "BT1-029";
 
-var archetype = new Archetype(100);
-Console.WriteLine((archetype == new Archetype(50)).ToString());
+Dictionary<int, string> CardNames = new()
+{
+    {GabumonName, "Gabumon"}
+};
 
-var lua = new Lua();
-// lua.RegisterDcLibFunctions();
-// lua.RegisterFunction("WriteMessage", typeof(Console).GetMethod("WriteLine", new[] { typeof(string) }));
+Dictionary<StringIdentifier, string> StringValues = new()
+{
+    { new(GabumonSetId, 0), "Draw 1 card." }
+};
 
 var card = new Card
 {
@@ -22,4 +33,28 @@ var card = new Card
     CardName = 0
 };
 
-lua.DoFile(@"/mnt/Data/Ere/source/repos/DCLib/src/DCLib.Console/test.lua");
+var serviceBuilder = new ServiceCollection();
+serviceBuilder.RegisterGameRepositories()
+    .RegisterGameServices()
+    .AddSingleton<GameHandler>();
+var serviceProvider = serviceBuilder.BuildServiceProvider();
+var gameHandler = serviceProvider.GetService<GameHandler>();
+
+sealed class GameMessageService : IGameMessageService
+{
+    public Task<AbilityId> ChooseAbility(Player player, IEnumerable<AbilityId> abilities, CancellationToken cancellationToken = default)
+    {
+        
+        Console.ReadLine();
+    }
+
+    public Task<IGameStateAction> ChooseOpenGameStateAction(Player player, IEnumerable<IGameStateAction> gameStateAction, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
+    }
+}
+
+while (true)
+{
+
+}

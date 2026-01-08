@@ -2,6 +2,7 @@ namespace DCLib.Core.UnitTests.Repositories.AbilityRepositoryTests;
 
 using Core.Repositories.AbilityRepository;
 using Data.Types;
+using DCLib.Core.Game.Types;
 using Game.Models;
 
 public sealed class GetAbilityByIdShould

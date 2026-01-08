@@ -1,4 +1,4 @@
-namespace DCLib.Core.Data.Types;
+namespace DCLib.Core.Game.Types;
 
 /// <summary>
 /// At what point the ability's count will reset.

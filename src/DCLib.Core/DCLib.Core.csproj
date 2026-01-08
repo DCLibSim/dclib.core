@@ -8,11 +8,16 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.1" />
     <PackageReference Include="NLua" Version="1.7.4" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="DCLib.Core.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Interfaces\GameStringService\" />
   </ItemGroup>
 
 </Project>

@@ -2,72 +2,22 @@
 
 using DCLib.Core.Game.Models;
 using DCLib.Core.Game.Types;
+using DCLib.Core.Interfaces.GameMessageService;
+using DCLib.Core.Interfaces.GameMessageService.Types;
 using DCLib.Core.Services.AbilityService;
 using DCLib.Core.Services.PlayerActionService;
+using Microsoft.Extensions.DependencyInjection;
 
-public interface IGameMessageService
-{
-    public AbilityId ChooseAbility(Player player, IEnumerable<AbilityId> abilities);
-
-    public IGameStateAction ChooseOpenGameStateAction(Player player, IEnumerable<IGameStateAction> gameStateAction);
-}
-
-public interface IGameStateAction
-{
-    public GameStateActionType ActionType { get; }
-
-    public Guid Identifier { get; }
-}
-
-public sealed record PlayCardAction(GameCardId GameCardId) : IGameStateAction
-{
-    public GameStateActionType ActionType { get; init; } = GameStateActionType.Play;
-    public Guid Identifier { get; init; } = (Guid) GameCardId;
-}
-
-public sealed record UseCardAction(GameCardId GameCardId) : IGameStateAction
-{
-    public GameStateActionType ActionType { get; init; } = GameStateActionType.Use;
-    public Guid Identifier { get; init; } = (Guid) GameCardId;
-}
-
-public sealed record DigivolveCardAction(GameCardId GameCardId) : IGameStateAction
-{
-    public GameStateActionType ActionType { get; init; } = GameStateActionType.Digivolve;
-    public Guid Identifier { get; init; } = (Guid) GameCardId;
-}
-
-public sealed record ActivateAbilityAction(AbilityId AbilityId) : IGameStateAction
-{
-    public GameStateActionType ActionType { get; init; } = GameStateActionType.Digivolve;
-    public Guid Identifier { get; init; } = (Guid) AbilityId;
-}
-
-public sealed record AttackAbilityAction(GameInstanceId InstanceId) : IGameStateAction
-{
-    public GameStateActionType ActionType { get; init; } = GameStateActionType.Attack;
-    public Guid Identifier { get; init; } = (Guid) InstanceId;
-}
-
-public enum GameStateActionType
-{
-    Play = 0,
-    Use = 1,
-    Digivolve = 2,
-    Activate = 3,
-    Attack = 4,
-}
-
-internal sealed class GameHandler
+public sealed class GameHandler
 {
     private readonly AbilityService abilityService;
     private readonly PlayerActionService playerActionService;
     private readonly IGameMessageService gameMessageService;
 
-    public GameHandler(AbilityService abilityService, PlayerActionService playerActionService, IGameMessageService gameMessageService)
+    public GameHandler(IServiceProvider serviceProvider, IGameMessageService gameMessageService)
     {
-        this.abilityService = abilityService;
-        this.playerActionService = playerActionService;
+        this.abilityService = serviceProvider.GetRequiredService<AbilityService>();
+        this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.gameMessageService = gameMessageService;
     }
 
@@ -76,13 +26,13 @@ internal sealed class GameHandler
         var (player, abilitiesToActivate) = abilityService.GetTriggeredAbilitiesToActivate();
         if (abilitiesToActivate.Any())
         {
-            var chosenAbility = gameMessageService.ChooseAbility(player, abilitiesToActivate);
+            var chosenAbility = await gameMessageService.ChooseAbility(player, abilitiesToActivate, cancellationToken);
             abilityService.ActivateTriggeredAbility(chosenAbility);
         }
 
         // Get all available gameplay actions.
         var turnPlayer = new Player(0); //gameStateService.GetTurnPlayer();
-        var chosenGameAction = gameMessageService.ChooseOpenGameStateAction(turnPlayer, []);
+        var chosenGameAction = await gameMessageService.ChooseOpenGameStateAction(turnPlayer, [], cancellationToken);
         switch (chosenGameAction)
         {
             case PlayCardAction playCardAction:

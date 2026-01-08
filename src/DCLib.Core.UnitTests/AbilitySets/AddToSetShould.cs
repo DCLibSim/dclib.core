@@ -1,7 +1,6 @@
 namespace DCLib.Core.UnitTests.AbilitySets;
 
 using Core.Repositories.AbilityRepository.Models;
-using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Types;
 using Game.Models;
 
