@@ -83,6 +83,7 @@ public sealed class AddToSetShould
         {
             AbilityIdentifier = Guid.NewGuid(),
             Source = sourceCard,
+            OriginalSource = sourceCard,
             Event = TriggerEvent.Played,
             AbilityType = type,
             ResetInformation = new(resetEvent, 0),

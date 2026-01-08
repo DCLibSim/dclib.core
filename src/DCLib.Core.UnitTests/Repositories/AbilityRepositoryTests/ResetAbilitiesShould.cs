@@ -1,7 +1,6 @@
 namespace DCLib.Core.UnitTests.Repositories.AbilityRepositoryTests;
 
 using Core.Repositories.AbilityRepository;
-using Data.Types;
 using DCLib.Core.Game.Types;
 using Game.Models;
 
@@ -17,7 +16,7 @@ public sealed class ResetAbilitiesShould
             AbilityType = AbilityType.Triggered,
             Event = TriggerEvent.Played,
             ResetInformation = new(ResetEvent.TurnEnd,0),
-            Source = new GameCardId(),
+            Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
         };
         var repository = new AbilityRepository();
@@ -40,7 +39,7 @@ public sealed class ResetAbilitiesShould
             AbilityIdentifier = Guid.NewGuid(),
             AbilityType = AbilityType.Continuous,
             ResetInformation = new(ResetEvent.None, 0),
-            Source = new GameCardId(),
+            Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
         };
 
@@ -61,7 +60,7 @@ public sealed class ResetAbilitiesShould
             AbilityType = AbilityType.Triggered,
             Event = TriggerEvent.Played,
             ResetInformation = new(ResetEvent.TurnEnd,0),
-            Source = new GameCardId(),
+            Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
         };
         var abilityToDecrement = new Ability
@@ -70,7 +69,7 @@ public sealed class ResetAbilitiesShould
             AbilityType = AbilityType.Triggered,
             Event = TriggerEvent.Played,
             ResetInformation = new(ResetEvent.TurnEnd,1),
-            Source = new GameCardId(),
+            Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
         };
         var repository = new AbilityRepository();
@@ -106,7 +105,7 @@ public sealed class ResetAbilitiesShould
             AbilityType = AbilityType.Triggered,
             Event = TriggerEvent.Played,
             ResetInformation = new(ResetEvent.TurnEnd|ResetEvent.BattleEnd,1),
-            Source = new GameCardId(),
+            Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
         };
         var repository = new AbilityRepository();

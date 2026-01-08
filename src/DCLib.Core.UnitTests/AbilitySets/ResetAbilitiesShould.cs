@@ -56,6 +56,7 @@ public sealed class ResetAbilitiesShould
         {
             AbilityIdentifier = Guid.NewGuid(),
             Source = sourceCard,
+            OriginalSource = sourceCard,
             Event = TriggerEvent.Played,
             AbilityType = type,
             ResetInformation = new(resetEvent,0),
