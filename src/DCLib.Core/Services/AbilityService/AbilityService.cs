@@ -159,6 +159,11 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
         return GetHandlerPlayer(ability);
     }
 
+    public GameCardId? GetOriginalSourceCard(AbilityId abilityId)
+    {
+        return abilityRepository.GetAbilityById(abilityId)?.OriginalSource;
+    }
+
     public GameCardId? GetSourceCard(AbilityId abilityId)
     {
         return abilityRepository.GetAbilityById(abilityId)?.Source;

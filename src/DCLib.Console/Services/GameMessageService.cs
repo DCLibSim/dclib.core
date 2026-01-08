@@ -26,8 +26,9 @@ internal sealed class GameMessageService : IGameMessageService
         var index = 0;
         foreach (var ability in abilities)
         {
-            var nameId = cardService.GetCardName(abilityService.GetHandlerCard(ability)!.Value);
-            var cardName = cardNames.GetValueOrDefault(, "???");
+            var cardId = abilityService.GetSourceCard(ability) ?? abilityService.GetOriginalSourceCard(ability);
+            var nameId = cardId is not null ? cardService.GetCardName(cardId.Value) : null;
+            var cardName = nameId is not null ? cardNames.GetValueOrDefault(nameId.Value, "???") : "???";
             var description = stringValues.GetValueOrDefault(abilityService.GetAbilityDescription(ability)!, null);
             Console.WriteLine($"{index}: {cardName} {description ?? "???"}");
         }

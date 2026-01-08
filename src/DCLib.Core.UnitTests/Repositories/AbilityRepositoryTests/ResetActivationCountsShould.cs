@@ -69,7 +69,6 @@ public class ResetActivationCountsShould
         Assert.Equal(0, repository.CheckGlobalActivationCount(group));
     }
 
-
     [Fact]
     public void ReturnsFalse_WhenNothingToReset()
     {
