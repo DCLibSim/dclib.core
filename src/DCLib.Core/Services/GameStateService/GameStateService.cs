@@ -109,11 +109,6 @@ internal sealed class GameStateService
             results.UnionWith(cards);
         }
 
-        // NOTE:
-        // Field / Instance-related flags are intentionally ignored here
-        // because cards in those zones are tracked via game instances,
-        // not standalone card collections.
-
         return results;
     }
 
