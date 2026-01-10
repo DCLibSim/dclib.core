@@ -81,6 +81,18 @@ internal sealed class GameInstanceRepository : IGameInstanceRepository
         return instances.Values;
     }
 
+    public IEnumerable<GameCardId>? GetAllCardsInInstance(GameInstanceId instanceId)
+    {
+        var instance = instances.GetValueOrDefault(instanceId);
+        return instance is not null ? [instance.TopCard, .. instance.DigivolutionCards, .. instance.LinkedCards] : null;
+    }
+
+    public IEnumerable<GameCardId>? GetDigivolutionCards(GameInstanceId instanceId)
+    {
+        var instance = instances.GetValueOrDefault(instanceId);
+        return instance?.LinkedCards;
+    }
+
     public GameInstance? GetInstanceFromCard(GameCardId cardId)
     {
         if (!cardInstanceMap.TryGetValue(cardId, out var instanceId))

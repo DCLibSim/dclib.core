@@ -88,6 +88,17 @@ internal sealed class GameFieldRepository : IGameFieldRepository
     public Location GetInstanceLocation(GameInstanceId instanceId) =>
         instanceLocations.GetValueOrDefault(instanceId, Location.Unknown);
 
+    public IEnumerable<GameInstanceId> GetInstancesInBattleArea(Player player)
+    {
+        return playerFields[player].BattleArea;
+    }
+
+    public IEnumerable<GameInstanceId> GetInstancesInBreedingArea(Player player)
+    {
+        var instance = playerFields[player].BreedingArea;
+        return instance is not null ? [instance.Value] : [];
+    }
+
     public bool MoveCard(GameCardId cardId, Location newLocation)
     {
         if (!cardControllers.TryGetValue(cardId, out var owner))

@@ -35,7 +35,8 @@ public sealed class GameHandler
 
         // Get all available gameplay actions.
         var turnPlayer = new Player(0); //gameStateService.GetTurnPlayer();
-        var chosenGameAction = await gameMessageService.ChooseOpenGameStateAction(turnPlayer, [], cancellationToken);
+        var openGameActions = await playerActionService.GetOpenGameActions(player);
+        var chosenGameAction = await gameMessageService.ChooseOpenGameStateAction(turnPlayer, openGameActions, cancellationToken);
         switch (chosenGameAction)
         {
             case PlayCardAction playCardAction:

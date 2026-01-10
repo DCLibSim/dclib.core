@@ -1,7 +1,11 @@
 ﻿namespace DCLib.Core.Services.PlayerActionService;
 
+using System;
+using System.Threading.Tasks;
 using DCLib.Core.Game.Models;
 using DCLib.Core.Game.Types;
+using DCLib.Core.Interfaces.GameMessageService.Types;
+using DCLib.Core.Repositories.GameFieldRepository;
 using DCLib.Core.Services.AbilityService;
 using DCLib.Core.Services.GameStateService;
 
@@ -14,7 +18,10 @@ internal sealed class PlayerActionService
     private readonly IAbilityStackService abilityStackService;
     private readonly GameStateService gameplayService;
 
-    public PlayerActionService(IAbilityService abilityService, IAbilityStackService abilityStackService, GameStateService gameplayService)
+    public PlayerActionService(
+        IAbilityService abilityService,
+        IAbilityStackService abilityStackService,
+        GameStateService gameplayService)
     {
         this.abilityService = abilityService;
         this.abilityStackService = abilityStackService;
@@ -37,6 +44,11 @@ internal sealed class PlayerActionService
     public IEnumerable<AbilityId> GetAbilitiesToActivate()
     {
         return abilityStackService.GetTriggeredAbilitiesToActivate().Abilities;
+    }
+
+    internal async Task<IEnumerable<IGameStateAction>> GetOpenGameActions(Player player)
+    {
+        
     }
 
     public bool PlayCard(Player actionPlayer, GameCardId gameCardId)
