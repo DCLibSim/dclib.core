@@ -37,79 +37,118 @@ internal sealed class GameStateService
         this.abilityService = abilityService;
     }
 
-    public IEnumerable<GameCardId> GetCardsInLocations(Player player, Location locations)
+    public IEnumerable<GameCardId> GetMatchingCards(
+        Func<GameCardId, object?[], bool>? filter,
+        Player referencePlayer,
+        Location locationSelf,
+        Location locationOpponent,
+        IEnumerable<GameCardId>? exclude = null,
+        params object?[] filterArgs
+    )
     {
-        if (locations == Location.Unknown)
-        {
-            return Enumerable.Empty<GameCardId>();
-        }
-
         var results = new HashSet<GameCardId>();
 
-        if (locations.HasFlag(Location.Deck))
+        if (locationSelf != Location.Unknown)
         {
-            results.UnionWith(gameFieldRepository.GetCardsInDeck(player));
+            results.UnionWith(
+                GetCardsInLocations(referencePlayer, locationSelf)
+            );
         }
 
-        if (locations.HasFlag(Location.DigiEggDeck))
+        if (locationOpponent != Location.Unknown)
         {
-            results.UnionWith(gameFieldRepository.GetCardsInDigiEggDeck(player));
+            var opponent = Player.InvertPlayer(referencePlayer);
+            results.UnionWith(
+                GetCardsInLocations(opponent, locationOpponent)
+            );
         }
 
-        if (locations.HasFlag(Location.Hand))
+        if (exclude is not null)
         {
-            results.UnionWith(gameFieldRepository.GetCardsInHand(player));
+            results.ExceptWith(exclude);
         }
 
-        if (locations.HasFlag(Location.Security))
+        if (filter is not null)
         {
-            results.UnionWith(gameFieldRepository.GetCardsInSecurity(player));
-        }
-
-        if (locations.HasFlag(Location.Trash))
-        {
-            results.UnionWith(gameFieldRepository.GetCardsInTrash(player));
-        }
-
-        if (locations.HasFlag(Location.BattleArea))
-        {
-            var cards = gameFieldRepository.GetInstancesInBattleArea(player)
-                .SelectMany(i => gameInstanceRepository.GetAllCardsInInstance(i) ?? []);
-            results.UnionWith(cards);
-        }
-
-        if (locations.HasFlag(Location.BreedingArea))
-        {
-            var cards = gameFieldRepository.GetInstancesInBreedingArea(player)
-                .SelectMany(i => gameInstanceRepository.GetAllCardsInInstance(i) ?? []);
-            results.UnionWith(cards);
-        }
-
-        if (locations.HasFlag(Location.DigivolutionCard))
-        {
-            var cards = gameFieldRepository.GetInstancesInBattleArea(player)
-                .Union(gameFieldRepository.GetInstancesInBreedingArea(player))
-                .SelectMany(i => gameInstanceRepository.GetDigivolutionCards(i) ?? []);
-            results.UnionWith(cards);
-        }
-
-        if (locations.HasFlag(Location.DigivolutionCard))
-        {
-            var cards = gameFieldRepository.GetInstancesInBattleArea(player)
-                .Union(gameFieldRepository.GetInstancesInBreedingArea(player))
-                .SelectMany(i => gameInstanceRepository.GetLinkedCards(i) ?? []);
-            results.UnionWith(cards);
-        }
-
-        if (locations.HasFlag(Location.Instance))
-        {
-            var cards = gameFieldRepository.GetInstancesInBattleArea(player)
-                .Union(gameFieldRepository.GetInstancesInBreedingArea(player))
-                .Select(i => gameInstanceRepository.GetTopCard(i)!.Value);
-            results.UnionWith(cards);
+            results.RemoveWhere(card => !filter(card, filterArgs));
         }
 
         return results;
+
+        IEnumerable<GameCardId> GetCardsInLocations(Player player, Location locations)
+        {
+            if (locations == Location.Unknown)
+            {
+                return Enumerable.Empty<GameCardId>();
+            }
+
+            var results = new HashSet<GameCardId>();
+
+            if (locations.HasFlag(Location.Deck))
+            {
+                results.UnionWith(gameFieldRepository.GetCardsInDeck(player));
+            }
+
+            if (locations.HasFlag(Location.DigiEggDeck))
+            {
+                results.UnionWith(gameFieldRepository.GetCardsInDigiEggDeck(player));
+            }
+
+            if (locations.HasFlag(Location.Hand))
+            {
+                results.UnionWith(gameFieldRepository.GetCardsInHand(player));
+            }
+
+            if (locations.HasFlag(Location.Security))
+            {
+                results.UnionWith(gameFieldRepository.GetCardsInSecurity(player));
+            }
+
+            if (locations.HasFlag(Location.Trash))
+            {
+                results.UnionWith(gameFieldRepository.GetCardsInTrash(player));
+            }
+
+            if (locations.HasFlag(Location.BattleArea))
+            {
+                var cards = gameFieldRepository.GetInstancesInBattleArea(player)
+                    .SelectMany(i => gameInstanceRepository.GetAllCardsInInstance(i) ?? []);
+                results.UnionWith(cards);
+            }
+
+            if (locations.HasFlag(Location.BreedingArea))
+            {
+                var cards = gameFieldRepository.GetInstancesInBreedingArea(player)
+                    .SelectMany(i => gameInstanceRepository.GetAllCardsInInstance(i) ?? []);
+                results.UnionWith(cards);
+            }
+
+            if (locations.HasFlag(Location.DigivolutionCard))
+            {
+                var cards = gameFieldRepository.GetInstancesInBattleArea(player)
+                    .Union(gameFieldRepository.GetInstancesInBreedingArea(player))
+                    .SelectMany(i => gameInstanceRepository.GetDigivolutionCards(i) ?? []);
+                results.UnionWith(cards);
+            }
+
+            if (locations.HasFlag(Location.DigivolutionCard))
+            {
+                var cards = gameFieldRepository.GetInstancesInBattleArea(player)
+                    .Union(gameFieldRepository.GetInstancesInBreedingArea(player))
+                    .SelectMany(i => gameInstanceRepository.GetLinkedCards(i) ?? []);
+                results.UnionWith(cards);
+            }
+
+            if (locations.HasFlag(Location.Instance))
+            {
+                var cards = gameFieldRepository.GetInstancesInBattleArea(player)
+                    .Union(gameFieldRepository.GetInstancesInBreedingArea(player))
+                    .Select(i => gameInstanceRepository.GetTopCard(i)!.Value);
+                results.UnionWith(cards);
+            }
+
+            return results;
+        }
     }
 
     public int PlayCards(IEnumerable<GameCardId> gameCardIds, Player reasonPlayer, Player playToField, bool? ignoreMemoryCost = false)
