@@ -17,13 +17,13 @@ internal sealed class PlayerActionService
 {
     private readonly IAbilityService abilityService;
     private readonly IAbilityStackService abilityStackService;
-    private readonly CardService cardService;
+    private readonly ICardService cardService;
     private readonly GameStateService gameplayService;
 
     public PlayerActionService(
         IAbilityService abilityService,
         IAbilityStackService abilityStackService,
-        CardService cardService,
+        ICardService cardService,
         GameStateService gameplayService)
     {
         this.abilityService = abilityService;
