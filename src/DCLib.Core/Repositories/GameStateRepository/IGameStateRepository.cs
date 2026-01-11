@@ -55,4 +55,5 @@ internal interface IGameStateRepository
     /// <param name="player">The player to retrieve the memory for.</param>
     /// <returns>The player's memory, a negative value means the memory is on the other player's side.</returns>
     public int GetMemory(Player player);
+    bool CanPayCost(Player player, int memoryCost);
 }

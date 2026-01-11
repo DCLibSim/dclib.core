@@ -54,6 +54,13 @@ internal sealed class GameStateRepository : IGameStateRepository
         turnPhase = TurnPhase.Main;
     }
 
+    public bool CanPayCost(Player player, int memoryCost)
+    {
+        // Get the memory for a specific player.
+        var modifier = GetMemoryModifier(player);
+        return ((memory * modifier) - memoryCost) > -10;
+    }
+
     public int GetMemory(Player player)
     {
         // Get the memory for a specific player.

@@ -7,6 +7,7 @@ using DCLib.Core.Game.Types;
 using DCLib.Core.Interfaces.GameMessageService.Types;
 using DCLib.Core.Repositories.GameFieldRepository;
 using DCLib.Core.Services.AbilityService;
+using DCLib.Core.Services.CardService;
 using DCLib.Core.Services.GameStateService;
 
 /// <summary>
@@ -16,15 +17,18 @@ internal sealed class PlayerActionService
 {
     private readonly IAbilityService abilityService;
     private readonly IAbilityStackService abilityStackService;
+    private readonly CardService cardService;
     private readonly GameStateService gameplayService;
 
     public PlayerActionService(
         IAbilityService abilityService,
         IAbilityStackService abilityStackService,
+        CardService cardService,
         GameStateService gameplayService)
     {
         this.abilityService = abilityService;
         this.abilityStackService = abilityStackService;
+        this.cardService = cardService;
         this.gameplayService = gameplayService;
     }
 
@@ -48,7 +52,9 @@ internal sealed class PlayerActionService
 
     internal async Task<IEnumerable<IGameStateAction>> GetOpenGameActions(Player player)
     {
-        var cardsToPlay = gameplayService.GetMatchingCards((c, o) => true, player, Location.Hand, Location.Unknown, null);
+        var cardsToPlay = gameplayService.GetMatchingCards((c, o) => cardService.CardIsPlayable(c), player, Location.Hand, Location.Unknown, null);
+        var playableCards = cardsToPlay.Select(c => new PlayCardAction(c));
+        return playableCards;
     }
 
     public bool PlayCard(Player actionPlayer, GameCardId gameCardId)
