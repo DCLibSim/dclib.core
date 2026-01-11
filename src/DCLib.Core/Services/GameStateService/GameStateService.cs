@@ -151,6 +151,68 @@ internal sealed class GameStateService
         }
     }
 
+    public IEnumerable<GameInstanceId> GetMatchingInstances(
+        Func<GameInstanceId, object?[], bool>? filter,
+        Player referencePlayer,
+        Location locationSelf,
+        Location locationOpponent,
+        IEnumerable<GameInstanceId>? exclude = null,
+        params object?[] filterArgs)
+    {
+        var results = new HashSet<GameInstanceId>();
+
+        if (locationSelf != Location.Unknown)
+        {
+            results.UnionWith(
+                GetInstancesInLocations(referencePlayer, locationSelf)
+            );
+        }
+
+        if (locationOpponent != Location.Unknown)
+        {
+            var opponent = Player.InvertPlayer(referencePlayer);
+            results.UnionWith(
+                GetInstancesInLocations(opponent, locationOpponent)
+            );
+        }
+
+        if (exclude is not null)
+        {
+            results.ExceptWith(exclude);
+        }
+
+        if (filter is not null)
+        {
+            results.RemoveWhere(instance => !filter(instance, filterArgs));
+        }
+
+        return results;
+
+        IEnumerable<GameInstanceId> GetInstancesInLocations(Player player, Location locations)
+        {
+            if (locations == Location.Unknown)
+                return Enumerable.Empty<GameInstanceId>();
+
+            var results = new HashSet<GameInstanceId>();
+
+            if (locations.HasFlag(Location.BattleArea))
+            {
+                results.UnionWith(
+                    gameFieldRepository.GetInstancesInBattleArea(player)
+                );
+            }
+
+            if (locations.HasFlag(Location.BreedingArea))
+            {
+                results.UnionWith(
+                    gameFieldRepository.GetInstancesInBreedingArea(player)
+                );
+            }
+
+            return results;
+        }
+    }
+
     public int PlayCards(IEnumerable<GameCardId> gameCardIds, Player reasonPlayer, Player playToField, bool? ignoreMemoryCost = false)
     {
         var reasonAbility = abilityService.GetCurrentActivatingAbility();

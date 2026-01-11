@@ -48,7 +48,7 @@ internal sealed class PlayerActionService
 
     internal async Task<IEnumerable<IGameStateAction>> GetOpenGameActions(Player player)
     {
-        
+        var cardsToPlay = gameplayService.GetMatchingCards((c, o) => true, player, Location.Hand, Location.Unknown, null);
     }
 
     public bool PlayCard(Player actionPlayer, GameCardId gameCardId)
