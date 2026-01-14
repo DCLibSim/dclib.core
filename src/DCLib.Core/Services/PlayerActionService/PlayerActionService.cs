@@ -37,12 +37,18 @@ internal sealed class PlayerActionService
         // Check if it's an immediate ability that can be activated in the immediate trigger cluster.
 
         // Activate the ability.
-        return abilityService.ActivateAbility(abilityId);
+        var result = abilityService.ActivateAbility(abilityId);
+        abilityStackService.AddTriggerClusterToAbilityStack();
+
+        return result;
     }
 
     public bool ActivateTriggeredAbility(AbilityId abilityId)
     {
-        return abilityStackService.ActivateTriggeredAbility(abilityId);
+        var result = abilityStackService.ActivateTriggeredAbility(abilityId);
+        abilityStackService.AddTriggerClusterToAbilityStack();
+
+        return result;
     }
 
     public IEnumerable<AbilityId> GetAbilitiesToActivate()

@@ -167,6 +167,13 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         RemoveInstanceInternal(field, instanceId, location);
     }
 
+    public void ShuffleDeck(Player player)
+    {
+        var deckOrder = playerFields[player].Deck.Shuffle();
+        playerFields[player].Deck.Clear();
+        playerFields[player].Deck.AddRange(deckOrder);
+    }
+
     private void AddCardInternal(GameField field, Player player, GameCardId cardId, Location location)
     {
         switch (location & ~Location.Field)

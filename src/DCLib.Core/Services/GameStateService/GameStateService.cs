@@ -1,5 +1,6 @@
 ﻿namespace DCLib.Core.Services.GameStateService;
 
+using System.Runtime.InteropServices.Marshalling;
 using DCLib.Core.Game.Models;
 using DCLib.Core.Game.Types;
 using DCLib.Core.Repositories.GameCardRepository;
@@ -35,6 +36,16 @@ internal sealed class GameStateService
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
         this.abilityService = abilityService;
+    }
+
+    public int DrawCards(Player player, int number)
+    {
+        // Enforce legality of drawing cards.
+
+        // Draw any number of cards from the top of the deck up to number.
+        var topCards = gameFieldRepository.GetCardsInDeck(player).Take(number);
+        var moved = topCards.Select(c => gameFieldRepository.MoveCard(c, Location.Hand));
+        return moved.Count(s => s);
     }
 
     public IEnumerable<GameCardId> GetMatchingCards(
@@ -254,5 +265,13 @@ internal sealed class GameStateService
         });
 
         return successfulPlays;
+    }
+
+    public bool ShuffleDeck(Player player)
+    {
+        // Shuffling the deck does not update the field state for the clients, because
+        // the clients should have no knowledge as to the order of their deck.
+        gameFieldRepository.ShuffleDeck(player);
+        return true;
     }
 }
