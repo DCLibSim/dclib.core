@@ -1,4 +1,4 @@
-namespace DCLib.Core.Data.Types;
+namespace DCLib.Core.Game.Types;
 
 /// <summary>
 /// A set of modifiers to determine how the ability interacts.

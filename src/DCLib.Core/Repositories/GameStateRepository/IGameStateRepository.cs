@@ -36,7 +36,7 @@ internal interface IGameStateRepository
     /// </summary>
     /// <returns>The player whose turn it currently is.</returns>
     public Player GetTurnPlayer();
-    
+
     /// <summary>
     /// Advances the game to the next turn.
     /// </summary>
@@ -55,4 +55,12 @@ internal interface IGameStateRepository
     /// <param name="player">The player to retrieve the memory for.</param>
     /// <returns>The player's memory, a negative value means the memory is on the other player's side.</returns>
     public int GetMemory(Player player);
+
+    /// <summary>
+    /// Sets the memory gauge to a specific amount.
+    /// </summary>
+    /// <param name="amount">The amount to set the memory to.</param>
+    public void SetMemory(int amount);
+
+    bool CanPayCost(Player player, int memoryCost);
 }

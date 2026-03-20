@@ -1,4 +1,4 @@
-namespace DCLib.Core.Data.Types;
+namespace DCLib.Core.Game.Types;
 
 /// <summary>
 /// Denotes when a triggered or immediate ability is triggered.

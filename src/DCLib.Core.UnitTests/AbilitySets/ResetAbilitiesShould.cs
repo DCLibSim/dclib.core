@@ -1,8 +1,8 @@
 namespace DCLib.Core.UnitTests.AbilitySets;
 
 using Core.Repositories.AbilityRepository.Models;
-using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
+using DCLib.Core.Game.Types;
 
 public sealed class ResetAbilitiesShould
 {
@@ -56,6 +56,7 @@ public sealed class ResetAbilitiesShould
         {
             AbilityIdentifier = Guid.NewGuid(),
             Source = sourceCard,
+            OriginalSource = sourceCard,
             Event = TriggerEvent.Played,
             AbilityType = type,
             ResetInformation = new(resetEvent,0),

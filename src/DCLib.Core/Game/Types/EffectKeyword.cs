@@ -1,5 +1,5 @@
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
-namespace DCLib.Core.Data.Types;
+namespace DCLib.Core.Game.Types;
 
 /// <summary>
 /// Denotes that an ability performs a particular keyword.

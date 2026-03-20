@@ -1,7 +1,7 @@
 ﻿namespace DCLib.Core.Game.Models;
 
-using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Delegates;
+using DCLib.Core.Game.Types;
 using Services.AbilityService.Models;
 
 internal sealed class Ability
@@ -12,9 +12,16 @@ internal sealed class Ability
     public required AbilityId AbilityIdentifier { get; init; }
 
     /// <summary>
-    /// The original source of the ability, used to determine which card is attempting to affect <see cref="Handler"/>.
+    /// The original card whose text has caused this chain of abilities, if an ability is creating another
+    /// ability its original source should the previous ability's <see cref="OriginalSource"/>.
     /// </summary>
-    public required AbilityHandler Source { get; init; }
+    public required GameCardId OriginalSource { get; init; }
+
+    /// <summary>
+    /// The source of the ability, used to determine which card is attempting to affect <see cref="Handler"/>.
+    /// If the source of the ability was a <see cref="GameInstance"/>, the source should be the <see cref="GameInstance.TopCard"/>.
+    /// </summary>
+    public required GameCardId Source { get; init; }
 
     /// <summary>
     /// The card that this ability or effect is being applied to.
@@ -67,6 +74,12 @@ internal sealed class Ability
     /// It determines which effect icon(s) the ability has attached to it.
     /// </summary>
     public uint CategoryEffectIcon { get; private set; } = (uint) EffectIcon.None;
+
+    /// <summary>
+    /// A property used for defining what string identifier to use for describing the ability
+    /// in an ability selection screen.
+    /// </summary>
+    public StringIdentifier? Description { get; private set; }
 
     /// <summary>
     /// A list of special properties belonging to the card, used for categorisation and determines

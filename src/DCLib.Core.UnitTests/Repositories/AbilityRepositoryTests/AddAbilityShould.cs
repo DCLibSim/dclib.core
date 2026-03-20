@@ -2,8 +2,8 @@ namespace DCLib.Core.UnitTests.Repositories.AbilityRepositoryTests;
 
 using System;
 using Core.Repositories.AbilityRepository;
-using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
+using DCLib.Core.Game.Types;
 using Xunit;
 
 public sealed class AddAbilityShould
@@ -16,7 +16,7 @@ public sealed class AddAbilityShould
         {
             AbilityIdentifier = new AbilityId(),
             AbilityType = AbilityType.Continuous,
-            Source = new GameCardId(),
+            Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
         };
         var repository = new AbilityRepository();
@@ -37,6 +37,7 @@ public sealed class AddAbilityShould
             AbilityIdentifier = Guid.NewGuid(),
             AbilityType = AbilityType.Activated,
             Source = new GameCardId(),
+            OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
         };
         var repository = new AbilityRepository();
@@ -56,7 +57,7 @@ public sealed class AddAbilityShould
         {
             AbilityIdentifier = Guid.NewGuid(),
             AbilityType = AbilityType.Triggered,
-            Source = new GameCardId(),
+            Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
             Event =  TriggerEvent.Played,
         };
@@ -76,7 +77,7 @@ public sealed class AddAbilityShould
         {
             AbilityIdentifier = Guid.NewGuid(),
             AbilityType = AbilityType.Immediate,
-            Source = new GameCardId(),
+            Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
             Event = TriggerEvent.Played,
         };
@@ -94,7 +95,7 @@ public sealed class AddAbilityShould
         {
             AbilityIdentifier = Guid.NewGuid(),
             AbilityType = AbilityType.Unknown,
-            Source = new GameCardId(),
+            Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
         };
 

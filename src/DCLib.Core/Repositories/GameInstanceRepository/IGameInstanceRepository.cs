@@ -77,7 +77,14 @@ internal interface IGameInstanceRepository
     /// <param name="instanceId">The instance to retrieve the linked cards from.</param>
     /// <returns>A list of cards linked to an instance.</returns>
     public IReadOnlyList<GameCardId>? GetLinkedCards(GameInstanceId instanceId);
-    
+
+    /// <summary>
+    /// Gets the top card of a game instance.
+    /// </summary>
+    /// <param name="gameInstanceId">The game instance to get the top card for.</param>
+    /// <returns>The top card of the game instance provided.</returns>
+    public GameCardId? GetTopCard(GameInstanceId gameInstanceId);
+
     /// <summary>
     /// Retrieves multiple instances by their IDs.
     /// </summary>
@@ -142,4 +149,6 @@ internal interface IGameInstanceRepository
     /// <param name="suspended">If the instance should become the suspended position.</param>
     /// <returns>If the instance's suspended state has changed.</returns>
     public bool SetSuspended(GameInstanceId instanceId, Position suspended);
+    IEnumerable<GameCardId>? GetDigivolutionCards(GameInstanceId instanceId);
+    IEnumerable<GameCardId>? GetAllCardsInInstance(GameInstanceId instanceId);
 }

@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Data.Types;
+using DCLib.Core.Game.Types;
 using Game.Models;
-using Game.Types;
 
 internal sealed class GameFieldRepository : IGameFieldRepository
 {
@@ -88,6 +88,17 @@ internal sealed class GameFieldRepository : IGameFieldRepository
     public Location GetInstanceLocation(GameInstanceId instanceId) =>
         instanceLocations.GetValueOrDefault(instanceId, Location.Unknown);
 
+    public IEnumerable<GameInstanceId> GetInstancesInBattleArea(Player player)
+    {
+        return playerFields[player].BattleArea;
+    }
+
+    public IEnumerable<GameInstanceId> GetInstancesInBreedingArea(Player player)
+    {
+        var instance = playerFields[player].BreedingArea;
+        return instance is not null ? [instance.Value] : [];
+    }
+
     public bool MoveCard(GameCardId cardId, Location newLocation)
     {
         if (!cardControllers.TryGetValue(cardId, out var owner))
@@ -145,8 +156,8 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         }
 
         var owner = playerFields.Values
-            .FirstOrDefault(f => f.BreedingArea == instanceId || f.BattleArea.Contains(instanceId))
-            ?.Player;
+            .FirstOrDefault(f => f.BreedingArea == instanceId || f.BattleArea.Contains(instanceId))?
+            .Player;
         if (!owner.HasValue)
         {
             return;
@@ -154,6 +165,13 @@ internal sealed class GameFieldRepository : IGameFieldRepository
 
         var field = playerFields[owner.Value];
         RemoveInstanceInternal(field, instanceId, location);
+    }
+
+    public void ShuffleDeck(Player player)
+    {
+        var deckOrder = playerFields[player].Deck.Shuffle();
+        playerFields[player].Deck.Clear();
+        playerFields[player].Deck.AddRange(deckOrder);
     }
 
     private void AddCardInternal(GameField field, Player player, GameCardId cardId, Location location)

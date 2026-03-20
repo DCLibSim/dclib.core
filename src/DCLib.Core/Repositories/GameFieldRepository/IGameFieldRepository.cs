@@ -1,9 +1,8 @@
 namespace DCLib.Core.Repositories.GameFieldRepository;
 
 using System.Collections.Generic;
-using Data.Types;
+using DCLib.Core.Game.Types;
 using Game.Models;
-using Game.Types;
 
 /// <summary>
 /// Repository for managing the structural state of cards and instances on the game field.
@@ -100,6 +99,20 @@ internal interface IGameFieldRepository
     public Location GetInstanceLocation(GameInstanceId instanceId);
 
     /// <summary>
+    /// Gets all instances currently in the battle area.
+    /// </summary>
+    /// <param name="player">The player whose instances to check.</param>
+    /// <returns>A collection of instance Ids in the battle area.</returns>
+    public IEnumerable<GameInstanceId> GetInstancesInBattleArea(Player player);
+
+    /// <summary>
+    /// Gets all instances currently in the breeding area.
+    /// </summary>
+    /// <param name="player">The player whose instances to check.</param>
+    /// <returns>A collection of instance Ids in the breeding area.</returns>
+    public IEnumerable<GameInstanceId> GetInstancesInBreedingArea(Player player);
+
+    /// <summary>
     /// Moves a card to a new location on the field.
     /// The repository performs the structural move only; legality is enforced elsewhere.
     /// </summary>
@@ -129,4 +142,5 @@ internal interface IGameFieldRepository
     /// </summary>
     /// <param name="instanceId">The instance to remove.</param>
     public void RemoveInstance(GameInstanceId instanceId);
+    void ShuffleDeck(Player player);
 }

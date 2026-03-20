@@ -1,8 +1,8 @@
 namespace DCLib.Core.Repositories.AbilityRepository.Models;
 
 using System.Collections;
-using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
+using DCLib.Core.Game.Types;
 
 /// <summary>
 /// A list of abilities, used for sorting triggered abilities.

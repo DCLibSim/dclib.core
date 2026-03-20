@@ -1,7 +1,7 @@
 namespace DCLib.Core.UnitTests.AbilitySets;
 
 using Core.Repositories.AbilityRepository.Models;
-using DCLib.Core.Data.Types;
+using DCLib.Core.Game.Types;
 using Game.Models;
 
 public sealed class AddToSetShould
@@ -83,6 +83,7 @@ public sealed class AddToSetShould
         {
             AbilityIdentifier = Guid.NewGuid(),
             Source = sourceCard,
+            OriginalSource = sourceCard,
             Event = TriggerEvent.Played,
             AbilityType = type,
             ResetInformation = new(resetEvent, 0),

@@ -1,5 +1,4 @@
-namespace DCLib.Core.Data.Types;
-
+namespace DCLib.Core.Game.Types;
 /// <summary>
 /// A reset event for when an ability, flag, or activation count would reset.
 /// </summary>

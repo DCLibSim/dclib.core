@@ -1,5 +1,4 @@
-namespace DCLib.Core.Data.Types;
-
+namespace DCLib.Core.Game.Types;
 /// <summary>
 /// The activation limit for the ability.
 /// </summary>

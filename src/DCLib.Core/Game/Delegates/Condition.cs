@@ -1,8 +1,7 @@
 ﻿namespace DCLib.Core.Game.Delegates;
 
-using DCLib.Core.Data.Types;
 using DCLib.Core.Game.Models;
-using Types;
+using DCLib.Core.Game.Types;
 
 /// <summary>
 /// A delegate provided to lua for checking if an ability is triggered or active.

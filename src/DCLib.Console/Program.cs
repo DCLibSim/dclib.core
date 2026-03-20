@@ -1,18 +1,40 @@
 ﻿// See https://aka.ms/new-console-template for more information
+using DCLib.Core;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using NLua;
+using DCLib.Core.Game.Types;
+using DCLib.Core.Interfaces.GameMessageService;
+using DCLib.Core.Repositories.ServiceCollectionExtensions;
+using DCLib.Core.Services.AbilityService;
+using DCLib.Core.Services.CardService;
+using DCLib.Core.Services.ServiceCollectionExtensions;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
-Console.WriteLine("Hello, World!");
+const int GabumonName = 1;
+const string GabumonSetId = "BT1-029";
 
-var archetype = new Archetype(100);
-Console.WriteLine((archetype == new Archetype(50)).ToString());
+Dictionary<int, string> CardNames = new()
+{
+    {GabumonName, "Gabumon"}
+};
 
-var lua = new Lua();
-// lua.RegisterDcLibFunctions();
-// lua.RegisterFunction("WriteMessage", typeof(Console).GetMethod("WriteLine", new[] { typeof(string) }));
+Dictionary<StringIdentifier, string?> StringValues = new()
+{
+    { new(GabumonSetId, 0), "Draw 1 card." }
+};
 
-var card = new Card
+var gabumonCard = new Card
+{
+    Archetypes = [],
+    Colour = Colour.Red,
+    Cost = 0,
+    SetId = GabumonSetId,
+    CardType = CardTypes.Digimon,
+    CardName = GabumonName
+};
+
+var dummyCard = new Card
 {
     Archetypes = [],
     Colour = Colour.Red,
@@ -22,4 +44,34 @@ var card = new Card
     CardName = 0
 };
 
-lua.DoFile(@"/mnt/Data/Ere/source/repos/DCLib/src/DCLib.Console/test.lua");
+var serviceBuilder = new ServiceCollection();
+serviceBuilder.RegisterGameRepositories()
+    .RegisterGameServices()
+    .AddSingleton<PuzzleHandler>()
+    .TryAddScoped<IGameMessageService>(sp => new GameMessageService(CardNames, StringValues, sp.GetRequiredService<IAbilityService>(), sp.GetRequiredService<ICardService>()));
+var serviceProvider = serviceBuilder.BuildServiceProvider();
+var gameHandler = serviceProvider.GetRequiredService<PuzzleHandler>();
+
+// Set up the Duel Puzzle
+// Add Gabumon to Player 0's hand (the player)
+gameHandler.AddCardToLocation((Player)0, gabumonCard, Location.Hand);
+
+// Add some dummy cards to Player 0's deck for drawing
+for (int i = 0; i < 5; i++)
+{
+    gameHandler.AddCardToLocation((Player)0, dummyCard, Location.Deck);
+}
+
+// Set memory to 5
+gameHandler.SetMemory(5);
+
+// Initialize the duel puzzle, executing all pending actions
+gameHandler.InitializeDuelPuzzle();
+
+// The puzzle is set up: Player 0 has Gabumon in hand, which has an on-play ability to draw 1 card.
+// When played, it should trigger the ability and draw a card from the deck.
+
+while (true)
+{
+    await gameHandler.HandleAsync(CancellationToken.None);
+}

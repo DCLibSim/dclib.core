@@ -1,7 +1,7 @@
 namespace DCLib.Core.UnitTests.Repositories.AbilityRepositoryTests;
 
 using Core.Repositories.AbilityRepository;
-using Data.Types;
+using DCLib.Core.Game.Types;
 using Game.Models;
 
 public sealed class RemoveAbilityShould
@@ -14,7 +14,7 @@ public sealed class RemoveAbilityShould
         {
             AbilityIdentifier = Guid.NewGuid(),
             AbilityType = AbilityType.Continuous,
-            Source = new GameCardId(),
+            Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
         };
         var repository = new AbilityRepository();
@@ -38,7 +38,7 @@ public sealed class RemoveAbilityShould
         {
             AbilityIdentifier = Guid.NewGuid(),
             AbilityType = AbilityType.Continuous,
-            Source = new GameCardId(),
+            Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
             ResetInformation = new(ResetEvent.TurnEnd, 1),
         };

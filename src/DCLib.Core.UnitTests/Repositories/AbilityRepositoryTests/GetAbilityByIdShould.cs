@@ -1,7 +1,7 @@
 namespace DCLib.Core.UnitTests.Repositories.AbilityRepositoryTests;
 
 using Core.Repositories.AbilityRepository;
-using Data.Types;
+using DCLib.Core.Game.Types;
 using Game.Models;
 
 public sealed class GetAbilityByIdShould
@@ -15,6 +15,7 @@ public sealed class GetAbilityByIdShould
             AbilityIdentifier = Guid.NewGuid(),
             AbilityType = AbilityType.Continuous,
             Source = new GameCardId(),
+            OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
         };
         var repository = new AbilityRepository();
