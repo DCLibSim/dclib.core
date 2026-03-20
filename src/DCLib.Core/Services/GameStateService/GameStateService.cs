@@ -1,6 +1,6 @@
 ﻿namespace DCLib.Core.Services.GameStateService;
 
-using System.Runtime.InteropServices.Marshalling;
+using DCLib.Core.Data;
 using DCLib.Core.Game.Models;
 using DCLib.Core.Game.Types;
 using DCLib.Core.Repositories.GameCardRepository;
@@ -36,6 +36,26 @@ internal sealed class GameStateService
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
         this.abilityService = abilityService;
+    }
+
+    public void InitializePlayerFields()
+    {
+        gameFieldRepository.AddPlayerField(new Player(0), []);
+        gameFieldRepository.AddPlayerField(new Player(1), []);
+    }
+
+    public GameCardId AddCardToLocation(Player player, Card card, Location location)
+    {
+        var gameCard = gameCardRepository.Add(card, player);
+        gameFieldRepository.AddCard(player, gameCard.FieldId, location);
+        return gameCard.FieldId;
+    }
+
+    public GameInstanceId CreateInstanceOnField(Player player, GameCardId topCard, Location location)
+    {
+        var instance = gameInstanceRepository.Create(topCard);
+        gameFieldRepository.AddInstance(player, instance.FieldIdentifier, location);
+        return instance.FieldIdentifier;
     }
 
     public int DrawCards(Player player, int number)
@@ -273,5 +293,15 @@ internal sealed class GameStateService
         // the clients should have no knowledge as to the order of their deck.
         gameFieldRepository.ShuffleDeck(player);
         return true;
+    }
+
+    public Player GetTurnPlayer()
+    {
+        return gameStateRepository.GetTurnPlayer();
+    }
+
+    public void SetMemory(int amount)
+    {
+        gameStateRepository.SetMemory(amount);
     }
 }

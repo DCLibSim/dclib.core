@@ -1,6 +1,7 @@
 ﻿namespace DCLib.Core;
 
-using System.Text;
+using DCLib.Core.Data;
+using DCLib.Core.Game.Models;
 using DCLib.Core.Game.Types;
 using DCLib.Core.Interfaces.GameMessageService;
 using DCLib.Core.Interfaces.GameMessageService.Types;
@@ -28,20 +29,6 @@ public sealed class GameHandler
         this.gameMessageService = gameMessageService;
     }
 
-    public async Task SetupAsync(CancellationToken cancellationToken = default)
-    {
-        var players = new Player[] { 0, 1 };
-        players.Select(p => ShuffleAndDraw(p, cancellationToken));
-
-        Task ShuffleAndDraw(Player player, CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            gameStateService.ShuffleDeck(player);
-            gameStateService.DrawCards(player, 5);
-            return Task.CompletedTask;
-        }
-    }
-
     public async Task HandleAsync(CancellationToken cancellationToken = default)
     {
         var (player, abilitiesToActivate) = abilityStackService.GetTriggeredAbilitiesToActivate();
@@ -52,8 +39,8 @@ public sealed class GameHandler
         }
 
         // Get all available gameplay actions.
-        var turnPlayer = new Player(0); //gameStateService.GetTurnPlayer();
-        var openGameActions = await playerActionService.GetOpenGameActions(player);
+        var turnPlayer = gameStateService.GetTurnPlayer();
+        var openGameActions = await playerActionService.GetOpenGameActions(turnPlayer);
         var chosenGameAction = await gameMessageService.ChooseOpenGameStateAction(turnPlayer, openGameActions, cancellationToken);
         switch (chosenGameAction)
         {
@@ -61,5 +48,25 @@ public sealed class GameHandler
                 playerActionService.PlayCard(turnPlayer, playCardAction.GameCardId);
                 break;
         }
+    }
+
+    public void InitializeDuelPuzzle()
+    {
+        gameStateService.InitializePlayerFields();
+    }
+
+    public GameCardId AddCardToLocation(Player player, Card card, Location location)
+    {
+        return gameStateService.AddCardToLocation(player, card, location);
+    }
+
+    public GameInstanceId CreateInstanceOnField(Player player, GameCardId topCard, Location location)
+    {
+        return gameStateService.CreateInstanceOnField(player, topCard, location);
+    }
+
+    public void SetMemory(int memory)
+    {
+        gameStateService.SetMemory(memory);
     }
 }

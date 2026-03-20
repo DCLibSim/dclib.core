@@ -90,6 +90,11 @@ internal sealed class GameStateRepository : IGameStateRepository
         turnPhase = TurnPhase.Unsuspend;
     }
 
+    public void SetMemory(int amount)
+    {
+        memory = Math.Clamp(amount, -10, 10);
+    }
+
     private int GetMemoryModifier(Player player)
     {
         // Record the memory based on the game's starting player (0/false) as the positive.
