@@ -10,7 +10,10 @@ using DCLib.Core.Services.GameStateService;
 using DCLib.Core.Services.PlayerActionService;
 using Microsoft.Extensions.DependencyInjection;
 
-public sealed class GameHandler
+/// <summary>
+/// A game service handler for puzzles specifically.
+/// </summary>
+public sealed class PuzzleHandler
 {
     private readonly IAbilityService abilityService;
     private readonly IAbilityStackService abilityStackService;
@@ -18,7 +21,15 @@ public sealed class GameHandler
     private readonly PlayerActionService playerActionService;
     private readonly IGameMessageService gameMessageService;
 
-    public GameHandler(IServiceProvider serviceProvider,
+    private readonly List<Action> pendingActions = new();
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="serviceProvider"></param>
+    /// <param name="abilityService"></param>
+    /// <param name="gameMessageService"></param>
+    public PuzzleHandler(IServiceProvider serviceProvider,
         IAbilityService abilityService,
         IGameMessageService gameMessageService)
     {
@@ -53,20 +64,25 @@ public sealed class GameHandler
     public void InitializeDuelPuzzle()
     {
         gameStateService.InitializePlayerFields();
+        foreach (var action in pendingActions)
+        {
+            action();
+        }
+        pendingActions.Clear();
     }
 
-    public GameCardId AddCardToLocation(Player player, Card card, Location location)
+    public void AddCardToLocation(Player player, Card card, Location location)
     {
-        return gameStateService.AddCardToLocation(player, card, location);
+        pendingActions.Add(() => gameStateService.AddCardToLocation(player, card, location));
     }
 
-    public GameInstanceId CreateInstanceOnField(Player player, GameCardId topCard, Location location)
+    public void CreateInstanceOnField(Player player, GameCardId topCard, Location location)
     {
-        return gameStateService.CreateInstanceOnField(player, topCard, location);
+        pendingActions.Add(() => gameStateService.CreateInstanceOnField(player, topCard, location));
     }
 
     public void SetMemory(int memory)
     {
-        gameStateService.SetMemory(memory);
+        pendingActions.Add(() => gameStateService.SetMemory(memory));
     }
 }

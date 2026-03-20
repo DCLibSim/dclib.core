@@ -15,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the game state repositories for use with <see cref="GameHandler"/>.
+    /// Registers the game state repositories for use with <see cref="PuzzleHandler"/>.
     /// </summary>
     /// <param name="serviceBuilder">The service collection to register the repositories to.</param>
     /// <returns><paramref name="serviceBuilder"/>.</returns>
