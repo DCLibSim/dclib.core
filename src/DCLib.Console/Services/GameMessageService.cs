@@ -1,9 +1,12 @@
-﻿using DCLib.Core.Game.Models;
-using DCLib.Core.Game.Types;
-using DCLib.Core.Interfaces.GameMessageService;
-using DCLib.Core.Interfaces.GameMessageService.Types;
-using DCLib.Core.Services.AbilityService;
-using DCLib.Core.Services.CardService;
+﻿namespace DCLib.Console.Services;
+
+using Core.Rules.Abstractions.Models;
+using Core.Rules.Abstractions.Services.AbilityService;
+using Core.Rules.Abstractions.Services.CardService;
+using Core.Rules.Abstractions.Services.GameMessageService;
+using Core.Rules.Abstractions.Services.GameMessageService.Types;
+using Core.Rules.Abstractions.Types;
+using Console = System.Console;
 
 internal sealed class GameMessageService : IGameMessageService
 {

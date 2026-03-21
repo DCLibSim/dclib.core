@@ -1,13 +1,15 @@
 ﻿// See https://aka.ms/new-console-template for more information
-using DCLib.Core;
+
+using DCLib.Console.Services;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Game.Types;
-using DCLib.Core.Interfaces.GameMessageService;
-using DCLib.Core.Repositories.ServiceCollectionExtensions;
-using DCLib.Core.Services.AbilityService;
-using DCLib.Core.Services.CardService;
-using DCLib.Core.Services.ServiceCollectionExtensions;
+using DCLib.Core.Rules;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService;
+using DCLib.Core.Rules.Abstractions.Services.CardService;
+using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Repositories.ServiceCollectionExtensions;
+using DCLib.Core.Rules.Services.ServiceCollectionExtensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

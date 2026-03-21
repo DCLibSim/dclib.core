@@ -6,7 +6,9 @@
     <Project Path="DCLib.Core.UnitTests/DCLib.Core.UnitTests.csproj" />
   </Folder>
   <Project Path="DCLib.Console/DCLib.Console.csproj" />
-  <Project Path="DCLib.Core/DCLib.Core.csproj" />
+  <Project Path="DCLib.Core.Data/DCLib.Core.Data.csproj" />
+  <Project Path="DCLib.Core.Rules.Abstractions/DCLib.Core.Rules.Abstractions.csproj" />
+  <Project Path="DCLib.Core.Rules/DCLib.Core.Rules.csproj" />
   <Project Path="DCLib.Game/DCLib.csproj">
     <BuildType Solution="Release|*" Project="ExportRelease" />
   </Project>
