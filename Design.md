@@ -1,3 +1,24 @@
+# Solution-Level Architecture
+```mermaid
+graph TD
+    UIClient["UI Client"]
+    Server["Server"]
+    GameServices["Gameplay Services"]
+    EffectScripts["Effect Scripts"]
+    CardData["Card Data Library"]
+    GameAbstractions["Gameplay Service Abstractions"]
+    DataLibrary["Data Library"]
+
+    UIClient -->|network| Server
+    Server --> GameServices
+    Server --> EffectScripts
+    Server --> CardData
+    GameServices --> GameAbstractions
+    EffectScripts --> GameAbstractions
+    GameAbstractions --> DataLibrary
+    CardData --> DataLibrary
+```
+
 # Gameplay Services
 ```mermaid
 graph TD
