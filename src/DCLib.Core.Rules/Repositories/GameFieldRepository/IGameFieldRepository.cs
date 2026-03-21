@@ -142,5 +142,10 @@ internal interface IGameFieldRepository
     /// </summary>
     /// <param name="instanceId">The instance to remove.</param>
     public void RemoveInstance(GameInstanceId instanceId);
-    void ShuffleDeck(Player player);
+    
+    /// <summary>
+    /// Shuffles the player's deck, and re-organises the cards in a random order.
+    /// </summary>
+    /// <param name="player">The player whose deck will be shuffled.</param>
+    public void ShuffleDeck(Player player);
 }

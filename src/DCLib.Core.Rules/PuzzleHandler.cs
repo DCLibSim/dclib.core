@@ -39,6 +39,11 @@ public sealed class PuzzleHandler
         this.gameMessageService = gameMessageService;
     }
 
+    /// <summary>
+    /// Handles the main game loop, processing triggered abilities and player actions asynchronously.
+    /// </summary>
+    /// <param name="cancellationToken">Token to cancel the operation.</param>
+    /// <returns>A task representing the asynchronous operation.</returns>
     public async Task HandleAsync(CancellationToken cancellationToken = default)
     {
         var (player, abilitiesToActivate) = abilityStackService.GetTriggeredAbilitiesToActivate();
@@ -60,6 +65,9 @@ public sealed class PuzzleHandler
         }
     }
 
+    /// <summary>
+    /// Initializes the duel puzzle by setting up player fields and executing pending actions.
+    /// </summary>
     public void InitializeDuelPuzzle()
     {
         gameStateService.InitializePlayerFields();
@@ -67,19 +75,36 @@ public sealed class PuzzleHandler
         {
             action();
         }
+        
         pendingActions.Clear();
     }
 
+    /// <summary>
+    /// Adds a card to a specific location on the field as a pending action.
+    /// </summary>
+    /// <param name="player">The player adding the card.</param>
+    /// <param name="card">The card to add.</param>
+    /// <param name="location">The location to add the card to.</param>
     public void AddCardToLocation(Player player, Card card, Location location)
     {
         pendingActions.Add(() => gameStateService.AddCardToLocation(player, card, location));
     }
 
+    /// <summary>
+    /// Creates a game instance on the field at the specified location as a pending action.
+    /// </summary>
+    /// <param name="player">The player creating the instance.</param>
+    /// <param name="topCard">The top card of the instance.</param>
+    /// <param name="location">The location to create the instance at.</param>
     public void CreateInstanceOnField(Player player, GameCardId topCard, Location location)
     {
         pendingActions.Add(() => gameStateService.CreateInstanceOnField(player, topCard, location));
     }
 
+    /// <summary>
+    /// Sets the memory value as a pending action.
+    /// </summary>
+    /// <param name="memory">The memory value to set.</param>
     public void SetMemory(int memory)
     {
         pendingActions.Add(() => gameStateService.SetMemory(memory));

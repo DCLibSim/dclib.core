@@ -62,5 +62,5 @@ internal interface IGameStateRepository
     /// <param name="amount">The amount to set the memory to.</param>
     public void SetMemory(int amount);
 
-    bool CanPayCost(Player player, int memoryCost);
+    public bool CanPayCost(Player player, int memoryCost);
 }

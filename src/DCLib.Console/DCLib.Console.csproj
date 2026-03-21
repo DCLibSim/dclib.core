@@ -15,7 +15,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DCLib.Core.Rules\DCLib.Core.Rules.csproj" />
-    <ProjectReference Include="..\DCLib.Core\DCLib.Core.Rules.csproj" />
   </ItemGroup>
 
 </Project>

@@ -3,7 +3,9 @@
     <Project Path="SolutionItems/SolutionItems.csproj" />
   </Folder>
   <Folder Name="/Tests/">
-    <Project Path="DCLib.Core.UnitTests/DCLib.Core.UnitTests.csproj" />
+    <Project Path="DCLib.Core.Data.UnitTests/DCLib.Core.Data.UnitTests.csproj" />
+    <Project Path="DCLib.Core.Rules.Abstractions.UnitTests/DCLib.Core.Rules.Abstractions.UnitTests.csproj" />
+    <Project Path="DCLib.Core.Rules.UnitTests/DCLib.Core.Rules.UnitTests.csproj" />
   </Folder>
   <Project Path="DCLib.Console/DCLib.Console.csproj" />
   <Project Path="DCLib.Core.Data/DCLib.Core.Data.csproj" />

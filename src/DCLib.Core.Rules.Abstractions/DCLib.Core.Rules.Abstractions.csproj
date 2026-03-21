@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>
@@ -12,6 +13,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DCLib.Core.Data\DCLib.Core.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DCLib.Core.Rules.Abstractions.UnitTests" />
+      <InternalsVisibleTo Include="DCLib.Core.Rules.UnitTests" />
   </ItemGroup>
 
 </Project>

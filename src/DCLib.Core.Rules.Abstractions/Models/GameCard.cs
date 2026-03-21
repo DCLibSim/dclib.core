@@ -4,6 +4,9 @@ using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using Types;
 
+/// <summary>
+/// Represents a game card instance with ownership and data, used to track cards in play and their states.
+/// </summary>
 public sealed class GameCard
 {
     /// <summary>

@@ -7,6 +7,10 @@ using Types;
 /// </summary>
 public sealed record GameField
 {
+    /// <summary>
+    /// Initializes a new game field for the specified player.
+    /// </summary>
+    /// <param name="player">The player who owns this field.</param>
     public GameField(Player player)
     {
         Player = player;

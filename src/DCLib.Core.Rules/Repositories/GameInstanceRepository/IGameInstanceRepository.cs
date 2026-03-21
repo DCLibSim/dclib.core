@@ -149,6 +149,6 @@ internal interface IGameInstanceRepository
     /// <param name="suspended">If the instance should become the suspended position.</param>
     /// <returns>If the instance's suspended state has changed.</returns>
     public bool SetSuspended(GameInstanceId instanceId, Position suspended);
-    IEnumerable<GameCardId>? GetDigivolutionCards(GameInstanceId instanceId);
-    IEnumerable<GameCardId>? GetAllCardsInInstance(GameInstanceId instanceId);
+    public IEnumerable<GameCardId>? GetDigivolutionCards(GameInstanceId instanceId);
+    public IEnumerable<GameCardId>? GetAllCardsInInstance(GameInstanceId instanceId);
 }

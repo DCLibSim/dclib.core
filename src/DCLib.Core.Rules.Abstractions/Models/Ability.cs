@@ -4,6 +4,10 @@ using Delegates;
 using Services.AbilityService.Models;
 using Types;
 
+/// <summary>
+/// Represents an ability that can be applied to game cards, defining how effects are triggered, activated, and managed within the game rules.
+/// Abilities encapsulate the logic for continuous effects, triggered responses, and immediate actions based on game events.
+/// </summary>
 public sealed class Ability
 {
     /// <summary>
@@ -45,7 +49,7 @@ public sealed class Ability
     public AbilityTypeModifier AbilityTypeModifier { get; internal set; } = AbilityTypeModifier.None;
 
     /// <summary>
-    /// 
+    /// Limits how many times this ability can be activated per turn or game phase, preventing overuse.
     /// </summary>
     public ActivationCountLimit? ActivationLimit { get; private set; }
 
@@ -96,7 +100,7 @@ public sealed class Ability
 
     /// <summary>
     /// The event that causes the ability to be removed from its <see cref="Handler"/>, and no longer apply.
-    /// Should only be used for 
+    /// Used to manage ability duration and cleanup in game state.
     /// </summary>
     public ResetInformation ResetInformation { get; internal set; } = new(ResetEvent.None, 0);
 
@@ -147,7 +151,7 @@ public sealed class Ability
     /// <summary>
     /// Separates the reset events individually from flags into explicit values.
     /// </summary>
-    /// <returns>A list of trigger events that this ability's reset event comprises.</returns>
+    /// <returns>A list of reset events that this ability's reset event comprises.</returns>
     public IEnumerable<ResetEvent> GetResetEventsForAbility()
     {
         var values = Enum.GetValues<ResetEvent>();

@@ -3,6 +3,9 @@ namespace DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using Abstractions.Models;
 using Types;
 
+/// <summary>
+/// Contains properties of a game event that triggered abilities, including targets and context.
+/// </summary>
 public sealed record EventProperties
 {
     /// <summary>
