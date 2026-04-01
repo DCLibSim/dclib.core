@@ -2,6 +2,7 @@ namespace DCLib.Core.Rules.Repositories.AbilityRepository.Models;
 
 using Abstractions.Models;
 using Abstractions.Types;
+using Rules.Models;
 
 /// <summary>
 /// A list of all registered abilities to retrieve from.
@@ -11,12 +12,12 @@ internal sealed class AbilitySet
     /// <summary>
     /// A list of continuous abilities to track each time an event occurs.
     /// </summary>
-    public List<Ability> ContinuousAbilities { get; init; } = [];
+    public List<RegisteredAbility> ContinuousAbilities { get; init; } = [];
 
     /// <summary>
     /// A list of activated abilities to track during the main phase.
     /// </summary>
-    public List<Ability> ActivatedAbilities { get; init; } = [];
+    public List<RegisteredAbility> ActivatedAbilities { get; init; } = [];
 
     /// <summary>
     /// A list of triggered non-immediate abilities to retrieve from, when an event is called.
@@ -32,13 +33,13 @@ internal sealed class AbilitySet
     /// A dictionary to track an ability that has been added to one of the above lists
     /// and needs to be reset (completely removed from the game).
     /// </summary>
-    public Dictionary<ResetEvent, List<Ability>> AbilitiesToReset { get; init; } = Enum.GetValues<ResetEvent>().ToDictionary(v => v, _ => new List<Ability>());
+    public Dictionary<ResetEvent, List<RegisteredAbility>> AbilitiesToReset { get; init; } = Enum.GetValues<ResetEvent>().ToDictionary(v => v, _ => new List<RegisteredAbility>());
 
     /// <summary>
     /// Adds an ability to this set's tracking.
     /// </summary>
     /// <param name="ability">The ability to be added.</param>
-    public void AddToSet(Ability ability)
+    public void AddToSet(RegisteredAbility ability)
     {
         switch (ability.AbilityType)
         {
@@ -73,7 +74,7 @@ internal sealed class AbilitySet
     /// </summary>
     /// <param name="triggerEvent"></param>
     /// <returns></returns>
-    public IEnumerable<Ability> ResetAbilities(ResetEvent triggerEvent)
+    public IEnumerable<RegisteredAbility> ResetAbilities(ResetEvent triggerEvent)
     {
         var resetAbilities = AbilitiesToReset[triggerEvent];
         resetAbilities.Select(ResetAbility);
@@ -85,7 +86,7 @@ internal sealed class AbilitySet
     /// </summary>
     /// <param name="ability">The ability to be reset.</param>
     /// <returns>If the ability was removed.</returns>
-    public bool ResetAbility(Ability ability)
+    public bool ResetAbility(RegisteredAbility ability)
     {
         if (ability.ResetInformation.ResetEvent > 0)
         {

@@ -3,6 +3,7 @@ namespace DCLib.Core.Rules.Services;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
+using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using Repositories.AbilityRepository;
 using Repositories.AbilityRepository.Models;
@@ -46,14 +47,14 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
 
     public bool ActivateAbility(AbilityId abilityId)
     {
-        var ability = abilityRepository.GetAbilityById(abilityId)
+        var ability = abilityRepository.GetRegisteredAbilityById(abilityId)
             ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
         return ActivateAbility(ability);
     }
 
     public bool ActivateTriggeredAbility(AbilityId abilityId)
     {
-        var ability = abilityRepository.GetAbilityById(abilityId)
+        var ability = abilityRepository.GetRegisteredAbilityById(abilityId)
             ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
         if (ability.AbilityType is not AbilityType.Triggered)
         {
@@ -125,6 +126,20 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
         return abilityStackRepository.AddTriggerClusterToAbilityStack();
     }
 
+    public AbilityId CreateAbility(GameCardId source, AbilityHandler handler)
+    {
+        var abilityId = abilityRepository.CreateAbility(source);
+        abilityRepository.RegisterAbility(abilityId, handler);
+        return abilityId;
+    }
+
+    public AbilityId CreateAbility(AbilityHandler source, AbilityHandler handler, GameCardId originalSource)
+    {
+        var abilityId = abilityRepository.CreateAbility(source, originalSource);
+        abilityRepository.RegisterAbility(abilityId, handler);
+        return abilityId;
+    }
+
     public AbilityId? GetCurrentActivatingAbility()
     {
         return activatingEffects.LastOrDefault();
@@ -132,12 +147,12 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
 
     public StringIdentifier? GetAbilityDescription(AbilityId abilityId)
     {
-        return abilityRepository.GetAbilityById(abilityId)?.Description;
+        return abilityRepository.GetRegisteredAbilityById(abilityId)?.Description;
     }
 
     public GameCardId? GetHandlerCard(AbilityId abilityId)
     {
-        var ability = abilityRepository.GetAbilityById(abilityId);
+        var ability = abilityRepository.GetRegisteredAbilityById(abilityId);
         return ability?.Handler
             .Match(
                 onCard: c =>
@@ -156,18 +171,23 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
 
     public Player GetHandlerPlayer(AbilityId abilityId)
     {
-        var ability = abilityRepository.GetAbilityById(abilityId) ?? throw new InvalidOperationException("Could not find ability.");
+        var ability = abilityRepository.GetRegisteredAbilityById(abilityId) ?? throw new InvalidOperationException("Could not find ability.");
         return GetHandlerPlayer(ability);
     }
 
     public GameCardId? GetOriginalSourceCard(AbilityId abilityId)
     {
-        return abilityRepository.GetAbilityById(abilityId)?.OriginalSource;
+        return abilityRepository.GetRegisteredAbilityById(abilityId)?.OriginalSource;
     }
 
     public GameCardId? GetSourceCard(AbilityId abilityId)
     {
-        return abilityRepository.GetAbilityById(abilityId)?.Source;
+        return abilityRepository.GetRegisteredAbilityById(abilityId)?
+            .Source
+            .Match<GameCardId?>(
+                c => c,
+                i => null,
+                p => null);
     }
 
     public (Player Player, IEnumerable<AbilityId> Abilities) GetTriggeredAbilitiesToActivate()
@@ -179,7 +199,7 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
             Abilities: abilities);
     }
 
-    private bool AbilityHandlerIsInCorrectLocation(Ability ability)
+    private bool AbilityHandlerIsInCorrectLocation(RegisteredAbility ability)
     {
         return ability.Handler
             .Match(
@@ -189,7 +209,7 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
             );
     }
 
-    private bool ActivateAbility(Ability ability, EventProperties? properties = null)
+    private bool ActivateAbility(RegisteredAbility ability, EventProperties? properties = null)
     {
         // Only activated, triggered, or immediate abilities can be activated.
         if (ability.AbilityType is not (AbilityType.Activated or AbilityType.Triggered or AbilityType.Immediate))
@@ -256,7 +276,7 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
         return true;
     }
 
-    private Player GetHandlerPlayer(Ability ability)
+    private Player GetHandlerPlayer(RegisteredAbility ability)
     {
         ArgumentNullException.ThrowIfNull(ability);
 
@@ -268,7 +288,7 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
                 p => p);
     }
 
-    private static (HandlerEffectGroup? HandlerGroup, GlobalEffectGroup? GlobalGroup, int Count, ResetEvent ResetEvent) GetAbilityActivationCountInformation(Ability ability)
+    private static (HandlerEffectGroup? HandlerGroup, GlobalEffectGroup? GlobalGroup, int Count, ResetEvent ResetEvent) GetAbilityActivationCountInformation(RegisteredAbility ability)
     {
         if (ability.ActivationLimit is null)
         {

@@ -3,15 +3,11 @@ namespace DCLib.Core.Rules.Repositories.AbilityRepository;
 using Abstractions.Models;
 using Abstractions.Types;
 using Models;
+using Rules.Models;
+using Abstractions.Services.AbilityService.Models;
 
 internal interface IAbilityRepository
 {
-    /// <summary>
-    /// Adds an ability to the ability service for it to track.
-    /// </summary>
-    /// <param name="ability">The ability to add.</param>
-    public void AddAbility(Ability ability);
-
     /// <summary>
     /// Gets the activation count for the global group.
     /// </summary>
@@ -27,13 +23,49 @@ internal interface IAbilityRepository
     public int CheckHandlerActivationCount(HandlerEffectGroup group);
 
     /// <summary>
-    /// Looks through all abilities and returns the ability with the matching id.
+    /// Creates a new unregistered ability with the specified source and original source.
+    /// The ability will have no handler and must be registered later.
+    /// </summary>
+    /// <param name="source">The source of the ability.</param>
+    /// <param name="originalSource">The original source card that initiated the ability chain.</param>
+    /// <returns>The ID of the newly created unregistered ability.</returns>
+    public AbilityId CreateAbility(AbilityHandler source, GameCardId originalSource);
+
+    /// <summary>
+    /// Creates a new unregistered ability with the specified source.
+    /// The source is used for both the source and original source.
+    /// The ability will have no handler and must be registered later.
+    /// </summary>
+    /// <param name="source">The source card of the ability.</param>
+    /// <returns>The ID of the newly created unregistered ability.</returns>
+    public AbilityId CreateAbility(GameCardId source);
+
+    /// <summary>
+    /// Creates a clone of an existing ability with a new unique identifier.
+    /// The clone will have the same properties but a different AbilityId.
+    /// </summary>
+    /// <param name="abilityId">The ID of the ability to clone.</param>
+    /// <returns>The ID of the newly cloned ability.</returns>
+    public AbilityId CloneAbility(AbilityId abilityId);
+
+    /// <summary>
+    /// Registers an existing ability with a handler, creating a RegisteredAbility.
+    /// This method is used to assign a handler to an unregistered ability.
+    /// </summary>
+    /// <param name="abilityId">The ID of the ability to register.</param>
+    /// <param name="handler">The handler to assign to the ability.</param>
+    /// <returns>The ID of the registered ability (same as input).</returns>
+    public AbilityId RegisterAbility(AbilityId abilityId, AbilityHandler handler);
+
+    /// <summary>
+    /// Looks through all registered abilities and returns the ability with the matching id.
+    /// Does not grab any abilities that have not been registered yet.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability to look for.</param>
     /// <returns>
     /// The ability with the matching id.
     /// </returns>
-    public Ability? GetAbilityById(AbilityId abilityId);
+    public RegisteredAbility? GetRegisteredAbilityById(AbilityId abilityId);
 
     /// <summary>
     /// Gets all the continuous abilities.
@@ -41,7 +73,7 @@ internal interface IAbilityRepository
     /// <returns>
     /// All the continuous abilities.
     /// </returns>
-    public IEnumerable<Ability> GetContinuousAbilities();
+    public IEnumerable<RegisteredAbility> GetContinuousAbilities();
 
     /// <summary>
     /// Gets all the immediate triggered abilities that are triggered by a specific event.
@@ -50,7 +82,7 @@ internal interface IAbilityRepository
     /// <returns>
     /// A collection of immediate abilities that are triggered by an event.
     /// </returns>
-    public IEnumerable<Ability> GetImmediateAbilitiesByEvent(TriggerEvent triggerEvent);
+    public IEnumerable<RegisteredAbility> GetImmediateAbilitiesByEvent(TriggerEvent triggerEvent);
 
     /// <summary>
     /// Gets all the abilities that a player can activate during an open game state.
@@ -58,7 +90,7 @@ internal interface IAbilityRepository
     /// <returns>
     /// A collection of abilities that the player can activate during an open game state.
     /// </returns>
-    public IEnumerable<Ability> GetManualAbilities();
+    public IEnumerable<RegisteredAbility> GetManualAbilities();
 
     /// <summary>
     /// Gets all the normal triggered abilities that are triggered by a specific event.
@@ -67,7 +99,7 @@ internal interface IAbilityRepository
     /// <returns>
     /// A collection of abilities that can be triggered by the event.
     /// </returns>
-    public IEnumerable<Ability> GetTriggeredAbilitiesByEvent(TriggerEvent triggerEvent);
+    public IEnumerable<RegisteredAbility> GetTriggeredAbilitiesByEvent(TriggerEvent triggerEvent);
     
     /// <summary>
     /// Increments the activation count for a global group.
@@ -97,7 +129,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="resetEvent">The reset event occurring.</param>
     /// <returns>The abilities that got reset.</returns>
-    public IEnumerable<Ability> ResetAbilities(ResetEvent resetEvent);
+    public IEnumerable<RegisteredAbility> ResetAbilities(ResetEvent resetEvent);
     
     /// <summary>
     /// Resets the activation counts for a reset event.

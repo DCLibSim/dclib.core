@@ -3,30 +3,31 @@ namespace DCLib.Core.Rules.Repositories.AbilityRepository.Models;
 using System.Collections;
 using Abstractions.Models;
 using Abstractions.Types;
+using DCLib.Core.Rules.Models;
 
 /// <summary>
-/// A list of abilities, used for sorting triggered abilities.
+/// A list of registered abilities, used for sorting triggered abilities.
 /// It automatically sorts all items in the list by their <see cref="Ability.Event"/>.
 /// </summary>
-internal sealed class TriggeredAbilityList : ICollection<Ability>
+internal sealed class TriggeredAbilityList : ICollection<RegisteredAbility>
 {
-    private readonly HashSet<Ability> abilities;
+    private readonly HashSet<RegisteredAbility> abilities;
 
-    private readonly Dictionary<TriggerEvent, List<Ability>> abilitiesByEvent;
+    private readonly Dictionary<TriggerEvent, List<RegisteredAbility>> abilitiesByEvent;
 
     public TriggeredAbilityList()
     {
         abilities = new();
-        abilitiesByEvent = Enum.GetValues<TriggerEvent>().ToDictionary(v => v, _ => new List<Ability>());
+        abilitiesByEvent = Enum.GetValues<TriggerEvent>().ToDictionary(v => v, _ => new List<RegisteredAbility>());
     }
 
     public int Count => abilities.Count;
 
     public bool IsReadOnly => false;
 
-    public IEnumerable<Ability> this[TriggerEvent triggerEvent] => abilitiesByEvent[triggerEvent];
+    public IEnumerable<RegisteredAbility> this[TriggerEvent triggerEvent] => abilitiesByEvent[triggerEvent];
 
-    public void Add(Ability item)
+    public void Add(RegisteredAbility item)
     {
         AddToList(item);
     }
@@ -41,22 +42,22 @@ internal sealed class TriggeredAbilityList : ICollection<Ability>
         }
     }
 
-    public bool Contains(Ability item)
+    public bool Contains(RegisteredAbility item)
     {
         return abilities.Contains(item);
     }
 
-    public void CopyTo(Ability[] array, int arrayIndex)
+    public void CopyTo(RegisteredAbility[] array, int arrayIndex)
     {
         abilities.CopyTo(array, arrayIndex);
     }
 
-    public IEnumerator<Ability> GetEnumerator()
+    public IEnumerator<RegisteredAbility> GetEnumerator()
     {
         return abilities.GetEnumerator();
     }
 
-    public bool Remove(Ability item)
+    public bool Remove(RegisteredAbility item)
     {
         return RemoveFromList(item);
     }
@@ -66,7 +67,7 @@ internal sealed class TriggeredAbilityList : ICollection<Ability>
         return GetEnumerator();
     }
 
-    private void AddToList(Ability ability)
+    private void AddToList(RegisteredAbility ability)
     {
         // Don't add the ability if it does not have a trigger event.
         // As it won't ever be usable.
@@ -84,7 +85,7 @@ internal sealed class TriggeredAbilityList : ICollection<Ability>
         }
     }
 
-    private bool RemoveFromList(Ability ability)
+    private bool RemoveFromList(RegisteredAbility ability)
     {
         // No events to loop over, so simply attempt to remove it from the list.
         if (ability.Event == TriggerEvent.None)

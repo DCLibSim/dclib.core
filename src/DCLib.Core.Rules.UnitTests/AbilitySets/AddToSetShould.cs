@@ -3,6 +3,7 @@ namespace DCLib.Core.Rules.UnitTests.AbilitySets;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository.Models;
+using Models;
 
 public sealed class AddToSetShould
 {
@@ -77,9 +78,9 @@ public sealed class AddToSetShould
         Assert.Contains(ability, set.AbilitiesToReset[ResetEvent.TurnEnd]);
     }
 
-    private Ability CreateAbility(AbilityType type, ResetEvent resetEvent = 0)
+    private RegisteredAbility CreateAbility(AbilityType type, ResetEvent resetEvent = 0)
     {
-        return new Ability
+        return new()
         {
             AbilityIdentifier = Guid.NewGuid(),
             Source = sourceCard,

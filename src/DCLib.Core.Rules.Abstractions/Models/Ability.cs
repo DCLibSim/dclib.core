@@ -8,7 +8,7 @@ using Types;
 /// Represents an ability that can be applied to game cards, defining how effects are triggered, activated, and managed within the game rules.
 /// Abilities encapsulate the logic for continuous effects, triggered responses, and immediate actions based on game events.
 /// </summary>
-public sealed class Ability
+public class Ability
 {
     /// <summary>
     /// THe unique identifier of the ability.
@@ -25,12 +25,16 @@ public sealed class Ability
     /// The source of the ability, used to determine which card is attempting to affect <see cref="Handler"/>.
     /// If the source of the ability was a <see cref="GameInstance"/>, the source should be the <see cref="GameInstance.TopCard"/>.
     /// </summary>
-    public required GameCardId Source { get; init; }
+    public required AbilityHandler Source { get; init; }
 
     /// <summary>
     /// The card that this ability or effect is being applied to.
+    /// This is null for unregistered abilities that haven't been assigned to a handler yet.
     /// </summary>
-    public AbilityHandler Handler { get; internal set; }
+    /// <remarks>
+    /// Should only be set once on Registration.
+    /// </remarks>
+    public virtual AbilityHandler? Handler { get; set; }
 
     /// <summary>
     /// The ability type which determines how an effect activates.
@@ -38,7 +42,7 @@ public sealed class Ability
     /// <remarks>
     /// An unknown ability type never activates.
     /// </remarks>
-    public AbilityType AbilityType { get; internal set; } = AbilityType.Unknown;
+    public AbilityType AbilityType { get; set; } = AbilityType.Unknown;
 
     /// <summary>
     /// The ability type modifier, which determines how the ability type interacts with the game.
@@ -46,68 +50,68 @@ public sealed class Ability
     /// <remarks>
     /// 
     /// </remarks>
-    public AbilityTypeModifier AbilityTypeModifier { get; internal set; } = AbilityTypeModifier.None;
+    public AbilityTypeModifier AbilityTypeModifier { get; set; } = AbilityTypeModifier.None;
 
     /// <summary>
     /// Limits how many times this ability can be activated per turn or game phase, preventing overuse.
     /// </summary>
-    public ActivationCountLimit? ActivationLimit { get; private set; }
+    public ActivationCountLimit? ActivationLimit { get; set; }
 
     /// <summary>
     /// A property used purely for categorising the effect for other effects to reference.
     /// It determines the timing the ability is allowed to occur.
     /// </summary>
-    public uint CategoryTiming { get; private set; } = (uint) Timing.None;
+    public uint CategoryTiming { get; set; } = (uint) Timing.None;
 
     /// <summary>
     /// A property used purely for categorising the effect for other effects to reference.
     /// It determines which keyword the ability is. It only tracks the keywords that aren't
     /// called by other abilities. (e.g. Collision, Blocker)
     /// </summary>
-    public uint CategoryKeywordAbility { get; private set; } = (uint) AbilityKeyword.None;
+    public uint CategoryKeywordAbility { get; set; } = (uint) AbilityKeyword.None;
 
     /// <summary>
     /// A property used purely for categorising the effect for other effects to reference.
     /// It determines which keyword(s) the ability calls. It only tracks the keywords that are
     /// called by other abilities. (e.g. Blitz)
     /// </summary>
-    public uint CategoryKeywordEffect { get; private set; } = (uint) EffectKeyword.None;
+    public uint CategoryKeywordEffect { get; set; } = (uint) EffectKeyword.None;
 
     /// <summary>
     /// A property used purely for categorising the effect for other effects to reference.
     /// It determines which effect icon(s) the ability has attached to it.
     /// </summary>
-    public uint CategoryEffectIcon { get; private set; } = (uint) EffectIcon.None;
+    public uint CategoryEffectIcon { get; set; } = (uint) EffectIcon.None;
 
     /// <summary>
     /// A property used for defining what string identifier to use for describing the ability
     /// in an ability selection screen.
     /// </summary>
-    public StringIdentifier? Description { get; private set; }
+    public StringIdentifier? Description { get; set; }
 
     /// <summary>
     /// A list of special properties belonging to the card, used for categorisation and determines
     /// how an effect may apply.
     /// </summary>
-    public AbilityProperty Properties { get; private set; }
+    public AbilityProperty Properties { get; set; }
 
     /// <summary>
     /// The event that causes a <see cref="AbilityType.Triggered"/> or <see cref="AbilityType.Immediate"/> to trigger,
     /// it is not relevant to other ability types.
     /// If a triggered or immediate ability has a no trigger, it will never trigger or activate.
     /// </summary>
-    public TriggerEvent Event { get; internal set; } = TriggerEvent.None;
+    public TriggerEvent Event { get; set; } = TriggerEvent.None;
 
     /// <summary>
     /// The event that causes the ability to be removed from its <see cref="Handler"/>, and no longer apply.
     /// Used to manage ability duration and cleanup in game state.
     /// </summary>
-    public ResetInformation ResetInformation { get; internal set; } = new(ResetEvent.None, 0);
+    public ResetInformation ResetInformation { get; set; } = new(ResetEvent.None, 0);
 
     /// <summary>
     /// The locations this ability can be applied.
     /// </summary>
-    public Location Location { get; internal set; } = Location.AllZones;
+    public Location Location { get; set; } = Location.AllZones;
 
     /// <summary>
     /// The trigger condition of the ability, if an event is triggered. This determines

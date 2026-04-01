@@ -11,6 +11,7 @@
   <Project Path="DCLib.Core.Data/DCLib.Core.Data.csproj" />
   <Project Path="DCLib.Core.Rules.Abstractions/DCLib.Core.Rules.Abstractions.csproj" />
   <Project Path="DCLib.Core.Rules/DCLib.Core.Rules.csproj" />
+  <Project Path="DCLib.Effects.Lua/DCLib.Effects.Lua.csproj" />
   <Project Path="DCLib.Game/DCLib.csproj">
     <BuildType Solution="Release|*" Project="ExportRelease" />
   </Project>

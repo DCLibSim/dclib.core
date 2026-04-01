@@ -4,6 +4,7 @@ using System;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
+using Models;
 using Xunit;
 
 public sealed class AddAbilityShould
@@ -17,12 +18,12 @@ public sealed class AddAbilityShould
             AbilityIdentifier = new AbilityId(),
             AbilityType = AbilityType.Continuous,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
         };
         var repository = new AbilityRepository();
         
         // Act
-        repository.AddAbility(ability);
+        var abilityId = repository.CreateAbility(new GameCardId());
+        repository.RegisterAbility(abilityId, new GameInstanceId());
 
         // Assert
         Assert.Contains(ability, repository.GetContinuousAbilities());
@@ -32,7 +33,7 @@ public sealed class AddAbilityShould
     public void AddsActivatedAbilityToRepository()
     {
         // Arrange
-        var ability = new Ability
+        var ability = new RegisteredAbility()
         {
             AbilityIdentifier = Guid.NewGuid(),
             AbilityType = AbilityType.Activated,
