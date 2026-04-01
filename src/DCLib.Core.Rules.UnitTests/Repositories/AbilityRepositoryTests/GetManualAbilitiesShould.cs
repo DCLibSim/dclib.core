@@ -10,20 +10,20 @@ public sealed class GetManualAbilitiesShould
     public void ReturnsAllActivatedAbilities()
     {
         // Arrange
-        var ability = new Ability
+        var abilityId = Guid.NewGuid();
+        var repository = new AbilityRepository();
+        repository.AddAbility(new Ability
         {
-            AbilityIdentifier = Guid.NewGuid(),
+            AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Activated,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
-        };
-        var repository = new AbilityRepository();
-        repository.AddAbility(ability);
+        });
 
         // Act
         var result = repository.GetManualAbilities();
 
         // Assert
-        Assert.Contains(ability, result);
+        Assert.Single(result, a => a.AbilityIdentifier == abilityId);
     }
 }

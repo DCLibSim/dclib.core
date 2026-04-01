@@ -119,7 +119,29 @@ internal partial class AbilityRepository
         return abilityId;
     }
 
-    
+    /// <summary>
+    /// Adds an ability to the repository. If the ability has a handler, it is registered; otherwise, it is added as unregistered.
+    /// </summary>
+    /// <param name="ability">The ability to add.</param>
+    public void AddAbility(Ability ability)
+    {
+        if (ability.Handler != null)
+        {
+            // Only register if AbilityType is valid
+            if (ability.AbilityType == AbilityType.Unknown)
+            {
+                return;
+            }
+            // Register it
+            unregisteredAbilities[ability.AbilityIdentifier] = ability;
+            RegisterAbility(ability.AbilityIdentifier, ability.Handler.Value);
+        }
+        else
+        {
+            // Add as unregistered
+            unregisteredAbilities[ability.AbilityIdentifier] = ability;
+        }
+    }
 
     public bool RemoveAbility(AbilityId abilityId)
     {

@@ -10,22 +10,22 @@ public sealed class RemoveAbilityShould
     public void RemovesAbilitySuccessfully()
     {
         // Arrange
-        var ability = new Ability
+        var abilityId = Guid.NewGuid();
+        var repository = new AbilityRepository();
+        repository.AddAbility(new Ability
         {
-            AbilityIdentifier = Guid.NewGuid(),
+            AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Continuous,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
-        };
-        var repository = new AbilityRepository();
-        repository.AddAbility(ability);
+        });
 
         // Act
-        var removed = repository.RemoveAbility(ability.AbilityIdentifier);
+        var removed = repository.RemoveAbility(abilityId);
 
         // Assert
         Assert.True(removed);
-        Assert.DoesNotContain(ability, repository.GetContinuousAbilities());
+        Assert.Empty(repository.GetContinuousAbilities());
     }
     
     

@@ -10,24 +10,24 @@ public sealed class ResetAbilitiesShould
     public void ResetsAbilitiesForTriggerEvent()
     {
         // Arrange
-        var ability = new Ability
+        var abilityId = Guid.NewGuid();
+        var repository = new AbilityRepository();
+        repository.AddAbility(new Ability
         {
-            AbilityIdentifier = Guid.NewGuid(),
+            AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Triggered,
             Event = TriggerEvent.Played,
             ResetInformation = new(ResetEvent.TurnEnd,0),
             Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
-        };
-        var repository = new AbilityRepository();
-        repository.AddAbility(ability);
+        });
 
         // Act
         var resetAbilities = repository.ResetAbilities(ResetEvent.TurnEnd);
 
         // Assert
-        Assert.Contains(ability, resetAbilities);
-        Assert.DoesNotContain(ability, repository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played));
+        Assert.Single(resetAbilities, a => a.AbilityIdentifier == abilityId);
+        Assert.Empty(repository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played));
     }
     
     [Fact]
@@ -47,7 +47,7 @@ public sealed class ResetAbilitiesShould
         var reset = repo.ResetAbilities(ResetEvent.TurnEnd);
 
         Assert.Empty(reset);
-        Assert.Contains(ability, repo.GetContinuousAbilities());
+        Assert.Single(repo.GetContinuousAbilities(), a => a.AbilityIdentifier == ability.AbilityIdentifier);
     }
 
     [Fact]

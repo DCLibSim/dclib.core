@@ -10,43 +10,43 @@ public sealed class GetTriggeredAbilitiesByEventShould
     public void ReturnsAllTriggeredAbilitiesForEvent()
     {
         // Arrange
-        var ability = new Ability
+        var abilityId = Guid.NewGuid();
+        var repository = new AbilityRepository();
+        repository.AddAbility(new Ability
         {
-            AbilityIdentifier = Guid.NewGuid(),
+            AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Triggered,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
             Event =  TriggerEvent.Played,
-        };
-        var repository = new AbilityRepository();
-        repository.AddAbility(ability);
+        });
 
         // Act
         var result = repository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played);
 
         // Assert
-        Assert.Contains(ability, result);
+        Assert.Single(result, a => a.AbilityIdentifier == abilityId);
     }
     
     [Fact]
     public void DoesNotReturnTriggeredAbilityForOtherEvent()
     {
         // Arrange
-        var ability = new Ability
+        var abilityId = Guid.NewGuid();
+        var repository = new AbilityRepository();
+        repository.AddAbility(new Ability
         {
-            AbilityIdentifier = Guid.NewGuid(),
+            AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Triggered,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
             Event =  TriggerEvent.Attack,
-        };
-        var repository = new AbilityRepository();
-        repository.AddAbility(ability);
+        });
 
         // Act
         var result = repository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played);
 
         // Assert
-        Assert.DoesNotContain(ability, result);
+        Assert.Empty(result);
     }
 }

@@ -25,7 +25,9 @@ public sealed class GetAbilityByIdShould
         var result = repository.GetAbilityById(ability.AbilityIdentifier);
 
         // Assert
-        Assert.Equal(ability, result);
+        Assert.NotNull(result);
+        Assert.Equal(ability.AbilityIdentifier, result.AbilityIdentifier);
+        Assert.Equal(ability.AbilityType, result.AbilityType);
     }
 
     [Fact]

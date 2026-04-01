@@ -10,43 +10,43 @@ public sealed class GetImmediateAbilitiesByEventShould
     public void ReturnsAllImmediateAbilitiesForEvent()
     {
         // Arrange
-        var ability = new Ability
+        var abilityId = Guid.NewGuid();
+        var repository = new AbilityRepository();
+        repository.AddAbility(new Ability
         {
-            AbilityIdentifier = Guid.NewGuid(),
+            AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Immediate,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
             Event = TriggerEvent.Played,
-        };
-        var repository = new AbilityRepository();
-        repository.AddAbility(ability);
+        });
 
         // Act
         var result = repository.GetImmediateAbilitiesByEvent(TriggerEvent.Played);
 
         // Assert
-        Assert.Contains(ability, result);
+        Assert.Single(result, a => a.AbilityIdentifier == abilityId);
     }
     
     [Fact]
     public void DoesNotReturnImmediateAbilitiesForOtherEvent()
     {
         // Arrange
-        var ability = new Ability
+        var abilityId = Guid.NewGuid();
+        var repository = new AbilityRepository();
+        repository.AddAbility(new Ability
         {
-            AbilityIdentifier = Guid.NewGuid(),
+            AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Immediate,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
             Event = TriggerEvent.SecurityAdded,
-        };
-        var repository = new AbilityRepository();
-        repository.AddAbility(ability);
+        });
 
         // Act
         var result = repository.GetImmediateAbilitiesByEvent(TriggerEvent.Played);
 
         // Assert
-        Assert.DoesNotContain(ability, result);
+        Assert.Empty(result);
     }
 }

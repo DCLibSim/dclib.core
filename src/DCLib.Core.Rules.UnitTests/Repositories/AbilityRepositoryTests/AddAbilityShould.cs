@@ -13,79 +13,74 @@ public sealed class AddAbilityShould
     public void AddsContinuousAbilityToRepository()
     {
         // Arrange
-        var ability = new Ability
-        {
-            AbilityIdentifier = new AbilityId(),
-            AbilityType = AbilityType.Continuous,
-            Source = new GameCardId(), OriginalSource = new GameCardId(),
-        };
         var repository = new AbilityRepository();
         
         // Act
         var abilityId = repository.CreateAbility(new GameCardId());
+        repository.SetAbilityType(abilityId, AbilityType.Continuous);
         repository.RegisterAbility(abilityId, new GameInstanceId());
 
         // Assert
-        Assert.Contains(ability, repository.GetContinuousAbilities());
+        Assert.Single(repository.GetContinuousAbilities(), a => a.AbilityIdentifier == abilityId);
     }
 
     [Fact]
     public void AddsActivatedAbilityToRepository()
     {
         // Arrange
-        var ability = new RegisteredAbility()
+        var abilityId = Guid.NewGuid();
+        var repository = new AbilityRepository();
+        
+        // Act
+        repository.AddAbility(new Ability
         {
-            AbilityIdentifier = Guid.NewGuid(),
+            AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Activated,
             Source = new GameCardId(),
             OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
-        };
-        var repository = new AbilityRepository();
-        
-        // Act
-        repository.AddAbility(ability);
+        });
 
         // Assert
-        Assert.Contains(ability, repository.GetManualAbilities());
+        Assert.Single(repository.GetManualAbilities(), a => a.AbilityIdentifier == abilityId);
     }
 
     [Fact]
     public void AddsTriggeredAbilityToRepository()
     {
         // Arrange
-        var ability = new Ability
+        var abilityId = Guid.NewGuid();
+        var repository = new AbilityRepository();
+        
+        // Act
+        repository.AddAbility(new Ability
         {
-            AbilityIdentifier = Guid.NewGuid(),
+            AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Triggered,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
             Event =  TriggerEvent.Played,
-        };
-        var repository = new AbilityRepository();
-        
-        // Act
-        repository.AddAbility(ability);
+        });
 
         // Assert
-        Assert.Contains(ability, repository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played).Concat(repository.GetTriggeredAbilitiesByEvent(TriggerEvent.Attack))); 
+        Assert.Single(repository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played), a => a.AbilityIdentifier == abilityId);
     }
 
     [Fact]
     public void AddsImmediateAbilityToRepository()
     {
-        var ability = new Ability
+        var abilityId = Guid.NewGuid();
+        var repository = new AbilityRepository();
+        repository.AddAbility(new Ability
         {
-            AbilityIdentifier = Guid.NewGuid(),
+            AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Immediate,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameInstanceId(),
             Event = TriggerEvent.Played,
-        };
-        var repository = new AbilityRepository();
-        repository.AddAbility(ability);
+        });
 
-        Assert.Contains(ability, repository.GetImmediateAbilitiesByEvent(TriggerEvent.Played).Concat(repository.GetImmediateAbilitiesByEvent(TriggerEvent.Attack)));
+        Assert.Single(repository.GetImmediateAbilitiesByEvent(TriggerEvent.Played), a => a.AbilityIdentifier == abilityId);
     }
     
     [Fact]
