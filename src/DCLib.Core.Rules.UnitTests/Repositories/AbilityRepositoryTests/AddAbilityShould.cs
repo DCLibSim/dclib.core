@@ -4,7 +4,6 @@ using System;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
-using Models;
 using Xunit;
 
 public sealed class AddAbilityShould
@@ -18,7 +17,7 @@ public sealed class AddAbilityShould
         // Act
         var abilityId = repository.CreateAbility(new GameCardId());
         repository.SetAbilityType(abilityId, AbilityType.Continuous);
-        repository.RegisterAbility(abilityId, new GameInstanceId());
+        repository.RegisterAbility(abilityId, new GameCharacterId());
 
         // Assert
         Assert.Single(repository.GetContinuousAbilities(), a => a.AbilityIdentifier == abilityId);
@@ -38,7 +37,7 @@ public sealed class AddAbilityShould
             AbilityType = AbilityType.Activated,
             Source = new GameCardId(),
             OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
         });
 
         // Assert
@@ -58,7 +57,7 @@ public sealed class AddAbilityShould
             AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Triggered,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
             Event =  TriggerEvent.Played,
         });
 
@@ -76,7 +75,7 @@ public sealed class AddAbilityShould
             AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Immediate,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
             Event = TriggerEvent.Played,
         });
 
@@ -92,7 +91,7 @@ public sealed class AddAbilityShould
             AbilityIdentifier = Guid.NewGuid(),
             AbilityType = AbilityType.Unknown,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
         };
 
         repo.AddAbility(ability);

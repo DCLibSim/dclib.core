@@ -13,8 +13,8 @@ internal sealed class GameFieldRepository : IGameFieldRepository
     // Dictionaries used for quick-lookups of card/instance ownership and location.
     private readonly Dictionary<GameCardId, Player> cardControllers = new();
     private readonly Dictionary<GameCardId, Location> cardLocations = new();
-    private readonly Dictionary<GameInstanceId, Player> instanceControllers = new();
-    private readonly Dictionary<GameInstanceId, Location> instanceLocations = new();
+    private readonly Dictionary<GameCharacterId, Player> characterControllers = new();
+    private readonly Dictionary<GameCharacterId, Location> characterLocations = new();
     
     public void AddCard(Player player, GameCardId cardId, Location location)
     {
@@ -26,14 +26,14 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         AddCardInternal(field, player, cardId, location);
     }
 
-    public void AddInstance(Player player, GameInstanceId instanceId, Location location)
+    public void AddCharacter(Player player, GameCharacterId characterId, Location location)
     {
         if (!playerFields.TryGetValue(player, out var field))
         {
             throw new InvalidOperationException("Player field not found.");
         }
 
-        AddInstanceInternal(field, player, instanceId, location);
+        AddCharacterInternal(field, player, characterId, location);
     }
 
     public void AddPlayerField(Player player, IEnumerable<GameCard> playerCards)
@@ -74,9 +74,9 @@ internal sealed class GameFieldRepository : IGameFieldRepository
     public Location GetCardLocation(GameCardId cardId) =>
         cardLocations.GetValueOrDefault(cardId, Location.Unknown);
     
-    public Player? GetInstanceController(GameInstanceId instanceId)
+    public Player? GetCharacterController(GameCharacterId characterId)
     {
-        if (instanceControllers.TryGetValue(instanceId, out var controller))
+        if (characterControllers.TryGetValue(characterId, out var controller))
         {
             return controller;
         }
@@ -84,18 +84,18 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         return null;
     }
 
-    public Location GetInstanceLocation(GameInstanceId instanceId) =>
-        instanceLocations.GetValueOrDefault(instanceId, Location.Unknown);
+    public Location GetCharacterLocation(GameCharacterId characterId) =>
+        characterLocations.GetValueOrDefault(characterId, Location.Unknown);
 
-    public IEnumerable<GameInstanceId> GetInstancesInBattleArea(Player player)
+    public IEnumerable<GameCharacterId> GetCharactersInBattleArea(Player player)
     {
         return playerFields[player].BattleArea;
     }
 
-    public IEnumerable<GameInstanceId> GetInstancesInBreedingArea(Player player)
+    public IEnumerable<GameCharacterId> GetCharactersInBreedingArea(Player player)
     {
-        var instance = playerFields[player].BreedingArea;
-        return instance is not null ? [instance.Value] : [];
+        var character = playerFields[player].BreedingArea;
+        return character is not null ? [character.Value] : [];
     }
 
     public bool MoveCard(GameCardId cardId, Location newLocation)
@@ -113,25 +113,25 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         return true;
     }
 
-    public bool MoveInstance(GameInstanceId instanceId, Location newLocation)
+    public bool MoveCharacter(GameCharacterId characterId, Location newLocation)
     {
-        if (!instanceLocations.TryGetValue(instanceId, out var oldLocation))
+        if (!characterLocations.TryGetValue(characterId, out var oldLocation))
         {
-            throw new InvalidOperationException("Instance not found.");
+            throw new InvalidOperationException("Character not found.");
         }
 
         var owner = playerFields.Values
-            .FirstOrDefault(f => f.BreedingArea == instanceId || f.BattleArea.Contains(instanceId)) ?
+            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId)) ?
             .Player;
         if (!owner.HasValue)
         {
-            throw new InvalidOperationException("Instance owner not found.");
+            throw new InvalidOperationException("Character owner not found.");
         }
 
         var field = playerFields[owner.Value];
 
-        RemoveInstanceInternal(field, instanceId, oldLocation);
-        AddInstanceInternal(field, field.Player, instanceId, newLocation);
+        RemoveCharacterInternal(field, characterId, oldLocation);
+        AddCharacterInternal(field, field.Player, characterId, newLocation);
 
         return true;
     }
@@ -147,15 +147,15 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         RemoveCardInternal(field, cardId, cardLocations[cardId]);
     }
 
-    public void RemoveInstance(GameInstanceId instanceId)
+    public void RemoveCharacter(GameCharacterId characterId)
     {
-        if (!instanceLocations.TryGetValue(instanceId, out var location))
+        if (!characterLocations.TryGetValue(characterId, out var location))
         {
             return;
         }
 
         var owner = playerFields.Values
-            .FirstOrDefault(f => f.BreedingArea == instanceId || f.BattleArea.Contains(instanceId))?
+            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId))?
             .Player;
         if (!owner.HasValue)
         {
@@ -163,7 +163,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         }
 
         var field = playerFields[owner.Value];
-        RemoveInstanceInternal(field, instanceId, location);
+        RemoveCharacterInternal(field, characterId, location);
     }
 
     public void ShuffleDeck(Player player)
@@ -195,7 +195,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
             case Location.DigivolutionCard:
             case Location.LinkedCard:
             case Location.Instance:
-                field.InstanceCards.Add(cardId);
+                field.CharacterCards.Add(cardId);
                 break;
             case Location.Unknown:
             case Location.AllZones:
@@ -207,7 +207,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         cardLocations[cardId] = location;
     }
 
-    private void AddInstanceInternal(GameField field, Player controller, GameInstanceId instanceId, Location location)
+    private void AddCharacterInternal(GameField field, Player controller, GameCharacterId characterId, Location location)
     {
         switch (location)
         {
@@ -217,17 +217,17 @@ internal sealed class GameFieldRepository : IGameFieldRepository
                     throw new InvalidOperationException("Breeding area already occupied.");
                 }
 
-                field.BreedingArea = instanceId;
+                field.BreedingArea = characterId;
                 break;
             case Location.BattleArea:
-                field.BattleArea.Add(instanceId);
+                field.BattleArea.Add(characterId);
                 break;
             default:
-                throw new InvalidOperationException("Invalid instance location.");
+                throw new InvalidOperationException("Invalid character location.");
         }
 
-        instanceControllers.Add(instanceId, controller);
-        instanceLocations[instanceId] = location;
+        characterControllers.Add(characterId, controller);
+        characterLocations[characterId] = location;
     }
 
     private void RemoveCardInternal(GameField field, GameCardId cardId, Location location)
@@ -252,7 +252,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
             case Location.DigivolutionCard:
             case Location.LinkedCard:
             case Location.Instance:
-                field.InstanceCards.Remove(cardId);
+                field.CharacterCards.Remove(cardId);
                 break;
             case Location.Unknown:
             case Location.AllZones:
@@ -264,7 +264,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         cardLocations.Remove(cardId);
     }
 
-    private void RemoveInstanceInternal(GameField field, GameInstanceId instanceId, Location location)
+    private void RemoveCharacterInternal(GameField field, GameCharacterId characterId, Location location)
     {
         switch (location)
         {
@@ -272,11 +272,11 @@ internal sealed class GameFieldRepository : IGameFieldRepository
                 field.BreedingArea = null;
                 break;
             case Location.BattleArea:
-                field.BattleArea.Remove(instanceId);
+                field.BattleArea.Remove(characterId);
                 break;
         }
 
-        instanceControllers.Remove(instanceId);
-        instanceLocations.Remove(instanceId);
+        characterControllers.Remove(characterId);
+        characterLocations.Remove(characterId);
     }
 }

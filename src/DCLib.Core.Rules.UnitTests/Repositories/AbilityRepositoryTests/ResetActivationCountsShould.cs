@@ -10,7 +10,7 @@ public class ResetActivationCountsShould
     public void ResetsHandlerAndGlobalActivationCounts()
     {
         // Arrange
-        var handler = new HandlerEffectGroup(new GameInstanceId(), 0);
+        var handler = new HandlerEffectGroup(new GameCharacterId(), 0);
         var global = new GlobalEffectGroup("T-001", 0);
         var repository = new AbilityRepository();
         
@@ -28,7 +28,7 @@ public class ResetActivationCountsShould
     [Fact]
     public void ResetActivationCountsShouldDecrementHandlerCountdownThenReset()
     {
-        var group = new HandlerEffectGroup(new GameInstanceId(), 0);
+        var group = new HandlerEffectGroup(new GameCharacterId(), 0);
         var repository = new AbilityRepository();
         repository.RegisterHandlerActivationCount(group, new(ResetEvent.TurnEnd, 1));
 

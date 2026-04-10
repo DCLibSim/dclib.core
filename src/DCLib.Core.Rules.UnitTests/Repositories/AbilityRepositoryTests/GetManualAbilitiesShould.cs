@@ -17,7 +17,7 @@ public sealed class GetManualAbilitiesShould
             AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Activated,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
         });
 
         // Act

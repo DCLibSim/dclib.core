@@ -17,7 +17,7 @@ public sealed class GetTriggeredAbilitiesByEventShould
             AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Triggered,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
             Event =  TriggerEvent.Played,
         });
 
@@ -39,7 +39,7 @@ public sealed class GetTriggeredAbilitiesByEventShould
             AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Triggered,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
             Event =  TriggerEvent.Attack,
         });
 

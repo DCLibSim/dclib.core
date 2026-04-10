@@ -91,14 +91,14 @@ public sealed class PuzzleHandler
     }
 
     /// <summary>
-    /// Creates a game instance on the field at the specified location as a pending action.
+    /// Creates a game character on the field at the specified location as a pending action.
     /// </summary>
-    /// <param name="player">The player creating the instance.</param>
-    /// <param name="topCard">The top card of the instance.</param>
-    /// <param name="location">The location to create the instance at.</param>
-    public void CreateInstanceOnField(Player player, GameCardId topCard, Location location)
+    /// <param name="player">The player creating the character.</param>
+    /// <param name="topCard">The top card of the character.</param>
+    /// <param name="location">The location to create the character at.</param>
+    public void CreateCharacterOnField(Player player, GameCardId topCard, Location location)
     {
-        pendingActions.Add(() => gameStateService.CreateInstanceOnField(player, topCard, location));
+        pendingActions.Add(() => gameStateService.CreateCharacterOnField(player, topCard, location));
     }
 
     /// <summary>

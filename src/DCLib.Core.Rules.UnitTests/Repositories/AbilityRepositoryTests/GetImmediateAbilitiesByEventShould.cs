@@ -17,7 +17,7 @@ public sealed class GetImmediateAbilitiesByEventShould
             AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Immediate,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
             Event = TriggerEvent.Played,
         });
 
@@ -39,7 +39,7 @@ public sealed class GetImmediateAbilitiesByEventShould
             AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Immediate,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
             Event = TriggerEvent.SecurityAdded,
         });
 

@@ -29,7 +29,7 @@ public enum GameStateActionType
     Activate = 3,
     /// <summary>
     /// An action where the player can attack with a Digimon stack.
-    /// Associated with a <see cref="GameInstanceId"/>.
+    /// Associated with a <see cref="GameCharacterId"/>.
     /// </summary>
     Attack = 4,
 }

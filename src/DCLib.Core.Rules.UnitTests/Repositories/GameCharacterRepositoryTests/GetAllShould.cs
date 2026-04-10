@@ -1,14 +1,14 @@
-namespace DCLib.Core.Rules.UnitTests.Repositories.GameInstanceRepositoryTests;
+namespace DCLib.Core.Rules.UnitTests.Repositories.GameCharacterRepositoryTests;
 
 using Abstractions.Models;
-using Rules.Repositories.GameInstanceRepository;
+using Rules.Repositories.GameCharacterRepository;
 
 public sealed class GetAllShould
 {
     [Fact]
     public void ReturnAllInstances()
     {
-        var repo = new GameInstanceRepository();
+        var repo = new GameCharacterRepository();
 
         repo.Create(new GameCardId());
         repo.Create(new GameCardId());

@@ -17,7 +17,7 @@ public sealed class RemoveAbilityShould
             AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Continuous,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
         });
 
         // Act
@@ -39,7 +39,7 @@ public sealed class RemoveAbilityShould
             AbilityIdentifier = Guid.NewGuid(),
             AbilityType = AbilityType.Continuous,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
             ResetInformation = new(ResetEvent.TurnEnd, 1),
         };
         var repository = new AbilityRepository();

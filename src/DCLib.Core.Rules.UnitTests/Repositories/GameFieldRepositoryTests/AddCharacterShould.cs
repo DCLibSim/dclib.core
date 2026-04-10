@@ -4,20 +4,20 @@ using Abstractions.Models;
 using Abstractions.Types;
 using Rules.Repositories.GameFieldRepository;
 
-public sealed class AddInstanceShould
+public sealed class AddCharacterShould
 {
     [Fact]
-    public void AddInstanceToBreedingArea()
+    public void AddCharacterToBreedingArea()
     {
         var repo = new GameFieldRepository();
         var player = new Player();
-        var instanceId = new GameInstanceId();
+        var characterId = new GameCharacterId();
 
         repo.AddPlayerField(player, Array.Empty<GameCard>());
-        repo.AddInstance(player, instanceId, Location.BreedingArea);
+        repo.AddCharacter(player, characterId, Location.BreedingArea);
 
-        Assert.Equal(Location.BreedingArea, repo.GetInstanceLocation(instanceId));
-        Assert.Equal(player, repo.GetInstanceController(instanceId));
+        Assert.Equal(Location.BreedingArea, repo.GetCharacterLocation(characterId));
+        Assert.Equal(player, repo.GetCharacterController(characterId));
     }
 
     [Fact]
@@ -27,10 +27,10 @@ public sealed class AddInstanceShould
         var player = new Player();
 
         repo.AddPlayerField(player, Array.Empty<GameCard>());
-        repo.AddInstance(player, new GameInstanceId(), Location.BreedingArea);
+        repo.AddCharacter(player, new GameCharacterId(), Location.BreedingArea);
 
         Assert.Throws<InvalidOperationException>(() =>
-            repo.AddInstance(player, new GameInstanceId(), Location.BreedingArea));
+            repo.AddCharacter(player, new GameCharacterId(), Location.BreedingArea));
     }
 
     [Fact]
@@ -42,6 +42,6 @@ public sealed class AddInstanceShould
         repo.AddPlayerField(player, Array.Empty<GameCard>());
 
         Assert.Throws<InvalidOperationException>(() =>
-            repo.AddInstance(player, new GameInstanceId(), Location.Hand));
+            repo.AddCharacter(player, new GameCharacterId(), Location.Hand));
     }
 }

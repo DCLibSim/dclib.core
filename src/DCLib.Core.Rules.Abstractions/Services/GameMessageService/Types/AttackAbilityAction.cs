@@ -5,8 +5,8 @@ using Models;
 /// <summary>
 /// An action that defines a Digimon stack that the player can attack with.
 /// </summary>
-/// <param name="InstanceId">The Digimon stack that the player can attack with.</param>
-public sealed record AttackAbilityAction(GameInstanceId InstanceId) : IGameStateAction
+/// <param name="CharacterId">The Digimon stack that the player can attack with.</param>
+public sealed record AttackAbilityAction(GameCharacterId CharacterId) : IGameStateAction
 {
     /// <inheritdoc/>
     public GameStateActionType ActionType { get; init; } = GameStateActionType.Attack;
@@ -14,5 +14,5 @@ public sealed record AttackAbilityAction(GameInstanceId InstanceId) : IGameState
     /// <summary>
     /// The Digimon stack that the player can attack with.
     /// </summary>
-    public Guid Identifier { get; init; } = (Guid) InstanceId;
+    public Guid Identifier { get; init; } = (Guid) CharacterId;
 }

@@ -6,8 +6,8 @@ using Abstractions.Types;
 using DCLib.Core.Data;
 using Repositories.GameCardRepository;
 using Repositories.GameFieldRepository;
-using Repositories.GameInstanceRepository;
 using Repositories.GameStateRepository;
+using Repositories.GameCharacterRepository;
 
 /// <summary>
 /// Defines the rules and the actions performable by effects on the game state,
@@ -19,19 +19,19 @@ using Repositories.GameStateRepository;
 internal sealed class GameStateService
 {
     private readonly IGameCardRepository gameCardRepository;
-    private readonly IGameInstanceRepository gameInstanceRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
     private readonly AbilityService abilityService;
+    private readonly IGameCharacterRepository gameCharacterRepository;
 
     public GameStateService(IGameCardRepository gameCardRepository,
-        IGameInstanceRepository gameInstanceRepository,
+        IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
         AbilityService abilityService)
     {
         this.gameCardRepository = gameCardRepository;
-        this.gameInstanceRepository = gameInstanceRepository;
+        this.gameCharacterRepository = gameCharacterRepository;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
         this.abilityService = abilityService;
@@ -50,11 +50,11 @@ internal sealed class GameStateService
         return gameCard.FieldId;
     }
 
-    public GameInstanceId CreateInstanceOnField(Player player, GameCardId topCard, Location location)
+    public GameCharacterId CreateCharacterOnField(Player player, GameCardId topCard, Location location)
     {
-        var instance = gameInstanceRepository.Create(topCard);
-        gameFieldRepository.AddInstance(player, instance.FieldIdentifier, location);
-        return instance.FieldIdentifier;
+        var character = gameCharacterRepository.Create(topCard);
+        gameFieldRepository.AddCharacter(player, character.CharacterIdentifier, location);
+        return character.CharacterIdentifier;
     }
 
     public int DrawCards(Player player, int number)
@@ -141,39 +141,39 @@ internal sealed class GameStateService
 
             if (locations.HasFlag(Location.BattleArea))
             {
-                var cards = gameFieldRepository.GetInstancesInBattleArea(player)
-                    .SelectMany(i => gameInstanceRepository.GetAllCardsInInstance(i) ?? []);
+                var cards = gameFieldRepository.GetCharactersInBattleArea(player)
+                    .SelectMany(i => gameCharacterRepository.GetAllCardsInCharacter(i) ?? []);
                 results.UnionWith(cards);
             }
 
             if (locations.HasFlag(Location.BreedingArea))
             {
-                var cards = gameFieldRepository.GetInstancesInBreedingArea(player)
-                    .SelectMany(i => gameInstanceRepository.GetAllCardsInInstance(i) ?? []);
+                var cards = gameFieldRepository.GetCharactersInBreedingArea(player)
+                    .SelectMany(i => gameCharacterRepository.GetAllCardsInCharacter(i) ?? []);
                 results.UnionWith(cards);
             }
 
             if (locations.HasFlag(Location.DigivolutionCard))
             {
-                var cards = gameFieldRepository.GetInstancesInBattleArea(player)
-                    .Union(gameFieldRepository.GetInstancesInBreedingArea(player))
-                    .SelectMany(i => gameInstanceRepository.GetDigivolutionCards(i) ?? []);
+                var cards = gameFieldRepository.GetCharactersInBattleArea(player)
+                    .Union(gameFieldRepository.GetCharactersInBreedingArea(player))
+                    .SelectMany(i => gameCharacterRepository.GetDigivolutionCards(i) ?? []);
                 results.UnionWith(cards);
             }
 
             if (locations.HasFlag(Location.DigivolutionCard))
             {
-                var cards = gameFieldRepository.GetInstancesInBattleArea(player)
-                    .Union(gameFieldRepository.GetInstancesInBreedingArea(player))
-                    .SelectMany(i => gameInstanceRepository.GetLinkedCards(i) ?? []);
+                var cards = gameFieldRepository.GetCharactersInBattleArea(player)
+                    .Union(gameFieldRepository.GetCharactersInBreedingArea(player))
+                    .SelectMany(i => gameCharacterRepository.GetLinkedCards(i) ?? []);
                 results.UnionWith(cards);
             }
 
             if (locations.HasFlag(Location.Instance))
             {
-                var cards = gameFieldRepository.GetInstancesInBattleArea(player)
-                    .Union(gameFieldRepository.GetInstancesInBreedingArea(player))
-                    .Select(i => gameInstanceRepository.GetTopCard(i)!.Value);
+                var cards = gameFieldRepository.GetCharactersInBattleArea(player)
+                    .Union(gameFieldRepository.GetCharactersInBreedingArea(player))
+                    .Select(i => gameCharacterRepository.GetTopCard(i)!.Value);
                 results.UnionWith(cards);
             }
 
@@ -181,20 +181,20 @@ internal sealed class GameStateService
         }
     }
 
-    public IEnumerable<GameInstanceId> GetMatchingInstances(
-        Func<GameInstanceId, object?[], bool>? filter,
+    public IEnumerable<GameCharacterId> GetMatchingCharacters(
+        Func<GameCharacterId, object?[], bool>? filter,
         Player referencePlayer,
         Location locationSelf,
         Location locationOpponent,
-        IEnumerable<GameInstanceId>? exclude = null,
+        IEnumerable<GameCharacterId>? exclude = null,
         params object?[] filterArgs)
     {
-        var results = new HashSet<GameInstanceId>();
+        var results = new HashSet<GameCharacterId>();
 
         if (locationSelf != Location.Unknown)
         {
             results.UnionWith(
-                GetInstancesInLocations(referencePlayer, locationSelf)
+                GetCharactersInLocations(referencePlayer, locationSelf)
             );
         }
 
@@ -202,7 +202,7 @@ internal sealed class GameStateService
         {
             var opponent = Player.InvertPlayer(referencePlayer);
             results.UnionWith(
-                GetInstancesInLocations(opponent, locationOpponent)
+                GetCharactersInLocations(opponent, locationOpponent)
             );
         }
 
@@ -213,29 +213,29 @@ internal sealed class GameStateService
 
         if (filter is not null)
         {
-            results.RemoveWhere(instance => !filter(instance, filterArgs));
+            results.RemoveWhere(character => !filter(character, filterArgs));
         }
 
         return results;
 
-        IEnumerable<GameInstanceId> GetInstancesInLocations(Player player, Location locations)
+        IEnumerable<GameCharacterId> GetCharactersInLocations(Player player, Location locations)
         {
             if (locations == Location.Unknown)
-                return Enumerable.Empty<GameInstanceId>();
+                return Enumerable.Empty<GameCharacterId>();
 
-            var results = new HashSet<GameInstanceId>();
+            var results = new HashSet<GameCharacterId>();
 
             if (locations.HasFlag(Location.BattleArea))
             {
                 results.UnionWith(
-                    gameFieldRepository.GetInstancesInBattleArea(player)
+                    gameFieldRepository.GetCharactersInBattleArea(player)
                 );
             }
 
             if (locations.HasFlag(Location.BreedingArea))
             {
                 results.UnionWith(
-                    gameFieldRepository.GetInstancesInBreedingArea(player)
+                    gameFieldRepository.GetCharactersInBreedingArea(player)
                 );
             }
 
@@ -247,7 +247,7 @@ internal sealed class GameStateService
     {
         var reasonAbility = abilityService.GetCurrentActivatingAbility();
         var successfulPlays = 0;
-        var targets = new List<GameInstanceId>();
+        var targets = new List<GameCharacterId>();
 
         var gameCards = gameCardIds.Select(cId => gameCardRepository.Get(cId) ?? throw new InvalidOperationException($"Could not find card for {cId}."));
         var totalMemoryCost = ignoreMemoryCost == true ? 0 : gameCards.Sum(c => c.CardData.Cost);
@@ -261,14 +261,14 @@ internal sealed class GameStateService
         // Pay memory cost.
         gameStateRepository.AddMemory(reasonPlayer, -Math.Max(0, totalMemoryCost));
 
-        // Create new field instances.
+        // Create new field characters.
         foreach (var gameCard in gameCards)
         {
-            var instance = gameInstanceRepository.Create(gameCard.FieldId);
-            gameFieldRepository.AddInstance(reasonPlayer, instance.FieldIdentifier, Location.BattleArea);
+            var character = gameCharacterRepository.Create(gameCard.FieldId);
+            gameFieldRepository.AddCharacter(reasonPlayer, character.CharacterIdentifier, Location.BattleArea);
 
             // Increment the cards played by this action.
-            targets.Add(instance.FieldIdentifier);
+            targets.Add(character.CharacterIdentifier);
             successfulPlays++;
         }
 
@@ -280,7 +280,7 @@ internal sealed class GameStateService
             ReasonPlayer = reasonAbility is null ? reasonPlayer : null, // If the reason ability is populated let the ability service determine the reason player.
             TargetPlayer = playToField,
             TargetCards = gameCardIds,
-            TargetInstances = targets,
+            TargetCharacters = targets,
         });
 
         return successfulPlays;

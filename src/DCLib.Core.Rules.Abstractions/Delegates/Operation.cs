@@ -9,7 +9,7 @@ using Types;
 /// <param name="ability">The ability that this operation is attached to.</param>
 /// <param name="user">The player that is activating this ability.</param>
 /// <param name="targetCards">The target cards affected by the event that triggered this ability.</param>
-/// <param name="targetInstances">The target instances affected by the event that triggered this ability.</param>
+/// <param name="targetCharacters">The target characters affected by the event that triggered this ability.</param>
 /// <param name="targetPlayer">The player targeted by the event that triggered this ability.</param>
 /// <param name="reasonAbility">The ability that triggered this ability.</param>
 /// <param name="reasonPlayer">The player that owned the ability that triggered this ability.</param>
@@ -17,7 +17,7 @@ public delegate void OperationFunc(
     AbilityId ability,
     Player user,
     IEnumerable<GameCardId> targetCards,
-    IEnumerable<GameInstanceId> targetInstances,
+    IEnumerable<GameCharacterId> targetCharacters,
     Player? targetPlayer,
     AbilityId? reasonAbility,
     Player? reasonPlayer);

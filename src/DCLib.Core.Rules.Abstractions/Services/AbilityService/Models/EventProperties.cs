@@ -14,9 +14,9 @@ public sealed record EventProperties
     public IEnumerable<GameCardId> TargetCards { get; init; } = [];
 
     /// <summary>
-    /// The cards that the event targeted.
+    /// The characters that the event targeted.
     /// </summary>
-    public IEnumerable<GameInstanceId> TargetInstances { get; init; } = [];
+    public IEnumerable<GameCharacterId> TargetCharacters { get; init; } = [];
 
     /// <summary>
     /// The player that was affected by the event.

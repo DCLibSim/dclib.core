@@ -11,7 +11,7 @@ internal static class DefaultFunctions
         AbilityId _a,
         Player _u,
         IEnumerable<GameCardId> _c,
-        IEnumerable<GameInstanceId> _i,
+        IEnumerable<GameCharacterId> _i,
         Player? _tp,
         TriggerEvent? _ev,
         AbilityId? _ra,

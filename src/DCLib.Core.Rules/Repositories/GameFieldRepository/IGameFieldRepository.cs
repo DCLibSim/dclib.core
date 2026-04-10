@@ -28,12 +28,12 @@ internal interface IGameFieldRepository
     public void AddPlayerField(Player player, IEnumerable<GameCard> playerCards);
 
     /// <summary>
-    /// Adds a new game instance to the field at the specified location.
+    /// Adds a new game character to the field at the specified location.
     /// </summary>
-    /// <param name="player">The owner of the instance.</param>
-    /// <param name="instanceId">The instance to add.</param>
-    /// <param name="location">The location to place the instance in.</param>
-    public void AddInstance(Player player, GameInstanceId instanceId, Location location);
+    /// <param name="player">The owner of the character.</param>
+    /// <param name="characterId">The character to add.</param>
+    /// <param name="location">The location to place the character in.</param>
+    public void AddCharacter(Player player, GameCharacterId characterId, Location location);
     
     /// <summary>
     /// Gets the current controller of a card.
@@ -85,32 +85,32 @@ internal interface IGameFieldRepository
     public IEnumerable<GameCardId> GetCardsInTrash(Player player);
     
     /// <summary>
-    /// Retrieves the current controller of a game instance.
+    /// Retrieves the current controller of a game character.
     /// </summary>
-    /// <param name="instanceId">The instance to check.</param>
-    /// <returns>The instance's current controller.</returns>
-    public Player? GetInstanceController(GameInstanceId instanceId);
+    /// <param name="characterId">The character to check.</param>
+    /// <returns>The character's current controller.</returns>
+    public Player? GetCharacterController(GameCharacterId characterId);
 
     /// <summary>
-    /// Retrieves the current location of a game instance.
+    /// Retrieves the current location of a game character.
     /// </summary>
-    /// <param name="instanceId">The instance to check.</param>
-    /// <returns>The instance's current location, or <see cref="Location.Unknown"/> if not found.</returns>
-    public Location GetInstanceLocation(GameInstanceId instanceId);
+    /// <param name="characterId">The character to check.</param>
+    /// <returns>The character's current location, or <see cref="Location.Unknown"/> if not found.</returns>
+    public Location GetCharacterLocation(GameCharacterId characterId);
 
     /// <summary>
-    /// Gets all instances currently in the battle area.
+    /// Gets all characters currently in the battle area.
     /// </summary>
-    /// <param name="player">The player whose instances to check.</param>
-    /// <returns>A collection of instance Ids in the battle area.</returns>
-    public IEnumerable<GameInstanceId> GetInstancesInBattleArea(Player player);
+    /// <param name="player">The player whose characters to check.</param>
+    /// <returns>A collection of character Ids in the battle area.</returns>
+    public IEnumerable<GameCharacterId> GetCharactersInBattleArea(Player player);
 
     /// <summary>
-    /// Gets all instances currently in the breeding area.
+    /// Gets all characters currently in the breeding area.
     /// </summary>
-    /// <param name="player">The player whose instances to check.</param>
-    /// <returns>A collection of instance Ids in the breeding area.</returns>
-    public IEnumerable<GameInstanceId> GetInstancesInBreedingArea(Player player);
+    /// <param name="player">The player whose characters to check.</param>
+    /// <returns>A collection of character Ids in the breeding area.</returns>
+    public IEnumerable<GameCharacterId> GetCharactersInBreedingArea(Player player);
 
     /// <summary>
     /// Moves a card to a new location on the field.
@@ -122,12 +122,12 @@ internal interface IGameFieldRepository
     public bool MoveCard(GameCardId cardId, Location newLocation);
 
     /// <summary>
-    /// Moves a game instance to a new location (e.g. Breeding Area to Battle Area).
+    /// Moves a game character to a new location (e.g. Breeding Area to Battle Area).
     /// </summary>
-    /// <param name="instanceId">The instance to move.</param>
+    /// <param name="characterId">The character to move.</param>
     /// <param name="newLocation">The destination location.</param>
     /// <returns>True if the move succeeded; otherwise false.</returns>
-    public bool MoveInstance(GameInstanceId instanceId, Location newLocation);
+    public bool MoveCharacter(GameCharacterId characterId, Location newLocation);
 
     /// <summary>
     /// Completely removes a card from the game field.
@@ -137,11 +137,11 @@ internal interface IGameFieldRepository
     public void RemoveCard(GameCardId cardId);
 
     /// <summary>
-    /// Removes a game instance from the field.
+    /// Removes a game character from the field.
     /// Any associated cards are expected to be handled by higher-level services.
     /// </summary>
-    /// <param name="instanceId">The instance to remove.</param>
-    public void RemoveInstance(GameInstanceId instanceId);
+    /// <param name="characterId">The character to remove.</param>
+    public void RemoveCharacter(GameCharacterId characterId);
     
     /// <summary>
     /// Shuffles the player's deck, and re-organises the cards in a random order.

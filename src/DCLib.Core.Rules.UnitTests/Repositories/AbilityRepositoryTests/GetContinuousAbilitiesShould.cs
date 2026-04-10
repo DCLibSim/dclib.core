@@ -17,7 +17,7 @@ public sealed class GetContinuousAbilitiesShould
             AbilityIdentifier = abilityId,
             AbilityType = AbilityType.Continuous,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
         });
 
         // Act

@@ -16,7 +16,7 @@ public sealed class GetAbilityByIdShould
             AbilityType = AbilityType.Continuous,
             Source = new GameCardId(),
             OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
         };
         var repository = new AbilityRepository();
         repository.AddAbility(ability);

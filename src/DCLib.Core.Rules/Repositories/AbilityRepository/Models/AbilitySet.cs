@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.Repositories.AbilityRepository.Models;
 
-using Abstractions.Models;
 using Abstractions.Types;
 using Rules.Models;
 

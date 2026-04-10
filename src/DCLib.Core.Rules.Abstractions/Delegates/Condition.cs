@@ -9,7 +9,7 @@ using Types;
 /// <param name="ability">The ability that this condition belongs to.</param>
 /// <param name="user">The player that the ability belongs to.</param>
 /// <param name="targetCards">The cards that are affected the event.</param>
-/// <param name="targetInstaces">The instances that are affected by the event.</param>
+/// <param name="targetCharacters">The characters that are affected by the event.</param>
 /// <param name="targetPlayer">The player that was affected by the event.</param>
 /// <param name="triggerEvent">The event that triggered this ability.</param>
 /// <param name="reasonAbility">The ability that triggered this ability, if it exists.</param>
@@ -19,7 +19,7 @@ public delegate bool ConditionFunc(
     AbilityId ability,
     Player user,
     IEnumerable<GameCardId> targetCards,
-    IEnumerable<GameInstanceId> targetInstaces,
+    IEnumerable<GameCharacterId> targetCharacters,
     Player? targetPlayer,
     TriggerEvent? triggerEvent,
     AbilityId? reasonAbility,

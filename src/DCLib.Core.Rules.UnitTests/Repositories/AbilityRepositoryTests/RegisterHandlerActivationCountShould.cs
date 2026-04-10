@@ -13,7 +13,7 @@ public class RegisterHandlerActivationCountShould
     public void IncrementsCount_WhenCalled()
     {
         // Arrange
-        var group = new HandlerEffectGroup(new GameInstanceId(), 0);
+        var group = new HandlerEffectGroup(new GameCharacterId(), 0);
         
         // Act
         repository.RegisterHandlerActivationCount(group);
@@ -26,7 +26,7 @@ public class RegisterHandlerActivationCountShould
     public void RegistersResetEvent_AndResetsCount()
     {
         // Arrange
-        var group = new HandlerEffectGroup(new GameInstanceId(), 0);
+        var group = new HandlerEffectGroup(new GameCharacterId(), 0);
         
         // Act
         repository.RegisterHandlerActivationCount(group, new(ResetEvent.TurnEnd, 0));

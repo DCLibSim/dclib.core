@@ -12,7 +12,7 @@ public class CheckHandlerActivationCountShould
     public void ReturnsZero_WhenGroupNotRegistered()
     {
         // Arrange
-        var group = new HandlerEffectGroup(new GameInstanceId(), 0);
+        var group = new HandlerEffectGroup(new GameCharacterId(), 0);
         
         // Act
         var result = repository.CheckHandlerActivationCount(group);
@@ -25,7 +25,7 @@ public class CheckHandlerActivationCountShould
     public void ReturnsCorrectCount_WhenGroupRegisteredMultipleTimes()
     {
         // Arrange
-        var group = new HandlerEffectGroup(new GameInstanceId(), 0);
+        var group = new HandlerEffectGroup(new GameCharacterId(), 0);
         repository.RegisterHandlerActivationCount(group);
         repository.RegisterHandlerActivationCount(group);
         

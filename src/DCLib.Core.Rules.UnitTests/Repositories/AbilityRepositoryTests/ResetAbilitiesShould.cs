@@ -19,7 +19,7 @@ public sealed class ResetAbilitiesShould
             Event = TriggerEvent.Played,
             ResetInformation = new(ResetEvent.TurnEnd,0),
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
         });
 
         // Act
@@ -40,7 +40,7 @@ public sealed class ResetAbilitiesShould
             AbilityType = AbilityType.Continuous,
             ResetInformation = new(ResetEvent.None, 0),
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
         };
 
         repo.AddAbility(ability);
@@ -61,7 +61,7 @@ public sealed class ResetAbilitiesShould
             Event = TriggerEvent.Played,
             ResetInformation = new(ResetEvent.TurnEnd,0),
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
         };
         var abilityToDecrement = new Ability
         {
@@ -70,7 +70,7 @@ public sealed class ResetAbilitiesShould
             Event = TriggerEvent.Played,
             ResetInformation = new(ResetEvent.TurnEnd,1),
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
         };
         var repository = new AbilityRepository();
         repository.AddAbility(abilityToRemove);
@@ -106,7 +106,7 @@ public sealed class ResetAbilitiesShould
             Event = TriggerEvent.Played,
             ResetInformation = new(ResetEvent.TurnEnd|ResetEvent.BattleEnd,1),
             Source = new GameCardId(), OriginalSource = new GameCardId(),
-            Handler = new GameInstanceId(),
+            Handler = new GameCharacterId(),
         };
         var repository = new AbilityRepository();
         repository.AddAbility(ability);

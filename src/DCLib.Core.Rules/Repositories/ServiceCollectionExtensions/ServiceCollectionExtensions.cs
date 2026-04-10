@@ -3,8 +3,8 @@
 using AbilityRepository;
 using AbilityStackRepository;
 using GameCardRepository;
+using GameCharacterRepository;
 using GameFieldRepository;
-using GameInstanceRepository;
 using GameStateRepository;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -25,7 +25,7 @@ public static class ServiceCollectionExtensions
         serviceBuilder.TryAddScoped<IAbilityStackRepository, AbilityStackRepository>();
         serviceBuilder.TryAddScoped<IGameCardRepository, GameCardRepository>();
         serviceBuilder.TryAddScoped<IGameFieldRepository, GameFieldRepository>();
-        serviceBuilder.TryAddScoped<IGameInstanceRepository, GameInstanceRepository>();
+        serviceBuilder.TryAddScoped<IGameCharacterRepository, GameCharacterRepository>();
         serviceBuilder.TryAddScoped<IGameStateRepository, GameStateRepository>();
         return serviceBuilder;
     }

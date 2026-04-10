@@ -23,7 +23,7 @@ public class Ability
 
     /// <summary>
     /// The source of the ability, used to determine which card is attempting to affect <see cref="Handler"/>.
-    /// If the source of the ability was a <see cref="GameInstance"/>, the source should be the <see cref="GameInstance.TopCard"/>.
+    /// If the source of the ability was a <see cref="GameCharacter"/>, the source should be the top card of the character.
     /// </summary>
     public required AbilityHandler Source { get; init; }
 

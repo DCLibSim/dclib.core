@@ -47,17 +47,17 @@ public sealed record GameField
     public List<GameCardId> Hand { get; } = [];
 
     /// <summary>
-    /// The unique identifier of the game instance that exists in the breeding area.
+    /// The unique identifier of the game character that exists in the breeding area.
     /// </summary>
-    public GameInstanceId? BreedingArea { get; set; }
+    public GameCharacterId? BreedingArea { get; set; }
 
     /// <summary>
-    /// The list of game instances in the battle area for the player.
+    /// The list of game characters in the battle area for the player.
     /// </summary>
-    public List<GameInstanceId> BattleArea { get; } = [];
+    public List<GameCharacterId> BattleArea { get; } = [];
 
     /// <summary>
     /// A list of cards that were added to an instance in either the Breeding Area or the Battle Area.
     /// </summary>
-    public List<GameCardId> InstanceCards { get; } = [];
+    public List<GameCardId> CharacterCards { get; } = [];
 }

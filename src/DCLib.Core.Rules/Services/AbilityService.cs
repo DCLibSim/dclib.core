@@ -9,8 +9,8 @@ using Repositories.AbilityRepository;
 using Repositories.AbilityRepository.Models;
 using Repositories.AbilityStackRepository;
 using Repositories.AbilityStackRepository.Models;
+using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;
-using Repositories.GameInstanceRepository;
 using Repositories.GameStateRepository;
 
 internal sealed class AbilityService : IAbilityService, IAbilityStackService
@@ -21,9 +21,9 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
 
     private readonly IGameFieldRepository gameFieldRepository;
 
-    private readonly IGameInstanceRepository gameInstanceRepository;
-
     private readonly IGameStateRepository gameStateRepository;
+
+    private readonly IGameCharacterRepository gameCharacterRepository;
 
     /// <summary>
     /// An ordered list of abilities that tell us what abilities are still pending resolution,
@@ -35,13 +35,13 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
         IAbilityRepository abilityRepository,
         IAbilityStackRepository abilityStackRepository,
         IGameFieldRepository gameFieldRepository,
-        IGameInstanceRepository gameInstanceRepository,
+        IGameCharacterRepository gameCharacterRepository,
         IGameStateRepository gameStateRepository)
     {
         this.abilityRepository = abilityRepository;
         this.abilityStackRepository = abilityStackRepository;
         this.gameFieldRepository = gameFieldRepository;
-        this.gameInstanceRepository = gameInstanceRepository;
+        this.gameCharacterRepository = gameCharacterRepository;
         this.gameStateRepository = gameStateRepository;
     }
 
@@ -83,7 +83,7 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
             // Check ability's handler is in the correct location.
             if (ability.Location is not Location.Unknown && !ability.Handler.Match(
                     onCard: c => (gameFieldRepository.GetCardLocation(c) & ability.Location) > 0,
-                    onInstance: i => (gameFieldRepository.GetInstanceLocation(i) & ability.Location) > 0,
+                    onCharacter: i => (gameFieldRepository.GetCharacterLocation(i) & ability.Location) > 0,
                     onPlayer: p => false))
             {
                 continue;
@@ -95,7 +95,7 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
                 ability: ability.AbilityIdentifier,
                 user: handlerPlayer,
                 targetCards: properties.TargetCards,
-                targetInstaces: properties.TargetInstances,
+                targetCharacters: properties.TargetCharacters,
                 targetPlayer: properties.TargetPlayer,
                 triggerEvent: properties.TriggerEvent,
                 reasonAbility: properties.ReasonAbility.HasValue ? properties.ReasonAbility : null,
@@ -162,10 +162,10 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
                         return c;
                     }
 
-                    var instance = gameInstanceRepository.GetInstanceFromCard(c);
-                    return instance?.TopCard ?? c;
+                    var character = gameCharacterRepository.GetCharacterFromCard(c);
+                    return character?.TopCard ?? c;
                 },
-                onInstance: gameInstanceRepository.GetTopCard,
+                onCharacter: gameCharacterRepository.GetTopCard,
                 onPlayer: _ => null);
     }
 
@@ -186,7 +186,7 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
             .Source
             .Match<GameCardId?>(
                 c => c,
-                i => null,
+                onCharacter: i => null,
                 p => null);
     }
 
@@ -204,7 +204,7 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
         return ability.Handler
             .Match(
                 c => (gameFieldRepository.GetCardLocation(c) & ability.Location) > 0,
-                i => (gameFieldRepository.GetInstanceLocation(i) & ability.Location) > 0,
+                i => (gameFieldRepository.GetCharacterLocation(i) & ability.Location) > 0,
                 _ => true
             );
     }
@@ -237,7 +237,7 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
             ability.AbilityIdentifier,
             GetHandlerPlayer(ability),
             properties?.TargetCards ?? [],
-            properties?.TargetInstances ?? [],
+            properties?.TargetCharacters ?? [],
             properties?.TargetPlayer,
             properties?.TriggerEvent,
             properties?.ReasonAbility,
@@ -267,7 +267,7 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
             ability.AbilityIdentifier,
             GetHandlerPlayer(ability),
             properties?.TargetCards ?? [],
-            properties?.TargetInstances ?? [],
+            properties?.TargetCharacters ?? [],
             properties?.TargetPlayer,
             properties?.ReasonAbility,
             properties is not null ? GetReasonPlayer(properties) : null);
@@ -284,7 +284,7 @@ internal sealed class AbilityService : IAbilityService, IAbilityStackService
         return ability.Handler
             .Match(
                 c => gameFieldRepository.GetCardController(c)!.Value,
-                i => gameFieldRepository.GetInstanceController(i)!.Value,
+                onCharacter: i => gameFieldRepository.GetCharacterController(i)!.Value,
                 p => p);
     }
 

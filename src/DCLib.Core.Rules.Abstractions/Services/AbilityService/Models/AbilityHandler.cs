@@ -4,14 +4,14 @@ using Abstractions.Models;
 using Types;
 
 /// <summary>
-/// A discriminated union between either a <see cref="GameCard"/> or a <see cref="GameInstance"/>.
+/// A discriminated union between either a <see cref="GameCard"/> or a <see cref="GameCharacter"/>.
 /// It is used for determining the handler of an ability.
 /// </summary>
 public readonly struct AbilityHandler
 {
     private readonly GameCardId? card;
 
-    private readonly GameInstanceId? instance;
+    private readonly GameCharacterId? character;
 
     private readonly Player? player;
 
@@ -20,9 +20,9 @@ public readonly struct AbilityHandler
         this.card = card;
     }
 
-    private AbilityHandler(GameInstanceId instance)
+    private AbilityHandler(GameCharacterId character)
     {
-        this.instance = instance;
+        this.character = character;
     }
 
     private AbilityHandler(Player player)
@@ -36,9 +36,9 @@ public readonly struct AbilityHandler
     public bool IsCard => card != null;
     
     /// <summary>
-    /// Indicates if this handler represents a game instance.
+    /// Indicates if this handler represents a game character.
     /// </summary>
-    public bool IsInstance => instance != null;
+    public bool IsCharacter => character != null;
     
     /// <summary>
     /// Indicates if this handler represents a player.
@@ -46,28 +46,28 @@ public readonly struct AbilityHandler
     public bool IsPlayer => player != null;
     
     /// <summary>
-    /// Gets the underlying value of the handler, which can be a card, instance, or player.
+    /// Gets the underlying value of the handler, which can be a card, character, or player.
     /// </summary>
-    public object Value => (card as object) ?? (instance as object) ?? throw new InvalidOperationException("AbilityHandler has no value.");
+    public object Value => (card as object) ?? (character as object) ?? throw new InvalidOperationException("AbilityHandler has no value.");
 
     /// <summary>
     /// Matches the handler type and executes the appropriate function.
     /// </summary>
     /// <typeparam name="T">The return type of the match functions.</typeparam>
     /// <param name="onCard">Function to execute if the handler is a card.</param>
-    /// <param name="onInstance">Function to execute if the handler is an instance.</param>
+    /// <param name="onCharacter">Function to execute if the handler is a character.</param>
     /// <param name="onPlayer">Function to execute if the handler is a player.</param>
     /// <returns>The result of the executed function.</returns>
-    public T Match<T>(Func<GameCardId, T> onCard, Func<GameInstanceId, T> onInstance, Func<Player, T> onPlayer)
+    public T Match<T>(Func<GameCardId, T> onCard, Func<GameCharacterId, T> onCharacter, Func<Player, T> onPlayer)
     {
         if (IsCard)
         {
             return onCard(card!.Value);
         }
 
-        if (IsInstance)
+        if (IsCharacter)
         {
-            return onInstance(instance!.Value);
+            return onCharacter(character!.Value);
         }
 
         if (IsPlayer)
@@ -87,11 +87,11 @@ public readonly struct AbilityHandler
     public static implicit operator AbilityHandler(GameCardId card) => new(card);
     
     /// <summary>
-    /// Implicitly converts a GameInstanceId to an AbilityHandler.
+    /// Implicitly converts a GameCharacterId to an AbilityHandler.
     /// </summary>
-    /// <param name="instance">The game instance ID to convert.</param>
-    /// <returns>An AbilityHandler representing the instance.</returns>
-    public static implicit operator AbilityHandler(GameInstanceId instance) => new(instance);
+    /// <param name="character">The game character ID to convert.</param>
+    /// <returns>An AbilityHandler representing the character.</returns>
+    public static implicit operator AbilityHandler(GameCharacterId character) => new(character);
 
     /// <summary>
     /// Implicitly converts a Player to an AbilityHandler.

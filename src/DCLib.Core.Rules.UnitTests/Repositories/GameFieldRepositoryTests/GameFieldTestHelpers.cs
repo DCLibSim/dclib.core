@@ -21,5 +21,5 @@ internal static class GameFieldTestHelpers
 
     public static GameCardId NewCardId() => new();
 
-    public static GameInstanceId NewInstanceId() => new();
+    public static GameCharacterId NewCharacterId() => new();
 }
