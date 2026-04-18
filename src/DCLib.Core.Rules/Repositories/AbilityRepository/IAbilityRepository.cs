@@ -137,4 +137,60 @@ internal interface IAbilityRepository
     /// <param name="resetEvent">The reset event occurring.</param>
     /// <returns>The abilities that got reset.</returns>
     public bool ResetActivationCounts(ResetEvent resetEvent);
+
+    /// <summary>
+    /// Sets the condition function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The condition function to set.</param>
+    public void SetCondition(AbilityId abilityId, Abstractions.Delegates.ConditionFunc value);
+
+    /// <summary>
+    /// Sets the activation function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The activation function to set.</param>
+    public void SetActivation(AbilityId abilityId, Abstractions.Delegates.ConditionFunc value);
+
+    /// <summary>
+    /// Sets the operation function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The operation function to set.</param>
+    public void SetOperation(AbilityId abilityId, Abstractions.Delegates.OperationFunc? value);
+
+    /// <summary>
+    /// Sets the applied effect for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The applied effect to set.</param>
+    public void SetEffect(AbilityId abilityId, AppliedEffect value);
+
+    /// <summary>
+    /// Sets the value function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The value function to set.</param>
+    public void SetValue(AbilityId abilityId, Func<int>? value);
+
+    /// <summary>
+    /// Sets the ability type for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The ability type to set.</param>
+    public void SetAbilityType(AbilityId abilityId, AbilityType value);
+
+    /// <summary>
+    /// Sets the trigger event for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The trigger event to set.</param>
+    public void SetEvent(AbilityId abilityId, TriggerEvent value);
+
+    /// <summary>
+    /// Sets the description for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The description to set.</param>
+    public void SetDescription(AbilityId abilityId, StringIdentifier? value);
 }

@@ -404,34 +404,56 @@ internal partial class AbilityRepository
     }
 
     // -------------------------------------------------------------------------
-    // init-only properties — only mutable on unregistered abilities.
+    // Mutable properties — can be set on both registered and unregistered abilities.
     //
-    // Condition, Activation, Operation, Effect, Value are all init-only on
-    // Ability and therefore cannot be mutated on an already-registered instance
-    // without full reconstruction.  The pattern for each is identical:
-    //   • Unregistered  → direct mutation is impossible (init-only); callers must
-    //     RemoveAbility + CreateAbility with the new value.
-    //   • Registered    → same constraint; caller must use RemoveAbility +
-    //     CreateAbility + RegisterAbility.
-    //
-    // Getters are still provided for convenience.
+    // Condition, Activation, Operation, Effect, Value are now settable on Ability.
     // -------------------------------------------------------------------------
 
     public ConditionFunc GetCondition(AbilityId abilityId)
         => ResolveAbility(abilityId)?.Condition
            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
 
+    public void SetCondition(AbilityId abilityId, ConditionFunc value)
+    {
+        var ability = ResolveAbility(abilityId);
+        ability?.Condition = value;
+    }
+
     public ConditionFunc GetActivation(AbilityId abilityId)
         => ResolveAbility(abilityId)?.Activation
            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
 
+    public void SetActivation(AbilityId abilityId, ConditionFunc value)
+    {
+        var ability = ResolveAbility(abilityId);
+        ability?.Activation = value;
+    }
+
     public OperationFunc? GetOperation(AbilityId abilityId) => ResolveAbility(abilityId)?.Operation;
+
+    public void SetOperation(AbilityId abilityId, Abstractions.Delegates.OperationFunc? value)
+    {
+        var ability = ResolveAbility(abilityId);
+        ability?.Operation = value;
+    }
 
     public AppliedEffect GetEffect(AbilityId abilityId)
         => ResolveAbility(abilityId)?.Effect
            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
 
+    public void SetEffect(AbilityId abilityId, AppliedEffect value)
+    {
+        var ability = ResolveAbility(abilityId);
+        ability?.Effect = value;
+    }
+
     public Func<int>? GetValue(AbilityId abilityId) => ResolveAbility(abilityId)?.Value;
+
+    public void SetValue(AbilityId abilityId, Func<int>? value)
+    {
+        var ability = ResolveAbility(abilityId);
+        ability?.Value = value;
+    }
 
     // -------------------------------------------------------------------------
     // Source / OriginalSource  (init-only; getters only — see note above)

@@ -59,7 +59,7 @@ var gameHandler = serviceProvider.GetRequiredService<PuzzleHandler>();
 gameHandler.AddCardToLocation((Player)0, gabumonCard, Location.Hand);
 
 // Add some dummy cards to Player 0's deck for drawing
-for (int i = 0; i < 5; i++)
+gameHandler.AddCardToLocation((Player)0, gabumonCard, Location.Hand);
 {
     gameHandler.AddCardToLocation((Player)0, dummyCard, Location.Deck);
 }
@@ -70,7 +70,7 @@ gameHandler.SetMemory(5);
 // Initialize the duel puzzle, executing all pending actions
 gameHandler.InitializeDuelPuzzle();
 
-// The puzzle is set up: Player 0 has Gabumon in hand, which has an on-play ability to draw 1 card.
+// Now that the puzzle is initialized, register the effects for the cards
 // When played, it should trigger the ability and draw a card from the deck.
 
 while (true)

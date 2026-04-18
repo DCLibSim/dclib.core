@@ -85,14 +85,12 @@ public sealed class PuzzleHandler
     /// <param name="player">The player adding the card.</param>
     /// <param name="card">The card to add.</param>
     /// <param name="location">The location to add the card to.</param>
+    /// <param name="cardKey">Optional key to store the returned GameCardId for later retrieval via GetAddedCard.</param>
     public void AddCardToLocation(Player player, Card card, Location location)
     {
         pendingActions.Add(() => gameStateService.AddCardToLocation(player, card, location));
     }
 
-    /// <summary>
-    /// Creates a game character on the field at the specified location as a pending action.
-    /// </summary>
     /// <param name="player">The player creating the character.</param>
     /// <param name="topCard">The top card of the character.</param>
     /// <param name="location">The location to create the character at.</param>

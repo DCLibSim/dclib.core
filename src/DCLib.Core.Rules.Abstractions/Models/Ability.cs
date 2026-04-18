@@ -117,30 +117,30 @@ public class Ability
     /// The trigger condition of the ability, if an event is triggered. This determines
     /// if the effect can be triggered based off the event parameters to prepare it for activation.
     /// </summary>
-    public ConditionFunc Condition { get; init; } = DefaultFunctions.DefaultConditionFunction;
+    public ConditionFunc Condition { get; set; } = DefaultFunctions.DefaultConditionFunction;
 
     /// <summary>
     /// The activation condition of the ability, if this condition is not fulfilled the effect will
     /// not consume its count limit.
     /// </summary>
-    public ConditionFunc Activation { get; init; } = DefaultFunctions.DefaultConditionFunction;
+    public ConditionFunc Activation { get; set; } = DefaultFunctions.DefaultConditionFunction;
 
     /// <summary>
     /// The effects that get applied when activating the card.
     /// If a <see cref="AbilityType.Continuous"/> has this set, it will never apply.
     /// </summary>
-    public OperationFunc? Operation { get; init; }
+    public OperationFunc? Operation { get; set; }
 
     /// <summary>
     /// The effect that gets applied by a continuous ability, if the condition
     /// is fulfilled.
     /// </summary>
-    public AppliedEffect Effect { get; init; } = AppliedEffect.None;
+    public AppliedEffect Effect { get; set; } = AppliedEffect.None;
 
     /// <summary>
     /// Determines whether the effect is active for a continuous ability.
     /// </summary>
-    public Func<int>? Value { get; init; } = () => 1;
+    public Func<int>? Value { get; set; } = () => 1;
 
     /// <summary>
     /// Separates the trigger events individually from flags into explicit values.
