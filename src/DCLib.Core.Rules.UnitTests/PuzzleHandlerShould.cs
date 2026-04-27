@@ -255,8 +255,6 @@ public class PuzzleHandlerShould
         await puzzleHandler.HandleAsync();
         // Phase: Unsuspend, Step 1
         await puzzleHandler.HandleAsync();
-        // Phase: Unsuspend, Step 1 (triggered abilities)
-        await puzzleHandler.HandleAsync();
         // Phase: Unsuspend, Step 2
         await puzzleHandler.HandleAsync();
         // Phase: Draw, Step 0
@@ -265,13 +263,13 @@ public class PuzzleHandlerShould
         // Phase: Draw, Step 0 - should trigger DrawStart event
         var (phase, step) = gameStateService.GetTurnPhase();
         Assert.Equal(TurnPhase.Draw, phase);
-        Assert.Equal(0, step);
-
-        await puzzleHandler.HandleAsync();
+        Assert.Equal(1, step);
 
         // Verify that DrawStart ability is in the triggered abilities
         var (_, abilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
         Assert.Contains(abilityId, abilities);
+        
+        await puzzleHandler.HandleAsync();
     }
 
     [Fact]

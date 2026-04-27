@@ -36,7 +36,7 @@ internal sealed partial class AbilityService
         foreach (var ability in abilities)
         {
             // Check ability's handler is in the correct location.
-            if (ability.Location is not Location.Unknown && !ability.Handler.Match(
+            if (ability.Location is not Location.Unknown and not Location.AllZones && !ability.Handler.Match(
                     onCard: c => (gameFieldRepository.GetCardLocation(c) & ability.Location) > 0,
                     onCharacter: i => (gameFieldRepository.GetCharacterLocation(i) & ability.Location) > 0,
                     onPlayer: p => false))
