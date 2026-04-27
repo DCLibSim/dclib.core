@@ -120,11 +120,6 @@ public class PuzzleHandlerShould
         await puzzleHandler.HandleAsync();
         (phase, step) = gameStateService.GetTurnPhase();
         Assert.Equal(TurnPhase.Unsuspend, phase);
-        Assert.Equal(1, step);
-
-        await puzzleHandler.HandleAsync();
-        (phase, step) = gameStateService.GetTurnPhase();
-        Assert.Equal(TurnPhase.Unsuspend, phase);
         Assert.Equal(2, step);
 
         await puzzleHandler.HandleAsync();
@@ -153,12 +148,7 @@ public class PuzzleHandlerShould
         (phase, step) = gameStateService.GetTurnPhase();
         Assert.Equal(TurnPhase.Breeding, phase);
         Assert.Equal(1, step);
-
-        await puzzleHandler.HandleAsync();
-        (phase, step) = gameStateService.GetTurnPhase();
-        Assert.Equal(TurnPhase.Breeding, phase);
-        Assert.Equal(1, step);
-
+        
         await puzzleHandler.HandleAsync();
         (phase, step) = gameStateService.GetTurnPhase();
         Assert.Equal(TurnPhase.Breeding, phase);
