@@ -24,6 +24,11 @@ internal sealed class CardService : ICardService
         return gameCardRepository.Get(gameCardId)?.CardData.CardName;
     }
 
+    public string? GetCardSetId(GameCardId gameCardId)
+    {
+        return gameCardRepository.Get(gameCardId)?.CardData.SetId;
+    }
+
     public bool CardIsPlayable(GameCardId gameCardId)
     {
         var card = gameCardRepository.Get(gameCardId) ?? throw new InvalidOperationException($"Card was not found for {gameCardId}.");

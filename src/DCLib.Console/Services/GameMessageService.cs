@@ -57,17 +57,18 @@ internal sealed class GameMessageService : IGameMessageService
         var index = 0;
         foreach (var gameAction in gameStateActions)
         {
-            var (actionString, cardName) = gameAction.ActionType switch
+            var (actionString, cardNameId, cardSetId) = gameAction.ActionType switch
             {
-                GameStateActionType.Play => ("Play", cardService.GetCardName(gameAction.Identifier)),
-                GameStateActionType.Use => ("Use", cardService.GetCardName(gameAction.Identifier)),
-                GameStateActionType.Digivolve => ("Digivolve", cardService.GetCardName(gameAction.Identifier)),
-                GameStateActionType.Activate => ("Activate", cardService.GetCardName(abilityService.GetHandlerCard(gameAction.Identifier)!.Value)),
-                GameStateActionType.Attack => ("Attack", null),
+                GameStateActionType.Play => ("Play", cardService.GetCardName(gameAction.Identifier), cardService.GetCardSetId(gameAction.Identifier)),
+                GameStateActionType.Use => ("Use", cardService.GetCardName(gameAction.Identifier), cardService.GetCardSetId(gameAction.Identifier)),
+                GameStateActionType.Digivolve => ("Digivolve", cardService.GetCardName(gameAction.Identifier), cardService.GetCardSetId(gameAction.Identifier)),
+                GameStateActionType.Activate => ("Activate", cardService.GetCardName(abilityService.GetHandlerCard(gameAction.Identifier)!.Value), cardService.GetCardSetId(gameAction.Identifier)),
+                GameStateActionType.Attack => ("Attack", null, null),
                 _ => throw new NotImplementedException(),
             };
 
-            Console.WriteLine($"{index}: {actionString} {cardName}");
+            var cardName = cardNameId.HasValue ? cardNames.GetValueOrDefault(cardNameId.Value, "???") : "";
+            Console.WriteLine($"{index}: {actionString} {cardName} | {cardSetId}");
             index++;
         }
 

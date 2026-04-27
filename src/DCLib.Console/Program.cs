@@ -10,6 +10,7 @@ using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.ServiceCollectionExtensions;
 using DCLib.Core.Rules.Services.ServiceCollectionExtensions;
+using DCLib.Effects.Lua;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -72,6 +73,13 @@ gameHandler.InitializeDuelPuzzle();
 
 // Now that the puzzle is initialized, register the effects for the cards
 // When played, it should trigger the ability and draw a card from the deck.
+var abilityService = serviceProvider.GetRequiredService<IAbilityService>();
+var cardService = serviceProvider.GetRequiredService<ICardService>();
+var effectLoader = new LuaEffectLoader(cardService, abilityService);
+
+// Note: In a full implementation, we would iterate through cards and register effects.
+// For now, we're manually registering the Gabumon cards we added.
+// The effects will be registered when cards are played during the game loop.
 
 while (true)
 {

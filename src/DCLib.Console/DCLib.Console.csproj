@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DCLib.Core.Rules\DCLib.Core.Rules.csproj" />
+    <ProjectReference Include="..\DCLib.Effects.Lua\DCLib.Effects.Lua.csproj" />
   </ItemGroup>
 
 </Project>

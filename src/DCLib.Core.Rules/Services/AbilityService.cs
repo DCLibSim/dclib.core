@@ -106,8 +106,20 @@ internal sealed partial class AbilityService : IAbilityService, IAbilityStackSer
         }
     }
 
-    private Player? GetReasonPlayer(EventProperties eventProperties)
-    {
-        return eventProperties.ReasonAbility.HasValue ? GetHandlerPlayer(eventProperties.ReasonAbility.Value) : eventProperties.ReasonPlayer;
-    }
-}
+     private Player? GetReasonPlayer(EventProperties eventProperties)
+     {
+         if (!eventProperties.ReasonAbility.HasValue)
+         {
+             return eventProperties.ReasonPlayer;
+         }
+
+         var ability = abilityRepository.GetRegisteredAbilityById(eventProperties.ReasonAbility.Value);
+         if (ability is null)
+         {
+             // If the reason ability doesn't exist, return the reason player instead
+             return eventProperties.ReasonPlayer;
+         }
+
+         return GetHandlerPlayer(ability);
+     }
+ }

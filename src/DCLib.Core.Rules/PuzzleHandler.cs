@@ -21,6 +21,7 @@ public sealed class PuzzleHandler
     private readonly IGameMessageService gameMessageService;
 
     private readonly List<Action> pendingActions = new();
+    private readonly List<GameCardId> addedCardIds = new();
 
     /// <summary>
     /// Default constructor for creating a puzzle handler.
@@ -85,10 +86,12 @@ public sealed class PuzzleHandler
     /// <param name="player">The player adding the card.</param>
     /// <param name="card">The card to add.</param>
     /// <param name="location">The location to add the card to.</param>
-    /// <param name="cardKey">Optional key to store the returned GameCardId for later retrieval via GetAddedCard.</param>
-    public void AddCardToLocation(Player player, Card card, Location location)
+    /// <returns>An action that returns the GameCardId when executed during InitializeDuelPuzzle.</returns>
+    public GameCardId? AddCardToLocation(Player player, Card card, Location location)
     {
-        pendingActions.Add(() => gameStateService.AddCardToLocation(player, card, location));
+        GameCardId? result = null;
+        pendingActions.Add(() => result = gameStateService.AddCardToLocation(player, card, location));
+        return result;
     }
 
     /// <param name="player">The player creating the character.</param>

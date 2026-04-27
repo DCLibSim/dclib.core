@@ -14,7 +14,9 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.1" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="NSubstitute" Version="5.1.0" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
   </ItemGroup>
@@ -23,6 +25,7 @@
     <ProjectReference Include="../DCLib.Core.Rules/DCLib.Core.Rules.csproj" />
     <ProjectReference Include="../DCLib.Core.Rules.Abstractions/DCLib.Core.Rules.Abstractions.csproj" />
     <ProjectReference Include="../DCLib.Core.Data/DCLib.Core.Data.csproj" />
+    <ProjectReference Include="../DCLib.Effects.Lua/DCLib.Effects.Lua.csproj" />
   </ItemGroup>
 
   <ItemGroup>

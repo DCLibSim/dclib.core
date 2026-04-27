@@ -20,4 +20,11 @@ public interface ICardService
     /// <param name="gameCardId">The ID of the card.</param>
     /// <returns>The card name as an integer, or null if not found.</returns>
     public int? GetCardName(GameCardId gameCardId);
+    
+    /// <summary>
+    /// Retrieves the set number identifier of the specified card.
+    /// </summary>
+    /// <param name="gameCardId"></param>
+    /// <returns></returns>
+    public string? GetCardSetId(GameCardId gameCardId);
 }
