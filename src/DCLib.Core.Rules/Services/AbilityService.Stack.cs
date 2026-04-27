@@ -53,7 +53,7 @@ internal sealed partial class AbilityService
                 targetCharacters: properties.TargetCharacters,
                 targetPlayer: properties.TargetPlayer,
                 triggerEvent: properties.TriggerEvent,
-                reasonAbility: properties.ReasonAbility.HasValue ? properties.ReasonAbility : null,
+                reasonAbility: properties.ReasonAbility,
                 reasonPlayer: GetReasonPlayer(properties));
             if (!success)
             {

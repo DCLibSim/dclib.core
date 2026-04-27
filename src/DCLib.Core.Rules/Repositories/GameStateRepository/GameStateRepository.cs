@@ -7,13 +7,36 @@ internal sealed class GameStateRepository : IGameStateRepository
 {
     private readonly Dictionary<AbilityId, int> abilityActivationCount = new();
     
+    /// <summary>
+    /// The memory gauge of the game, it will always be positive for player 0 (starting player), and negative for player 1 (other player).
+    /// </summary>
     private int memory = 0;
     
+    /// <summary>
+    /// The total turn count of the game.
+    /// </summary>
     private int turnCount = 0;
 
+    /// <summary>
+    /// The step number of the phase we are currently on.
+    /// Should reset every time a phase is advanced.
+    /// </summary>
+    private int phaseStep = 0;
+
+    /// <summary>
+    /// The phase the current turn player is in.
+    /// </summary>
     private TurnPhase turnPhase = TurnPhase.Unsuspend;
     
+    /// <summary>
+    /// The player whose turn it currently is.
+    /// </summary>
     private Player turnPlayer;
+
+    /// <summary>
+    /// If the current turn is ending, which is set whenever memory is on the opponent's side in open game state.
+    /// </summary>
+    private bool isTurnEnding = false;
 
     public void AddMemory(Player player, int updateMemory)
     {
@@ -24,34 +47,10 @@ internal sealed class GameStateRepository : IGameStateRepository
         memory = Math.Clamp(memory, -10, 10);
     }
     
-    public void AdvanceToBreeding()
+    public void AdvanceToPhase(TurnPhase phaseToAdvanceTo)
     {
-        if (turnPhase is not TurnPhase.Draw)
-        {
-            throw new InvalidOperationException("Can only advance to breeding phase from the draw phase.");
-        }
-
-        turnPhase = TurnPhase.Breeding;
-    }
-
-    public void AdvanceToDraw()
-    {
-        if (turnPhase is not TurnPhase.Unsuspend)
-        {
-            throw new InvalidOperationException("Can only advance to draw phase from the unsuspend phase.");
-        }
-
-        turnPhase = TurnPhase.Draw;
-    }
-    
-    public void AdvanceToMain()
-    {
-        if (turnPhase is not TurnPhase.Breeding)
-        {
-            throw new InvalidOperationException("Can only advance to main phase from the breeding phase.");
-        }
-
-        turnPhase = TurnPhase.Main;
+        turnPhase = phaseToAdvanceTo;
+        phaseStep = 0;
     }
 
     public bool CanPayCost(Player player, int memoryCost)
@@ -78,21 +77,45 @@ internal sealed class GameStateRepository : IGameStateRepository
         return turnPhase;
     }
 
+    public int GetTurnPhaseStep()
+    {
+        return phaseStep;
+    }
+
     public Player GetTurnPlayer()
     {
         return turnPlayer;
     }
 
+    public int IncrementPhaseStep()
+    {
+        phaseStep++;
+        return phaseStep;
+    }
+    
     public void NewTurn()
     {
         turnCount++;
         turnPlayer = Player.InvertPlayer(turnPlayer);
         turnPhase = TurnPhase.Unsuspend;
+        phaseStep = 0;
     }
 
     public void SetMemory(int amount)
     {
         memory = Math.Clamp(amount, -10, 10);
+    }
+
+    public bool SetTurnEndingStep(bool isTurnEnd)
+    {
+        if (isTurnEnding == isTurnEnd)
+        {
+            return false;
+        }
+
+        isTurnEnding = isTurnEnd;
+        return true;
+
     }
 
     private int GetMemoryModifier(Player player)

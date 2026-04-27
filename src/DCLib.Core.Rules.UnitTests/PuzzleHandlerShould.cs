@@ -2,6 +2,7 @@ namespace DCLib.Core.Rules.UnitTests;
 
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
+using DCLib.Core.Rules.Abstractions.Services;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.CardService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
@@ -25,6 +26,7 @@ public class PuzzleHandlerShould
         services.AddSingleton<IAbilityService>(sp => sp.GetRequiredService<AbilityService>());
         services.AddSingleton<IAbilityStackService>(sp => sp.GetRequiredService<AbilityService>());
         services.AddSingleton<GameStateService>();
+        services.AddSingleton<ITurnService, TurnService>();
         services.AddSingleton<PlayerActionService>();
         services.AddSingleton<ICardService, CardService>();
         // Mock the message service

@@ -31,7 +31,23 @@ public enum TriggerEvent
     /// </summary>
     SecurityRemoved = 1 << 4,
     /// <summary>
+    /// The first step in the unsuspend phase.
+    /// </summary>
+    TurnStart = 1 << 5,
+    /// <summary>
+    /// The first step in the draw phase.
+    /// </summary>
+    DrawStart = 1 << 6,
+    /// <summary>
+    /// The first step in the breeding phase.
+    /// </summary>
+    BreedingStart = 1 << 7,
+    /// <summary>
+    /// The first step in the main phase.
+    /// </summary>
+    MainStart = 1 << 8,
+    /// <summary>
     /// When the current turn starts ending.
     /// </summary>
-    TurnEnd = 1 << 5,
+    TurnEnd = 1 << 9,
 }

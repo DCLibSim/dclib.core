@@ -31,7 +31,7 @@ public sealed class NewTurnShould
     {
         var repository = new GameStateRepository();
 
-        repository.AdvanceToDraw();
+        repository.AdvanceToPhase(TurnPhase.Draw);
         repository.NewTurn();
 
         Assert.Equal(TurnPhase.Unsuspend, repository.GetTurnPhase());

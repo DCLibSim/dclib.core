@@ -243,6 +243,11 @@ internal sealed class GameStateService
         }
     }
 
+    public int GetMemory(Player player)
+    {
+        return gameStateRepository.GetMemory(player);
+    }
+
     public int PlayCards(IEnumerable<GameCardId> gameCardIds, Player reasonPlayer, Player playToField, bool? ignoreMemoryCost = false)
     {
         var reasonAbility = abilityService.GetCurrentActivatingAbility();
@@ -302,5 +307,15 @@ internal sealed class GameStateService
     public void SetMemory(int amount)
     {
         gameStateRepository.SetMemory(amount);
+    }
+
+    public (TurnPhase phase, int phaseStep) GetTurnPhase()
+    {
+        return (gameStateRepository.GetTurnPhase(), gameStateRepository.GetTurnPhaseStep());
+    }
+
+    public void DrawCard(Player player)
+    {
+        DrawCards(player, 1);
     }
 }

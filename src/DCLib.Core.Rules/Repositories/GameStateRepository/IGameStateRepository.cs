@@ -5,19 +5,18 @@ using Abstractions.Types;
 internal interface IGameStateRepository
 {
     /// <summary>
-    /// Advances the game state to the breeding phase.
+    /// Advances the game state to the next phase based on the current phase.
     /// </summary>
-    public void AdvanceToBreeding();
+    /// <param name="phaseToAdvanceTo">The phase we are advancing to.</param>
+    public void AdvanceToPhase(TurnPhase phaseToAdvanceTo);
     
     /// <summary>
-    /// Advances the game state to the draw phase.
+    /// Checks if a player is allowed to pay a cost of X memory.
     /// </summary>
-    public void AdvanceToDraw();
-    
-    /// <summary>
-    /// Advances the game state to the main phase.
-    /// </summary>
-    public void AdvanceToMain();
+    /// <param name="player">The player trying to pay the cost.</param>
+    /// <param name="memoryCost">The memory cost the player is attempting to pay.</param>
+    /// <returns>If the player is allowed to pay that amount of memory.</returns>
+    public bool CanPayCost(Player player, int memoryCost);
     
     /// <summary>
     /// Gets the information about what the turn count currently is.
@@ -61,6 +60,24 @@ internal interface IGameStateRepository
     /// </summary>
     /// <param name="amount">The amount to set the memory to.</param>
     public void SetMemory(int amount);
-
-    public bool CanPayCost(Player player, int memoryCost);
+    
+    /// <summary>
+    /// Gets the current step of the turn phase, which is used to determine which action is to be performed next in a phase.
+    /// </summary>
+    /// <returns>The step of the phase.</returns>
+    public int GetTurnPhaseStep();
+    
+    /// <summary>
+    /// Increments the current step of the turn phase, which is used to determine which action is to be performed next in a phase.
+    /// </summary>
+    /// <returns>The step of the phase.</returns>
+    public int IncrementPhaseStep();
+    
+    /// <summary>
+    /// Sets if the turn is in the ending step of the game, which is used to determine whether to advance to the next turn after all
+    /// abilities have resolved.
+    /// </summary>
+    /// <param name="isTurnEnd">If the turn ending step was changed in value.</param>
+    /// <returns></returns>
+    public bool SetTurnEndingStep(bool isTurnEnd);
 }
