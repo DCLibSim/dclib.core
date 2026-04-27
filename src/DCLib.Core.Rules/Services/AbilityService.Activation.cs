@@ -1,0 +1,83 @@
+namespace DCLib.Core.Rules.Services;
+
+using Abstractions.Models;
+using Abstractions.Services.AbilityService.Models;
+using Abstractions.Types;
+using DCLib.Core.Rules.Models;
+
+internal sealed partial class AbilityService
+{
+    public bool ActivateAbility(AbilityId abilityId)
+    {
+        var ability = abilityRepository.GetRegisteredAbilityById(abilityId)
+            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+        return ActivateAbility(ability);
+    }
+
+    private bool ActivateAbility(RegisteredAbility ability, EventProperties? properties = null)
+    {
+        // Only activated, triggered, or immediate abilities can be activated.
+        if (ability.AbilityType is not (AbilityType.Activated or AbilityType.Triggered or AbilityType.Immediate))
+        {
+            throw new ArgumentOutOfRangeException($"Ability type {ability.AbilityType} not supported.");
+        }
+
+        // Check the ability's handler is in its correct location.
+        if (!AbilityHandlerIsInCorrectLocation(ability))
+        {
+            return false;
+        }
+
+        var (handlerGroup, globalGroup, count, resetEvent) = GetAbilityActivationCountInformation(ability);
+        if ((globalGroup is not null &&
+             abilityRepository.CheckGlobalActivationCount(globalGroup) >= count) ||
+            (handlerGroup is not null &&
+             abilityRepository.CheckHandlerActivationCount(handlerGroup) >= count))
+        {
+            return false;
+        }
+
+        // Check the activation condition has been fulfilled.
+        if (!ability.Activation(
+            ability.AbilityIdentifier,
+            GetHandlerPlayer(ability),
+            properties?.TargetCards ?? [],
+            properties?.TargetCharacters ?? [],
+            properties?.TargetPlayer,
+            properties?.TriggerEvent,
+            properties?.ReasonAbility,
+            properties is not null ? GetReasonPlayer(properties) : null))
+        {
+            return false;
+        }
+
+        // Update the activation details of the ability (e.g. count limit, and etc.).
+        activatingEffects.AddLast(ability.AbilityIdentifier);
+        if (globalGroup is not null)
+        {
+            abilityRepository.RegisterGlobalActivationCount(globalGroup, new(resetEvent, 0));
+        }
+        else if (handlerGroup is not null)
+        {
+            abilityRepository.RegisterHandlerActivationCount(handlerGroup, new(resetEvent, 0));
+        }
+
+        // If there is no operation to activate, then we simply return false.
+        if (ability.Operation is null)
+        {
+            return false;
+        }
+
+        ability.Operation(
+            ability.AbilityIdentifier,
+            GetHandlerPlayer(ability),
+            properties?.TargetCards ?? [],
+            properties?.TargetCharacters ?? [],
+            properties?.TargetPlayer,
+            properties?.ReasonAbility,
+            properties is not null ? GetReasonPlayer(properties) : null);
+
+        activatingEffects.Remove(ability.AbilityIdentifier);
+        return true;
+    }
+}

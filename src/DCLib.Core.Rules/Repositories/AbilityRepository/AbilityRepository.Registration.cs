@@ -1,0 +1,214 @@
+namespace DCLib.Core.Rules.Repositories.AbilityRepository;
+
+using Abstractions.Models;
+using Abstractions.Services.AbilityService.Models;
+using Abstractions.Types;
+using Rules.Models;
+
+internal partial class AbilityRepository
+{
+    public AbilityId CreateAbility(AbilityHandler source, GameCardId originalSource)
+    {
+        var abilityId = new AbilityId();
+        var ability = new Ability
+        {
+            AbilityIdentifier = abilityId,
+            Source = source,
+            OriginalSource = originalSource,
+            Handler = null
+        };
+        unregisteredAbilities[abilityId] = ability;
+        return abilityId;
+    }
+
+    public AbilityId CreateAbility(GameCardId source)
+    {
+        var abilityId = new AbilityId();
+        var ability = new Ability
+        {
+            AbilityIdentifier = abilityId,
+            Source = source,
+            OriginalSource = source,
+            Handler = null
+        };
+        unregisteredAbilities[abilityId] = ability;
+        return abilityId;
+    }
+
+    public AbilityId CloneAbility(AbilityId abilityId)
+    {
+        var originalAbility = GetRegisteredAbilityById(abilityId) ?? unregisteredAbilities.GetValueOrDefault(abilityId)
+            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}' to clone.");
+
+        var clonedAbility = new Ability
+        {
+            AbilityIdentifier = new AbilityId(),
+            OriginalSource = originalAbility.OriginalSource,
+            Source = originalAbility.Source,
+            Handler = null,
+            AbilityType = originalAbility.AbilityType,
+            AbilityTypeModifier = originalAbility.AbilityTypeModifier,
+            ActivationLimit = originalAbility.ActivationLimit,
+            CategoryTiming = originalAbility.CategoryTiming,
+            CategoryKeywordAbility = originalAbility.CategoryKeywordAbility,
+            CategoryKeywordEffect = originalAbility.CategoryKeywordEffect,
+            CategoryEffectIcon = originalAbility.CategoryEffectIcon,
+            Description = originalAbility.Description,
+            Properties = originalAbility.Properties,
+            Event = originalAbility.Event,
+            ResetInformation = originalAbility.ResetInformation,
+            Location = originalAbility.Location,
+            Condition = originalAbility.Condition,
+            Activation = originalAbility.Activation,
+            Operation = originalAbility.Operation,
+            Effect = originalAbility.Effect,
+            Value = originalAbility.Value
+        };
+
+        unregisteredAbilities[clonedAbility.AbilityIdentifier] = clonedAbility;
+        return clonedAbility.AbilityIdentifier;
+    }
+
+    public AbilityId RegisterAbility(AbilityId abilityId, AbilityHandler handler)
+    {
+        if (!unregisteredAbilities.Remove(abilityId, out var ability))
+        {
+            throw new ArgumentOutOfRangeException($"Could not find unregistered ability '{abilityId}' to register.");
+        }
+
+        var registeredAbility = new RegisteredAbility(ability, handler)
+        {
+            AbilityIdentifier = abilityId,
+            Source = ability.Source,
+            OriginalSource = ability.OriginalSource,
+        };
+        switch (ability.AbilityType)
+        {
+            case AbilityType.Continuous:
+                continuousAbilities.Add(registeredAbility);
+                break;
+            case AbilityType.Activated:
+                activatedAbilities.Add(registeredAbility);
+                break;
+            case AbilityType.Triggered:
+                triggeredAbilities.Add(registeredAbility);
+                break;
+            case AbilityType.Immediate:
+                immediateAbilities.Add(registeredAbility);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(ability.AbilityType), "Cannot register an ability without an Ability Type.");
+        }
+        
+        // Set up reset events for the ability.
+        if (ability.ResetInformation.ResetEvent <= 0)
+        {
+            return abilityId;
+        }
+        
+        foreach (var resetEvent in ability.GetResetEventsForAbility())
+        {
+            abilitiesToReset[resetEvent].Add(ability.AbilityIdentifier);
+        }
+        
+        if (ability.ResetInformation.Countdown > 0 && !abilityResetCountdown.TryAdd(ability.AbilityIdentifier, ability.ResetInformation.Countdown))
+        {
+            abilityResetCountdown[ability.AbilityIdentifier] = ability.ResetInformation.Countdown;
+        }
+        
+        return abilityId;
+    }
+
+    /// <summary>
+    /// Adds an ability to the repository. If the ability has a handler, it is registered; otherwise, it is added as unregistered.
+    /// </summary>
+    /// <param name="ability">The ability to add.</param>
+    public void AddAbility(Ability ability)
+    {
+        if (ability.Handler != null)
+        {
+            // Only register if AbilityType is valid
+            if (ability.AbilityType == AbilityType.Unknown)
+            {
+                return;
+            }
+            // Register it
+            unregisteredAbilities[ability.AbilityIdentifier] = ability;
+            RegisterAbility(ability.AbilityIdentifier, ability.Handler.Value);
+        }
+        else
+        {
+            // Add as unregistered
+            unregisteredAbilities[ability.AbilityIdentifier] = ability;
+        }
+    }
+
+    public bool RemoveAbility(AbilityId abilityId)
+    {
+        if (unregisteredAbilities.Remove(abilityId))
+        {
+            return true;
+        }
+        
+        var ability = GetRegisteredAbilityById(abilityId);
+        return ability is not null && ResetAbility(ability);
+    }
+
+    public IEnumerable<RegisteredAbility> ResetAbilities(ResetEvent resetEvent)
+    {
+        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetEvent & ev) > 0);
+        var resetList = new List<RegisteredAbility>();
+        foreach (var singleResetEvent in resetEvents)
+        {
+            // Clone the list.
+            var resetListIds = abilitiesToReset[singleResetEvent].Where(ReduceResetCountdown).ToList();
+            if (resetListIds.Count == 0)
+            {
+                continue;
+            }
+
+            var resetAbilityList = resetListIds.Select(GetRegisteredAbilityById).OfType<RegisteredAbility>();
+            var successfulResets = resetAbilityList.Where(ResetAbility);
+            resetList.AddRange(successfulResets);
+        }
+
+        return resetList;
+
+        bool ReduceResetCountdown(AbilityId abilityId)
+        {
+            var resetCountdown = abilityResetCountdown.GetValueOrDefault(abilityId, 0);
+            if (resetCountdown <= 0)
+            {
+                return true;
+            }
+
+            abilityResetCountdown[abilityId] -= 1;
+            return false;
+        }
+    }
+
+    private bool ResetAbility(RegisteredAbility ability)
+    {
+        if (ability.ResetInformation.ResetEvent > 0)
+        {
+            // Remove the ability's reset countdown even if it hasn't met the reset countdown requirement.
+            abilityResetCountdown.Remove(ability.AbilityIdentifier);
+
+            // Remove the ability  from all of its registered reset events.
+            foreach (var resetEvent in ability.GetResetEventsForAbility())
+            {
+                abilitiesToReset[resetEvent].Remove(ability.AbilityIdentifier);
+            }
+        }
+
+        // Remove the ability from its corresponding list.
+        return ability.AbilityType switch
+        {
+            AbilityType.Continuous => continuousAbilities.Remove(ability),
+            AbilityType.Activated => activatedAbilities.Remove(ability),
+            AbilityType.Triggered => triggeredAbilities.Remove(ability),
+            AbilityType.Immediate => immediateAbilities.Remove(ability),
+            _ => false,
+        };
+    }
+}

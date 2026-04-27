@@ -1,0 +1,282 @@
+namespace DCLib.Core.Rules.Repositories.GameFieldRepository;
+
+using System;
+using System.Collections.Generic;
+using Abstractions.Models;
+using Abstractions.Types;
+using DCLib.Core.Data.Types;
+
+internal sealed class GameFieldRepository : IGameFieldRepository
+{
+    private readonly Dictionary<Player, GameField> playerFields = new();
+
+    // Dictionaries used for quick-lookups of card/instance ownership and location.
+    private readonly Dictionary<GameCardId, Player> cardControllers = new();
+    private readonly Dictionary<GameCardId, Location> cardLocations = new();
+    private readonly Dictionary<GameCharacterId, Player> characterControllers = new();
+    private readonly Dictionary<GameCharacterId, Location> characterLocations = new();
+    
+    public void AddCard(Player player, GameCardId cardId, Location location)
+    {
+        if (!playerFields.TryGetValue(player, out var field))
+        {
+            throw new InvalidOperationException("Player field not found.");
+        }
+
+        AddCardInternal(field, player, cardId, location);
+    }
+
+    public void AddCharacter(Player player, GameCharacterId characterId, Location location)
+    {
+        if (!playerFields.TryGetValue(player, out var field))
+        {
+            throw new InvalidOperationException("Player field not found.");
+        }
+
+        AddCharacterInternal(field, player, characterId, location);
+    }
+
+    public void AddPlayerField(Player player, IEnumerable<GameCard> playerCards)
+    {
+        var field = new GameField(player);
+        playerFields[player] = field;
+
+        foreach (var card in playerCards)
+        {
+            var location = card.CardData.CardType == CardTypes.DigiEgg
+                ? Location.DigiEggDeck
+                : Location.Deck;
+
+            AddCardInternal(field, player, card.FieldId, location);
+        }
+    }
+
+    public IEnumerable<GameCardId> GetCardsInDeck(Player player) => playerFields[player].Deck;
+
+    public IEnumerable<GameCardId> GetCardsInDigiEggDeck(Player player) => playerFields[player].DigiEggDeck;
+
+    public IEnumerable<GameCardId> GetCardsInHand(Player player) => playerFields[player].Hand;
+
+    public IEnumerable<GameCardId> GetCardsInSecurity(Player player) => playerFields[player].Security;
+
+    public IEnumerable<GameCardId> GetCardsInTrash(Player player) => playerFields[player].Trash;
+
+    public Player? GetCardController(GameCardId cardId)
+    {
+        if (cardControllers.TryGetValue(cardId, out var controller))
+        {
+            return controller;
+        }
+
+        return null;
+    }
+
+    public Location GetCardLocation(GameCardId cardId) =>
+        cardLocations.GetValueOrDefault(cardId, Location.Unknown);
+    
+    public Player? GetCharacterController(GameCharacterId characterId)
+    {
+        if (characterControllers.TryGetValue(characterId, out var controller))
+        {
+            return controller;
+        }
+
+        return null;
+    }
+
+    public Location GetCharacterLocation(GameCharacterId characterId) =>
+        characterLocations.GetValueOrDefault(characterId, Location.Unknown);
+
+    public IEnumerable<GameCharacterId> GetCharactersInBattleArea(Player player)
+    {
+        return playerFields[player].BattleArea;
+    }
+
+    public IEnumerable<GameCharacterId> GetCharactersInBreedingArea(Player player)
+    {
+        var character = playerFields[player].BreedingArea;
+        return character is not null ? [character.Value] : [];
+    }
+
+    public bool MoveCard(GameCardId cardId, Location newLocation)
+    {
+        if (!cardControllers.TryGetValue(cardId, out var owner))
+        {
+            throw new InvalidOperationException("Card owner not found.");
+        }
+
+        var field = playerFields[owner];
+
+        RemoveCardInternal(field, cardId, cardLocations[cardId]);
+        AddCardInternal(field, owner, cardId, newLocation);
+
+        return true;
+    }
+
+    public bool MoveCharacter(GameCharacterId characterId, Location newLocation)
+    {
+        if (!characterLocations.TryGetValue(characterId, out var oldLocation))
+        {
+            throw new InvalidOperationException("Character not found.");
+        }
+
+        var owner = playerFields.Values
+            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId)) ?
+            .Player;
+        if (!owner.HasValue)
+        {
+            throw new InvalidOperationException("Character owner not found.");
+        }
+
+        var field = playerFields[owner.Value];
+
+        RemoveCharacterInternal(field, characterId, oldLocation);
+        AddCharacterInternal(field, field.Player, characterId, newLocation);
+
+        return true;
+    }
+
+    public void RemoveCard(GameCardId cardId)
+    {
+        if (!cardControllers.TryGetValue(cardId, out var owner))
+        {
+            return;
+        }
+
+        var field = playerFields[owner];
+        RemoveCardInternal(field, cardId, cardLocations[cardId]);
+    }
+
+    public void RemoveCharacter(GameCharacterId characterId)
+    {
+        if (!characterLocations.TryGetValue(characterId, out var location))
+        {
+            return;
+        }
+
+        var owner = playerFields.Values
+            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId))?
+            .Player;
+        if (!owner.HasValue)
+        {
+            return;
+        }
+
+        var field = playerFields[owner.Value];
+        RemoveCharacterInternal(field, characterId, location);
+    }
+
+    public void ShuffleDeck(Player player)
+    {
+        var deckOrder = playerFields[player].Deck.Shuffle();
+        playerFields[player].Deck.Clear();
+        playerFields[player].Deck.AddRange(deckOrder);
+    }
+
+    private void AddCardInternal(GameField field, Player player, GameCardId cardId, Location location)
+    {
+        switch (location & ~Location.Field)
+        {
+            case Location.Deck:
+                field.Deck.Add(cardId);
+                break;
+            case Location.DigiEggDeck:
+                field.DigiEggDeck.Add(cardId);
+                break;
+            case Location.Hand:
+                field.Hand.Add(cardId);
+                break;
+            case Location.Security:
+                field.Security.Add(cardId);
+                break;
+            case Location.Trash:
+                field.Trash.Add(cardId);
+                break;
+            case Location.DigivolutionCard:
+            case Location.LinkedCard:
+            case Location.Instance:
+                field.CharacterCards.Add(cardId);
+                break;
+            case Location.Unknown:
+            case Location.AllZones:
+            default:
+                throw new InvalidOperationException($"Unknown card location: {location}");
+        }
+
+        cardControllers[cardId] = player;
+        cardLocations[cardId] = location;
+    }
+
+    private void AddCharacterInternal(GameField field, Player controller, GameCharacterId characterId, Location location)
+    {
+        switch (location)
+        {
+            case Location.BreedingArea:
+                if (field.BreedingArea.HasValue)
+                {
+                    throw new InvalidOperationException("Breeding area already occupied.");
+                }
+
+                field.BreedingArea = characterId;
+                break;
+            case Location.BattleArea:
+                field.BattleArea.Add(characterId);
+                break;
+            default:
+                throw new InvalidOperationException("Invalid character location.");
+        }
+
+        characterControllers.Add(characterId, controller);
+        characterLocations[characterId] = location;
+    }
+
+    private void RemoveCardInternal(GameField field, GameCardId cardId, Location location)
+    {
+        switch (location & ~Location.Field)
+        {
+            case Location.Deck:
+                field.Deck.Remove(cardId);
+                break;
+            case Location.DigiEggDeck:
+                field.DigiEggDeck.Remove(cardId);
+                break;
+            case Location.Hand:
+                field.Hand.Remove(cardId);
+                break;
+            case Location.Security:
+                field.Security.Remove(cardId);
+                break;
+            case Location.Trash:
+                field.Trash.Remove(cardId);
+                break;
+            case Location.DigivolutionCard:
+            case Location.LinkedCard:
+            case Location.Instance:
+                field.CharacterCards.Remove(cardId);
+                break;
+            case Location.Unknown:
+            case Location.AllZones:
+            default:
+                throw new InvalidOperationException($"Unknown card location: {location}");
+        }
+
+        cardControllers.Remove(cardId);
+        cardLocations.Remove(cardId);
+    }
+
+    private void RemoveCharacterInternal(GameField field, GameCharacterId characterId, Location location)
+    {
+        switch (location)
+        {
+            case Location.BreedingArea:
+                field.BreedingArea = null;
+                break;
+            case Location.BattleArea:
+                field.BattleArea.Remove(characterId);
+                break;
+        }
+
+        characterControllers.Remove(characterId);
+        characterLocations.Remove(characterId);
+    }
+}

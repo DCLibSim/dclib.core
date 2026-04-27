@@ -1,0 +1,149 @@
+﻿namespace DCLib.Core.Rules.Abstractions.Services.AbilityService;
+
+using Abstractions.Models;
+using Types;
+using DCLib.Core.Rules.Abstractions.Delegates;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+
+/// <summary>
+/// A service used for performing publicly available actions to an ability.
+/// </summary>
+public interface IAbilityService
+{
+    /// <summary>
+    /// Creates a new ability with the specified source and handler.
+    /// </summary>
+    /// <param name="source">The source card of the ability.</param>
+    /// <param name="handler">The handler for the ability.</param>
+    /// <returns>The unique identifier of the created ability.</returns>
+    public AbilityId CreateAbility(GameCardId source, AbilityHandler handler);
+
+    /// <summary>
+    /// Creates a new ability with the specified source, handler, and original source.
+    /// </summary>
+    /// <param name="source">The source handler of the ability.</param>
+    /// <param name="handler">The handler for the ability.</param>
+    /// <param name="originalSource">The original source card that initiated the chain.</param>
+    /// <returns>The unique identifier of the created ability.</returns>
+    public AbilityId CreateAbility(AbilityHandler source, AbilityHandler handler, GameCardId originalSource);
+
+    /// <summary>
+    /// Creates a new ability with the specified source.
+    /// The ability will have no handler and must be registered later.
+    /// </summary>
+    /// <param name="source">The source card of the ability.</param>
+    /// <returns>The unique identifier of the created ability.</returns>
+    public AbilityId CreateAbility(GameCardId source);
+
+    /// <summary>
+    /// Registers an existing ability with a handler.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="handler">The handler for the ability.</param>
+    /// <returns>The unique identifier of the registered ability.</returns>
+    public AbilityId RegisterAbility(AbilityId abilityId, AbilityHandler handler);
+
+    /// <summary>
+    /// Activates the specified ability and performs all operations.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability to activate.</param>
+    /// <returns>True if the ability was successfully activated, false otherwise.</returns>
+    public bool ActivateAbility(AbilityId abilityId);
+
+    /// <summary>
+    /// Retrieves the description string for the specified ability for display purposes.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The string identifier for the ability's description, or null if not found.</returns>
+    public StringIdentifier? GetAbilityDescription(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the identifier of the ability currently being activated, if any.
+    /// </summary>
+    /// <returns>The ability ID currently activating, or null if none.</returns>
+    public AbilityId? GetCurrentActivatingAbility();
+
+    /// <summary>
+    /// Retrieves the card that is handling the specified ability's effects.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The game card ID of the handler, or null if not applicable.</returns>
+    public GameCardId? GetHandlerCard(AbilityId abilityId);
+
+    /// <summary>
+    /// Retrieves the player who is handling the specified ability's effects.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The player handling the ability.</returns>
+    public Player GetHandlerPlayer(AbilityId abilityId);
+
+    /// <summary>
+    /// Retrieves the original source card that initiated the chain of abilities.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The game card ID of the original source, or null if not found.</returns>
+    public GameCardId? GetOriginalSourceCard(AbilityId abilityId);
+
+    /// <summary>
+    /// Retrieves the source card that directly triggered the ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The game card ID of the source, or null if not found.</returns>
+    public GameCardId? GetSourceCard(AbilityId abilityId);
+
+    /// <summary>
+    /// Sets the condition function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="condition">The condition function to set.</param>
+    public void SetCondition(AbilityId abilityId, ConditionFunc condition);
+
+    /// <summary>
+    /// Sets the activation function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="activation">The activation function to set.</param>
+    public void SetActivation(AbilityId abilityId, ConditionFunc activation);
+
+    /// <summary>
+    /// Sets the operation function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="operation">The operation function to set.</param>
+    public void SetOperation(AbilityId abilityId, OperationFunc? operation);
+
+    /// <summary>
+    /// Sets the applied effect for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="effect">The applied effect to set.</param>
+    public void SetEffect(AbilityId abilityId, AppliedEffect effect);
+
+    /// <summary>
+    /// Sets the value function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The value function to set.</param>
+    public void SetValue(AbilityId abilityId, Func<int>? value);
+
+    /// <summary>
+    /// Sets the ability type for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="abilityType">The ability type to set.</param>
+    public void SetAbilityType(AbilityId abilityId, AbilityType abilityType);
+
+    /// <summary>
+    /// Sets the trigger event for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="triggerEvent">The trigger event to set.</param>
+    public void SetEvent(AbilityId abilityId, TriggerEvent triggerEvent);
+
+    /// <summary>
+    /// Sets the description for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="description">The description to set.</param>
+    public void SetDescription(AbilityId abilityId, StringIdentifier? description);
+}

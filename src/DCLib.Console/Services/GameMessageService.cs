@@ -1,9 +1,12 @@
-﻿using DCLib.Core.Game.Models;
-using DCLib.Core.Game.Types;
-using DCLib.Core.Interfaces.GameMessageService;
-using DCLib.Core.Interfaces.GameMessageService.Types;
-using DCLib.Core.Services.AbilityService;
-using DCLib.Core.Services.CardService;
+﻿namespace DCLib.Console.Services;
+
+using Core.Rules.Abstractions.Models;
+using Core.Rules.Abstractions.Services.AbilityService;
+using Core.Rules.Abstractions.Services.CardService;
+using Core.Rules.Abstractions.Services.GameMessageService;
+using Core.Rules.Abstractions.Services.GameMessageService.Types;
+using Core.Rules.Abstractions.Types;
+using Console = System.Console;
 
 internal sealed class GameMessageService : IGameMessageService
 {
@@ -54,17 +57,18 @@ internal sealed class GameMessageService : IGameMessageService
         var index = 0;
         foreach (var gameAction in gameStateActions)
         {
-            var (actionString, cardName) = gameAction.ActionType switch
+            var (actionString, cardNameId, cardSetId) = gameAction.ActionType switch
             {
-                GameStateActionType.Play => ("Play", cardService.GetCardName(gameAction.Identifier)),
-                GameStateActionType.Use => ("Use", cardService.GetCardName(gameAction.Identifier)),
-                GameStateActionType.Digivolve => ("Digivolve", cardService.GetCardName(gameAction.Identifier)),
-                GameStateActionType.Activate => ("Activate", cardService.GetCardName(abilityService.GetHandlerCard(gameAction.Identifier)!.Value)),
-                GameStateActionType.Attack => ("Attack", null),
+                GameStateActionType.Play => ("Play", cardService.GetCardName(gameAction.Identifier), cardService.GetCardSetId(gameAction.Identifier)),
+                GameStateActionType.Use => ("Use", cardService.GetCardName(gameAction.Identifier), cardService.GetCardSetId(gameAction.Identifier)),
+                GameStateActionType.Digivolve => ("Digivolve", cardService.GetCardName(gameAction.Identifier), cardService.GetCardSetId(gameAction.Identifier)),
+                GameStateActionType.Activate => ("Activate", cardService.GetCardName(abilityService.GetHandlerCard(gameAction.Identifier)!.Value), cardService.GetCardSetId(gameAction.Identifier)),
+                GameStateActionType.Attack => ("Attack", null, null),
                 _ => throw new NotImplementedException(),
             };
 
-            Console.WriteLine($"{index}: {actionString} {cardName}");
+            var cardName = cardNameId.HasValue ? cardNames.GetValueOrDefault(cardNameId.Value, "???") : "";
+            Console.WriteLine($"{index}: {actionString} {cardName} | {cardSetId}");
             index++;
         }
 

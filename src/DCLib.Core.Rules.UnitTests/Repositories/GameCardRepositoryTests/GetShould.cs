@@ -1,0 +1,64 @@
+namespace DCLib.Core.Rules.UnitTests.Repositories.GameCardRepositoryTests;
+
+using Abstractions.Models;
+using Abstractions.Types;
+using DCLib.Core.Data;
+using DCLib.Core.Data.Types;
+using Rules.Repositories.GameCardRepository;
+
+public sealed class GetShould
+{
+    [Fact]
+    public void ReturnCard_WhenCardExists()
+    {
+        var repo = new GameCardRepository();
+        var card = new Card
+        {
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Black,
+            CardName = 1,
+            Cost = 10,
+            SetId = "T-001",
+        };
+        var owner = new Player();
+
+        var added = repo.Add(card, owner);
+
+        var result = repo.Get(added.FieldId);
+
+        Assert.NotNull(result);
+        Assert.Equal(added.FieldId, result.FieldId);
+    }
+
+    [Fact]
+    public void ReturnNull_WhenCardDoesNotExist()
+    {
+        var repo = new GameCardRepository();
+
+        var result = repo.Get(new GameCardId());
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void NotRemoveCard_WhenGetting()
+    {
+        var repo = new GameCardRepository();
+        var card = new Card
+        {
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Black,
+            CardName = 1,
+            Cost = 10,
+            SetId = "T-001",
+        };
+        var owner = new Player();
+
+        var added = repo.Add(card, owner);
+
+        var retrieved = repo.Get(added.FieldId);
+
+        Assert.NotNull(repo.Get(added.FieldId));
+        Assert.Equal(added.FieldId, retrieved?.FieldId);
+    }
+}
