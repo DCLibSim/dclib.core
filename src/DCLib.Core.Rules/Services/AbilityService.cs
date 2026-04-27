@@ -54,7 +54,6 @@ internal sealed partial class AbilityService : IAbilityService, IAbilityStackSer
             );
     }
 
-
     private Player GetHandlerPlayer(RegisteredAbility ability)
     {
         ArgumentNullException.ThrowIfNull(ability);

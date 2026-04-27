@@ -52,8 +52,8 @@ public class PuzzleHandlerShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetEvent(abilityId, TriggerEvent.Played);
         // Set a condition that always returns true
-        abilityService.SetCondition(abilityId, (ability, user, targetCards, targetCharacters, targetPlayer, triggerEvent, reasonAbility, reasonPlayer) => true);
-        abilityService.SetOperation(abilityId, (ability, user, targetCards, targetCharacters, targetPlayer, reasonAbility, reasonPlayer) =>
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             // Dummy operation
         });
@@ -69,12 +69,7 @@ public class PuzzleHandlerShould
 
         // Assert
         // Check that the ability stack has the triggered ability
-        var (player, abilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
+        var (_, abilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
         Assert.Contains(abilityId, abilities);
     }
 }
-
-
-
-
-
