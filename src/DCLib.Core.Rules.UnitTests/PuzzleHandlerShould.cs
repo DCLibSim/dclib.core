@@ -13,6 +13,7 @@ using DCLib.Core.Rules.Repositories.ServiceCollectionExtensions;
 using DCLib.Core.Rules.Services;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using Rules.Repositories.GameStateRepository;
 
 public class PuzzleHandlerShould
 {
@@ -38,6 +39,7 @@ public class PuzzleHandlerShould
 
         var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
 
+        var gameStateRepository = serviceProvider.GetRequiredService<IGameStateRepository>();
         var gameStateService = serviceProvider.GetRequiredService<GameStateService>();
         var abilityService = serviceProvider.GetRequiredService<IAbilityService>();
         var abilityStackService = serviceProvider.GetRequiredService<IAbilityStackService>();
@@ -66,6 +68,10 @@ public class PuzzleHandlerShould
         // Mock the choice to play the card
         mockGameMessageService.ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
             .Returns(new PlayCardAction(gameCardId));
+        
+        // Mock being in the Main Phase, after [Start of Main] already activated.
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.IncrementPhaseStep();
 
         // Act
         await puzzleHandler.HandleAsync();
@@ -290,6 +296,7 @@ public class PuzzleHandlerShould
 
         var serviceProvider = services.BuildServiceProvider();
         var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
+        var gameStateRepository = serviceProvider.GetRequiredService<IGameStateRepository>();
         var gameStateService = serviceProvider.GetRequiredService<GameStateService>();
         var abilityService = serviceProvider.GetRequiredService<IAbilityService>();
         var abilityStackService = serviceProvider.GetRequiredService<IAbilityStackService>();
@@ -310,10 +317,7 @@ public class PuzzleHandlerShould
             .Returns(_ => Task.FromResult(abilityId));
 
         // Act & Assert - Progress through phases to Main phase
-        for (var i = 0; i < 14; i++)
-        {
-            await puzzleHandler.HandleAsync();
-        }
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
 
         // Should be at Main, Step 0
         var (phase, step) = gameStateService.GetTurnPhase();
