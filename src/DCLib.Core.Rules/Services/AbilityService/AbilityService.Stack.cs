@@ -1,9 +1,9 @@
-namespace DCLib.Core.Rules.Services;
+namespace DCLib.Core.Rules.Services.AbilityService;
 
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Types;
-using Repositories.AbilityStackRepository.Models;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Repositories.AbilityStackRepository.Models;
 
 internal sealed partial class AbilityService
 {

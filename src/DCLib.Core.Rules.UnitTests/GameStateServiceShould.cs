@@ -11,6 +11,7 @@ using DCLib.Core.Rules.Repositories.ServiceCollectionExtensions;
 using DCLib.Core.Rules.Services;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using Services.AbilityService;
 
 public class GameStateServiceShould
 {

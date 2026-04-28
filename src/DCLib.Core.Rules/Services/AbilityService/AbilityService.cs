@@ -1,16 +1,16 @@
-namespace DCLib.Core.Rules.Services;
+namespace DCLib.Core.Rules.Services.AbilityService;
 
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Types;
-using DCLib.Core.Rules.Models;
+using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
-using Repositories.AbilityRepository;
-using Repositories.AbilityRepository.Models;
-using Repositories.AbilityStackRepository;
-using Repositories.GameCharacterRepository;
-using Repositories.GameFieldRepository;
-using Repositories.GameStateRepository;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Models;
+using DCLib.Core.Rules.Repositories.AbilityRepository;
+using DCLib.Core.Rules.Repositories.AbilityRepository.Models;
+using DCLib.Core.Rules.Repositories.AbilityStackRepository;
+using DCLib.Core.Rules.Repositories.GameCharacterRepository;
+using DCLib.Core.Rules.Repositories.GameFieldRepository;
+using DCLib.Core.Rules.Repositories.GameStateRepository;
 
 internal sealed partial class AbilityService : IAbilityService, IAbilityStackService
 {

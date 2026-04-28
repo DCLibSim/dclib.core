@@ -1,5 +1,6 @@
 ﻿namespace DCLib.Core.Rules.Services.ServiceCollectionExtensions;
 
+using AbilityService;
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.CardService;
 using DCLib.Core.Rules.Abstractions.Services;

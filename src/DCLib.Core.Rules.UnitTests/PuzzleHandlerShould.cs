@@ -14,6 +14,7 @@ using DCLib.Core.Rules.Services;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Rules.Repositories.GameStateRepository;
+using Services.AbilityService;
 
 public class PuzzleHandlerShould
 {
