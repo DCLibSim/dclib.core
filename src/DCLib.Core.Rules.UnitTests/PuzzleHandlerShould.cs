@@ -21,21 +21,8 @@ public class PuzzleHandlerShould
     public async Task TriggerGabumonOnPlayEffectWhenPlayed()
     {
         // Arrange
-        var services = new ServiceCollection();
-        services.RegisterGameRepositories();
-        // Register real services - AbilityService must be registered as singleton for both interfaces
-        services.AddSingleton<AbilityService>();
-        services.AddSingleton<IAbilityService>(sp => sp.GetRequiredService<AbilityService>());
-        services.AddSingleton<IAbilityStackService>(sp => sp.GetRequiredService<AbilityService>());
-        services.AddSingleton<GameStateService>();
-        services.AddSingleton<ITurnService, TurnService>();
-        services.AddSingleton<PlayerActionService>();
-        services.AddSingleton<ICardService, CardService>();
-        // Mock the message service
         var mockGameMessageService = Substitute.For<IGameMessageService>();
-        services.AddSingleton(mockGameMessageService);
-
-        var serviceProvider = services.BuildServiceProvider();
+        var serviceProvider = RegisterServices(mockGameMessageService);
 
         var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
 
@@ -86,19 +73,8 @@ public class PuzzleHandlerShould
     public async Task HandlePhaseTransitionsCorrectly()
     {
         // Arrange
-        var services = new ServiceCollection();
-        services.RegisterGameRepositories();
-        services.AddSingleton<AbilityService>();
-        services.AddSingleton<IAbilityService>(sp => sp.GetRequiredService<AbilityService>());
-        services.AddSingleton<IAbilityStackService>(sp => sp.GetRequiredService<AbilityService>());
-        services.AddSingleton<GameStateService>();
-        services.AddSingleton<ITurnService, TurnService>();
-        services.AddSingleton<PlayerActionService>();
-        services.AddSingleton<ICardService, CardService>();
         var mockGameMessageService = Substitute.For<IGameMessageService>();
-        services.AddSingleton(mockGameMessageService);
-
-        var serviceProvider = services.BuildServiceProvider();
+        var serviceProvider = RegisterServices(mockGameMessageService);
         var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
         var gameStateService = serviceProvider.GetRequiredService<GameStateService>();
 
@@ -176,19 +152,8 @@ public class PuzzleHandlerShould
     public async Task TriggerTurnStartEventCorrectly()
     {
         // Arrange
-        var services = new ServiceCollection();
-        services.RegisterGameRepositories();
-        services.AddSingleton<AbilityService>();
-        services.AddSingleton<IAbilityService>(sp => sp.GetRequiredService<AbilityService>());
-        services.AddSingleton<IAbilityStackService>(sp => sp.GetRequiredService<AbilityService>());
-        services.AddSingleton<GameStateService>();
-        services.AddSingleton<ITurnService, TurnService>();
-        services.AddSingleton<PlayerActionService>();
-        services.AddSingleton<ICardService, CardService>();
         var mockGameMessageService = Substitute.For<IGameMessageService>();
-        services.AddSingleton(mockGameMessageService);
-
-        var serviceProvider = services.BuildServiceProvider();
+        var serviceProvider = RegisterServices(mockGameMessageService);
         var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
         var gameStateService = serviceProvider.GetRequiredService<GameStateService>();
         var abilityService = serviceProvider.GetRequiredService<IAbilityService>();
@@ -223,19 +188,8 @@ public class PuzzleHandlerShould
     public async Task TriggerDrawStartEventCorrectly()
     {
         // Arrange
-        var services = new ServiceCollection();
-        services.RegisterGameRepositories();
-        services.AddSingleton<AbilityService>();
-        services.AddSingleton<IAbilityService>(sp => sp.GetRequiredService<AbilityService>());
-        services.AddSingleton<IAbilityStackService>(sp => sp.GetRequiredService<AbilityService>());
-        services.AddSingleton<GameStateService>();
-        services.AddSingleton<ITurnService, TurnService>();
-        services.AddSingleton<PlayerActionService>();
-        services.AddSingleton<ICardService, CardService>();
         var mockGameMessageService = Substitute.For<IGameMessageService>();
-        services.AddSingleton(mockGameMessageService);
-
-        var serviceProvider = services.BuildServiceProvider();
+        var serviceProvider = RegisterServices(mockGameMessageService);
         var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
         var gameStateService = serviceProvider.GetRequiredService<GameStateService>();
         var abilityService = serviceProvider.GetRequiredService<IAbilityService>();
@@ -282,19 +236,8 @@ public class PuzzleHandlerShould
     public async Task TriggerMainStartEventCorrectly()
     {
         // Arrange
-        var services = new ServiceCollection();
-        services.RegisterGameRepositories();
-        services.AddSingleton<AbilityService>();
-        services.AddSingleton<IAbilityService>(sp => sp.GetRequiredService<AbilityService>());
-        services.AddSingleton<IAbilityStackService>(sp => sp.GetRequiredService<AbilityService>());
-        services.AddSingleton<GameStateService>();
-        services.AddSingleton<ITurnService, TurnService>();
-        services.AddSingleton<PlayerActionService>();
-        services.AddSingleton<ICardService, CardService>();
         var mockGameMessageService = Substitute.For<IGameMessageService>();
-        services.AddSingleton(mockGameMessageService);
-
-        var serviceProvider = services.BuildServiceProvider();
+        var serviceProvider = RegisterServices(mockGameMessageService);
         var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
         var gameStateRepository = serviceProvider.GetRequiredService<IGameStateRepository>();
         var gameStateService = serviceProvider.GetRequiredService<GameStateService>();
@@ -330,5 +273,21 @@ public class PuzzleHandlerShould
         // Verify that MainStart ability is in the triggered abilities
         var (_, abilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
         Assert.Contains(abilityId, abilities);
+    }
+
+    private ServiceProvider RegisterServices(IGameMessageService? mockGameMessageService = null)
+    {
+        var services = new ServiceCollection();
+        services.RegisterGameRepositories();
+        services.AddSingleton<AbilityService>();
+        services.AddSingleton<IAbilityService>(sp => sp.GetRequiredService<AbilityService>());
+        services.AddSingleton<IAbilityStackService>(sp => sp.GetRequiredService<AbilityService>());
+        services.AddSingleton<GameStateService>();
+        services.AddSingleton<ITurnService, TurnService>();
+        services.AddSingleton<PlayerActionService>();
+        services.AddSingleton<ICardService, CardService>();
+        services.AddSingleton(mockGameMessageService ?? Substitute.For<IGameMessageService>());
+
+        return services.BuildServiceProvider();
     }
 }
