@@ -101,9 +101,10 @@ internal sealed class GameStateRepository : IGameStateRepository
         phaseStep = 0;
     }
 
-    public void SetMemory(int amount)
+    public void SetMemory(Player player, int amount)
     {
-        memory = Math.Clamp(amount, -10, 10);
+        var modifier = GetMemoryModifier(player);
+        memory = Math.Clamp(amount * modifier, -10, 10);
     }
 
     public bool SetTurnEndingStep(bool isTurnEnd)

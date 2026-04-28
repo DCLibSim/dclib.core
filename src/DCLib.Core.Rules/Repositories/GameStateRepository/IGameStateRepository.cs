@@ -58,8 +58,9 @@ internal interface IGameStateRepository
     /// <summary>
     /// Sets the memory gauge to a specific amount.
     /// </summary>
+    /// <param name="player">The player to set the memory for.</param>
     /// <param name="amount">The amount to set the memory to.</param>
-    public void SetMemory(int amount);
+    public void SetMemory(Player player, int amount);
     
     /// <summary>
     /// Gets the current step of the turn phase, which is used to determine which action is to be performed next in a phase.
