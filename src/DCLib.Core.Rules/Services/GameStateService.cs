@@ -304,11 +304,6 @@ internal sealed class GameStateService
         return gameStateRepository.GetTurnPlayer();
     }
 
-    public void SetMemory(int amount)
-    {
-        gameStateRepository.SetMemory(amount);
-    }
-
     public (TurnPhase phase, int phaseStep) GetTurnPhase()
     {
         return (gameStateRepository.GetTurnPhase(), gameStateRepository.GetTurnPhaseStep());

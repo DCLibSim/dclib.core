@@ -236,13 +236,4 @@ public sealed class PuzzleHandler
     {
         pendingActions.Add(() => gameStateService.CreateCharacterOnField(player, topCard, location));
     }
-
-    /// <summary>
-    /// Sets the memory value as a pending action.
-    /// </summary>
-    /// <param name="memory">The memory value to set.</param>
-    public void SetMemory(int memory)
-    {
-        pendingActions.Add(() => gameStateService.SetMemory(memory));
-    }
 }

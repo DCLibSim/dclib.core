@@ -41,7 +41,6 @@ public class GameStateServiceShould
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
-        gameStateService.SetMemory(10); // Set memory high to avoid turn end
 
         // Register an ability that triggers on TurnStart
         var abilityId = abilityService.CreateAbility(new GameCardId()); // dummy source

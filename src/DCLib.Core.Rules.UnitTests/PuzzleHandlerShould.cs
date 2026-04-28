@@ -33,7 +33,6 @@ public class PuzzleHandlerShould
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
-        gameStateService.SetMemory(10);
 
         // Add card to hand
         var gabumonCard = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 3 };
@@ -80,7 +79,6 @@ public class PuzzleHandlerShould
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
-        gameStateService.SetMemory(10); // Set memory high to avoid turn end
 
         // Mock ability and action choices
         mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>())
@@ -149,19 +147,33 @@ public class PuzzleHandlerShould
     }
 
     [Fact]
-    public async Task TriggerTurnStartEventCorrectly()
+    public async Task HandleTurnTransitionCorrectly()
     {
         // Arrange
         var mockGameMessageService = Substitute.For<IGameMessageService>();
         var serviceProvider = RegisterServices(mockGameMessageService);
         var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
         var gameStateService = serviceProvider.GetRequiredService<GameStateService>();
+
+        // Initialize duel
+        puzzleHandler.InitializeDuelPuzzle();
+
+        // Mock ability and action choices
+        
+    }
+
+    [Fact]
+    public async Task TriggerTurnStartEventCorrectly()
+    {
+        // Arrange
+        var mockGameMessageService = Substitute.For<IGameMessageService>();
+        var serviceProvider = RegisterServices(mockGameMessageService);
+        var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
         var abilityService = serviceProvider.GetRequiredService<IAbilityService>();
         var abilityStackService = serviceProvider.GetRequiredService<IAbilityStackService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
-        gameStateService.SetMemory(10);
 
         // Create a TurnStart ability
         var abilityId = abilityService.CreateAbility(new GameCardId());
@@ -197,7 +209,6 @@ public class PuzzleHandlerShould
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
-        gameStateService.SetMemory(10);
 
         // Create a DrawStart ability
         var abilityId = abilityService.CreateAbility(new GameCardId());
@@ -246,7 +257,6 @@ public class PuzzleHandlerShould
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
-        gameStateService.SetMemory(10);
 
         // Create a MainStart ability
         var abilityId = abilityService.CreateAbility(new GameCardId());
