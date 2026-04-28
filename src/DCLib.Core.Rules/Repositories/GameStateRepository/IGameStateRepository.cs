@@ -81,4 +81,6 @@ internal interface IGameStateRepository
     /// <param name="isTurnEnd">If the turn ending step was changed in value.</param>
     /// <returns></returns>
     public bool SetTurnEndingStep(bool isTurnEnd);
+
+    bool IsTurnEnding { get; }
 }

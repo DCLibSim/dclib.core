@@ -70,7 +70,7 @@ public sealed class PuzzleHandler
         // Some effects may change the value to compare against (e.g. Fenriloogamon), so this needs to be handled by checking continuous abilities for the correct value.
         var turnPlayer = gameStateService.GetTurnPlayer();
         var turnEndCondition = -1; // TODO: Get this value from continuous abilities instead of hardcoding it, default to -1 if no continuous abilities exist.
-        if (gameStateService.GetMemory(turnPlayer) < turnEndCondition)
+        if (gameStateService.GetMemory(turnPlayer) <= turnEndCondition)
         {
             // Check if the game already entered "Turn End Step".
             // If not, progress to the "Turn End Step" of the current phase, and trigger any abilities that trigger at the end of turn.
@@ -85,6 +85,9 @@ public sealed class PuzzleHandler
             {
                 // Otherwise, progress to the next turn.
                 turnService.StartNewTurn();
+                
+                // TODO: Double check if we need to return here, as it currently stands no issues exist instantly ending and then moving to unsuspend phase processing.
+                // Noting, effects do not trigger here so there is no player decisions to be made and return back to.
             }
         }
         else

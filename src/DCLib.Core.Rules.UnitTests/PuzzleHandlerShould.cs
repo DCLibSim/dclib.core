@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Rules.Repositories.GameStateRepository;
 using Services.AbilityService;
+using Services.ServiceCollectionExtensions;
 
 public class PuzzleHandlerShould
 {
@@ -154,13 +155,69 @@ public class PuzzleHandlerShould
         var mockGameMessageService = Substitute.For<IGameMessageService>();
         var serviceProvider = RegisterServices(mockGameMessageService);
         var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
-        var gameStateService = serviceProvider.GetRequiredService<GameStateService>();
+        var playerService = serviceProvider.GetRequiredService<PlayerService>();
+        var gameStateRepository = serviceProvider.GetRequiredService<IGameStateRepository>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
+        
+        // Assume that player has already activated effects or played cards setting them to -1 memory during main phase.
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.IncrementPhaseStep();
+        playerService.SetMemory(gameStateRepository.GetTurnPlayer(), -1);
 
         // Mock ability and action choices
+        await puzzleHandler.HandleAsync();
+        Assert.Equal(TurnPhase.Main, gameStateRepository.GetTurnPhase());
+        Assert.True(gameStateRepository.IsTurnEnding);
         
+        // Assume that some ability or effect has put the player back to 0.
+        gameStateRepository.SetMemory(gameStateRepository.GetTurnPlayer(), 0);
+        await puzzleHandler.HandleAsync();
+        Assert.Equal(TurnPhase.Main, gameStateRepository.GetTurnPhase());
+        Assert.False(gameStateRepository.IsTurnEnding);
+        
+        // Assume that player has performed another action to set the player back to -2.
+        gameStateRepository.SetMemory(gameStateRepository.GetTurnPlayer(), -2);
+        await puzzleHandler.HandleAsync();
+        Assert.Equal(TurnPhase.Main, gameStateRepository.GetTurnPhase());
+        Assert.True(gameStateRepository.IsTurnEnding);
+        
+        // Check that turn has ended as there are no effects pending activation.
+        await puzzleHandler.HandleAsync();
+        Assert.Equal(TurnPhase.Unsuspend, gameStateRepository.GetTurnPhase());
+        Assert.Equal(new Player(1), gameStateRepository.GetTurnPlayer());
+    }
+
+    [Fact]
+    public async Task HandleTurnTransitionPhaseSkipCorrectly()
+    {
+        // Arrange
+        var mockGameMessageService = Substitute.For<IGameMessageService>();
+        var serviceProvider = RegisterServices(mockGameMessageService);
+        var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
+        var playerService = serviceProvider.GetRequiredService<PlayerService>();
+        var gameStateRepository = serviceProvider.GetRequiredService<IGameStateRepository>();
+        
+        // Initialize duel
+        puzzleHandler.InitializeDuelPuzzle();
+        
+        // Assume that player has finished effects putting them back to -1 memory during unsuspend phase.
+        gameStateRepository.IncrementPhaseStep();
+        playerService.SetMemory(gameStateRepository.GetTurnPlayer(), -1);
+        
+        // Act
+        await puzzleHandler.HandleAsync();
+        Assert.Equal(TurnPhase.Unsuspend, gameStateRepository.GetTurnPhase());
+        Assert.Equal(2, gameStateRepository.GetTurnPhaseStep());
+        Assert.True(gameStateRepository.IsTurnEnding);
+        Assert.Equal(new Player(0), gameStateRepository.GetTurnPlayer());
+        
+        // Act again, as no other effects are sending us back.
+        await puzzleHandler.HandleAsync();
+        Assert.Equal(TurnPhase.Unsuspend, gameStateRepository.GetTurnPhase());
+        Assert.Equal(1, gameStateRepository.GetTurnPhaseStep());
+        Assert.Equal(new Player(1), gameStateRepository.GetTurnPlayer());
     }
 
     [Fact]
@@ -290,13 +347,8 @@ public class PuzzleHandlerShould
     {
         var services = new ServiceCollection();
         services.RegisterGameRepositories();
-        services.AddSingleton<AbilityService>();
-        services.AddSingleton<IAbilityService>(sp => sp.GetRequiredService<AbilityService>());
-        services.AddSingleton<IAbilityStackService>(sp => sp.GetRequiredService<AbilityService>());
-        services.AddSingleton<GameStateService>();
-        services.AddSingleton<ITurnService, TurnService>();
-        services.AddSingleton<PlayerActionService>();
-        services.AddSingleton<ICardService, CardService>();
+        services.RegisterGameServices();
+        
         services.AddSingleton(mockGameMessageService ?? Substitute.For<IGameMessageService>());
 
         return services.BuildServiceProvider();

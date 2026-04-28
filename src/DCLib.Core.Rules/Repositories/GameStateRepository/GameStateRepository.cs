@@ -93,6 +93,8 @@ internal sealed class GameStateRepository : IGameStateRepository
         return phaseStep;
     }
     
+    public bool IsTurnEnding =>  isTurnEnding;
+    
     public void NewTurn()
     {
         turnCount++;
