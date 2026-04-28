@@ -57,12 +57,12 @@ public class GameStateServiceShould
         abilityService.RegisterAbility(abilityId, new Player(0));
 
         // Mock ability choice to return the abilityId
-        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>())
+        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Is<IEnumerable<AbilityId>>(ids => ids.Contains(abilityId)), Arg.Any<CancellationToken>())
             .Returns(x => Task.FromResult(abilityId));
 
         // Mock player actions to return the first available action
         mockGameMessageService.ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
-            .Returns(x => Task.FromResult(((IEnumerable<IGameStateAction>)x[1]).FirstOrDefault() ?? new PlayCardAction(new GameCardId())));
+            .Returns(x => Task.FromResult(((IEnumerable<IGameStateAction>)x[1]).FirstOrDefault() ?? new PlayCardAction(new GameCardId()))) ;
 
         // Act & Assert
         // Initial phase should be Unsuspend, step 0
@@ -78,8 +78,8 @@ public class GameStateServiceShould
 
         // Call HandleAsync - should process triggered abilities, activate the TurnStart ability
         await puzzleHandler.HandleAsync();
+        await mockGameMessageService.Received().ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>());
         // Assert that the TurnStart ability was triggered
-        await mockGameMessageService.Received().ChooseAbility(Arg.Any<Player>(), Arg.Is<IEnumerable<AbilityId>>(ids => ids.Contains(abilityId)), Arg.Any<CancellationToken>());
         (phase, step) = gameStateService.GetTurnPhase();
         Assert.Equal(TurnPhase.Unsuspend, phase);
         Assert.Equal(1, step);

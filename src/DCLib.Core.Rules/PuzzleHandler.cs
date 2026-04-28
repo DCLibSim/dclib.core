@@ -57,6 +57,7 @@ public sealed class PuzzleHandler
         {
             var chosenAbility = await gameMessageService.ChooseAbility(player, abilitiesToActivate, cancellationToken);
             abilityStackService.ActivateTriggeredAbility(chosenAbility);
+            return;
         }
         
         // Ruling Note: While no active ruling exists as there is no such thing as an "End of Phase" effect, we do know that
