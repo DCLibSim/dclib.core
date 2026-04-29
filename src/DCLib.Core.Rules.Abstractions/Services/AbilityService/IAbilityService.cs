@@ -146,4 +146,11 @@ public interface IAbilityService
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="description">The description to set.</param>
     public void SetDescription(AbilityId abilityId, StringIdentifier? description);
+    
+    /// <summary>
+    /// Sets the location value for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="location">The location in which this ability is active.</param>
+    public void SetLocation(AbilityId abilityId, Location location);
 }

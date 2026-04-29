@@ -3,9 +3,7 @@ namespace DCLib.Core.Rules.UnitTests;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
-using DCLib.Core.Rules.Abstractions.Services;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
-using DCLib.Core.Rules.Abstractions.Services.CardService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -14,7 +12,6 @@ using DCLib.Core.Rules.Services;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Rules.Repositories.GameStateRepository;
-using Services.AbilityService;
 using Services.ServiceCollectionExtensions;
 
 public class PuzzleHandlerShould
@@ -341,6 +338,56 @@ public class PuzzleHandlerShould
         // Verify that MainStart ability is in the triggered abilities
         var (_, abilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
         Assert.Contains(abilityId, abilities);
+    }
+
+    [Fact]
+    public async Task HandleTriggerEndOfTurnCorrectly()
+    {
+        // Arrange
+        var mockGameMessageService = Substitute.For<IGameMessageService>();
+        var serviceProvider = RegisterServices(mockGameMessageService);
+        var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
+        var gameStateRepository = serviceProvider.GetRequiredService<IGameStateRepository>();
+        var abilityService = serviceProvider.GetRequiredService<IAbilityService>();
+        var abilityStackService = serviceProvider.GetRequiredService<IAbilityStackService>();
+        
+        // Initialise Duel
+        puzzleHandler.InitializeDuelPuzzle();
+        
+        // Set up character ability to trigger.
+        var card = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 3 };
+        var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
+        var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);
+        var abilityId = abilityService.CreateAbility(cardId);
+        abilityService.SetEvent(abilityId, TriggerEvent.TurnEnd);
+        abilityService.SetLocation(abilityId, Location.BattleArea);
+        abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
+        abilityService.RegisterAbility(abilityId, characterId);
+        abilityService.SetOperation(abilityId, ((_, _, _, _, _, _, _) => gameStateRepository.AddMemory(new Player(0), 3)));
+        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult(abilityId));
+        
+        // Set up memory state. 
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.SetMemory(new Player(0), -1);
+        
+        // Act: Start End of Turn
+        await puzzleHandler.HandleAsync();
+        var (player, abilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
+        Assert.Equal(new Player(0), gameStateRepository.GetTurnPlayer());
+        Assert.True(gameStateRepository.IsTurnEnding);
+        Assert.Equal(new Player(0), player);
+        Assert.Contains(abilityId, abilities);
+        
+        // Act: Choose ability to activate and resolve
+        await puzzleHandler.HandleAsync();
+        await mockGameMessageService.Received(1).ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>());
+        Assert.Equal(2, gameStateRepository.GetMemory(new Player(0)));
+        
+        // Act: After ability has resolved check state.
+        await puzzleHandler.HandleAsync();
+        Assert.Equal(new Player(0), gameStateRepository.GetTurnPlayer());
+        Assert.False(gameStateRepository.IsTurnEnding);
     }
 
     private ServiceProvider RegisterServices(IGameMessageService? mockGameMessageService = null)

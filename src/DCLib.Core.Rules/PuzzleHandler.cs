@@ -225,18 +225,16 @@ public sealed class PuzzleHandler
     /// <param name="card">The card to add.</param>
     /// <param name="location">The location to add the card to.</param>
     /// <returns>An action that returns the GameCardId when executed during InitializeDuelPuzzle.</returns>
-    public GameCardId? AddCardToLocation(Player player, Card card, Location location)
+    public GameCardId AddCardToLocation(Player player, Card card, Location location)
     {
-        GameCardId? result = null;
-        pendingActions.Add(() => result = gameStateService.AddCardToLocation(player, card, location));
-        return result;
+        return gameStateService.AddCardToLocation(player, card, location);
     }
 
     /// <param name="player">The player creating the character.</param>
     /// <param name="topCard">The top card of the character.</param>
     /// <param name="location">The location to create the character at.</param>
-    public void CreateCharacterOnField(Player player, GameCardId topCard, Location location)
+    public GameCharacterId CreateCharacterOnField(Player player, GameCardId topCard, Location location)
     {
-        pendingActions.Add(() => gameStateService.CreateCharacterOnField(player, topCard, location));
+        return gameStateService.CreateCharacterOnField(player, topCard, location);
     }
 }

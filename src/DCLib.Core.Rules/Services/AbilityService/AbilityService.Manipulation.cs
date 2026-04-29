@@ -46,6 +46,11 @@ internal sealed partial class AbilityService
         abilityRepository.SetDescription(abilityId, description);
     }
 
+    public void SetLocation(AbilityId abilityId, Location location)
+    {
+        abilityRepository.SetLocation(abilityId, location);
+    }
+
     public AbilityId? GetCurrentActivatingAbility()
     {
         return activatingEffects.LastOrDefault();

@@ -169,7 +169,7 @@ internal sealed class GameStateService
                 results.UnionWith(cards);
             }
 
-            if (locations.HasFlag(Location.Instance))
+            if (locations.HasFlag(Location.TopCard))
             {
                 var cards = gameFieldRepository.GetCharactersInBattleArea(player)
                     .Union(gameFieldRepository.GetCharactersInBreedingArea(player))
