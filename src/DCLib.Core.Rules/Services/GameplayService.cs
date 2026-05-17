@@ -75,7 +75,7 @@ internal sealed class GameplayService
         return digivolutionConditions;
     }
 
-    public int PlayCards(IEnumerable<GameCardId> gameCardIds, Player reasonPlayer, Player playToField, Location? location, bool? ignoreMemoryCost = false)
+    public int PlayCards(IEnumerable<GameCardId> gameCardIds, Player reasonPlayer, Player playToField, Location? location = null, bool? ignoreMemoryCost = false)
     {
         var reasonAbility = abilityService.GetCurrentActivatingAbility();
         var successfulPlays = 0;

@@ -62,6 +62,7 @@ internal sealed class PlayerActionService
 
     internal async Task<IEnumerable<IGameStateAction>> GetOpenGameActions(Player player)
     {
+        // Get list of cards that can currently be played from hand.
         var cardsToPlay = gameStateService.GetMatchingCards(
             filter: (c, o) => cardService.CardIsPlayable(c),
             referencePlayer: player,
@@ -70,15 +71,22 @@ internal sealed class PlayerActionService
             exclude: null);
         var playableCards = cardsToPlay.Select(c => new PlayCardAction(c));
 
+        // Get list of cards that can currently be digivolved into based on the existing field.
         var charactersCanDigivolve = gameStateService.GetMatchingCharacters(
             filter: (c, objects) => characterService.IsDigivolveable(c) == true,
             referencePlayer: player,
             locationSelf: Location.BattleArea | Location.BreedingArea,
             locationOpponent: Location.Unknown,
             exclude: null);
-        // TODO: Get cards that can digivolve into available cards
+        var cardsCanDigivolve = gameStateService.GetMatchingCards(
+            filter: (c, objects) => charactersCanDigivolve.Any(ch => gameplayService.CanDigivolve(c, ch, null)),
+            referencePlayer: player,
+            locationSelf: Location.Hand,
+            locationOpponent: Location.Unknown,
+            exclude: null);
+        var digivolveableCards = cardsCanDigivolve.Select(c => new DigivolveCardAction(c)); 
         
-        return playableCards;
+        return [..playableCards, ..digivolveableCards];
     }
 
     public bool PlayCard(Player actionPlayer, GameCardId gameCardId)
