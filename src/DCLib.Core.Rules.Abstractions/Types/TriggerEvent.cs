@@ -50,4 +50,8 @@ public enum TriggerEvent
     /// When the current turn starts ending.
     /// </summary>
     TurnEnd = 1 << 9,
+    /// <summary>
+    /// When a character digivolves. This includes variants, such as DNA Digivolution, Burst Digivolve, and App Fusion.
+    /// </summary>
+    Digivolved = 1 << 10,
 }

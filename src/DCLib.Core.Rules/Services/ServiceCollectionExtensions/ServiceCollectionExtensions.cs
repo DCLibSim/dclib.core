@@ -3,8 +3,8 @@
 using Ability;
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.CardService;
+using Abstractions.Services.CharacterService;
 using Abstractions.Services.GameStateService;
-using Abstractions.Services.ICharacterService;
 using DCLib.Core.Rules.Abstractions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

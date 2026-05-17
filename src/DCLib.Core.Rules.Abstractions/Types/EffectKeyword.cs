@@ -11,10 +11,10 @@ namespace DCLib.Core.Rules.Abstractions.Types;
 /// It is non-functional.
 /// </remarks>
 [Flags]
-public enum EffectKeyword
+public enum EffectKeyword : uint
 {
     None = 0,
-    Recover = 1,
+    Recover = 1 << 0,
     Draw = 1 << 1,
     DigiBurst = 1 << 2,
     Blitz = 1 << 3,

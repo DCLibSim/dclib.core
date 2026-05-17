@@ -13,7 +13,16 @@ using Types;
 /// <param name="targetPlayer">The player targeted by the event that triggered this ability.</param>
 /// <param name="reasonAbility">The ability that triggered this ability.</param>
 /// <param name="reasonPlayer">The player that owned the ability that triggered this ability.</param>
-public delegate void OperationFunc(
+public delegate int OperationFunc(
+    AbilityId ability,
+    Player user,
+    IEnumerable<GameCardId> targetCards,
+    IEnumerable<GameCharacterId> targetCharacters,
+    Player? targetPlayer,
+    AbilityId? reasonAbility,
+    Player? reasonPlayer);
+    
+public delegate void OperationAction(
     AbilityId ability,
     Player user,
     IEnumerable<GameCardId> targetCards,

@@ -76,6 +76,13 @@ public interface IAbilityService
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The player handling the ability.</returns>
     public Player GetHandlerPlayer(AbilityId abilityId);
+    
+    /// <summary>
+    /// Gets the target function for a continuous ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The targeting function for a continuous ability.</returns>
+    public TargetFunc GetTarget(AbilityId abilityId);
 
     /// <summary>
     /// Retrieves the original source card that initiated the chain of abilities.
@@ -92,6 +99,14 @@ public interface IAbilityService
     public GameCardId? GetSourceCard(AbilityId abilityId);
 
     /// <summary>
+    /// Gets the ability's value function, used for continuous abilities that need to return a value to check against game state.
+    /// Also used for triggered abilities that specifically reduce memory cost, for checking card legality.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns></returns>
+    public ValueFunc? GetValue(AbilityId abilityId);
+
+    /// <summary>
     /// Sets the condition function for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
@@ -106,25 +121,25 @@ public interface IAbilityService
     public void SetActivation(AbilityId abilityId, ConditionFunc activation);
 
     /// <summary>
-    /// Sets the operation function for the specified ability.
-    /// </summary>
-    /// <param name="abilityId">The unique identifier of the ability.</param>
-    /// <param name="operation">The operation function to set.</param>
-    public void SetOperation(AbilityId abilityId, OperationFunc? operation);
-
-    /// <summary>
     /// Sets the applied effect for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="effect">The applied effect to set.</param>
     public void SetEffect(AbilityId abilityId, AppliedEffect effect);
-
+    
     /// <summary>
-    /// Sets the value function for the specified ability.
+    /// Sets the operation function for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
-    /// <param name="value">The value function to set.</param>
-    public void SetValue(AbilityId abilityId, Func<int>? value);
+    /// <param name="operation">The operation function to change it to, that doesn't return an integer.</param>
+    public void SetOperation(AbilityId abilityId, OperationAction? operation);
+
+    /// <summary>
+    /// Sets the operation function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="operation">The operation function to set that returns an integer.</param>
+    public void SetOperation(AbilityId abilityId, OperationFunc? operation);
 
     /// <summary>
     /// Sets the ability type for the specified ability.
@@ -159,7 +174,12 @@ public interface IAbilityService
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="target">The condition to evaluate when checking a continuous effect.</param>
-    public void SetTarget(AbilityId abilityId, ContinuousTargetFunc target);
+    public void SetTarget(AbilityId abilityId, TargetFunc target);
 
-    ContinuousTargetFunc GetTarget(AbilityId abilityId);
+    /// <summary>
+    /// Sets the value function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The value function to set.</param>
+    public void SetValue(AbilityId abilityId, ValueFunc? value);
 }

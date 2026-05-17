@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests;
 
+using Abstractions.Services.CardService;
 using Abstractions.Services.GameStateService;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
@@ -21,8 +22,8 @@ public class PuzzleHandlerShould
         var mockGameMessageService = setup.MockGameMessageService;
         var puzzleHandler = setup.PuzzleHandler;
 
+        var cardService = setup.GetRequiredService<ICardService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var gameStateService = setup.GetRequiredService<IGameStateService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityStackService = setup.GetRequiredService<IAbilityStackService>();
 
@@ -31,7 +32,7 @@ public class PuzzleHandlerShould
 
         // Add card to hand
         var gabumonCard = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 3 };
-        var gameCardId = gameStateService.AddCardToLocation(new Player(0), gabumonCard, Location.Hand);
+        var gameCardId = cardService.CreateToken(new Player(0), gabumonCard, Location.Hand);
 
         // Register the effect manually for the test
         var abilityId = abilityService.CreateAbility(gameCardId);

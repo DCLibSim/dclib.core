@@ -35,7 +35,7 @@ internal sealed class CardService : ICardService
         return gameCard.FieldId;
     }
 
-    public IList<AbilityId> GetContinuousAbilitiesWithAppliedEffect(GameCardId gameCardId, AppliedEffect appliedEffect)
+    public IList<AbilityId> GetContinuousAbilitiesWithAppliedEffect(GameCardId gameCardId, AppliedEffect appliedEffect, Reason reasonModifier = Reason.None)
     {
         return abilityRepository.GetContinuousAbilities()
             // Check that the continuous ability is of the applied effect.
@@ -55,6 +55,9 @@ internal sealed class CardService : ICardService
                 null,
                 null,
                 null))
+            // Check that a continuous ability is of a particular reason modifier. Used for checking rule check reason overrides, such as Iceclad (battle),
+            // App Fuse (digivolve), DNA Digivolution (digivolve), and Burst Digivolve (digivolve)
+            .Where(ability => reasonModifier == Reason.None || (ability.ReasonModifier & (ulong) reasonModifier) > 0)
             // Select only the ability id.
             .Select(ability => ability.AbilityIdentifier)
             .ToList();
@@ -63,11 +66,6 @@ internal sealed class CardService : ICardService
     public int GetCardMemoryCost(GameCardId gameCardId)
     {
         return gameCardRepository.Get(gameCardId)?.CardData.Cost ?? -1;
-    }
-
-    public IList<AbilityId> GetDigivolutionConditions(GameCardId gameCardId)
-    {
-        return GetContinuousAbilitiesWithAppliedEffect(gameCardId, AppliedEffect.Digivolve);
     }
 
     public int? GetCardName(GameCardId gameCardId)
@@ -84,6 +82,11 @@ internal sealed class CardService : ICardService
     {
         return gameFieldRepository.GetCardController(gameCardId) 
                ?? throw new InvalidOperationException($"Card {gameCardId} does not have a controller.");
+    }
+
+    public IList<AbilityId> GetDigivolutionConditions(GameCardId gameCardId, Reason reasonModifier)
+    {
+        return GetContinuousAbilitiesWithAppliedEffect(gameCardId, AppliedEffect.Digivolve, reasonModifier);
     }
 
     public bool CardIsDigivolveable(GameCardId gameCardId)

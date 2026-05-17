@@ -1,7 +1,7 @@
 namespace DCLib.Core.Rules.Services;
 
 using Abstractions.Models;
-using Abstractions.Services.ICharacterService;
+using Abstractions.Services.CharacterService;
 using Abstractions.Types;
 using Data.Types;
 using Repositories.GameCardRepository;
@@ -25,10 +25,32 @@ internal sealed class CharacterService : ICharacterService
         this.gameFieldRepository = gameFieldRepository;
     }
 
-    public GameCharacterId PlayCharacter(Player reasonPlayer, GameCardId gameCardId, Location battleArea)
+    public Player GetController(GameCharacterId character)
+    {
+        return gameFieldRepository.GetCharacterController(character)
+            ?? throw new InvalidOperationException($"Character with id {character} is not on the field, so it has no controller.");
+    }
+
+    public bool DigivolveCharacter(GameCharacterId characterId, GameCardId cardId, Player reasonPlayer)
+    {
+        var character = gameCharacterRepository.Get(characterId);
+        if (character is null)
+        {
+            return false;
+        }
+        
+        var currentTopCard = character.TopCard;
+        gameCharacterRepository.AddTopCard(characterId, cardId);
+        gameFieldRepository.MoveCard(cardId, Location.BattleArea | Location.TopCard);
+        gameFieldRepository.MoveCard(currentTopCard, Location.BattleArea | Location.DigivolutionCard);
+        return true;
+    }
+
+    public GameCharacterId PlayCharacter(Player reasonPlayer, GameCardId gameCardId, Location location)
     {
         var character = gameCharacterRepository.Create(gameCardId);
-        gameFieldRepository.AddCharacter(reasonPlayer, character.CharacterIdentifier, battleArea);
+        gameFieldRepository.AddCharacter(reasonPlayer, character.CharacterIdentifier, location);
+        gameFieldRepository.MoveCard(gameCardId, location | Location.TopCard);
         return character.CharacterIdentifier;
     }
 

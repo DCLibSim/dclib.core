@@ -4,8 +4,9 @@ using System.Threading.Tasks;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.CardService;
+using Abstractions.Services.CharacterService;
+using Abstractions.Services.GameMessageService;
 using Abstractions.Services.GameMessageService.Types;
-using Abstractions.Services.ICharacterService;
 using Abstractions.Types;
 
 /// <summary>
@@ -85,24 +86,28 @@ internal sealed class PlayerActionService
             locationOpponent: Location.Unknown,
             exclude: null)
             .SelectMany(c => charactersCanDigivolve
-                .Where(ch => gameplayService.CanDigivolve(c, ch, null))
+                .Where(ch => gameplayService.CanDigivolveAnyCondition(c, ch, null))
                 .Select(ch => (Card: c, Character: ch)));
         var digivolveableCards = cardsCanDigivolve.Select(cch => new DigivolveCardAction(cch.Card, cch.Character)); 
         
         return [..playableCards, ..digivolveableCards];
     }
 
-    public async Task<bool> DigivolveCard(Player actionPlayer, GameCardId gameCardId)
+    public bool DigivolveCard(Player actionPlayer, GameCardId gameCardId, AbilityId digivolutionCondition, GameCharacterId characterId)
     {
+        var success = gameplayService.DigivolveCard(characterId, gameCardId, digivolutionCondition, actionPlayer, false);
         
+        // Set abilities to 'pending activation' that triggered from the digivolution.
+        abilityStackService.AddTriggerClusterToAbilityStack();
+        return success;
     }
 
     public bool PlayCard(Player actionPlayer, GameCardId gameCardId)
     {
         var result = gameplayService.PlayCards([gameCardId], actionPlayer, actionPlayer);
 
+        // Set abilities to 'pending activation' that triggered from playing the card(s).
         abilityStackService.AddTriggerClusterToAbilityStack();
-
         return result > 0;
     }
 }

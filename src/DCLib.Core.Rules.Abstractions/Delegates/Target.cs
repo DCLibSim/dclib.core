@@ -11,7 +11,7 @@ using Types;
 /// <param name="targetCharacter">The character to check if the continuous ability should apply to.</param>
 /// <param name="targetPlayer">The player to check if the continuous ability should apply to said player.</param>
 /// <param name="targetAbility">An ability to check if the current ability should apply said other ability.</param>
-public delegate bool ContinuousTargetFunc(
+public delegate bool TargetFunc(
     AbilityId self,
     GameCardId? targetCard,
     GameCharacterId? targetCharacter,

@@ -2,7 +2,7 @@
 
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.CardService;
-using Abstractions.Services.ICharacterService;
+using Abstractions.Services.CharacterService;
 using DCLib.Core.Data;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
@@ -130,6 +130,22 @@ public sealed class PuzzleHandler
             case PlayCardAction playCardAction:
                 playerActionService.PlayCard(turnPlayer, playCardAction.GameCardId);
                 break;
+            case DigivolveCardAction digivolveCardAction:
+                // Get all available digivolution conditions, even special digivolution requirements.
+                var availableCardDigivolutions = cardService.GetDigivolutionConditions(digivolveCardAction.GameCardId, Reason.None)
+                    .Where(abilityId => abilityService.GetTarget(abilityId)(
+                        abilityId,
+                        digivolveCardAction.GameCardId,
+                        digivolveCardAction.GameCharacterId,
+                        turnPlayer,
+                        null));
+                
+                // Let the player select which digivolution condition to use if multiple are available.
+                var abilityId = await gameMessageService.ChooseAbility(turnPlayer, availableCardDigivolutions, cancellationToken);
+                
+                // Perform the digivolution operation.
+                playerActionService.DigivolveCard(turnPlayer, digivolveCardAction.GameCardId, abilityId, digivolveCardAction.GameCharacterId);
+                break;
         }
 
         return false;
@@ -149,6 +165,7 @@ public sealed class PuzzleHandler
                         {
                             TriggerEvent = TriggerEvent.TurnStart,
                             ReasonPlayer = turnPlayer,
+                            EventReason = Reason.Rule,
                         });
                         abilityStackService.AddTriggerClusterToAbilityStack();
                         turnService.IncrementPhaseStep();
@@ -173,6 +190,7 @@ public sealed class PuzzleHandler
                         {
                             TriggerEvent = TriggerEvent.DrawStart,
                             ReasonPlayer = turnPlayer,
+                            EventReason = Reason.Rule,
                         });
                         abilityStackService.AddTriggerClusterToAbilityStack();
                         turnService.IncrementPhaseStep();
@@ -197,6 +215,7 @@ public sealed class PuzzleHandler
                         {
                             TriggerEvent = TriggerEvent.TurnStart,
                             ReasonPlayer = turnPlayer,
+                            EventReason = Reason.Rule,
                         });
                         abilityStackService.AddTriggerClusterToAbilityStack();
                         turnService.IncrementPhaseStep();
@@ -221,6 +240,7 @@ public sealed class PuzzleHandler
                         {
                             TriggerEvent = TriggerEvent.MainStart,
                             ReasonPlayer = turnPlayer,
+                            EventReason = Reason.Rule,
                         });
                         abilityStackService.AddTriggerClusterToAbilityStack();
                         turnService.IncrementPhaseStep();
@@ -271,7 +291,12 @@ public sealed class PuzzleHandler
 
         // Immediately trigger any abilities trigger after entering "Turn End Step", the turn end step will be paused until they are resolved, and
         // if the turn end condition is no longer met after resolving those abilities, the turn will continue as normal.
-        abilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties { TriggerEvent = TriggerEvent.TurnEnd, ReasonPlayer = turnPlayer, });
+        abilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvent = TriggerEvent.TurnEnd,
+            ReasonPlayer = turnPlayer,
+            EventReason = Reason.Rule,
+        });
         return abilityStackService.AddTriggerClusterToAbilityStack();
     }
 }

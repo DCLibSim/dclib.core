@@ -31,6 +31,13 @@ public interface ICardService
     /// <param name="location">Where to put the card.</param>
     /// <returns>The card's field identifier for the purpose of the game.</returns>
     public GameCardId CreateToken(Player player, Card card, Location location);
+    
+    /// <summary>
+    /// Gets the memory cost of a card.
+    /// </summary>
+    /// <param name="gameCardId">The card's identifier to check the memory cost of.</param>
+    /// <returns>The memory cost of the card.</returns>
+    public int GetCardMemoryCost(GameCardId gameCardId);
 
     /// <summary>
     /// Retrieves the name identifier of the specified card.
@@ -51,8 +58,9 @@ public interface ICardService
     /// </summary>
     /// <param name="gameCardId">The ID of the card.</param>
     /// <param name="appliedEffect">The applied effect to filter on.</param>
+    /// <param name="reasonModifier">A reason modifier to filter the continuous abilities on.</param>
     /// <returns>A list of abilities registered to that card that fulfil the condition(s).</returns>
-    public IList<AbilityId> GetContinuousAbilitiesWithAppliedEffect(GameCardId gameCardId, AppliedEffect appliedEffect);
+    public IList<AbilityId> GetContinuousAbilitiesWithAppliedEffect(GameCardId gameCardId, AppliedEffect appliedEffect, Reason reasonModifier = Reason.None);
     
     /// <summary>
     /// Gets the current controller of the specified card.
@@ -60,18 +68,12 @@ public interface ICardService
     /// <param name="gameCardId">The ID of the card.</param>
     /// <returns>The player that currently controls the card.</returns>
     public Player GetController(GameCardId gameCardId);
-    
-    /// <summary>
-    /// Gets the memory cost of a card.
-    /// </summary>
-    /// <param name="gameCardId">The card's identifier to check the memory cost of.</param>
-    /// <returns>The memory cost of the card.</returns>
-    public int GetCardMemoryCost(GameCardId gameCardId);
 
     /// <summary>
     /// Gets all the digivolution conditions for the specified card.
     /// </summary>
     /// <param name="gameCardId">The ID of the card.</param>
+    /// <param name="reasonModifier">Get digivolution conditions with a specific reason modifier.</param>
     /// <returns>A list of ability ids that represent digivolution conditions.</returns>
-    public IList<AbilityId> GetDigivolutionConditions(GameCardId gameCardId);
+    public IList<AbilityId> GetDigivolutionConditions(GameCardId gameCardId, Reason reasonModifier);
 }

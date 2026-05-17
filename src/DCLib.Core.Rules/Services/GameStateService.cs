@@ -274,6 +274,7 @@ internal sealed class GameStateService : IGameStateService
             TargetPlayer = playToField,
             TargetCards = gameCardIds,
             TargetCharacters = targets,
+            EventReason = Reason.Rule | Reason.Effect, // TODO: Provide a reason depending on the ability type.
         });
 
         return successfulPlays;

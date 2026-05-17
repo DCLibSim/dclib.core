@@ -4,8 +4,8 @@ using Ability;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.CardService;
+using Abstractions.Services.CharacterService;
 using Abstractions.Services.GameStateService;
-using Abstractions.Services.ICharacterService;
 using Abstractions.Types;
 
 /// <summary>
@@ -30,7 +30,7 @@ internal sealed class GameplayService
         this.abilityService = abilityService;
     }
     
-    public bool CanDigivolve(GameCardId cardId, GameCharacterId characterId, AbilityId? reasonAbility)
+    public bool CanDigivolveAnyCondition(GameCardId cardId, GameCharacterId characterId, AbilityId? reasonAbility, Reason reasonModifier = Reason.None)
     {
         var cardCanDigivolve = cardService.CardIsDigivolveable(cardId);
         var characterCanDigivolve = characterService.IsDigivolveable(characterId);
@@ -51,7 +51,7 @@ internal sealed class GameplayService
                 reasonAbility));
         
         // Get the (active) digivolution conditions belonging to the card.
-        var digivolutionConditions = cardService.GetDigivolutionConditions(cardId)
+        var digivolutionConditions = cardService.GetDigivolutionConditions(cardId, reasonModifier)
             // Check that the digivolution condition is fulfilled. Digivolution condition abilities have targets, such conditions should be fulfilled in the Target.
             // If it's possible to ignore a digivolution condition, we can skip the target check.
             .Where(ability => ignoreDigivolutionRequirements || abilityService.GetTarget(ability)(
@@ -75,6 +75,57 @@ internal sealed class GameplayService
         return digivolutionConditions;
     }
 
+    public bool DigivolveCard(GameCharacterId character, GameCardId card, AbilityId digivolveCondition, Player reasonPlayer, bool? ignoreMemoryCost = false)
+    {
+        var reasonAbility = abilityService.GetCurrentActivatingAbility();
+        var digivolveMemoryFunc = abilityService.GetValue(digivolveCondition);
+        if (digivolveMemoryFunc is null)
+        {
+            return false;
+        }
+        
+        var baseMemoryCost = digivolveMemoryFunc(digivolveCondition);
+
+        // TODO: Trigger immediate effects.
+
+        // TODO: Resolve immediate effects.
+        
+        if (ignoreMemoryCost != true && !gameStateService.PayCost(reasonPlayer, -Math.Max(0, baseMemoryCost)))
+        {
+            // Because the cost was not successfully paid, cancel the entire action and do not digivolve the card.
+            return false;
+        }
+        
+        // If the digivolution requires extra operations to complete, perform those now. Examples, include App Fusion and Burst Digivolution.
+        var operation = abilityService.GetOperation(digivolveCondition);
+        if (operation is not null
+            && operation(digivolveCondition, reasonPlayer, [card], [character], null, null, null) == 0)
+        {
+            // If the operation resolved to 0, then the operation has determined that the digivolution needs to be cancelled prematurely.
+            return false;
+        }
+
+        // Move the cards in the character's stack, if it didn't happen treat it as no digivolution has happened.
+        var digivolved = characterService.DigivolveCharacter(character, card, reasonPlayer);
+        if (!digivolved)
+        {
+            return false;
+        }
+
+        // Trigger on play abilities.
+        abilityService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvent = TriggerEvent.Digivolved,
+            ReasonAbility = digivolveCondition,
+            ReasonPlayer = reasonAbility is null ? reasonPlayer : null, // If the reason ability is populated let the ability service determine the reason player.
+            TargetPlayer = characterService.GetController(character),
+            TargetCards = [card],
+            TargetCharacters = [character],
+            EventReason = Reason.Digivolve | (Reason.Effect | Reason.Rule) // TODO: Fix the Reason Effect/Rule pass by checking if the ability is a rule or effect.
+        });
+        return true;
+    }
+    
     public int PlayCards(IEnumerable<GameCardId> gameCardIds, Player reasonPlayer, Player playToField, Location? location = null, bool? ignoreMemoryCost = false)
     {
         var reasonAbility = abilityService.GetCurrentActivatingAbility();
@@ -118,6 +169,7 @@ internal sealed class GameplayService
             TargetPlayer = playToField,
             TargetCards = gameCardIds,
             TargetCharacters = targets,
+            EventReason = Reason.Effect | Reason.Rule // TODO: Fix the Reason Effect/Rule pass by checking if the ability is a rule or effect.
         });
 
         return successfulPlays;

@@ -10,18 +10,32 @@ using Abstractions.Services.AbilityService.Models;
 internal interface IAbilityRepository
 {
     /// <summary>
-    /// Gets the activation count for the global group.
+    /// Adds an ability to the repository. If the ability has a handler, it is registered; otherwise, it is added as unregistered.
     /// </summary>
-    /// <param name="group">The global group.</param>
-    /// <returns>The number of times that global group has activated without resetting.</returns>
+    /// <param name="ability">The ability to add.</param>
+    public void AddAbility(Ability ability);
+
+    /// <summary>
+    /// Checks the global activation count for the specified effect group.
+    /// </summary>
+    /// <param name="group">The global effect group to check.</param>
+    /// <returns>The current activation count for the group.</returns>
     public int CheckGlobalActivationCount(GlobalEffectGroup group);
 
     /// <summary>
-    /// Gets the activation count for the handler group.
+    /// Checks the handler activation count for the specified effect group.
     /// </summary>
-    /// <param name="group">The handler group.</param>
-    /// <returns>The number of times that handler group has activated without resetting.</returns>
+    /// <param name="group">The handler effect group to check.</param>
+    /// <returns>The current activation count for the group.</returns>
     public int CheckHandlerActivationCount(HandlerEffectGroup group);
+
+    /// <summary>
+    /// Creates a clone of an existing ability with a new unique identifier.
+    /// The clone will have the same properties but a different AbilityId.
+    /// </summary>
+    /// <param name="abilityId">The ID of the ability to clone.</param>
+    /// <returns>The ID of the newly cloned ability.</returns>
+    public AbilityId CloneAbility(AbilityId abilityId);
 
     /// <summary>
     /// Creates a new unregistered ability with the specified source and original source.
@@ -42,12 +56,198 @@ internal interface IAbilityRepository
     public AbilityId CreateAbility(GameCardId source);
 
     /// <summary>
-    /// Creates a clone of an existing ability with a new unique identifier.
-    /// The clone will have the same properties but a different AbilityId.
+    /// Gets the ability by ID, whether registered or unregistered.
     /// </summary>
-    /// <param name="abilityId">The ID of the ability to clone.</param>
-    /// <returns>The ID of the newly cloned ability.</returns>
-    public AbilityId CloneAbility(AbilityId abilityId);
+    /// <param name="abilityId">The ID of the ability.</param>
+    /// <returns>The ability or null if not found.</returns>
+    public Ability? GetAbilityById(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the ability type for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The ability type.</returns>
+    public AbilityType GetAbilityType(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the ability type modifier for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The ability type modifier.</returns>
+    public AbilityTypeModifier GetAbilityTypeModifier(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the activation function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The activation function.</returns>
+    public ConditionFunc GetActivation(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the activation limit for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The activation limit, or null if not set.</returns>
+    public ActivationCountLimit? GetActivationLimit(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the category effect icon for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The category effect icon value.</returns>
+    public uint GetCategoryEffectIcon(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the category keyword ability for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The category keyword ability value.</returns>
+    public uint GetCategoryKeywordAbility(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the category keyword effect for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The category keyword effect value.</returns>
+    public uint GetCategoryKeywordEffect(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the category timing for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The category timing value.</returns>
+    public uint GetCategoryTiming(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the condition function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The condition function.</returns>
+    public ConditionFunc GetCondition(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets all continuous abilities in the repository.
+    /// </summary>
+    /// <returns>An enumerable of all continuous abilities.</returns>
+    public IEnumerable<RegisteredAbility> GetContinuousAbilities();
+
+    /// <summary>
+    /// Gets the description for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The description, or null if not set.</returns>
+    public StringIdentifier? GetDescription(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the applied effect for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The applied effect.</returns>
+    public AppliedEffect GetEffect(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the trigger event for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The trigger event.</returns>
+    public TriggerEvent GetEvent(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the handler for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The handler, or null if not set.</returns>
+    public AbilityHandler? GetHandler(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets all immediate abilities for the specified trigger event.
+    /// </summary>
+    /// <param name="triggerEvent">The trigger event.</param>
+    /// <returns>An enumerable of all immediate abilities for the event.</returns>
+    public IEnumerable<RegisteredAbility> GetImmediateAbilitiesByEvent(TriggerEvent triggerEvent);
+
+    /// <summary>
+    /// Gets the active location for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The location in which the ability is active.</returns>
+    public Location GetLocation(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets all manual abilities in the repository.
+    /// </summary>
+    /// <returns>An enumerable of all manual abilities.</returns>
+    public IEnumerable<RegisteredAbility> GetManualAbilities();
+
+    /// <summary>
+    /// Gets the operation function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The operation function, or null if not set.</returns>
+    public OperationFunc? GetOperation(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the original source card for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The original source card ID.</returns>
+    public GameCardId GetOriginalSource(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the operational override function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The operational override function, or null if not set.</returns>
+    public OptionalOverrideFunc? GetOptionalOverride(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the properties for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The ability properties.</returns>
+    public AbilityProperty GetProperties(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the registered ability by ID.
+    /// </summary>
+    /// <param name="abilityId">The ID of the ability.</param>
+    /// <returns>The registered ability or null if not found.</returns>
+    public RegisteredAbility? GetRegisteredAbilityById(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the reset information for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The reset information.</returns>
+    public ResetInformation GetResetInformation(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the source handler for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The source handler.</returns>
+    public AbilityHandler GetSource(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the target function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The target function, or null if not set.</returns>
+    public TargetFunc? GetTarget(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets all triggered abilities for the specified trigger event.
+    /// </summary>
+    /// <param name="triggerEvent">The trigger event.</param>
+    /// <returns>An enumerable of all triggered abilities for the event.</returns>
+    public IEnumerable<RegisteredAbility> GetTriggeredAbilitiesByEvent(TriggerEvent triggerEvent);
+
+    /// <summary>
+    /// Gets the value function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The value function, or null if not set.</returns>
+    public ValueFunc? GetValue(AbilityId abilityId);
 
     /// <summary>
     /// Registers an existing ability with a handler, creating a RegisteredAbility.
@@ -59,92 +259,48 @@ internal interface IAbilityRepository
     public AbilityId RegisterAbility(AbilityId abilityId, AbilityHandler handler);
 
     /// <summary>
-    /// Looks through all registered abilities and returns the ability with the matching id.
-    /// Does not grab any abilities that have not been registered yet.
-    /// </summary>
-    /// <param name="abilityId">The unique identifier of the ability to look for.</param>
-    /// <returns>
-    /// The ability with the matching id.
-    /// </returns>
-    public RegisteredAbility? GetRegisteredAbilityById(AbilityId abilityId);
-
-    /// <summary>
-    /// Gets all the continuous abilities.
-    /// </summary>
-    /// <returns>
-    /// All the continuous abilities.
-    /// </returns>
-    public IEnumerable<RegisteredAbility> GetContinuousAbilities();
-
-    /// <summary>
-    /// Gets all the immediate triggered abilities that are triggered by a specific event.
-    /// </summary>
-    /// <param name="triggerEvent">The event which will trigger the ability.</param>
-    /// <returns>
-    /// A collection of immediate abilities that are triggered by an event.
-    /// </returns>
-    public IEnumerable<RegisteredAbility> GetImmediateAbilitiesByEvent(TriggerEvent triggerEvent);
-
-    /// <summary>
-    /// Gets all the abilities that a player can activate during an open game state.
-    /// </summary>
-    /// <returns>
-    /// A collection of abilities that the player can activate during an open game state.
-    /// </returns>
-    public IEnumerable<RegisteredAbility> GetManualAbilities();
-
-    /// <summary>
-    /// Gets all the normal triggered abilities that are triggered by a specific event.
-    /// </summary>
-    /// <param name="triggerEvent">The event which will trigger the ability.</param>
-    /// <returns>
-    /// A collection of abilities that can be triggered by the event.
-    /// </returns>
-    public IEnumerable<RegisteredAbility> GetTriggeredAbilitiesByEvent(TriggerEvent triggerEvent);
-    
-    /// <summary>
-    /// Increments the activation count for a global group.
+    /// Registers the global activation count for the specified effect group.
     /// </summary>
     /// <param name="group">The global effect group.</param>
-    /// <param name="resetInformation">The event on which to reset the count.</param>
-    /// <returns>If the activation count was incremented.</returns>
+    /// <param name="resetInformation">The reset information, or null if not applicable.</param>
+    /// <returns>True if the global activation count was registered successfully; otherwise, false.</returns>
     public bool RegisterGlobalActivationCount(GlobalEffectGroup group, ResetInformation? resetInformation = null);
-    
+
     /// <summary>
-    /// Increments the activation count for a handler group.
+    /// Registers the handler activation count for the specified effect group.
     /// </summary>
-    /// <param name="group">The handler group.</param>
-    /// <param name="resetInformation">The event on which to reset the count.</param>
-    /// <returns>If activation count was incremented.</returns>
+    /// <param name="group">The handler effect group.</param>
+    /// <param name="resetInformation">The reset information, or null if not applicable.</param>
+    /// <returns>True if the handler activation count was registered successfully; otherwise, false.</returns>
     public bool RegisterHandlerActivationCount(HandlerEffectGroup group, ResetInformation? resetInformation = null);
 
     /// <summary>
     /// Removes an ability from the ability repository.
     /// </summary>
     /// <param name="ability">The unique identifier of the ability.</param>
-    /// <returns>If an ability was found and removed.</returns>
+    /// <returns>True if an ability was found and removed; otherwise, false.</returns>
     public bool RemoveAbility(AbilityId ability);
-    
+
+    /// <summary>
+    /// Resets a single registered ability.
+    /// </summary>
+    /// <param name="ability">The registered ability to reset.</param>
+    /// <returns>True if the ability was reset successfully; otherwise, false.</returns>
+    public bool ResetAbility(RegisteredAbility ability);
+
+    /// <summary>
+    /// Resets all activation counts for the specified reset event.
+    /// </summary>
+    /// <param name="resetEvent">The reset event occurring.</param>
+    /// <returns>True if activation counts were reset; otherwise, false.</returns>
+    public bool ResetActivationCounts(ResetEvent resetEvent);
+
     /// <summary>
     /// Resets all abilities for a reset event.
     /// </summary>
     /// <param name="resetEvent">The reset event occurring.</param>
     /// <returns>The abilities that got reset.</returns>
     public IEnumerable<RegisteredAbility> ResetAbilities(ResetEvent resetEvent);
-    
-    /// <summary>
-    /// Resets the activation counts for a reset event.
-    /// </summary>
-    /// <param name="resetEvent">The reset event occurring.</param>
-    /// <returns>The abilities that got reset.</returns>
-    public bool ResetActivationCounts(ResetEvent resetEvent);
-
-    /// <summary>
-    /// Sets the condition function for the specified ability.
-    /// </summary>
-    /// <param name="abilityId">The unique identifier of the ability.</param>
-    /// <param name="value">The condition function to set.</param>
-    public void SetCondition(AbilityId abilityId, Abstractions.Delegates.ConditionFunc value);
 
     /// <summary>
     /// Sets the activation function for the specified ability.
@@ -154,25 +310,11 @@ internal interface IAbilityRepository
     public void SetActivation(AbilityId abilityId, Abstractions.Delegates.ConditionFunc value);
 
     /// <summary>
-    /// Sets the operation function for the specified ability.
+    /// Sets the activation limit for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
-    /// <param name="value">The operation function to set.</param>
-    public void SetOperation(AbilityId abilityId, Abstractions.Delegates.OperationFunc? value);
-
-    /// <summary>
-    /// Sets the applied effect for the specified ability.
-    /// </summary>
-    /// <param name="abilityId">The unique identifier of the ability.</param>
-    /// <param name="value">The applied effect to set.</param>
-    public void SetEffect(AbilityId abilityId, AppliedEffect value);
-
-    /// <summary>
-    /// Sets the value function for the specified ability.
-    /// </summary>
-    /// <param name="abilityId">The unique identifier of the ability.</param>
-    /// <param name="value">The value function to set.</param>
-    public void SetValue(AbilityId abilityId, Func<int>? value);
+    /// <param name="value">The activation limit to set, or null to remove.</param>
+    public void SetActivationLimit(AbilityId abilityId, ActivationCountLimit? value);
 
     /// <summary>
     /// Sets the ability type for the specified ability.
@@ -182,6 +324,62 @@ internal interface IAbilityRepository
     public void SetAbilityType(AbilityId abilityId, AbilityType value);
 
     /// <summary>
+    /// Sets the ability type modifier for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The ability type modifier to set.</param>
+    public void SetAbilityTypeModifier(AbilityId abilityId, AbilityTypeModifier value);
+
+    /// <summary>
+    /// Sets the category effect icon for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The category effect icon to set.</param>
+    public void SetCategoryEffectIcon(AbilityId abilityId, uint value);
+
+    /// <summary>
+    /// Sets the category keyword ability for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The category keyword ability to set.</param>
+    public void SetCategoryKeywordAbility(AbilityId abilityId, uint value);
+
+    /// <summary>
+    /// Sets the category keyword effect for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The category keyword effect to set.</param>
+    public void SetCategoryKeywordEffect(AbilityId abilityId, uint value);
+
+    /// <summary>
+    /// Sets the category timing for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The category timing to set.</param>
+    public void SetCategoryTiming(AbilityId abilityId, uint value);
+
+    /// <summary>
+    /// Sets the condition function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The condition function to set.</param>
+    public void SetCondition(AbilityId abilityId, Abstractions.Delegates.ConditionFunc value);
+
+    /// <summary>
+    /// Sets the description for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The description to set, or null to remove.</param>
+    public void SetDescription(AbilityId abilityId, StringIdentifier? value);
+
+    /// <summary>
+    /// Sets the applied effect for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The applied effect to set.</param>
+    public void SetEffect(AbilityId abilityId, AppliedEffect value);
+
+    /// <summary>
     /// Sets the trigger event for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
@@ -189,11 +387,18 @@ internal interface IAbilityRepository
     public void SetEvent(AbilityId abilityId, TriggerEvent value);
 
     /// <summary>
-    /// Sets the description for the specified ability.
+    /// Sets the handler for the specified ability.
     /// </summary>
+    /// <remarks>
+    /// Because <see cref="RegisteredAbility.Handler"/> is <c>init</c>-only, changing it
+    /// requires constructing a new <see cref="RegisteredAbility"/> that copies every
+    /// property across with only <c>Handler</c> swapped, then replacing the instance
+    /// in whichever typed list owns it.  Unregistered abilities simply update the base
+    /// nullable <see cref="Ability.Handler"/> field.
+    /// </remarks>
     /// <param name="abilityId">The unique identifier of the ability.</param>
-    /// <param name="value">The description to set.</param>
-    public void SetDescription(AbilityId abilityId, StringIdentifier? value);
+    /// <param name="value">The handler to set.</param>
+    public void SetHandler(AbilityId abilityId, AbilityHandler value);
 
     /// <summary>
     /// Sets the active location for the specified ability.
@@ -203,9 +408,49 @@ internal interface IAbilityRepository
     public void SetLocation(AbilityId abilityId, Location location);
 
     /// <summary>
+    /// Sets the operation function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The operation function to set, or null to remove.</param>
+    public void SetOperation(AbilityId abilityId, Abstractions.Delegates.OperationFunc? value);
+
+    /// <summary>
+    /// Sets the operational override function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The operational override function to set.</param>
+    public void SetOperationalOverride(AbilityId abilityId, OptionalOverrideFunc value);
+
+    /// <summary>
+    /// Sets the properties for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The properties to set.</param>
+    public void SetProperties(AbilityId abilityId, AbilityProperty value);
+
+    /// <summary>
+    /// Sets the reset information for the specified ability.
+    /// </summary>
+    /// <remarks>
+    /// When the ability is registered, the existing reset-event index entries and
+    /// countdown entry are removed before applying <paramref name="value"/>, then
+    /// the index is rebuilt to reflect the new <see cref="ResetInformation"/>.
+    /// </remarks>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The reset information to set.</param>
+    public void SetResetInformation(AbilityId abilityId, ResetInformation value);
+
+    /// <summary>
     /// Sets the active target condition for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
-    /// <param name="target">The new target func to evaluate when evaluating the continuous operation.</param>
-    public void SetTarget(AbilityId abilityId, ContinuousTargetFunc target);
+    /// <param name="target">The target function to evaluate when evaluating the continuous operation.</param>
+    public void SetTarget(AbilityId abilityId, TargetFunc target);
+
+    /// <summary>
+    /// Sets the value function for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The value function to set, or null to remove.</param>
+    public void SetValue(AbilityId abilityId, ValueFunc? value);
 }

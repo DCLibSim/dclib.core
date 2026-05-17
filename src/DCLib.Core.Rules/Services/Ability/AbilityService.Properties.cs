@@ -6,15 +6,20 @@ using Abstractions.Types;
 
 internal partial class AbilityService
 {
-    public ContinuousTargetFunc GetTarget(AbilityId abilityId)
+    public OperationFunc? GetOperation(AbilityId abilityId)
+    {
+        return abilityRepository.GetOperation(abilityId);
+    }
+    
+    public TargetFunc GetTarget(AbilityId abilityId)
     {
         return abilityRepository.GetRegisteredAbilityById(abilityId)?.Target
                ?? ((_, _, _, _, _) => false);
     }
 
-    public Func<AbilityId, int>? GetValue(AbilityId ability)
+    public ValueFunc? GetValue(AbilityId abilityId)
     {
-        return abilityRepository.GetRegisteredAbilityById(ability)?.Value;
+        return abilityRepository.GetRegisteredAbilityById(abilityId)?.Value;
     }
 
     public void SetActivation(AbilityId abilityId, ConditionFunc activation)
@@ -42,17 +47,28 @@ internal partial class AbilityService
         abilityRepository.SetLocation(abilityId, location);
     }
 
+    public void SetOperation(AbilityId abilityId, OperationAction? operation)
+    {
+        OperationFunc? opFunc = operation is null ? null :
+            (ability, user, cards, characters, player, reasonAbility, reasonPlayer) =>
+            {
+                operation(ability, user, cards, characters, player, reasonAbility, reasonPlayer);
+                return 0;
+            };
+        abilityRepository.SetOperation(abilityId, opFunc);
+    }
+
     public void SetOperation(AbilityId abilityId, OperationFunc? operation)
     {
         abilityRepository.SetOperation(abilityId, operation);
     }
 
-    public void SetTarget(AbilityId abilityId, ContinuousTargetFunc target)
+    public void SetTarget(AbilityId abilityId, TargetFunc target)
     {
         abilityRepository.SetTarget(abilityId, target);
     }
 
-    public void SetValue(AbilityId abilityId, Func<int>? value)
+    public void SetValue(AbilityId abilityId, ValueFunc? value)
     {
         abilityRepository.SetValue(abilityId, value);
     }
