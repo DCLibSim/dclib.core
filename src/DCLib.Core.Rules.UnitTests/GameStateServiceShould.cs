@@ -5,8 +5,6 @@ using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.Services;
-using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 
 public class GameStateServiceShould

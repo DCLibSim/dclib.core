@@ -141,7 +141,9 @@ public sealed class PuzzleHandler
                         null));
                 
                 // Let the player select which digivolution condition to use if multiple are available.
-                var abilityId = await gameMessageService.ChooseAbility(turnPlayer, availableCardDigivolutions, cancellationToken);
+                var abilityId = availableCardDigivolutions.Count() == 1
+                    ? availableCardDigivolutions.Single()
+                    : await gameMessageService.ChooseAbility(turnPlayer, availableCardDigivolutions, cancellationToken);
                 
                 // Perform the digivolution operation.
                 playerActionService.DigivolveCard(turnPlayer, digivolveCardAction.GameCardId, abilityId, digivolveCardAction.GameCharacterId);
