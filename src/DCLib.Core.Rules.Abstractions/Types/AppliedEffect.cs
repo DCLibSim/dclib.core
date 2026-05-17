@@ -9,4 +9,12 @@ public enum AppliedEffect
     /// No effect to apply, not a continuous ability.
     /// </summary>
     None = 0,
+    /// <summary>
+    /// A continuous effect that grants a digivolution condition. Should generally not be used as an effect.
+    /// </summary>
+    Digivolve = 1,
+    /// <summary>
+    /// A continuous effect that overrides the Value operation of <see cref="Digivolve"/>.
+    /// </summary>
+    DigivolveRequirementIgnore = 2,
 }

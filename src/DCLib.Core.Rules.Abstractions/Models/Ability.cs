@@ -138,6 +138,11 @@ public class Ability
     public AppliedEffect Effect { get; set; } = AppliedEffect.None;
 
     /// <summary>
+    /// Used by continuous abilities to check if applies to a specific card, character, player, or ability.
+    /// </summary>
+    public ContinuousTargetFunc Target { get; set; } = DefaultFunctions.DefaultTargetFunction;
+
+    /// <summary>
     /// Determines whether the effect is active for a continuous ability.
     /// </summary>
     public Func<int>? Value { get; set; } = () => 1;

@@ -1,22 +1,60 @@
 ﻿namespace DCLib.Core.Rules.Services;
 
+using Abstractions.Types;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.CardService;
+using Repositories.AbilityRepository;
 using Repositories.GameCardRepository;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
 
 internal sealed class CardService : ICardService
 {
+    private readonly IAbilityRepository abilityRepository;
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
 
-    public CardService(IGameCardRepository gameCardRepository, IGameFieldRepository gameFieldRepository, IGameStateRepository gameStateRepository)
+    public CardService(
+        IAbilityRepository abilityRepository,
+        IGameCardRepository gameCardRepository,
+        IGameFieldRepository gameFieldRepository,
+        IGameStateRepository gameStateRepository)
     {
+        this.abilityRepository = abilityRepository;
         this.gameCardRepository = gameCardRepository;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
+    }
+
+    public IList<AbilityId> GetContinuousAbilitiesWithAppliedEffect(GameCardId gameCardId, AppliedEffect appliedEffect)
+    {
+        return abilityRepository.GetContinuousAbilities()
+            // Check that the continuous ability is of the applied effect.
+            .Where(ability => ability.Effect == appliedEffect)
+            // Check that the continuous ability is applied to the card.
+            .Where(ability => ability.Handler.Match(
+                c => c == gameCardId,
+                _ => false,
+                _ => false))
+            // Check that its continuous condition is fulfilled. Continuous ability conditions do not have targets, such conditions should be fulfilled in the Value.
+            .Where(ability => ability.Condition(
+                ability.AbilityIdentifier,
+                GetController(gameCardId),
+                [],
+                [],
+                null,
+                null,
+                null,
+                null))
+            // Select only the ability id.
+            .Select(ability => ability.AbilityIdentifier)
+            .ToList();
+    }
+
+    public IList<AbilityId> GetDigivolutionConditions(GameCardId gameCardId)
+    {
+        return GetContinuousAbilitiesWithAppliedEffect(gameCardId, AppliedEffect.Digivolve);
     }
 
     public int? GetCardName(GameCardId gameCardId)
@@ -27,6 +65,19 @@ internal sealed class CardService : ICardService
     public string? GetCardSetId(GameCardId gameCardId)
     {
         return gameCardRepository.Get(gameCardId)?.CardData.SetId;
+    }
+
+    public Player GetController(GameCardId gameCardId)
+    {
+        return gameFieldRepository.GetCardController(gameCardId) 
+               ?? throw new InvalidOperationException($"Card {gameCardId} does not have a controller.");
+    }
+
+    public bool CardIsDigivolveable(GameCardId gameCardId)
+    {
+        // TODO: Temporarily, always return true as the condition for it to not be digivolveable is that it has an effect that prevents it from digivolving,
+        // and we haven't implemented any such effects yet.
+        return GetContinuousAbilitiesWithAppliedEffect(gameCardId, AppliedEffect.Digivolve).Count > 0;
     }
 
     public bool CardIsPlayable(GameCardId gameCardId)

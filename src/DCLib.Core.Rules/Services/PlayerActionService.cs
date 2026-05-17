@@ -5,6 +5,7 @@ using Abstractions.Models;
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.CardService;
 using Abstractions.Services.GameMessageService.Types;
+using Abstractions.Services.ICharacterService;
 using Abstractions.Types;
 
 /// <summary>
@@ -15,17 +16,20 @@ internal sealed class PlayerActionService
     private readonly IAbilityService abilityService;
     private readonly IAbilityStackService abilityStackService;
     private readonly ICardService cardService;
+    private readonly ICharacterService characterService;
     private readonly GameStateService gameplayService;
 
     public PlayerActionService(
         IAbilityService abilityService,
         IAbilityStackService abilityStackService,
         ICardService cardService,
+        ICharacterService characterService,
         GameStateService gameplayService)
     {
         this.abilityService = abilityService;
         this.abilityStackService = abilityStackService;
         this.cardService = cardService;
+        this.characterService = characterService;
         this.gameplayService = gameplayService;
     }
 
@@ -55,8 +59,23 @@ internal sealed class PlayerActionService
 
     internal async Task<IEnumerable<IGameStateAction>> GetOpenGameActions(Player player)
     {
-        var cardsToPlay = gameplayService.GetMatchingCards((c, o) => cardService.CardIsPlayable(c), player, Location.Hand, Location.Unknown, null);
+        var cardsToPlay = gameplayService.GetMatchingCards(
+            filter: (c, o) => cardService.CardIsPlayable(c),
+            referencePlayer: player,
+            locationSelf: Location.Hand,
+            locationOpponent: Location.Unknown,
+            exclude: null);
         var playableCards = cardsToPlay.Select(c => new PlayCardAction(c));
+
+        var charactersCanDigivolve = gameplayService.GetMatchingCharacters(
+            filter: (c, objects) => characterService.IsDigivolveable(c) == true,
+            referencePlayer: player,
+            locationSelf: Location.BattleArea | Location.BreedingArea,
+            locationOpponent: Location.Unknown,
+            exclude: null);
+        var cardsCanDigivolve
+        
+        
         return playableCards;
     }
 

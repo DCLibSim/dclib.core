@@ -6,17 +6,7 @@ using Types;
 
 internal static class DefaultFunctions
 {
-    [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "Parameters are discarded and are required to match the type.")]
-    public static bool DefaultConditionFunction(
-        AbilityId _a,
-        Player _u,
-        IEnumerable<GameCardId> _c,
-        IEnumerable<GameCharacterId> _i,
-        Player? _tp,
-        TriggerEvent? _ev,
-        AbilityId? _ra,
-        Player? _rp)
-    {
-        return true;
-    }
+    public static readonly ConditionFunc DefaultConditionFunction = (_, _, _, _, _, _, _, _) => true;
+
+    public static readonly ContinuousTargetFunc DefaultTargetFunction = (_, _, _, _, _) => true;
 }
