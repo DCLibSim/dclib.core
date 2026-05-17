@@ -31,7 +31,7 @@ public class DigivolutionPlayerActionShould
 
         // Create base Digimon (a character that can digivolve into)
         var baseCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 2 };
-        var baseCardId = cardService.CreateToken(new Player(0), baseCard, Location.BattleArea);
+        var baseCardId = cardService.CreateToken(new Player(0), baseCard, Location.BattleArea | Location.TopCard);
         var characterId = setup.GetRequiredService<IGameCharacterRepository>().Create(baseCardId).CharacterIdentifier;
 
         // Create digivolution card with digivolution conditions
@@ -46,7 +46,7 @@ public class DigivolutionPlayerActionShould
         // Always returns true for the digivolution condition
         abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
         // Dummy target condition that returns true
-        abilityService.SetTarget(digivolveAbilityId, (_, _, _, _, _) => true);
+        abilityService.SetTarget(digivolveAbilityId, (_, _, targetCharacterId, _, _) => targetCharacterId == characterId);
         // Value returns cost (e.g., 1)
         abilityService.SetValue(digivolveAbilityId, abilityId => 1);
         abilityService.RegisterAbility(digivolveAbilityId, digivolutionCardId);
@@ -75,7 +75,7 @@ public class DigivolutionPlayerActionShould
     }
 
     [Fact]
-    public async Task NotIncludeDigivolveActionWhenCharacterCannotDigivolve()
+    public async Task NotIncludeDigivolveActionWhenNoDigivolutionCondition()
     {
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
@@ -91,7 +91,7 @@ public class DigivolutionPlayerActionShould
 
         // Create base Digimon (a character that cannot digivolve - no conditions)
         var baseCard = new Card { SetId = "BT1-003", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 3, Cost = 2 };
-        var baseCardId = cardService.CreateToken(new Player(0), baseCard, Location.BattleArea);
+        var baseCardId = cardService.CreateToken(new Player(0), baseCard, Location.BattleArea | Location.TopCard);
         setup.GetRequiredService<IGameCharacterRepository>().Create(baseCardId);
 
         // No digivolution cards available
@@ -116,6 +116,12 @@ public class DigivolutionPlayerActionShould
     }
 
     [Fact]
+    public async Task NotIncludeDigivolveActionWhenNoMatchingTarget()
+    {
+        
+    }
+
+    [Fact]
     public async Task IncludeMultipleDigivolveActionsForMultipleCharacters()
     {
         // Arrange
@@ -134,11 +140,11 @@ public class DigivolutionPlayerActionShould
 
         // Create two base Digimons in battle area
         var baseCard1 = new Card { SetId = "BT1-004", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 4, Cost = 2 };
-        var baseCardId1 = cardService.CreateToken(new Player(0), baseCard1, Location.BattleArea);
+        var baseCardId1 = cardService.CreateToken(new Player(0), baseCard1, Location.BattleArea | Location.TopCard);
         characterRepository.Create(baseCardId1);
 
         var baseCard2 = new Card { SetId = "BT1-005", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 5, Cost = 2 };
-        var baseCardId2 = cardService.CreateToken(new Player(0), baseCard2, Location.BattleArea);
+        var baseCardId2 = cardService.CreateToken(new Player(0), baseCard2, Location.BattleArea | Location.TopCard);
         characterRepository.Create(baseCardId2);
 
         // Create two digivolution cards with digivolution conditions
@@ -201,7 +207,7 @@ public class DigivolutionPlayerActionShould
 
         // Create base Digimon
         var baseCard = new Card { SetId = "BT1-008", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 8, Cost = 2 };
-        var baseCardId = cardService.CreateToken(new Player(0), baseCard, Location.BattleArea);
+        var baseCardId = cardService.CreateToken(new Player(0), baseCard, Location.BattleArea | Location.TopCard);
         setup.GetRequiredService<IGameCharacterRepository>().Create(baseCardId);
 
         // Create digivolution card that costs memory to digivolve
@@ -234,5 +240,11 @@ public class DigivolutionPlayerActionShould
             Arg.Is<IEnumerable<IGameStateAction>>(actions => 
                 !actions.Any(a => a is DigivolveCardAction)),
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SelectDigivolutionConditionForMultipleOnSameCharacterAndCard()
+    {
+        
     }
 }
