@@ -15,4 +15,9 @@ public sealed record ActivateAbilityAction(AbilityId AbilityId) : IGameStateActi
     /// The Ability that the player can activate in an open game state.
     /// </summary>
     public Guid Identifier { get; init; } = (Guid) AbilityId;
+
+    /// <summary>
+    /// Not applicable. Always null.
+    /// </summary>
+    public Guid? SecondaryTarget => null;
 }

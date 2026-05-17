@@ -64,7 +64,7 @@ internal sealed class PlayerActionService
     {
         // Get list of cards that can currently be played from hand.
         var cardsToPlay = gameStateService.GetMatchingCards(
-            filter: (c, o) => cardService.CardIsPlayable(c),
+            filter: (c, _) => cardService.CardIsPlayable(c),
             referencePlayer: player,
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,
@@ -73,20 +73,28 @@ internal sealed class PlayerActionService
 
         // Get list of cards that can currently be digivolved into based on the existing field.
         var charactersCanDigivolve = gameStateService.GetMatchingCharacters(
-            filter: (c, objects) => characterService.IsDigivolveable(c) == true,
+            filter: (c, _) => characterService.IsDigivolveable(c) == true,
             referencePlayer: player,
             locationSelf: Location.BattleArea | Location.BreedingArea,
             locationOpponent: Location.Unknown,
             exclude: null);
         var cardsCanDigivolve = gameStateService.GetMatchingCards(
-            filter: (c, objects) => charactersCanDigivolve.Any(ch => gameplayService.CanDigivolve(c, ch, null)),
+            filter: (c, _) => cardService.CardIsDigivolveable(c),
             referencePlayer: player,
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,
-            exclude: null);
-        var digivolveableCards = cardsCanDigivolve.Select(c => new DigivolveCardAction(c)); 
+            exclude: null)
+            .SelectMany(c => charactersCanDigivolve
+                .Where(ch => gameplayService.CanDigivolve(c, ch, null))
+                .Select(ch => (Card: c, Character: ch)));
+        var digivolveableCards = cardsCanDigivolve.Select(cch => new DigivolveCardAction(cch.Card, cch.Character)); 
         
         return [..playableCards, ..digivolveableCards];
+    }
+
+    public async Task<bool> DigivolveCard(Player actionPlayer, GameCardId gameCardId)
+    {
+        
     }
 
     public bool PlayCard(Player actionPlayer, GameCardId gameCardId)
