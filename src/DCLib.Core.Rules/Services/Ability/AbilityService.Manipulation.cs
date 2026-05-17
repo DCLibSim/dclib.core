@@ -1,6 +1,5 @@
-namespace DCLib.Core.Rules.Services.AbilityService;
+namespace DCLib.Core.Rules.Services.Ability;
 
-using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -39,16 +38,6 @@ internal sealed partial class AbilityService
     public void SetEvent(AbilityId abilityId, TriggerEvent triggerEvent)
     {
         abilityRepository.SetEvent(abilityId, triggerEvent);
-    }
-
-    public void SetDescription(AbilityId abilityId, StringIdentifier? description)
-    {
-        abilityRepository.SetDescription(abilityId, description);
-    }
-
-    public void SetLocation(AbilityId abilityId, Location location)
-    {
-        abilityRepository.SetLocation(abilityId, location);
     }
 
     public AbilityId? GetCurrentActivatingAbility()
@@ -99,30 +88,5 @@ internal sealed partial class AbilityService
                 c => c,
                 onCharacter: i => null,
                 p => null);
-    }
-
-    public void SetCondition(AbilityId abilityId, ConditionFunc condition)
-    {
-        abilityRepository.SetCondition(abilityId, condition);
-    }
-
-    public void SetActivation(AbilityId abilityId, ConditionFunc activation)
-    {
-        abilityRepository.SetActivation(abilityId, activation);
-    }
-
-    public void SetOperation(AbilityId abilityId, OperationFunc? operation)
-    {
-        abilityRepository.SetOperation(abilityId, operation);
-    }
-
-    public void SetEffect(AbilityId abilityId, AppliedEffect effect)
-    {
-        abilityRepository.SetEffect(abilityId, effect);
-    }
-
-    public void SetValue(AbilityId abilityId, Func<int>? value)
-    {
-        abilityRepository.SetValue(abilityId, value);
     }
 }

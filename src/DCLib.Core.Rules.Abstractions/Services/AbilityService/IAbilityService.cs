@@ -153,4 +153,13 @@ public interface IAbilityService
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="location">The location in which this ability is active.</param>
     public void SetLocation(AbilityId abilityId, Location location);
+
+    /// <summary>
+    /// Sets the target condition for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="target">The condition to evaluate when checking a continuous effect.</param>
+    public void SetTarget(AbilityId abilityId, ContinuousTargetFunc target);
+
+    ContinuousTargetFunc GetTarget(AbilityId abilityId);
 }

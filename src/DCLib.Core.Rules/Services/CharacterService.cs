@@ -2,22 +2,36 @@ namespace DCLib.Core.Rules.Services;
 
 using Abstractions.Models;
 using Abstractions.Services.ICharacterService;
+using Abstractions.Types;
 using Data.Types;
 using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
+using Repositories.GameFieldRepository;
 
 /// <inheritdoc />
 internal sealed class CharacterService : ICharacterService
 {
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameCardRepository gameCardRepository;
+    private readonly IGameFieldRepository gameFieldRepository;
 
-    public CharacterService(IGameCharacterRepository gameCharacterRepository, IGameCardRepository gameCardRepository)
+    public CharacterService(
+        IGameCharacterRepository gameCharacterRepository,
+        IGameCardRepository gameCardRepository,
+        IGameFieldRepository gameFieldRepository)
     {
         this.gameCharacterRepository = gameCharacterRepository;
         this.gameCardRepository = gameCardRepository;
+        this.gameFieldRepository = gameFieldRepository;
     }
-    
+
+    public GameCharacterId PlayCharacter(Player reasonPlayer, GameCardId gameCardId, Location battleArea)
+    {
+        var character = gameCharacterRepository.Create(gameCardId);
+        gameFieldRepository.AddCharacter(reasonPlayer, character.CharacterIdentifier, battleArea);
+        return character.CharacterIdentifier;
+    }
+
     public bool? IsDigimon(GameCharacterId characterId)
     {
         var character = gameCharacterRepository.Get(characterId);

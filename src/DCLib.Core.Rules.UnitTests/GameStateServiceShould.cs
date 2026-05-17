@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests;
 
+using Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
@@ -18,7 +19,7 @@ public class GameStateServiceShould
         var mockGameMessageService = setup.MockGameMessageService;
         var puzzleHandler = setup.PuzzleHandler;
 
-        var gameStateService = setup.GetRequiredService<GameStateService>();
+        var gameStateService = setup.GetRequiredService<IGameStateService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
 
         // Initialize duel

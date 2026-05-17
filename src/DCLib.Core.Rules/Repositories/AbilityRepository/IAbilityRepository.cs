@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.Repositories.AbilityRepository;
 
+using Abstractions.Delegates;
 using Abstractions.Models;
 using Abstractions.Types;
 using Models;
@@ -200,4 +201,11 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="location">The location in which the ability is active.</param>
     public void SetLocation(AbilityId abilityId, Location location);
+
+    /// <summary>
+    /// Sets the active target condition for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="target">The new target func to evaluate when evaluating the continuous operation.</param>
+    public void SetTarget(AbilityId abilityId, ContinuousTargetFunc target);
 }

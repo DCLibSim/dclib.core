@@ -17,19 +17,22 @@ internal sealed class PlayerActionService
     private readonly IAbilityStackService abilityStackService;
     private readonly ICardService cardService;
     private readonly ICharacterService characterService;
-    private readonly GameStateService gameplayService;
+    private readonly GameStateService gameStateService;
+    private readonly GameplayService gameplayService;
 
     public PlayerActionService(
         IAbilityService abilityService,
         IAbilityStackService abilityStackService,
         ICardService cardService,
         ICharacterService characterService,
-        GameStateService gameplayService)
+        GameStateService gameStateService,
+        GameplayService gameplayService)
     {
         this.abilityService = abilityService;
         this.abilityStackService = abilityStackService;
         this.cardService = cardService;
         this.characterService = characterService;
+        this.gameStateService = gameStateService;
         this.gameplayService = gameplayService;
     }
 
@@ -59,7 +62,7 @@ internal sealed class PlayerActionService
 
     internal async Task<IEnumerable<IGameStateAction>> GetOpenGameActions(Player player)
     {
-        var cardsToPlay = gameplayService.GetMatchingCards(
+        var cardsToPlay = gameStateService.GetMatchingCards(
             filter: (c, o) => cardService.CardIsPlayable(c),
             referencePlayer: player,
             locationSelf: Location.Hand,
@@ -67,14 +70,13 @@ internal sealed class PlayerActionService
             exclude: null);
         var playableCards = cardsToPlay.Select(c => new PlayCardAction(c));
 
-        var charactersCanDigivolve = gameplayService.GetMatchingCharacters(
+        var charactersCanDigivolve = gameStateService.GetMatchingCharacters(
             filter: (c, objects) => characterService.IsDigivolveable(c) == true,
             referencePlayer: player,
             locationSelf: Location.BattleArea | Location.BreedingArea,
             locationOpponent: Location.Unknown,
             exclude: null);
-        var cardsCanDigivolve
-        
+        // TODO: Get cards that can digivolve into available cards
         
         return playableCards;
     }

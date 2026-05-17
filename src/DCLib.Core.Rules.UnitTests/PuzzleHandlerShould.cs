@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests;
 
+using Abstractions.Services.GameStateService;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
@@ -7,7 +8,6 @@ using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Services;
-using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Rules.Repositories.GameStateRepository;
 
@@ -22,7 +22,7 @@ public class PuzzleHandlerShould
         var puzzleHandler = setup.PuzzleHandler;
 
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var gameStateService = setup.GetRequiredService<GameStateService>();
+        var gameStateService = setup.GetRequiredService<IGameStateService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityStackService = setup.GetRequiredService<IAbilityStackService>();
 
@@ -70,7 +70,7 @@ public class PuzzleHandlerShould
         var setup = PuzzleHandlerMockCreation.Create();
         var mockGameMessageService = setup.MockGameMessageService;
         var puzzleHandler = setup.PuzzleHandler;
-        var gameStateService = setup.GetRequiredService<GameStateService>();
+        var gameStateService = setup.GetRequiredService<IGameStateService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
@@ -252,7 +252,7 @@ public class PuzzleHandlerShould
         var setup = PuzzleHandlerMockCreation.Create();
         var mockGameMessageService = setup.MockGameMessageService;
         var puzzleHandler = setup.PuzzleHandler;
-        var gameStateService = setup.GetRequiredService<GameStateService>();
+        var gameStateService = setup.GetRequiredService<IGameStateService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityStackService = setup.GetRequiredService<IAbilityStackService>();
 
@@ -300,7 +300,7 @@ public class PuzzleHandlerShould
         var mockGameMessageService = setup.MockGameMessageService;
         var puzzleHandler = setup.PuzzleHandler;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var gameStateService = setup.GetRequiredService<GameStateService>();
+        var gameStateService = setup.GetRequiredService<IGameStateService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityStackService = setup.GetRequiredService<IAbilityStackService>();
 

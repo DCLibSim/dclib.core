@@ -316,6 +316,14 @@ internal partial class AbilityRepository
         ability.Location = value;
     }
 
+    public void SetTarget(AbilityId abilityId, ContinuousTargetFunc target)
+    {
+        var ability = ResolveAbility(abilityId)
+            ?? throw new  ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+
+        ability.Target = target;
+    }
+
     // -------------------------------------------------------------------------
     // Event  (mutable; drives abilitiesToReset index when registered)
     //

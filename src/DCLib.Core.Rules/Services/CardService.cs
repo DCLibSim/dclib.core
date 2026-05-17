@@ -1,6 +1,7 @@
 ﻿namespace DCLib.Core.Rules.Services;
 
 using Abstractions.Types;
+using Data;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.CardService;
 using Repositories.AbilityRepository;
@@ -26,6 +27,13 @@ internal sealed class CardService : ICardService
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
     }
+    
+    public GameCardId CreateToken(Player player, Card card, Location location)
+    {
+        var gameCard = gameCardRepository.Add(card, player);
+        gameFieldRepository.AddCard(player, gameCard.FieldId, location);
+        return gameCard.FieldId;
+    }
 
     public IList<AbilityId> GetContinuousAbilitiesWithAppliedEffect(GameCardId gameCardId, AppliedEffect appliedEffect)
     {
@@ -50,6 +58,11 @@ internal sealed class CardService : ICardService
             // Select only the ability id.
             .Select(ability => ability.AbilityIdentifier)
             .ToList();
+    }
+
+    public int GetCardMemoryCost(GameCardId gameCardId)
+    {
+        return gameCardRepository.Get(gameCardId)?.CardData.Cost ?? -1;
     }
 
     public IList<AbilityId> GetDigivolutionConditions(GameCardId gameCardId)

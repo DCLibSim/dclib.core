@@ -1,7 +1,9 @@
 ﻿namespace DCLib.Core.Rules.Services;
 
+using Ability;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
+using Abstractions.Services.GameStateService;
 using Abstractions.Types;
 using DCLib.Core.Data;
 using Repositories.GameCardRepository;
@@ -16,19 +18,19 @@ using Repositories.GameCharacterRepository;
 /// <remarks>
 /// Would bundle up actions related to the game field and the game state.
 /// </remarks>
-internal sealed class GameStateService
+internal sealed class GameStateService : IGameStateService
 {
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
-    private readonly AbilityService.AbilityService abilityService;
+    private readonly AbilityService abilityService;
     private readonly IGameCharacterRepository gameCharacterRepository;
 
     public GameStateService(IGameCardRepository gameCardRepository,
         IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
-        AbilityService.AbilityService abilityService)
+        AbilityService abilityService)
     {
         this.gameCardRepository = gameCardRepository;
         this.gameCharacterRepository = gameCharacterRepository;
@@ -41,20 +43,6 @@ internal sealed class GameStateService
     {
         gameFieldRepository.AddPlayerField(new Player(0), []);
         gameFieldRepository.AddPlayerField(new Player(1), []);
-    }
-
-    public GameCardId AddCardToLocation(Player player, Card card, Location location)
-    {
-        var gameCard = gameCardRepository.Add(card, player);
-        gameFieldRepository.AddCard(player, gameCard.FieldId, location);
-        return gameCard.FieldId;
-    }
-
-    public GameCharacterId CreateCharacterOnField(Player player, GameCardId topCard, Location location)
-    {
-        var character = gameCharacterRepository.Create(topCard);
-        gameFieldRepository.AddCharacter(player, character.CharacterIdentifier, location);
-        return character.CharacterIdentifier;
     }
 
     public int DrawCards(Player player, int number)
@@ -309,8 +297,14 @@ internal sealed class GameStateService
         return (gameStateRepository.GetTurnPhase(), gameStateRepository.GetTurnPhaseStep());
     }
 
-    public void DrawCard(Player player)
+    public bool PayCost(Player player, int cost)
     {
-        DrawCards(player, 1);
+        if (!gameStateRepository.CanPayCost(player, cost))
+        {
+            return false;
+        }
+
+        gameStateRepository.AddMemory(player, -cost);
+        return true;
     }
 }

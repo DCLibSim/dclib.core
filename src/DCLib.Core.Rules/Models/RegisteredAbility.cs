@@ -4,7 +4,7 @@ using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Repositories.AbilityRepository;
 using Services;
-using Services.AbilityService;
+using Services.Ability;
 
 /// <summary>
 /// Represents an ability that has been registered and assigned to a handler.

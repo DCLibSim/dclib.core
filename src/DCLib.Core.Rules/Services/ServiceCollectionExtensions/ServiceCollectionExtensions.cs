@@ -1,8 +1,9 @@
 ﻿namespace DCLib.Core.Rules.Services.ServiceCollectionExtensions;
 
-using AbilityService;
+using Ability;
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.CardService;
+using Abstractions.Services.GameStateService;
 using Abstractions.Services.ICharacterService;
 using DCLib.Core.Rules.Abstractions.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,7 +26,8 @@ public static class ServiceCollectionExtensions
         serviceBuilder.TryAddScoped<IAbilityStackService>(sp => sp.GetRequiredService<AbilityService>());
         serviceBuilder.TryAddScoped<ICardService, CardService>();
         serviceBuilder.TryAddScoped<ICharacterService, CharacterService>();
-        serviceBuilder.TryAddScoped<GameStateService>();
+        serviceBuilder.TryAddScoped<IGameStateService, GameStateService>();
+        serviceBuilder.TryAddScoped<GameplayService>();
         serviceBuilder.TryAddScoped<ITurnService, TurnService>();
         serviceBuilder.TryAddScoped<PlayerActionService>();
         serviceBuilder.TryAddScoped<PlayerService>();

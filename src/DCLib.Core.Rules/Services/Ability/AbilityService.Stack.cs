@@ -1,4 +1,4 @@
-namespace DCLib.Core.Rules.Services.AbilityService;
+namespace DCLib.Core.Rules.Services.Ability;
 
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;

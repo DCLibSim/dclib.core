@@ -1,6 +1,8 @@
 ﻿namespace DCLib.Core.Rules;
 
 using Abstractions.Services.AbilityService.Models;
+using Abstractions.Services.CardService;
+using Abstractions.Services.ICharacterService;
 using DCLib.Core.Data;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
@@ -22,6 +24,8 @@ public sealed class PuzzleHandler
     private readonly PlayerActionService playerActionService;
     private readonly IGameMessageService gameMessageService;
     private readonly ITurnService turnService;
+    private readonly ICharacterService characterService;
+    private readonly ICardService cardService;
 
     private readonly List<Action> pendingActions = new();
     private readonly List<GameCardId> addedCardIds = new();
@@ -40,6 +44,8 @@ public sealed class PuzzleHandler
         this.abilityStackService = serviceProvider.GetRequiredService<IAbilityStackService>();
         this.gameStateService = serviceProvider.GetRequiredService<GameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
+        this.cardService = serviceProvider.GetRequiredService<ICardService>();
+        this.characterService = serviceProvider.GetRequiredService<ICharacterService>();
         this.gameMessageService = gameMessageService;
         this.turnService = serviceProvider.GetRequiredService<ITurnService>();
     }
@@ -98,15 +104,19 @@ public sealed class PuzzleHandler
     /// <returns>An action that returns the GameCardId when executed during InitializeDuelPuzzle.</returns>
     public GameCardId AddCardToLocation(Player player, Card card, Location location)
     {
-        return gameStateService.AddCardToLocation(player, card, location);
+        return cardService.CreateToken(player, card, location);
     }
 
+    /// <summary>
+    /// A method for use in puzzle creation and testing.
+    /// Should not exist in the base GameHandler Service.
+    /// </summary>
     /// <param name="player">The player creating the character.</param>
     /// <param name="topCard">The top card of the character.</param>
     /// <param name="location">The location to create the character at.</param>
     public GameCharacterId CreateCharacterOnField(Player player, GameCardId topCard, Location location)
     {
-        return gameStateService.CreateCharacterOnField(player, topCard, location);
+        return characterService.PlayCharacter(player, topCard, location);
     }
 
     private async Task<bool> HandlePlayerActionChoice(CancellationToken cancellationToken)
@@ -168,7 +178,7 @@ public sealed class PuzzleHandler
                         turnService.IncrementPhaseStep();
                         break;
                     case 1:
-                        gameStateService.DrawCard(turnPlayer);
+                        gameStateService.DrawCards(turnPlayer, 1);
                         abilityStackService.AddTriggerClusterToAbilityStack();
                         turnService.IncrementPhaseStep();
                         break;

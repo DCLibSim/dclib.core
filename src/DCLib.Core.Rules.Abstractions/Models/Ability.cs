@@ -145,7 +145,7 @@ public class Ability
     /// <summary>
     /// Determines whether the effect is active for a continuous ability.
     /// </summary>
-    public Func<int>? Value { get; set; } = () => 1;
+    public Func<AbilityId, int>? Value { get; set; } = (_) => 0;
 
     /// <summary>
     /// Separates the trigger events individually from flags into explicit values.
