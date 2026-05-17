@@ -1,17 +1,12 @@
 namespace DCLib.Core.Rules.UnitTests;
 
 using DCLib.Core.Rules.Abstractions.Models;
-using DCLib.Core.Rules.Abstractions.Services;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
-using DCLib.Core.Rules.Abstractions.Services.CardService;
-using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.Repositories.ServiceCollectionExtensions;
 using DCLib.Core.Rules.Services;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using Services.AbilityService;
 
 public class GameStateServiceShould
 {
@@ -19,26 +14,12 @@ public class GameStateServiceShould
     public async Task HandlePhaseTransitionFlowCorrectly()
     {
         // Arrange
-        var services = new ServiceCollection();
-        services.RegisterGameRepositories();
-        // Register real services - AbilityService must be registered as singleton for both interfaces
-        services.AddSingleton<AbilityService>();
-        services.AddSingleton<IAbilityService>(sp => sp.GetRequiredService<AbilityService>());
-        services.AddSingleton<IAbilityStackService>(sp => sp.GetRequiredService<AbilityService>());
-        services.AddSingleton<GameStateService>();
-        services.AddSingleton<ITurnService, TurnService>();
-        services.AddSingleton<PlayerActionService>();
-        services.AddSingleton<ICardService, CardService>();
-        // Mock the message service
-        var mockGameMessageService = Substitute.For<IGameMessageService>();
-        services.AddSingleton(mockGameMessageService);
+        var setup = PuzzleHandlerMockCreation.Create();
+        var mockGameMessageService = setup.MockGameMessageService;
+        var puzzleHandler = setup.PuzzleHandler;
 
-        var serviceProvider = services.BuildServiceProvider();
-
-        var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
-
-        var gameStateService = serviceProvider.GetRequiredService<GameStateService>();
-        var abilityService = serviceProvider.GetRequiredService<IAbilityService>();
+        var gameStateService = setup.GetRequiredService<GameStateService>();
+        var abilityService = setup.GetRequiredService<IAbilityService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();

@@ -4,15 +4,12 @@ using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
-using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.Repositories.ServiceCollectionExtensions;
 using DCLib.Core.Rules.Services;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Rules.Repositories.GameStateRepository;
-using Services.ServiceCollectionExtensions;
 
 public class PuzzleHandlerShould
 {
@@ -20,15 +17,14 @@ public class PuzzleHandlerShould
     public async Task TriggerGabumonOnPlayEffectWhenPlayed()
     {
         // Arrange
-        var mockGameMessageService = Substitute.For<IGameMessageService>();
-        var serviceProvider = RegisterServices(mockGameMessageService);
+        var setup = PuzzleHandlerMockCreation.Create();
+        var mockGameMessageService = setup.MockGameMessageService;
+        var puzzleHandler = setup.PuzzleHandler;
 
-        var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
-
-        var gameStateRepository = serviceProvider.GetRequiredService<IGameStateRepository>();
-        var gameStateService = serviceProvider.GetRequiredService<GameStateService>();
-        var abilityService = serviceProvider.GetRequiredService<IAbilityService>();
-        var abilityStackService = serviceProvider.GetRequiredService<IAbilityStackService>();
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var gameStateService = setup.GetRequiredService<GameStateService>();
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityStackService = setup.GetRequiredService<IAbilityStackService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
@@ -71,10 +67,10 @@ public class PuzzleHandlerShould
     public async Task HandlePhaseTransitionsCorrectly()
     {
         // Arrange
-        var mockGameMessageService = Substitute.For<IGameMessageService>();
-        var serviceProvider = RegisterServices(mockGameMessageService);
-        var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
-        var gameStateService = serviceProvider.GetRequiredService<GameStateService>();
+        var setup = PuzzleHandlerMockCreation.Create();
+        var mockGameMessageService = setup.MockGameMessageService;
+        var puzzleHandler = setup.PuzzleHandler;
+        var gameStateService = setup.GetRequiredService<GameStateService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
@@ -149,11 +145,10 @@ public class PuzzleHandlerShould
     public async Task HandleTurnTransitionCorrectly()
     {
         // Arrange
-        var mockGameMessageService = Substitute.For<IGameMessageService>();
-        var serviceProvider = RegisterServices(mockGameMessageService);
-        var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
-        var playerService = serviceProvider.GetRequiredService<PlayerService>();
-        var gameStateRepository = serviceProvider.GetRequiredService<IGameStateRepository>();
+        var setup = PuzzleHandlerMockCreation.Create();
+        var puzzleHandler = setup.PuzzleHandler;
+        var playerService = setup.GetRequiredService<PlayerService>();
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
@@ -190,11 +185,10 @@ public class PuzzleHandlerShould
     public async Task HandleTurnTransitionPhaseSkipCorrectly()
     {
         // Arrange
-        var mockGameMessageService = Substitute.For<IGameMessageService>();
-        var serviceProvider = RegisterServices(mockGameMessageService);
-        var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
-        var playerService = serviceProvider.GetRequiredService<PlayerService>();
-        var gameStateRepository = serviceProvider.GetRequiredService<IGameStateRepository>();
+        var setup = PuzzleHandlerMockCreation.Create();
+        var puzzleHandler = setup.PuzzleHandler;
+        var playerService = setup.GetRequiredService<PlayerService>();
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
@@ -221,11 +215,11 @@ public class PuzzleHandlerShould
     public async Task TriggerTurnStartEventCorrectly()
     {
         // Arrange
-        var mockGameMessageService = Substitute.For<IGameMessageService>();
-        var serviceProvider = RegisterServices(mockGameMessageService);
-        var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
-        var abilityService = serviceProvider.GetRequiredService<IAbilityService>();
-        var abilityStackService = serviceProvider.GetRequiredService<IAbilityStackService>();
+        var setup = PuzzleHandlerMockCreation.Create();
+        var mockGameMessageService = setup.MockGameMessageService;
+        var puzzleHandler = setup.PuzzleHandler;
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityStackService = setup.GetRequiredService<IAbilityStackService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
@@ -255,12 +249,12 @@ public class PuzzleHandlerShould
     public async Task TriggerDrawStartEventCorrectly()
     {
         // Arrange
-        var mockGameMessageService = Substitute.For<IGameMessageService>();
-        var serviceProvider = RegisterServices(mockGameMessageService);
-        var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
-        var gameStateService = serviceProvider.GetRequiredService<GameStateService>();
-        var abilityService = serviceProvider.GetRequiredService<IAbilityService>();
-        var abilityStackService = serviceProvider.GetRequiredService<IAbilityStackService>();
+        var setup = PuzzleHandlerMockCreation.Create();
+        var mockGameMessageService = setup.MockGameMessageService;
+        var puzzleHandler = setup.PuzzleHandler;
+        var gameStateService = setup.GetRequiredService<GameStateService>();
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityStackService = setup.GetRequiredService<IAbilityStackService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
@@ -302,13 +296,13 @@ public class PuzzleHandlerShould
     public async Task TriggerMainStartEventCorrectly()
     {
         // Arrange
-        var mockGameMessageService = Substitute.For<IGameMessageService>();
-        var serviceProvider = RegisterServices(mockGameMessageService);
-        var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
-        var gameStateRepository = serviceProvider.GetRequiredService<IGameStateRepository>();
-        var gameStateService = serviceProvider.GetRequiredService<GameStateService>();
-        var abilityService = serviceProvider.GetRequiredService<IAbilityService>();
-        var abilityStackService = serviceProvider.GetRequiredService<IAbilityStackService>();
+        var setup = PuzzleHandlerMockCreation.Create();
+        var mockGameMessageService = setup.MockGameMessageService;
+        var puzzleHandler = setup.PuzzleHandler;
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var gameStateService = setup.GetRequiredService<GameStateService>();
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityStackService = setup.GetRequiredService<IAbilityStackService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
@@ -344,12 +338,12 @@ public class PuzzleHandlerShould
     public async Task HandleTriggerEndOfTurnCorrectly()
     {
         // Arrange
-        var mockGameMessageService = Substitute.For<IGameMessageService>();
-        var serviceProvider = RegisterServices(mockGameMessageService);
-        var puzzleHandler = new PuzzleHandler(serviceProvider, serviceProvider.GetRequiredService<IAbilityService>(), mockGameMessageService);
-        var gameStateRepository = serviceProvider.GetRequiredService<IGameStateRepository>();
-        var abilityService = serviceProvider.GetRequiredService<IAbilityService>();
-        var abilityStackService = serviceProvider.GetRequiredService<IAbilityStackService>();
+        var setup = PuzzleHandlerMockCreation.Create();
+        var mockGameMessageService = setup.MockGameMessageService;
+        var puzzleHandler = setup.PuzzleHandler;
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityStackService = setup.GetRequiredService<IAbilityStackService>();
         
         // Initialise Duel
         puzzleHandler.InitializeDuelPuzzle();
@@ -388,16 +382,5 @@ public class PuzzleHandlerShould
         await puzzleHandler.HandleAsync();
         Assert.Equal(new Player(0), gameStateRepository.GetTurnPlayer());
         Assert.False(gameStateRepository.IsTurnEnding);
-    }
-
-    private ServiceProvider RegisterServices(IGameMessageService? mockGameMessageService = null)
-    {
-        var services = new ServiceCollection();
-        services.RegisterGameRepositories();
-        services.RegisterGameServices();
-        
-        services.AddSingleton(mockGameMessageService ?? Substitute.For<IGameMessageService>());
-
-        return services.BuildServiceProvider();
     }
 }
