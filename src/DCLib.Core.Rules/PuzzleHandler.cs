@@ -3,6 +3,7 @@
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.CardService;
 using Abstractions.Services.CharacterService;
+using Abstractions.Services.GameStateService;
 using DCLib.Core.Data;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
@@ -20,7 +21,7 @@ public sealed class PuzzleHandler
 {
     private readonly IAbilityService abilityService;
     private readonly IAbilityStackService abilityStackService;
-    private readonly GameStateService gameStateService;
+    private readonly IGameStateService gameStateService;
     private readonly PlayerActionService playerActionService;
     private readonly IGameMessageService gameMessageService;
     private readonly ITurnService turnService;
@@ -42,7 +43,7 @@ public sealed class PuzzleHandler
     {
         this.abilityService = abilityService;
         this.abilityStackService = serviceProvider.GetRequiredService<IAbilityStackService>();
-        this.gameStateService = serviceProvider.GetRequiredService<GameStateService>();
+        this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.cardService = serviceProvider.GetRequiredService<ICardService>();
         this.characterService = serviceProvider.GetRequiredService<ICharacterService>();

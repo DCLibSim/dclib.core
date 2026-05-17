@@ -6,6 +6,7 @@ using Abstractions.Services.AbilityService;
 using Abstractions.Services.CardService;
 using Abstractions.Services.CharacterService;
 using Abstractions.Services.GameMessageService.Types;
+using Abstractions.Services.GameStateService;
 using Abstractions.Types;
 
 /// <summary>
@@ -17,7 +18,7 @@ internal sealed class PlayerActionService
     private readonly IAbilityStackService abilityStackService;
     private readonly ICardService cardService;
     private readonly ICharacterService characterService;
-    private readonly GameStateService gameStateService;
+    private readonly IGameStateService gameStateService;
     private readonly GameplayService gameplayService;
 
     public PlayerActionService(
@@ -25,7 +26,7 @@ internal sealed class PlayerActionService
         IAbilityStackService abilityStackService,
         ICardService cardService,
         ICharacterService characterService,
-        GameStateService gameStateService,
+        IGameStateService gameStateService,
         GameplayService gameplayService)
     {
         this.abilityService = abilityService;
