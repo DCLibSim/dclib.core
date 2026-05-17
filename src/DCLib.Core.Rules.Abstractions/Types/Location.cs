@@ -32,7 +32,7 @@ public enum Location
     /// <summary>
     /// If the card is the top card of a game instance.
     /// </summary>
-    Instance = 1 << 5,
+    TopCard = 1 << 5,
     /// <summary>
     /// If the card is a digivolution card attached to a game instance.
     /// </summary>

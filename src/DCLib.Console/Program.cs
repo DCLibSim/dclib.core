@@ -65,9 +65,6 @@ gameHandler.AddCardToLocation((Player)0, gabumonCard, Location.Hand);
     gameHandler.AddCardToLocation((Player)0, dummyCard, Location.Deck);
 }
 
-// Set memory to 5
-gameHandler.SetMemory(5);
-
 // Initialize the duel puzzle, executing all pending actions
 gameHandler.InitializeDuelPuzzle();
 

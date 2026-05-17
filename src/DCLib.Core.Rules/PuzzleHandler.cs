@@ -1,10 +1,12 @@
 ﻿namespace DCLib.Core.Rules;
 
+using Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Data;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
+using DCLib.Core.Rules.Abstractions.Services;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +21,7 @@ public sealed class PuzzleHandler
     private readonly GameStateService gameStateService;
     private readonly PlayerActionService playerActionService;
     private readonly IGameMessageService gameMessageService;
+    private readonly ITurnService turnService;
 
     private readonly List<Action> pendingActions = new();
     private readonly List<GameCardId> addedCardIds = new();
@@ -38,6 +41,7 @@ public sealed class PuzzleHandler
         this.gameStateService = serviceProvider.GetRequiredService<GameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.gameMessageService = gameMessageService;
+        this.turnService = serviceProvider.GetRequiredService<ITurnService>();
     }
 
     /// <summary>
@@ -47,22 +51,156 @@ public sealed class PuzzleHandler
     /// <returns>A task representing the asynchronous operation.</returns>
     public async Task HandleAsync(CancellationToken cancellationToken = default)
     {
+        // If there are triggered abilities resolve those first.
         var (player, abilitiesToActivate) = abilityStackService.GetTriggeredAbilitiesToActivate();
         if (abilitiesToActivate.Any())
         {
             var chosenAbility = await gameMessageService.ChooseAbility(player, abilitiesToActivate, cancellationToken);
             abilityStackService.ActivateTriggeredAbility(chosenAbility);
+            return;
+        }
+        
+        // Ruling Note: While no active ruling exists as there is no such thing as an "End of Phase" effect, we do know that
+        // if the turn player's memory is less than 0 at any point in a phase while there are no pending abilities,
+        // the turn should immediately end without progressing to the next phase.
+        // As such, it is not possible to end the turn on Phase Step 0 of any Phase, because no effects have triggered upon ending the phase, but before the
+        // next phase starts.
+        
+        // If the turn player's memory is less than 0, we should end the turn pre-emptively.
+        // Some effects may change the value to compare against (e.g. Fenriloogamon), so this needs to be handled by checking continuous abilities for the correct value.
+        var turnPlayer = gameStateService.GetTurnPlayer();
+        var turnEndCondition = -1; // TODO: Get this value from continuous abilities instead of hardcoding it, default to -1 if no continuous abilities exist.
+        if (gameStateService.GetMemory(turnPlayer) <= turnEndCondition)
+        {
+            // Check if the game already entered "Turn End Step".
+            // If not, progress to the "Turn End Step" of the current phase, and trigger any abilities that trigger at the end of turn.
+            if (turnService.StartTurnEndingStep())
+            {
+                // Immediately trigger any abilities trigger after entering "Turn End Step", the turn end step will be paused until they are resolved, and
+                // if the turn end condition is no longer met after resolving those abilities, the turn will continue as normal.
+                abilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties { TriggerEvent = TriggerEvent.TurnEnd, ReasonPlayer = turnPlayer, });
+                abilityStackService.AddTriggerClusterToAbilityStack();
+            }
+            else
+            {
+                // Otherwise, progress to the next turn.
+                turnService.StartNewTurn();
+                
+                // TODO: Double check if we need to return here, as it currently stands no issues exist instantly ending and then moving to unsuspend phase processing.
+                // Noting, effects do not trigger here so there is no player decisions to be made and return back to.
+            }
+        }
+        else
+        {
+            // Cancel the turn ending step, as the condition is no longer met.
+            turnService.CancelTurnEndingStep();   
         }
 
-        // Get all available gameplay actions.
-        var turnPlayer = gameStateService.GetTurnPlayer();
-        var openGameActions = await playerActionService.GetOpenGameActions(turnPlayer);
-        var chosenGameAction = await gameMessageService.ChooseOpenGameStateAction(turnPlayer, openGameActions, cancellationToken);
-        switch (chosenGameAction)
+        // If there are no triggered abilities proceed to next step or phase.
+        var (currentPhase, phaseStep) = gameStateService.GetTurnPhase();
+        switch (currentPhase)
         {
-            case PlayCardAction playCardAction:
-                playerActionService.PlayCard(turnPlayer, playCardAction.GameCardId);
-                break;
+            case TurnPhase.Unsuspend:
+                switch (phaseStep)
+                {
+                    case 0:
+                        abilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+                        {
+                            TriggerEvent = TriggerEvent.TurnStart,
+                            ReasonPlayer = turnPlayer,
+                        });
+                        abilityStackService.AddTriggerClusterToAbilityStack();
+                        turnService.IncrementPhaseStep();
+                        break;
+                    case 1:
+                        turnService.StartOfTurnUnsuspendCharacters(turnPlayer);
+                        abilityStackService.AddTriggerClusterToAbilityStack();
+                        turnService.IncrementPhaseStep();
+                        break;
+                    case 2:
+                        // Phase is complete, advance to Draw phase
+                        turnService.AdvanceToNextPhase();
+                        break;
+                }
+
+                return;
+            case TurnPhase.Draw:
+                switch (phaseStep)
+                {
+                    case 0:
+                        abilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+                        {
+                            TriggerEvent = TriggerEvent.DrawStart,
+                            ReasonPlayer = turnPlayer,
+                        });
+                        abilityStackService.AddTriggerClusterToAbilityStack();
+                        turnService.IncrementPhaseStep();
+                        break;
+                    case 1:
+                        gameStateService.DrawCard(turnPlayer);
+                        abilityStackService.AddTriggerClusterToAbilityStack();
+                        turnService.IncrementPhaseStep();
+                        break;
+                    case 2:
+                        // Phase is complete, advance to Breeding phase
+                        turnService.AdvanceToNextPhase();
+                        break;
+                }
+
+                return;
+            case TurnPhase.Breeding:
+                switch (phaseStep)
+                {
+                    case 0:
+                        abilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+                        {
+                            TriggerEvent = TriggerEvent.TurnStart,
+                            ReasonPlayer = turnPlayer,
+                        });
+                        abilityStackService.AddTriggerClusterToAbilityStack();
+                        turnService.IncrementPhaseStep();
+                        break;
+                    case 1:
+                        // If the player has a character in the breeding area, they may choose to move out.
+                        // If the player does not have a character in the breeding area, they may choose to hatch.
+                        turnService.IncrementPhaseStep();
+                        break;
+                    case 2:
+                        // Phase is complete, advance to Main phase
+                        turnService.AdvanceToNextPhase();
+                        break;
+                }
+
+                return;
+            case TurnPhase.Main:
+                switch (phaseStep)
+                {
+                    case 0:
+                        abilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+                        {
+                            TriggerEvent = TriggerEvent.MainStart,
+                            ReasonPlayer = turnPlayer,
+                        });
+                        abilityStackService.AddTriggerClusterToAbilityStack();
+                        turnService.IncrementPhaseStep();
+                        break;
+                    case 1:
+                        // Get all available gameplay actions.
+                        var openGameActions = await playerActionService.GetOpenGameActions(turnPlayer);
+                        var chosenGameAction = await gameMessageService.ChooseOpenGameStateAction(turnPlayer, openGameActions, cancellationToken);
+                        switch (chosenGameAction)
+                        {
+                            case PlayCardAction playCardAction:
+                                playerActionService.PlayCard(turnPlayer, playCardAction.GameCardId);
+                                break;
+                        }
+
+                        // This step of the main phase is the final step, we should not progress the step count any further.
+                        // The only to reset the phase step count is to end the turn.
+                        break;
+                }
+
+                return;
         }
     }
 
@@ -87,27 +225,16 @@ public sealed class PuzzleHandler
     /// <param name="card">The card to add.</param>
     /// <param name="location">The location to add the card to.</param>
     /// <returns>An action that returns the GameCardId when executed during InitializeDuelPuzzle.</returns>
-    public GameCardId? AddCardToLocation(Player player, Card card, Location location)
+    public GameCardId AddCardToLocation(Player player, Card card, Location location)
     {
-        GameCardId? result = null;
-        pendingActions.Add(() => result = gameStateService.AddCardToLocation(player, card, location));
-        return result;
+        return gameStateService.AddCardToLocation(player, card, location);
     }
 
     /// <param name="player">The player creating the character.</param>
     /// <param name="topCard">The top card of the character.</param>
     /// <param name="location">The location to create the character at.</param>
-    public void CreateCharacterOnField(Player player, GameCardId topCard, Location location)
+    public GameCharacterId CreateCharacterOnField(Player player, GameCardId topCard, Location location)
     {
-        pendingActions.Add(() => gameStateService.CreateCharacterOnField(player, topCard, location));
-    }
-
-    /// <summary>
-    /// Sets the memory value as a pending action.
-    /// </summary>
-    /// <param name="memory">The memory value to set.</param>
-    public void SetMemory(int memory)
-    {
-        pendingActions.Add(() => gameStateService.SetMemory(memory));
+        return gameStateService.CreateCharacterOnField(player, topCard, location);
     }
 }

@@ -1,9 +1,9 @@
-namespace DCLib.Core.Rules.Services;
+namespace DCLib.Core.Rules.Services.AbilityService;
 
-using Abstractions.Delegates;
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Types;
+using DCLib.Core.Rules.Abstractions.Delegates;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Types;
 
 internal sealed partial class AbilityService
 {
@@ -44,6 +44,11 @@ internal sealed partial class AbilityService
     public void SetDescription(AbilityId abilityId, StringIdentifier? description)
     {
         abilityRepository.SetDescription(abilityId, description);
+    }
+
+    public void SetLocation(AbilityId abilityId, Location location)
+    {
+        abilityRepository.SetLocation(abilityId, location);
     }
 
     public AbilityId? GetCurrentActivatingAbility()

@@ -1,9 +1,9 @@
-namespace DCLib.Core.Rules.Services;
+namespace DCLib.Core.Rules.Services.AbilityService;
 
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Types;
-using Repositories.AbilityStackRepository.Models;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Repositories.AbilityStackRepository.Models;
 
 internal sealed partial class AbilityService
 {
@@ -36,7 +36,7 @@ internal sealed partial class AbilityService
         foreach (var ability in abilities)
         {
             // Check ability's handler is in the correct location.
-            if (ability.Location is not Location.Unknown && !ability.Handler.Match(
+            if (ability.Location is not Location.Unknown and not Location.AllZones && !ability.Handler.Match(
                     onCard: c => (gameFieldRepository.GetCardLocation(c) & ability.Location) > 0,
                     onCharacter: i => (gameFieldRepository.GetCharacterLocation(i) & ability.Location) > 0,
                     onPlayer: p => false))
@@ -53,7 +53,7 @@ internal sealed partial class AbilityService
                 targetCharacters: properties.TargetCharacters,
                 targetPlayer: properties.TargetPlayer,
                 triggerEvent: properties.TriggerEvent,
-                reasonAbility: properties.ReasonAbility.HasValue ? properties.ReasonAbility : null,
+                reasonAbility: properties.ReasonAbility,
                 reasonPlayer: GetReasonPlayer(properties));
             if (!success)
             {

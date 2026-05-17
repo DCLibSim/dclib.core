@@ -21,14 +21,14 @@ internal sealed class GameStateService
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
-    private readonly AbilityService abilityService;
+    private readonly AbilityService.AbilityService abilityService;
     private readonly IGameCharacterRepository gameCharacterRepository;
 
     public GameStateService(IGameCardRepository gameCardRepository,
         IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
-        AbilityService abilityService)
+        AbilityService.AbilityService abilityService)
     {
         this.gameCardRepository = gameCardRepository;
         this.gameCharacterRepository = gameCharacterRepository;
@@ -169,7 +169,7 @@ internal sealed class GameStateService
                 results.UnionWith(cards);
             }
 
-            if (locations.HasFlag(Location.Instance))
+            if (locations.HasFlag(Location.TopCard))
             {
                 var cards = gameFieldRepository.GetCharactersInBattleArea(player)
                     .Union(gameFieldRepository.GetCharactersInBreedingArea(player))
@@ -243,6 +243,11 @@ internal sealed class GameStateService
         }
     }
 
+    public int GetMemory(Player player)
+    {
+        return gameStateRepository.GetMemory(player);
+    }
+
     public int PlayCards(IEnumerable<GameCardId> gameCardIds, Player reasonPlayer, Player playToField, bool? ignoreMemoryCost = false)
     {
         var reasonAbility = abilityService.GetCurrentActivatingAbility();
@@ -299,8 +304,13 @@ internal sealed class GameStateService
         return gameStateRepository.GetTurnPlayer();
     }
 
-    public void SetMemory(int amount)
+    public (TurnPhase phase, int phaseStep) GetTurnPhase()
     {
-        gameStateRepository.SetMemory(amount);
+        return (gameStateRepository.GetTurnPhase(), gameStateRepository.GetTurnPhaseStep());
+    }
+
+    public void DrawCard(Player player)
+    {
+        DrawCards(player, 1);
     }
 }

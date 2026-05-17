@@ -193,4 +193,11 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The description to set.</param>
     public void SetDescription(AbilityId abilityId, StringIdentifier? value);
+
+    /// <summary>
+    /// Sets the active location for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="location">The location in which the ability is active.</param>
+    public void SetLocation(AbilityId abilityId, Location location);
 }

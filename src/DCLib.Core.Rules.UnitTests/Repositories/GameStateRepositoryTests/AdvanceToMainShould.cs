@@ -10,18 +10,20 @@ public sealed class AdvanceToMainShould
     {
         var repository = new GameStateRepository();
 
-        repository.AdvanceToDraw();
-        repository.AdvanceToBreeding();
-        repository.AdvanceToMain();
+        repository.AdvanceToPhase(TurnPhase.Draw);
+        repository.AdvanceToPhase(TurnPhase.Breeding);
+        repository.AdvanceToPhase(TurnPhase.Main);
 
         Assert.Equal(TurnPhase.Main, repository.GetTurnPhase());
     }
 
     [Fact]
-    public void ThrowWhenNotInBreeding()
+    public void NotThrowWhenNotInBreeding()
     {
         var repository = new GameStateRepository();
 
-        Assert.Throws<InvalidOperationException>(repository.AdvanceToMain);
+        // AdvanceToPhase does not validate the current phase
+        repository.AdvanceToPhase(TurnPhase.Main);
+        Assert.Equal(TurnPhase.Main, repository.GetTurnPhase());
     }
 }

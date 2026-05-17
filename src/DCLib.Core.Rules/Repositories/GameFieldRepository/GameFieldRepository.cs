@@ -194,7 +194,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
                 break;
             case Location.DigivolutionCard:
             case Location.LinkedCard:
-            case Location.Instance:
+            case Location.TopCard:
                 field.CharacterCards.Add(cardId);
                 break;
             case Location.Unknown:
@@ -251,7 +251,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
                 break;
             case Location.DigivolutionCard:
             case Location.LinkedCard:
-            case Location.Instance:
+            case Location.TopCard:
                 field.CharacterCards.Remove(cardId);
                 break;
             case Location.Unknown:

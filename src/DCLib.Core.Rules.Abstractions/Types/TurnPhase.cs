@@ -6,14 +6,6 @@ namespace DCLib.Core.Rules.Abstractions.Types;
 public enum TurnPhase
 {
     /// <summary>
-    /// Not officially a phase.
-    /// </summary>
-    /// <remarks>
-    /// Should be bundled into the unsuspend phase, but is separate because we need to differentiate
-    /// effects that prevent unsuspending during the unsuspend phase.
-    /// </remarks>
-    StartOfTurn = 0,
-    /// <summary>
     /// The unsuspend phase.
     /// </summary>
     /// <remarks>
