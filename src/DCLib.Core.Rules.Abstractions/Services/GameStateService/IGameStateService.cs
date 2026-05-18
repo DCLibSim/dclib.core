@@ -14,6 +14,14 @@ public interface IGameStateService
     public void InitializePlayerFields();
     
     /// <summary>
+    /// Checks if a player can pay the memory cost.
+    /// </summary>
+    /// <param name="player">The player trying to pay the cost.</param>
+    /// <param name="cost">The cost being paid.</param>
+    /// <returns>If the player is allowed to pay the cost.</returns>
+    public bool CanPayCost(Player player, int cost);
+    
+    /// <summary>
     /// Adds cards from the player's deck to the hand up to a certain amount.
     /// </summary>
     /// <param name="player">The player who will be drawing.</param>

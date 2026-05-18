@@ -44,6 +44,11 @@ internal sealed class GameStateService : IGameStateService
         gameFieldRepository.AddPlayerField(new Player(1), []);
     }
 
+    public bool CanPayCost(Player player, int cost)
+    {
+        return gameStateRepository.CanPayCost(player, cost);
+    }
+
     public int DrawCards(Player player, int number)
     {
         // Enforce legality of drawing cards.

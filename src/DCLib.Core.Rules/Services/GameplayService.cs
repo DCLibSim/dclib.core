@@ -69,7 +69,8 @@ internal sealed class GameplayService
                     return false;
                 }
                 
-                return gameStateService.PayCost(cardController, valueFunc(ability));
+                var cost = valueFunc(ability);
+                return gameStateService.CanPayCost(cardController, cost);
             });
 
         return digivolutionConditions;
