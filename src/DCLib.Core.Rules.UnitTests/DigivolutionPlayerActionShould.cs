@@ -2,16 +2,15 @@ namespace DCLib.Core.Rules.UnitTests;
 
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.CardService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
+using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
-using NSubstitute;
 using Xunit;
 
 public class DigivolutionPlayerActionShould
@@ -26,36 +25,63 @@ public class DigivolutionPlayerActionShould
         var cardService = setup.GetRequiredService<ICardService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
+        var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
 
         // Initialize game state
         puzzleHandler.InitializeDuelPuzzle();
         
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
+        var initialMemory = gameStateRepository.GetMemory(player);
 
         // Create base Digimon in Battle Area
         var baseCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 2 };
         var baseCardId = cardService.CreateToken(player, baseCard, Location.BattleArea | Location.TopCard);
-        puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
+        var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create digivolution card with digivolution conditions
         var digivolutionCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, Cost = 1 };
         var digivolutionCardId = cardService.CreateToken(player, digivolutionCard, Location.Hand);
 
-        // Register digivolution condition ability
+        // Register digivolution condition ability with memory cost
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
         abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Continuous);
         abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbilityId, (_, _, _, _, _) => true);
-        abilityService.SetValue(digivolveAbilityId, _ => 1);
+        abilityService.SetValue(digivolveAbilityId, _ => 2); // Costs 2 memory
         abilityService.RegisterAbility(digivolveAbilityId, digivolutionCardId);
 
-        // Act
+        // Act - Get available actions and perform digivolution
         var actions = await playerActionService.GetOpenGameActions(player);
+        var digivolveAction = actions.OfType<DigivolveCardAction>().First();
+        
+        // Get the correct ability ID for this card
+        var conditions = cardService.GetDigivolutionConditions(digivolveAction.GameCardId, Reason.None)
+            .Where(abilityId => abilityService.GetTarget(abilityId)(
+                abilityId,
+                digivolveAction.GameCardId,
+                digivolveAction.GameCharacterId,
+                player,
+                null))
+            .ToList();
+        var correctAbilityId = conditions.Single();
+        
+        var success = playerActionService.DigivolveCard(player, digivolveAction.GameCardId, correctAbilityId, digivolveAction.GameCharacterId);
 
-        // Assert
+        // Assert - Action was available
         Assert.Contains(actions, a => a is DigivolveCardAction);
+        
+        // Assert - Digivolution succeeded
+        Assert.True(success, "DigivolveCard should return true for successful digivolution");
+        
+        // Assert - Memory was deducted
+        var finalMemory = gameStateRepository.GetMemory(player);
+        Assert.True(finalMemory < initialMemory, $"Memory should decrease after digivolution. Before: {initialMemory}, After: {finalMemory}");
+        
+        // Assert - Digivolution card is no longer in hand
+        var cardsInHand = gameFieldRepository.GetCardsInHand(player);
+        Assert.DoesNotContain(digivolutionCardId, cardsInHand);
     }
 
     [Fact]
@@ -143,22 +169,23 @@ public class DigivolutionPlayerActionShould
         var cardService = setup.GetRequiredService<ICardService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
+        var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
 
         // Initialize game state
         puzzleHandler.InitializeDuelPuzzle();
         
         var player = new Player(0);
-        gameStateRepository.SetMemory(player, 10);
+        gameStateRepository.SetMemory(player, 20);
+        var initialMemory = gameStateRepository.GetMemory(player);
 
         // Create two base Digimons in Battle Area
         var baseCard1 = new Card { SetId = "BT1-004", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 4, Cost = 2 };
         var baseCardId1 = cardService.CreateToken(player, baseCard1, Location.BattleArea | Location.TopCard);
-        puzzleHandler.CreateCharacterOnField(player, baseCardId1, Location.BattleArea);
+        var baseCharacterId1 = puzzleHandler.CreateCharacterOnField(player, baseCardId1, Location.BattleArea);
 
         var baseCard2 = new Card { SetId = "BT1-005", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 5, Cost = 2 };
         var baseCardId2 = cardService.CreateToken(player, baseCard2, Location.BattleArea | Location.TopCard);
-        puzzleHandler.CreateCharacterOnField(player, baseCardId2, Location.BattleArea);
+        var baseCharacterId2 = puzzleHandler.CreateCharacterOnField(player, baseCardId2, Location.BattleArea);
 
         // Create two digivolution cards
         var digivolutionCard1 = new Card { SetId = "BT1-006", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 6, Cost = 1 };
@@ -167,24 +194,73 @@ public class DigivolutionPlayerActionShould
         var digivolutionCard2 = new Card { SetId = "BT1-007", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 7, Cost = 1 };
         var digivolutionCardId2 = cardService.CreateToken(player, digivolutionCard2, Location.Hand);
 
-        // Register digivolution condition abilities
-        foreach (var cardId in new[] { digivolutionCardId1, digivolutionCardId2 })
-        {
-            var digivolveAbilityId = abilityService.CreateAbility(cardId);
-            abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Continuous);
-            abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
-            abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
-            abilityService.SetTarget(digivolveAbilityId, (_, _, _, _, _) => true);
-            abilityService.SetValue(digivolveAbilityId, _ => 1);
-            abilityService.RegisterAbility(digivolveAbilityId, cardId);
-        }
+        // Register digivolution condition abilities - each targets a specific character
+        var abilityId1 = abilityService.CreateAbility(digivolutionCardId1);
+        abilityService.SetAbilityType(abilityId1, AbilityType.Continuous);
+        abilityService.SetEffect(abilityId1, AppliedEffect.Digivolve);
+        abilityService.SetCondition(abilityId1, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetTarget(abilityId1, (_, _, character, _, _) => character == baseCharacterId1); // Only targets first character
+        abilityService.SetValue(abilityId1, _ => 1);
+        abilityService.RegisterAbility(abilityId1, digivolutionCardId1);
 
-        // Act
+        var abilityId2 = abilityService.CreateAbility(digivolutionCardId2);
+        abilityService.SetAbilityType(abilityId2, AbilityType.Continuous);
+        abilityService.SetEffect(abilityId2, AppliedEffect.Digivolve);
+        abilityService.SetCondition(abilityId2, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetTarget(abilityId2, (_, _, character, _, _) => character == baseCharacterId2); // Only targets second character
+        abilityService.SetValue(abilityId2, _ => 1);
+        abilityService.RegisterAbility(abilityId2, digivolutionCardId2);
+
+        // Act - Get available actions
         var actions = await playerActionService.GetOpenGameActions(player);
 
-        // Assert - verify at least 2 digivolve actions
+        // Assert - verify at least 2 digivolve actions available
         var digivolveActions = actions.OfType<DigivolveCardAction>().ToList();
-        Assert.True(digivolveActions.Count >= 2);
+        Assert.True(digivolveActions.Count >= 2, $"Expected at least 2 digivolve actions, but got {digivolveActions.Count}");
+
+        // Act - Perform first digivolution
+        var firstAction = digivolveActions[0];
+        var firstConditions = cardService.GetDigivolutionConditions(firstAction.GameCardId, Reason.None)
+            .Where(abilityId => abilityService.GetTarget(abilityId)(
+                abilityId,
+                firstAction.GameCardId,
+                firstAction.GameCharacterId,
+                player,
+                null))
+            .ToList();
+        var firstCorrectAbilityId = firstConditions.Single();
+        var success1 = playerActionService.DigivolveCard(player, firstAction.GameCardId, firstCorrectAbilityId, firstAction.GameCharacterId);
+
+        // Assert - First digivolution succeeded
+        Assert.True(success1, "First digivolution should succeed");
+        
+        // Assert - First card is no longer in hand
+        var cardsInHandAfterFirst = gameFieldRepository.GetCardsInHand(player);
+        Assert.DoesNotContain(firstAction.GameCardId, cardsInHandAfterFirst);
+
+        // Act - Perform second digivolution
+        var secondAction = digivolveActions[1];
+        var secondConditions = cardService.GetDigivolutionConditions(secondAction.GameCardId, Reason.None)
+            .Where(abilityId => abilityService.GetTarget(abilityId)(
+                abilityId,
+                secondAction.GameCardId,
+                secondAction.GameCharacterId,
+                player,
+                null))
+            .ToList();
+        var secondCorrectAbilityId = secondConditions.Single();
+        var success2 = playerActionService.DigivolveCard(player, secondAction.GameCardId, secondCorrectAbilityId, secondAction.GameCharacterId);
+
+        // Assert - Second digivolution succeeded
+        Assert.True(success2, "Second digivolution should succeed");
+        
+        // Assert - Second card is no longer in hand
+        var cardsInHandAfterSecond = gameFieldRepository.GetCardsInHand(player);
+        Assert.DoesNotContain(secondAction.GameCardId, cardsInHandAfterSecond);
+        
+        // Assert - Memory was deducted for both digivolutions
+        var finalMemory = gameStateRepository.GetMemory(player);
+        Assert.True(finalMemory < initialMemory, $"Memory should decrease after digivolutions. Before: {initialMemory}, After: {finalMemory}");
     }
 
     [Fact]

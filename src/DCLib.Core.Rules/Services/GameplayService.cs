@@ -91,7 +91,7 @@ internal sealed class GameplayService
 
         // TODO: Resolve immediate effects.
         
-        if (ignoreMemoryCost != true && !gameStateService.PayCost(reasonPlayer, -Math.Max(0, baseMemoryCost)))
+        if (ignoreMemoryCost != true && !gameStateService.PayCost(reasonPlayer, Math.Max(0, baseMemoryCost)))
         {
             // Because the cost was not successfully paid, cancel the entire action and do not digivolve the card.
             return false;
@@ -142,7 +142,7 @@ internal sealed class GameplayService
         // TODO: Perform DigiXros and/or Assembly to reduce play cost.
 
         // Pay memory cost, if the memory cost is not ignored.
-        if (ignoreMemoryCost != true && !gameStateService.PayCost(reasonPlayer, -Math.Max(0, totalMemoryCost)))
+        if (ignoreMemoryCost != true && !gameStateService.PayCost(reasonPlayer, Math.Max(0, totalMemoryCost)))
         {
             // Because the cost was not successfully paid, cancel the entire action and do not play any cards.
             return 0;
