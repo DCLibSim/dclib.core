@@ -2,10 +2,8 @@ namespace DCLib.Core.Rules.UnitTests;
 
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.CardService;
-using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -24,7 +22,7 @@ public class DigivolutionPlayerActionShould
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
-        var playerActionService = setup.GetRequiredService<PlayerActionService>();
+        var gameMessageService = setup.MockGameMessageService;
         var cardService = setup.GetRequiredService<ICardService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
@@ -55,25 +53,22 @@ public class DigivolutionPlayerActionShould
         abilityService.SetValue(digivolveAbilityId, _ => 2); // Costs 2 memory
         abilityService.RegisterAbility(digivolveAbilityId, digivolutionCardId);
 
-        // Act - Get available actions and perform digivolution
-        var actions = await playerActionService.GetOpenGameActions(player);
-        var digivolveAction = actions.OfType<DigivolveCardAction>().First();
-        
-        // Get the correct ability ID for this card
-        var conditions = cardService.GetDigivolutionConditions(digivolveAction.GameCardId, Reason.None)
-            .Where(abilityId => abilityService.GetTarget(abilityId)(
-                abilityId,
-                digivolveAction.GameCardId,
-                digivolveAction.GameCharacterId,
-                player,
-                null))
-            .ToList();
-        var correctAbilityId = conditions.Single();
-        
-        var success = playerActionService.DigivolveCard(player, digivolveAction.GameCardId, correctAbilityId, digivolveAction.GameCharacterId);
+        // Mock GameMessageService to return the DigivolveCardAction
+        gameMessageService
+            .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
+                var digivolveAction = actions.OfType<DigivolveCardAction>().FirstOrDefault();
+                return digivolveAction ?? actions.First();
+            });
 
-        // Assert - Digivolution succeeded
-        Assert.True(success, "DigivolveCard should return true for successful digivolution");
+        // Advance to Main phase so digivolution action is available
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.IncrementPhaseStep();
+
+        // Act - Process through HandleAsync which will choose and execute the DigivolveCardAction
+        await puzzleHandler.HandleAsync();
         
         // Assert - Memory was deducted
         var finalMemory = gameStateRepository.GetMemory(player);
@@ -186,7 +181,7 @@ public class DigivolutionPlayerActionShould
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
-        var playerActionService = setup.GetRequiredService<PlayerActionService>();
+        var gameMessageService = setup.MockGameMessageService;
         var cardService = setup.GetRequiredService<ICardService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
@@ -232,53 +227,37 @@ public class DigivolutionPlayerActionShould
         abilityService.SetValue(abilityId2, _ => 1);
         abilityService.RegisterAbility(abilityId2, digivolutionCardId2);
 
-        // Act - Get available actions
-        var actions = await playerActionService.GetOpenGameActions(player);
+        // Mock GameMessageService to return the first DigivolveCardAction
+        gameMessageService
+            .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
+                var digivolveAction = actions.OfType<DigivolveCardAction>().FirstOrDefault();
+                return digivolveAction ?? actions.First();
+            });
 
-        // Assert - verify at least 2 digivolve actions available
-        var digivolveActions = actions.OfType<DigivolveCardAction>().ToList();
-        Assert.True(digivolveActions.Count >= 2, $"Expected at least 2 digivolve actions, but got {digivolveActions.Count}");
+        // Advance to Main phase so digivolution actions are available
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.IncrementPhaseStep();
 
-        // Act - Perform first digivolution
-        var firstAction = digivolveActions[0];
-        var firstConditions = cardService.GetDigivolutionConditions(firstAction.GameCardId, Reason.None)
-            .Where(abilityId => abilityService.GetTarget(abilityId)(
-                abilityId,
-                firstAction.GameCardId,
-                firstAction.GameCharacterId,
-                player,
-                null))
-            .ToList();
-        var firstCorrectAbilityId = firstConditions.Single();
-        var success1 = playerActionService.DigivolveCard(player, firstAction.GameCardId, firstCorrectAbilityId, firstAction.GameCharacterId);
-
-        // Assert - First digivolution succeeded
-        Assert.True(success1, "First digivolution should succeed");
+        // Act - Process through HandleAsync to execute first digivolution
+        await puzzleHandler.HandleAsync();
         
-        // Act - Perform second digivolution
-        var secondAction = digivolveActions[1];
-        var secondConditions = cardService.GetDigivolutionConditions(secondAction.GameCardId, Reason.None)
-            .Where(abilityId => abilityService.GetTarget(abilityId)(
-                abilityId,
-                secondAction.GameCardId,
-                secondAction.GameCharacterId,
-                player,
-                null))
-            .ToList();
-        var secondCorrectAbilityId = secondConditions.Single();
-        var success2 = playerActionService.DigivolveCard(player, secondAction.GameCardId, secondCorrectAbilityId, secondAction.GameCharacterId);
-
-        // Assert - Second digivolution succeeded
-        Assert.True(success2, "Second digivolution should succeed");
+        // Assert - First digivolution succeeded, card removed from hand
+        var cardsInHandAfterFirst = gameFieldRepository.GetCardsInHand(player);
+        Assert.DoesNotContain(digivolutionCardId1, cardsInHandAfterFirst);
+        
+        // Act - Process through HandleAsync to execute second digivolution
+        await puzzleHandler.HandleAsync();
+        
+        // Assert - Second digivolution succeeded, card removed from hand
+        var cardsInHandAfterSecond = gameFieldRepository.GetCardsInHand(player);
+        Assert.DoesNotContain(digivolutionCardId2, cardsInHandAfterSecond);
         
         // Assert - Memory was deducted for both digivolutions
         var finalMemory = gameStateRepository.GetMemory(player);
         Assert.True(finalMemory < initialMemory, $"Memory should decrease after digivolutions. Before: {initialMemory}, After: {finalMemory}");
-        
-        // Assert - Both cards are no longer in hand
-        var cardsInHand = gameFieldRepository.GetCardsInHand(player);
-        Assert.DoesNotContain(digivolutionCardId1, cardsInHand);
-        Assert.DoesNotContain(digivolutionCardId2, cardsInHand);
     }
 
     [Fact]
