@@ -473,7 +473,7 @@ internal partial class AbilityRepository
 
     public ValueFunc? GetValue(AbilityId abilityId) => ResolveAbility(abilityId)?.Value;
 
-    public void SetValue(AbilityId abilityId, ValueFunc value)
+    public void SetValue(AbilityId abilityId, ValueFunc? value)
     {
         var ability = ResolveAbility(abilityId);
         ability?.Value = value;
