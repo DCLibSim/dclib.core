@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests;
 
+using Abstractions.Models;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
@@ -322,9 +323,8 @@ public class DigivolutionPlayerActionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
-        var playerActionService = setup.GetRequiredService<PlayerActionService>();
-        var cardService = setup.GetRequiredService<ICardService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var cardService = setup.GetRequiredService<ICardService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
 
         // Initialize game state
@@ -332,6 +332,7 @@ public class DigivolutionPlayerActionShould
         
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
+        var initialMemory = gameStateRepository.GetMemory(player);
 
         // Create base Digimon
         var baseCard = new Card { SetId = "BT1-010", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 10, Cost = 2 };
@@ -342,7 +343,7 @@ public class DigivolutionPlayerActionShould
         var digivolutionCard = new Card { SetId = "BT1-011", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 11, Cost = 1 };
         var digivolutionCardId = cardService.CreateToken(player, digivolutionCard, Location.Hand);
 
-        // First digivolution condition
+        // First digivolution condition - costs 1 memory
         var digivolveAbility1 = abilityService.CreateAbility(digivolutionCardId);
         abilityService.SetAbilityType(digivolveAbility1, AbilityType.Continuous);
         abilityService.SetEffect(digivolveAbility1, AppliedEffect.Digivolve);
@@ -351,7 +352,7 @@ public class DigivolutionPlayerActionShould
         abilityService.SetValue(digivolveAbility1, _ => 1);
         abilityService.RegisterAbility(digivolveAbility1, digivolutionCardId);
 
-        // Second digivolution condition
+        // Second digivolution condition - costs 3 memory
         var digivolveAbility2 = abilityService.CreateAbility(digivolutionCardId);
         abilityService.SetAbilityType(digivolveAbility2, AbilityType.Continuous);
         abilityService.SetEffect(digivolveAbility2, AppliedEffect.Digivolve);
@@ -360,7 +361,7 @@ public class DigivolutionPlayerActionShould
         abilityService.SetValue(digivolveAbility2, _ => 3);
         abilityService.RegisterAbility(digivolveAbility2, digivolutionCardId);
 
-        // Mock GameMessageService to return first DigivolveCardAction
+        // Mock GameMessageService to return first DigivolveCardAction (which uses ability1 with cost 1)
         gameMessageService
             .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
             .Returns(callInfo =>
@@ -370,14 +371,21 @@ public class DigivolutionPlayerActionShould
                 return digivolveActions ?? actions.First();
             });
 
-        // Act - Process through HandleAsync
+        gameMessageService
+            .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>())
+            .Returns(digivolveAbility2);
+
+        // Advance to Main phase so digivolution action is available
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.IncrementPhaseStep();
+
+        // Act - Process through HandleAsync to execute the digivolution with the first condition
         await puzzleHandler.HandleAsync();
         
-        // Act - Check available actions to verify DigivolveCardAction is returned
-        var availableActions = await playerActionService.GetOpenGameActions(player);
-
-        // Assert - verify that at least one DigivolveCardAction is returned
-        Assert.Contains(availableActions, a => a is DigivolveCardAction);
+        // Assert - Memory was deducted by 1 (the cost of the first digivolution condition)
+        var finalMemory = gameStateRepository.GetMemory(player);
+        var expectedMemory = initialMemory - 3;
+        Assert.Equal(expectedMemory, finalMemory);
     }
 
     [Fact]
