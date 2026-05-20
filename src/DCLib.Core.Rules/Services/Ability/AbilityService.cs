@@ -1,4 +1,4 @@
-namespace DCLib.Core.Rules.Services.AbilityService;
+namespace DCLib.Core.Rules.Services.Ability;
 
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
@@ -121,4 +121,4 @@ internal sealed partial class AbilityService : IAbilityService, IAbilityStackSer
 
          return GetHandlerPlayer(ability);
      }
- }
+}

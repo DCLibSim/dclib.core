@@ -1,9 +1,10 @@
 ﻿namespace DCLib.Core.Rules.Services;
 
+using Ability;
+using System;
 using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
+using Abstractions.Services.GameStateService;
 using Abstractions.Types;
-using DCLib.Core.Data;
 using Repositories.GameCardRepository;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
@@ -16,19 +17,19 @@ using Repositories.GameCharacterRepository;
 /// <remarks>
 /// Would bundle up actions related to the game field and the game state.
 /// </remarks>
-internal sealed class GameStateService
+internal sealed class GameStateService : IGameStateService
 {
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
-    private readonly AbilityService.AbilityService abilityService;
+    private readonly AbilityService abilityService;
     private readonly IGameCharacterRepository gameCharacterRepository;
 
     public GameStateService(IGameCardRepository gameCardRepository,
         IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
-        AbilityService.AbilityService abilityService)
+        AbilityService abilityService)
     {
         this.gameCardRepository = gameCardRepository;
         this.gameCharacterRepository = gameCharacterRepository;
@@ -43,18 +44,9 @@ internal sealed class GameStateService
         gameFieldRepository.AddPlayerField(new Player(1), []);
     }
 
-    public GameCardId AddCardToLocation(Player player, Card card, Location location)
+    public bool CanPayCost(Player player, int cost)
     {
-        var gameCard = gameCardRepository.Add(card, player);
-        gameFieldRepository.AddCard(player, gameCard.FieldId, location);
-        return gameCard.FieldId;
-    }
-
-    public GameCharacterId CreateCharacterOnField(Player player, GameCardId topCard, Location location)
-    {
-        var character = gameCharacterRepository.Create(topCard);
-        gameFieldRepository.AddCharacter(player, character.CharacterIdentifier, location);
-        return character.CharacterIdentifier;
+        return gameStateRepository.CanPayCost(player, cost);
     }
 
     public int DrawCards(Player player, int number)
@@ -248,49 +240,6 @@ internal sealed class GameStateService
         return gameStateRepository.GetMemory(player);
     }
 
-    public int PlayCards(IEnumerable<GameCardId> gameCardIds, Player reasonPlayer, Player playToField, bool? ignoreMemoryCost = false)
-    {
-        var reasonAbility = abilityService.GetCurrentActivatingAbility();
-        var successfulPlays = 0;
-        var targets = new List<GameCharacterId>();
-
-        var gameCards = gameCardIds.Select(cId => gameCardRepository.Get(cId) ?? throw new InvalidOperationException($"Could not find card for {cId}."));
-        var totalMemoryCost = ignoreMemoryCost == true ? 0 : gameCards.Sum(c => c.CardData.Cost);
-
-        // Trigger immediate effects.
-
-        // Resolve immediate effects.
-
-        // Perform DigiXros and/or Assembly to reduce play cost.
-
-        // Pay memory cost.
-        gameStateRepository.AddMemory(reasonPlayer, -Math.Max(0, totalMemoryCost));
-
-        // Create new field characters.
-        foreach (var gameCard in gameCards)
-        {
-            var character = gameCharacterRepository.Create(gameCard.FieldId);
-            gameFieldRepository.AddCharacter(reasonPlayer, character.CharacterIdentifier, Location.BattleArea);
-
-            // Increment the cards played by this action.
-            targets.Add(character.CharacterIdentifier);
-            successfulPlays++;
-        }
-
-        // Trigger on play abilities.
-        abilityService.AddTriggeredAbilitiesToCluster(new EventProperties
-        {
-            TriggerEvent = TriggerEvent.Played,
-            ReasonAbility = reasonAbility,
-            ReasonPlayer = reasonAbility is null ? reasonPlayer : null, // If the reason ability is populated let the ability service determine the reason player.
-            TargetPlayer = playToField,
-            TargetCards = gameCardIds,
-            TargetCharacters = targets,
-        });
-
-        return successfulPlays;
-    }
-
     public bool ShuffleDeck(Player player)
     {
         // Shuffling the deck does not update the field state for the clients, because
@@ -309,8 +258,14 @@ internal sealed class GameStateService
         return (gameStateRepository.GetTurnPhase(), gameStateRepository.GetTurnPhaseStep());
     }
 
-    public void DrawCard(Player player)
+    public bool PayCost(Player player, int cost)
     {
-        DrawCards(player, 1);
+        if (!gameStateRepository.CanPayCost(player, cost))
+        {
+            return false;
+        }
+
+        gameStateRepository.AddMemory(player, -cost);
+        return true;
     }
 }

@@ -15,4 +15,9 @@ public sealed record UseCardAction(GameCardId GameCardId) : IGameStateAction
     /// The option card the player can use.
     /// </summary>
     public Guid Identifier { get; init; } = (Guid) GameCardId;
+
+    /// <summary>
+    /// Not applicable. Always null.
+    /// </summary>
+    public Guid? SecondaryTarget => null;
 }

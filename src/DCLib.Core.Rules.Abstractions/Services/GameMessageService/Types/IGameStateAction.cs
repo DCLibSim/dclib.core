@@ -14,4 +14,9 @@ public interface IGameStateAction
     /// The unique identifier that the player can act on it against.
     /// </summary>
     public Guid Identifier { get; }
+
+    /// <summary>
+    /// A secondary unique identifier that the player can act against.
+    /// </summary>
+    public Guid? SecondaryTarget { get; }
 }

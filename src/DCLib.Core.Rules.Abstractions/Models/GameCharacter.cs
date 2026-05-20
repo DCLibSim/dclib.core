@@ -15,7 +15,7 @@ public sealed class GameCharacter
 
     /// <summary>
     /// Cards beneath the top card (digivolution sources).
-    /// Order is top → bottom.
+    /// Order is top → bottom, where the top card is index 0, and the bottom card is last.
     /// </summary>
     public List<GameCardId> DigivolutionCards { get; } = [];
     

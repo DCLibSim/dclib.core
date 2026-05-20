@@ -13,7 +13,28 @@ using Types;
 /// <param name="targetPlayer">The player targeted by the event that triggered this ability.</param>
 /// <param name="reasonAbility">The ability that triggered this ability.</param>
 /// <param name="reasonPlayer">The player that owned the ability that triggered this ability.</param>
-public delegate void OperationFunc(
+/// <returns>An integer value that may be used by the rules engine for checking continuation of specific rules actions.</returns>
+public delegate int OperationFunc(
+    AbilityId ability,
+    Player user,
+    IEnumerable<GameCardId> targetCards,
+    IEnumerable<GameCharacterId> targetCharacters,
+    Player? targetPlayer,
+    AbilityId? reasonAbility,
+    Player? reasonPlayer);
+    
+/// <summary>
+/// A method that is called and impacts the game but does not return a value.
+/// It will be mapped into a <see cref="OperationFunc"/>.
+/// </summary>
+/// <param name="ability">The ability that this operation is attached to.</param>
+/// <param name="user">The player that is activating this ability.</param>
+/// <param name="targetCards">The target cards affected by the event that triggered this ability.</param>
+/// <param name="targetCharacters">The target characters affected by the event that triggered this ability.</param>
+/// <param name="targetPlayer">The player targeted by the event that triggered this ability.</param>
+/// <param name="reasonAbility">The ability that triggered this ability.</param>
+/// <param name="reasonPlayer">The player that owned the ability that triggered this ability.</param>
+public delegate void OperationAction(
     AbilityId ability,
     Player user,
     IEnumerable<GameCardId> targetCards,

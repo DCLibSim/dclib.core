@@ -33,10 +33,8 @@ internal sealed class GameStateRepository : IGameStateRepository
     /// </summary>
     private Player turnPlayer;
 
-    /// <summary>
-    /// If the current turn is ending, which is set whenever memory is on the opponent's side in open game state.
-    /// </summary>
-    private bool isTurnEnding = false;
+    /// <inheritdoc/>
+    public bool IsTurnEnding { get; private set; } = false;
 
     public void AddMemory(Player player, int updateMemory)
     {
@@ -92,9 +90,7 @@ internal sealed class GameStateRepository : IGameStateRepository
         phaseStep++;
         return phaseStep;
     }
-    
-    public bool IsTurnEnding =>  isTurnEnding;
-    
+
     public void NewTurn()
     {
         turnCount++;
@@ -111,12 +107,12 @@ internal sealed class GameStateRepository : IGameStateRepository
 
     public bool SetTurnEndingStep(bool isTurnEnd)
     {
-        if (isTurnEnding == isTurnEnd)
+        if (IsTurnEnding == isTurnEnd)
         {
             return false;
         }
 
-        isTurnEnding = isTurnEnd;
+        IsTurnEnding = isTurnEnd;
         return true;
 
     }

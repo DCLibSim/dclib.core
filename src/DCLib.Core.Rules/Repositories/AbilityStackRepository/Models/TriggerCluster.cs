@@ -35,4 +35,9 @@ internal sealed record TriggerCluster
             ? TurnPlayerAbilities.RemoveAll(a => a.Ability.AbilityIdentifier == abilityId) > 0
             : OpponentAbilities.RemoveAll(a => a.Ability.AbilityIdentifier == abilityId) > 0;
     }
+
+    public bool IsEmpty()
+    {
+        return TurnPlayerAbilities.Count == 0 && OpponentAbilities.Count == 0;
+    }
 }

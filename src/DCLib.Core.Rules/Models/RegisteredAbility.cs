@@ -3,8 +3,7 @@ namespace DCLib.Core.Rules.Models;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Repositories.AbilityRepository;
-using Services;
-using Services.AbilityService;
+using Services.Ability;
 
 /// <summary>
 /// Represents an ability that has been registered and assigned to a handler.
@@ -37,6 +36,9 @@ internal sealed class RegisteredAbility : Ability
         this.Operation = originalAbility.Operation;
         this.Effect = originalAbility.Effect;
         this.Value = originalAbility.Value;
+        this.Target = originalAbility.Target;
+        this.OptionalOverride = originalAbility.OptionalOverride;
+        this.ReasonModifier = originalAbility.ReasonModifier;
     }
     
     /// <summary>

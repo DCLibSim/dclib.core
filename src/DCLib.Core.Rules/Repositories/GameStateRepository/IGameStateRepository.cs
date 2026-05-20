@@ -5,6 +5,11 @@ using Abstractions.Types;
 internal interface IGameStateRepository
 {
     /// <summary>
+    /// A property for determining if the current turn is in the process of ending (has just triggered end of turn effects).
+    /// </summary>
+    public bool IsTurnEnding { get; }
+    
+    /// <summary>
     /// Advances the game state to the next phase based on the current phase.
     /// </summary>
     /// <param name="phaseToAdvanceTo">The phase we are advancing to.</param>
@@ -81,6 +86,4 @@ internal interface IGameStateRepository
     /// <param name="isTurnEnd">If the turn ending step was changed in value.</param>
     /// <returns></returns>
     public bool SetTurnEndingStep(bool isTurnEnd);
-
-    bool IsTurnEnding { get; }
 }

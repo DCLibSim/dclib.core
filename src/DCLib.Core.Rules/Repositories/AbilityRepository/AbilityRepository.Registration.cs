@@ -187,7 +187,7 @@ internal partial class AbilityRepository
         }
     }
 
-    private bool ResetAbility(RegisteredAbility ability)
+    public bool ResetAbility(RegisteredAbility ability)
     {
         if (ability.ResetInformation.ResetEvent > 0)
         {

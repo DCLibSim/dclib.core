@@ -41,4 +41,9 @@ public sealed record EventProperties
     /// The full event that is being triggered.
     /// </summary>
     public required TriggerEvent TriggerEvent { get; init; }
+
+    /// <summary>
+    /// Additional information regarding the event, and what may have caused it.
+    /// </summary>
+    public required Reason EventReason { get; init; } = Reason.None;
 }

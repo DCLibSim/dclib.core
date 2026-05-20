@@ -4,7 +4,9 @@ using System.Threading.Tasks;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.CardService;
+using Abstractions.Services.CharacterService;
 using Abstractions.Services.GameMessageService.Types;
+using Abstractions.Services.GameStateService;
 using Abstractions.Types;
 
 /// <summary>
@@ -15,17 +17,23 @@ internal sealed class PlayerActionService
     private readonly IAbilityService abilityService;
     private readonly IAbilityStackService abilityStackService;
     private readonly ICardService cardService;
-    private readonly GameStateService gameplayService;
+    private readonly ICharacterService characterService;
+    private readonly IGameStateService gameStateService;
+    private readonly GameplayService gameplayService;
 
     public PlayerActionService(
         IAbilityService abilityService,
         IAbilityStackService abilityStackService,
         ICardService cardService,
-        GameStateService gameplayService)
+        ICharacterService characterService,
+        IGameStateService gameStateService,
+        GameplayService gameplayService)
     {
         this.abilityService = abilityService;
         this.abilityStackService = abilityStackService;
         this.cardService = cardService;
+        this.characterService = characterService;
+        this.gameStateService = gameStateService;
         this.gameplayService = gameplayService;
     }
 
@@ -55,17 +63,51 @@ internal sealed class PlayerActionService
 
     internal async Task<IEnumerable<IGameStateAction>> GetOpenGameActions(Player player)
     {
-        var cardsToPlay = gameplayService.GetMatchingCards((c, o) => cardService.CardIsPlayable(c), player, Location.Hand, Location.Unknown, null);
+        // Get list of cards that can currently be played from hand.
+        var cardsToPlay = gameStateService.GetMatchingCards(
+            filter: (c, _) => cardService.CardIsPlayable(c),
+            referencePlayer: player,
+            locationSelf: Location.Hand,
+            locationOpponent: Location.Unknown,
+            exclude: null);
         var playableCards = cardsToPlay.Select(c => new PlayCardAction(c));
-        return playableCards;
+
+        // Get list of cards that can currently be digivolved into based on the existing field.
+        var charactersCanDigivolve = gameStateService.GetMatchingCharacters(
+            filter: (c, _) => characterService.IsDigivolveable(c) == true,
+            referencePlayer: player,
+            locationSelf: Location.BattleArea | Location.BreedingArea,
+            locationOpponent: Location.Unknown,
+            exclude: null);
+        var cardsCanDigivolve = gameStateService.GetMatchingCards(
+            filter: (c, _) => cardService.CardIsDigivolveable(c),
+            referencePlayer: player,
+            locationSelf: Location.Hand,
+            locationOpponent: Location.Unknown,
+            exclude: null)
+            .SelectMany(c => charactersCanDigivolve
+                .Where(ch => gameplayService.CanDigivolveAnyCondition(c, ch, null))
+                .Select(ch => (Card: c, Character: ch)));
+        var digivolveableCards = cardsCanDigivolve.Select(cch => new DigivolveCardAction(cch.Card, cch.Character)); 
+        
+        return [..playableCards, ..digivolveableCards];
+    }
+
+    public bool DigivolveCard(Player actionPlayer, GameCardId gameCardId, AbilityId digivolutionCondition, GameCharacterId characterId)
+    {
+        var success = gameplayService.DigivolveCard(characterId, gameCardId, digivolutionCondition, actionPlayer, false);
+        
+        // Set abilities to 'pending activation' that triggered from the digivolution.
+        abilityStackService.AddTriggerClusterToAbilityStack();
+        return success;
     }
 
     public bool PlayCard(Player actionPlayer, GameCardId gameCardId)
     {
         var result = gameplayService.PlayCards([gameCardId], actionPlayer, actionPlayer);
 
+        // Set abilities to 'pending activation' that triggered from playing the card(s).
         abilityStackService.AddTriggerClusterToAbilityStack();
-
         return result > 0;
     }
 }

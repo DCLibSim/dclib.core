@@ -8,7 +8,7 @@ namespace DCLib.Core.Rules.Abstractions.Types;
 /// This enumeration is non-functional, and is not used for any logic.
 /// It is purely used for categorising whether an ability has one of these timings at the start of it.
 /// </remarks>
-public enum Timing
+public enum Timing : uint
 {
     None = 0,
     OnPlay = 1,

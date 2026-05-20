@@ -7,7 +7,7 @@ namespace DCLib.Core.Rules.Abstractions.Types;
 /// These icons are used solely for categorisation and do not have any attached logic.
 /// </remarks>
 [Flags]
-public enum EffectIcon
+public enum EffectIcon : uint
 {
     /// <summary>
     /// An effect that has no additional icon.
@@ -16,7 +16,7 @@ public enum EffectIcon
     /// <summary>
     /// An effect with a once per turn icon.
     /// </summary>
-    OncePerTurn = 1,
+    OncePerTurn = 1 << 0,
     /// <summary>
     /// An effect with a 'twice per turn' icon.
     /// </summary>

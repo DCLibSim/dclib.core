@@ -10,7 +10,7 @@ namespace DCLib.Core.Rules.Abstractions.Types;
 /// for the purposes of other effects checking if a card has a keyword.
 /// It is non-functional.
 /// </remarks>
-public enum AbilityKeyword
+public enum AbilityKeyword : uint
 {
     None = 0,
     Blocker = 1,

@@ -15,4 +15,9 @@ public sealed record PlayCardAction(GameCardId GameCardId) : IGameStateAction
     /// The Digimon or Tamer card the player can play.
     /// </summary>
     public Guid Identifier { get; init; } = (Guid) GameCardId;
+
+    /// <summary>
+    /// Not applicable. Always null.
+    /// </summary>
+    public Guid? SecondaryTarget => null;
 }

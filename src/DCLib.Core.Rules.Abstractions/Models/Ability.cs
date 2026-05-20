@@ -101,6 +101,12 @@ public class Ability
     /// If a triggered or immediate ability has a no trigger, it will never trigger or activate.
     /// </summary>
     public TriggerEvent Event { get; set; } = TriggerEvent.None;
+    
+    /// <summary>
+    /// The effect that gets applied by a continuous ability, if the condition
+    /// is fulfilled.
+    /// </summary>
+    public AppliedEffect Effect { get; set; } = AppliedEffect.None;
 
     /// <summary>
     /// The event that causes the ability to be removed from its <see cref="Handler"/>, and no longer apply.
@@ -127,20 +133,37 @@ public class Ability
 
     /// <summary>
     /// The effects that get applied when activating the card.
-    /// If a <see cref="AbilityType.Continuous"/> has this set, it will never apply.
+    /// If a <see cref="AbilityType.Continuous"/> has this set, it will only apply depending on the <see cref="AppliedEffect"/> type.
+    /// The return value does not matter unless it's <see cref="AbilityType.Continuous"/>.
     /// </summary>
     public OperationFunc? Operation { get; set; }
+    
+    /// <summary>
+    /// Overrides the optional setting of an ability, if it evaluates to true.
+    /// </summary>
+    /// <remarks>
+    /// Used in particular by effects that reduce memory cost, because if they were required for evaluating a legality pre-checks it is no longer optional.
+    /// </remarks>
+    public OptionalOverrideFunc? OptionalOverride { get; set; } = null;
 
     /// <summary>
-    /// The effect that gets applied by a continuous ability, if the condition
-    /// is fulfilled.
+    /// Used by continuous abilities to check if applies to a specific card, character, player, or ability.
     /// </summary>
-    public AppliedEffect Effect { get; set; } = AppliedEffect.None;
+    public TargetFunc Target { get; set; } = DefaultFunctions.DefaultTargetFunction;
 
     /// <summary>
     /// Determines whether the effect is active for a continuous ability.
     /// </summary>
-    public Func<int>? Value { get; set; } = () => 1;
+    /// <remarks>
+    /// Used by applied effects to provide a dynamic value based on what is changing.
+    /// Also used by triggered abilities that specifically reduce memory cost, so that it can be used for pre-checking legality of an action.
+    /// </remarks>
+    public ValueFunc? Value { get; set; } = (_) => 0;
+
+    /// <summary>
+    /// A reason modifier that is passed to a rules operation, when a <see cref="AbilityType.Continuous"/> <see cref="AppliedEffect"/> has changed the rules for it.
+    /// </summary>
+    public ulong ReasonModifier { get; set; } = (ulong) Reason.None;
 
     /// <summary>
     /// Separates the trigger events individually from flags into explicit values.

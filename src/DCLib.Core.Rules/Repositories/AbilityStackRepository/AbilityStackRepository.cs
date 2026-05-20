@@ -24,7 +24,7 @@ internal sealed class AbilityStackRepository : IAbilityStackRepository
 
     public bool AddTriggerClusterToAbilityStack()
     {
-        if (nextTriggerCluster is null)
+        if (nextTriggerCluster is null || nextTriggerCluster.IsEmpty())
         {
             return false;
         }

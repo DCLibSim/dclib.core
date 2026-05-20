@@ -192,6 +192,21 @@ internal partial class AbilityRepository
 
         ability.AbilityTypeModifier = value;
     }
+    
+    
+
+    // -------------------------------------------------------------------------
+    // Applied Effect type (used by continuous abilities only to determine what should change).
+    // -------------------------------------------------------------------------
+    public AppliedEffect GetEffect(AbilityId abilityId)
+        => ResolveAbility(abilityId)?.Effect
+           ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+
+    public void SetEffect(AbilityId abilityId, AppliedEffect value)
+    {
+        var ability = ResolveAbility(abilityId);
+        ability?.Effect = value;
+    }
 
     // -------------------------------------------------------------------------
     // ActivationLimit  (simple mutable; no index side-effects)
@@ -404,9 +419,9 @@ internal partial class AbilityRepository
     }
 
     // -------------------------------------------------------------------------
-    // Mutable properties — can be set on both registered and unregistered abilities.
+    // Mutable delegate properties, used by the core rules engine for evaluating game state or changing game state.
     //
-    // Condition, Activation, Operation, Effect, Value are now settable on Ability.
+    // Condition, Activation, Operation, Value, Target are now settable on Ability.
     // -------------------------------------------------------------------------
 
     public ConditionFunc GetCondition(AbilityId abilityId)
@@ -431,25 +446,34 @@ internal partial class AbilityRepository
 
     public OperationFunc? GetOperation(AbilityId abilityId) => ResolveAbility(abilityId)?.Operation;
 
-    public void SetOperation(AbilityId abilityId, Abstractions.Delegates.OperationFunc? value)
+    public void SetOperation(AbilityId abilityId, OperationFunc? value)
     {
         var ability = ResolveAbility(abilityId);
         ability?.Operation = value;
     }
 
-    public AppliedEffect GetEffect(AbilityId abilityId)
-        => ResolveAbility(abilityId)?.Effect
-           ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+    public OptionalOverrideFunc? GetOptionalOverride(AbilityId abilityId)
+        => ResolveAbility(abilityId)?.OptionalOverride;
 
-    public void SetEffect(AbilityId abilityId, AppliedEffect value)
+    public void SetOperationalOverride(AbilityId abilityId, OptionalOverrideFunc value)
     {
         var ability = ResolveAbility(abilityId);
-        ability?.Effect = value;
+        ability?.OptionalOverride = value;
     }
+    
+    public TargetFunc? GetTarget(AbilityId abilityId)
+        => ResolveAbility(abilityId)?.Target;
 
-    public Func<int>? GetValue(AbilityId abilityId) => ResolveAbility(abilityId)?.Value;
+    public void SetTarget(AbilityId abilityId, TargetFunc value)
+    {
+        var ability = ResolveAbility(abilityId);
+        ability?.Target = value;
+    }
+    
 
-    public void SetValue(AbilityId abilityId, Func<int>? value)
+    public ValueFunc? GetValue(AbilityId abilityId) => ResolveAbility(abilityId)?.Value;
+
+    public void SetValue(AbilityId abilityId, ValueFunc? value)
     {
         var ability = ResolveAbility(abilityId);
         ability?.Value = value;
