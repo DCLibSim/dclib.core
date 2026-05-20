@@ -3,7 +3,6 @@
 using Ability;
 using System;
 using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameStateService;
 using Abstractions.Types;
 using Repositories.GameCardRepository;

@@ -75,13 +75,6 @@ public interface IAbilityService
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The player handling the ability.</returns>
     public Player GetHandlerPlayer(AbilityId abilityId);
-    
-    /// <summary>
-    /// Gets the target function for a continuous ability.
-    /// </summary>
-    /// <param name="abilityId">The unique identifier of the ability.</param>
-    /// <returns>The targeting function for a continuous ability.</returns>
-    public TargetFunc GetTarget(AbilityId abilityId);
 
     /// <summary>
     /// Retrieves the original source card that initiated the chain of abilities.
@@ -96,6 +89,13 @@ public interface IAbilityService
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The game card ID of the source, or null if not found.</returns>
     public GameCardId? GetSourceCard(AbilityId abilityId);
+    
+    /// <summary>
+    /// Gets the target function for a continuous ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The targeting function for a continuous ability.</returns>
+    public TargetFunc GetTarget(AbilityId abilityId);
 
     /// <summary>
     /// Gets the ability's value function, used for continuous abilities that need to return a value to check against game state.
