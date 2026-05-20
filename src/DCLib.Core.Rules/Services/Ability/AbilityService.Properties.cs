@@ -22,6 +22,11 @@ internal partial class AbilityService
         return abilityRepository.GetRegisteredAbilityById(abilityId)?.Value;
     }
 
+    public AbilityTypeModifier GetAbilityTypeModifier(AbilityId abilityId)
+    {
+        return abilityRepository.GetAbilityTypeModifier(abilityId);
+    }
+
     public void SetActivation(AbilityId abilityId, ConditionFunc activation)
     {
         abilityRepository.SetActivation(abilityId, activation);

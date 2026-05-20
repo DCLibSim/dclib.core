@@ -1,6 +1,7 @@
 ﻿namespace DCLib.Core.Rules.Services;
 
 using Ability;
+using System;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameStateService;
@@ -238,50 +239,6 @@ internal sealed class GameStateService : IGameStateService
     public int GetMemory(Player player)
     {
         return gameStateRepository.GetMemory(player);
-    }
-
-    public int PlayCards(IEnumerable<GameCardId> gameCardIds, Player reasonPlayer, Player playToField, bool? ignoreMemoryCost = false)
-    {
-        var reasonAbility = abilityService.GetCurrentActivatingAbility();
-        var successfulPlays = 0;
-        var targets = new List<GameCharacterId>();
-
-        var gameCards = gameCardIds.Select(cId => gameCardRepository.Get(cId) ?? throw new InvalidOperationException($"Could not find card for {cId}."));
-        var totalMemoryCost = ignoreMemoryCost == true ? 0 : gameCards.Sum(c => c.CardData.Cost);
-
-        // Trigger immediate effects.
-
-        // Resolve immediate effects.
-
-        // Perform DigiXros and/or Assembly to reduce play cost.
-
-        // Pay memory cost.
-        gameStateRepository.AddMemory(reasonPlayer, -Math.Max(0, totalMemoryCost));
-
-        // Create new field characters.
-        foreach (var gameCard in gameCards)
-        {
-            var character = gameCharacterRepository.Create(gameCard.FieldId);
-            gameFieldRepository.AddCharacter(reasonPlayer, character.CharacterIdentifier, Location.BattleArea);
-
-            // Increment the cards played by this action.
-            targets.Add(character.CharacterIdentifier);
-            successfulPlays++;
-        }
-
-        // Trigger on play abilities.
-        abilityService.AddTriggeredAbilitiesToCluster(new EventProperties
-        {
-            TriggerEvent = TriggerEvent.Played,
-            ReasonAbility = reasonAbility,
-            ReasonPlayer = reasonAbility is null ? reasonPlayer : null, // If the reason ability is populated let the ability service determine the reason player.
-            TargetPlayer = playToField,
-            TargetCards = gameCardIds,
-            TargetCharacters = targets,
-            EventReason = Reason.Rule | Reason.Effect, // TODO: Provide a reason depending on the ability type.
-        });
-
-        return successfulPlays;
     }
 
     public bool ShuffleDeck(Player player)

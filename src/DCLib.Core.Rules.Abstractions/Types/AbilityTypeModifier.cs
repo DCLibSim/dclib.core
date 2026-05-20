@@ -30,7 +30,7 @@ public enum AbilityTypeModifier
 
     /// <summary>
     /// If the ability is treated as a rule instead of an effect.
-    /// This allows it to be used inside the Breeding Area.
+    /// This allows it to be used inside the Breeding Area and is not treated as an effect for reasons.
     /// </summary>
     Rule = 1 << 3,
 }

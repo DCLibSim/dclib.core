@@ -107,6 +107,13 @@ public interface IAbilityService
     public ValueFunc? GetValue(AbilityId abilityId);
 
     /// <summary>
+    /// Gets the ability type modifier for the specified ability (used to determine if an ability is treated as a rule or effect).
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The ability type modifier.</returns>
+    public AbilityTypeModifier GetAbilityTypeModifier(AbilityId abilityId);
+
+    /// <summary>
     /// Sets the condition function for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>

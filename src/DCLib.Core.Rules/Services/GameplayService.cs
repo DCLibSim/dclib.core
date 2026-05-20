@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.Services;
 
 using Ability;
+using System;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.CardService;
@@ -114,6 +115,8 @@ internal sealed class GameplayService
         }
 
         // Trigger on play abilities.
+        var digivolveEventReason = Reason.Digivolve | GetEventReasonForAbility(digivolveCondition);
+
         abilityService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Digivolved,
@@ -122,7 +125,7 @@ internal sealed class GameplayService
             TargetPlayer = characterService.GetController(character),
             TargetCards = [card],
             TargetCharacters = [character],
-            EventReason = Reason.Digivolve | (Reason.Effect | Reason.Rule) // TODO: Fix the Reason Effect/Rule pass by checking if the ability is a rule or effect.
+            EventReason = digivolveEventReason
         });
         return true;
     }
@@ -170,9 +173,24 @@ internal sealed class GameplayService
             TargetPlayer = playToField,
             TargetCards = gameCardIds,
             TargetCharacters = targets,
-            EventReason = Reason.Effect | Reason.Rule // TODO: Fix the Reason Effect/Rule pass by checking if the ability is a rule or effect.
+            EventReason = GetEventReasonForAbility(reasonAbility)
         });
 
         return successfulPlays;
     }
+
+    private Reason GetEventReasonForAbility(AbilityId? reasonAbility)
+    {
+        // If there is no ability specified, default to Rule to preserve existing behaviour.
+        // Some callers may return a default/empty AbilityId (struct default) which has an underlying Guid.Empty.
+        // Treat such values as "no ability" as well.
+        if (!reasonAbility.HasValue || reasonAbility.Value == Guid.Empty)
+        {
+            return Reason.Rule;
+        }
+
+        var modifier = abilityService.GetAbilityTypeModifier(reasonAbility.Value);
+        return (modifier & AbilityTypeModifier.Rule) > 0 ? Reason.Rule : Reason.Effect;
+    }
 }
+
