@@ -36,14 +36,6 @@ public interface IAbilityService
     public AbilityId CreateAbility(GameCardId source);
 
     /// <summary>
-    /// Registers an existing ability with a handler.
-    /// </summary>
-    /// <param name="abilityId">The unique identifier of the ability.</param>
-    /// <param name="handler">The handler for the ability.</param>
-    /// <returns>The unique identifier of the registered ability.</returns>
-    public AbilityId RegisterAbility(AbilityId abilityId, AbilityHandler handler);
-
-    /// <summary>
     /// Activates the specified ability and performs all operations.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability to activate.</param>
@@ -56,6 +48,13 @@ public interface IAbilityService
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The string identifier for the ability's description, or null if not found.</returns>
     public StringIdentifier? GetAbilityDescription(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the ability type modifier for the specified ability (used to determine if an ability is treated as a rule or effect).
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The ability type modifier.</returns>
+    public AbilityTypeModifier GetAbilityTypeModifier(AbilityId abilityId);
 
     /// <summary>
     /// Gets the identifier of the ability currently being activated, if any.
@@ -107,11 +106,12 @@ public interface IAbilityService
     public ValueFunc? GetValue(AbilityId abilityId);
 
     /// <summary>
-    /// Gets the ability type modifier for the specified ability (used to determine if an ability is treated as a rule or effect).
+    /// Registers an existing ability with a handler.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
-    /// <returns>The ability type modifier.</returns>
-    public AbilityTypeModifier GetAbilityTypeModifier(AbilityId abilityId);
+    /// <param name="handler">The handler for the ability.</param>
+    /// <returns>The unique identifier of the registered ability.</returns>
+    public AbilityId RegisterAbility(AbilityId abilityId, AbilityHandler handler);
 
     /// <summary>
     /// Sets the condition function for the specified ability.
