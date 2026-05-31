@@ -103,7 +103,7 @@ internal sealed class PlayerActionService
                 .Select(ch => (Card: c, Character: ch)));
         var digivolveableCards = cardsCanDigivolve.Select(cch => new DigivolveCardAction(cch.Card, cch.Character)); 
         
-        return [..playableCards, ..digivolveableCards];
+        return [new PassTurnAction(), ..playableCards, ..digivolveableCards, ];
     }
 
     public bool DigivolveCard(Player actionPlayer, GameCardId gameCardId, AbilityId digivolutionCondition, GameCharacterId characterId)
@@ -122,5 +122,11 @@ internal sealed class PlayerActionService
         // Set abilities to 'pending activation' that triggered from playing the card(s).
         abilityStackService.AddTriggerClusterToAbilityStack();
         return result > 0;
+    }
+
+    public void PassTurn(Player turnPlayer)
+    {
+        gameStateService.SetMemory(turnPlayer, -3);
+        abilityStackService.AddTriggerClusterToAbilityStack();
     }
 }

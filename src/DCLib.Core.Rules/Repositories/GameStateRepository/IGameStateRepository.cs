@@ -59,13 +59,6 @@ internal interface IGameStateRepository
     /// <param name="player">The player to retrieve the memory for.</param>
     /// <returns>The player's memory, a negative value means the memory is on the other player's side.</returns>
     public int GetMemory(Player player);
-
-    /// <summary>
-    /// Sets the memory gauge to a specific amount.
-    /// </summary>
-    /// <param name="player">The player to set the memory for.</param>
-    /// <param name="amount">The amount to set the memory to.</param>
-    public void SetMemory(Player player, int amount);
     
     /// <summary>
     /// Gets the current step of the turn phase, which is used to determine which action is to be performed next in a phase.
@@ -78,6 +71,13 @@ internal interface IGameStateRepository
     /// </summary>
     /// <returns>The step of the phase.</returns>
     public int IncrementPhaseStep();
+
+    /// <summary>
+    /// Sets the memory gauge to a specific amount.
+    /// </summary>
+    /// <param name="player">The player to set the memory for.</param>
+    /// <param name="amount">The amount to set the memory to.</param>
+    public bool SetMemory(Player player, int amount);
     
     /// <summary>
     /// Sets if the turn is in the ending step of the game, which is used to determine whether to advance to the next turn after all

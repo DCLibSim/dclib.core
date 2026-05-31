@@ -99,4 +99,12 @@ public interface IGameStateService
     /// <param name="cost">The cost that player needs to pay.</param>
     /// <returns>If the cost was successfully paid.</returns>
     public bool PayCost(Player player, int cost);
+
+    /// <summary>
+    /// Sets the global memory value from the context of a player.
+    /// </summary>
+    /// <param name="player">The player whose context we use for modifying the memory value.</param>
+    /// <param name="newMemory">The new memory value for everyone.</param>
+    /// <returns>If the memory was successfully changed.</returns>
+    public bool SetMemory(Player player, int newMemory);
 }

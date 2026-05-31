@@ -2,10 +2,8 @@
 
 using System;
 using Abstractions.Models;
-using Abstractions.Services.AbilityService;
 using Abstractions.Services.GameStateService;
 using Abstractions.Types;
-using Repositories.GameCardRepository;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
 using Repositories.GameCharacterRepository;
@@ -19,23 +17,18 @@ using Repositories.GameCharacterRepository;
 /// </remarks>
 internal sealed class GameStateService : IGameStateService
 {
-    private readonly IGameCardRepository gameCardRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
-    private readonly IAbilityService abilityService;
     private readonly IGameCharacterRepository gameCharacterRepository;
 
-    public GameStateService(IGameCardRepository gameCardRepository,
+    public GameStateService(
         IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
-        IGameStateRepository gameStateRepository,
-        IAbilityService abilityService)
+        IGameStateRepository gameStateRepository)
     {
-        this.gameCardRepository = gameCardRepository;
         this.gameCharacterRepository = gameCharacterRepository;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
-        this.abilityService = abilityService;
     }
 
     public void InitializePlayerFields()
@@ -57,6 +50,8 @@ internal sealed class GameStateService : IGameStateService
         var topCards = gameFieldRepository.GetCardsInDeck(player).Take(number);
         var moved = topCards.Select(c => gameFieldRepository.MoveCard(c, Location.Hand));
         return moved.Count(s => s);
+        
+        // TODO: Trigger events from changes in memory.
     }
 
     public IEnumerable<GameCardId> GetMatchingCards(
@@ -104,45 +99,45 @@ internal sealed class GameStateService : IGameStateService
                 return Enumerable.Empty<GameCardId>();
             }
 
-            var results = new HashSet<GameCardId>();
+            var allCards = new HashSet<GameCardId>();
 
             if (locations.HasFlag(Location.Deck))
             {
-                results.UnionWith(gameFieldRepository.GetCardsInDeck(player));
+                allCards.UnionWith(gameFieldRepository.GetCardsInDeck(player));
             }
 
             if (locations.HasFlag(Location.DigiEggDeck))
             {
-                results.UnionWith(gameFieldRepository.GetCardsInDigiEggDeck(player));
+                allCards.UnionWith(gameFieldRepository.GetCardsInDigiEggDeck(player));
             }
 
             if (locations.HasFlag(Location.Hand))
             {
-                results.UnionWith(gameFieldRepository.GetCardsInHand(player));
+                allCards.UnionWith(gameFieldRepository.GetCardsInHand(player));
             }
 
             if (locations.HasFlag(Location.Security))
             {
-                results.UnionWith(gameFieldRepository.GetCardsInSecurity(player));
+                allCards.UnionWith(gameFieldRepository.GetCardsInSecurity(player));
             }
 
             if (locations.HasFlag(Location.Trash))
             {
-                results.UnionWith(gameFieldRepository.GetCardsInTrash(player));
+                allCards.UnionWith(gameFieldRepository.GetCardsInTrash(player));
             }
 
             if (locations.HasFlag(Location.BattleArea))
             {
                 var cards = gameFieldRepository.GetCharactersInBattleArea(player)
                     .SelectMany(i => gameCharacterRepository.GetAllCardsInCharacter(i) ?? []);
-                results.UnionWith(cards);
+                allCards.UnionWith(cards);
             }
 
             if (locations.HasFlag(Location.BreedingArea))
             {
                 var cards = gameFieldRepository.GetCharactersInBreedingArea(player)
                     .SelectMany(i => gameCharacterRepository.GetAllCardsInCharacter(i) ?? []);
-                results.UnionWith(cards);
+                allCards.UnionWith(cards);
             }
 
             if (locations.HasFlag(Location.DigivolutionCard))
@@ -150,7 +145,7 @@ internal sealed class GameStateService : IGameStateService
                 var cards = gameFieldRepository.GetCharactersInBattleArea(player)
                     .Union(gameFieldRepository.GetCharactersInBreedingArea(player))
                     .SelectMany(i => gameCharacterRepository.GetDigivolutionCards(i) ?? []);
-                results.UnionWith(cards);
+                allCards.UnionWith(cards);
             }
 
             if (locations.HasFlag(Location.DigivolutionCard))
@@ -158,7 +153,7 @@ internal sealed class GameStateService : IGameStateService
                 var cards = gameFieldRepository.GetCharactersInBattleArea(player)
                     .Union(gameFieldRepository.GetCharactersInBreedingArea(player))
                     .SelectMany(i => gameCharacterRepository.GetLinkedCards(i) ?? []);
-                results.UnionWith(cards);
+                allCards.UnionWith(cards);
             }
 
             if (locations.HasFlag(Location.TopCard))
@@ -166,10 +161,10 @@ internal sealed class GameStateService : IGameStateService
                 var cards = gameFieldRepository.GetCharactersInBattleArea(player)
                     .Union(gameFieldRepository.GetCharactersInBreedingArea(player))
                     .Select(i => gameCharacterRepository.GetTopCard(i)!.Value);
-                results.UnionWith(cards);
+                allCards.UnionWith(cards);
             }
 
-            return results;
+            return allCards;
         }
     }
 
@@ -215,23 +210,23 @@ internal sealed class GameStateService : IGameStateService
             if (locations == Location.Unknown)
                 return Enumerable.Empty<GameCharacterId>();
 
-            var results = new HashSet<GameCharacterId>();
+            var allCharacters = new HashSet<GameCharacterId>();
 
             if (locations.HasFlag(Location.BattleArea))
             {
-                results.UnionWith(
+                allCharacters.UnionWith(
                     gameFieldRepository.GetCharactersInBattleArea(player)
                 );
             }
 
             if (locations.HasFlag(Location.BreedingArea))
             {
-                results.UnionWith(
+                allCharacters.UnionWith(
                     gameFieldRepository.GetCharactersInBreedingArea(player)
                 );
             }
 
-            return results;
+            return allCharacters;
         }
     }
 
@@ -266,6 +261,15 @@ internal sealed class GameStateService : IGameStateService
         }
 
         gameStateRepository.AddMemory(player, -cost);
+        
+        // TODO: Trigger events from changes in memory.
         return true;
+    }
+
+    public bool SetMemory(Player player, int newMemory)
+    {
+        return gameStateRepository.SetMemory(player, newMemory);
+        
+        // TODO: Trigger events from changes in memory.
     }
 }

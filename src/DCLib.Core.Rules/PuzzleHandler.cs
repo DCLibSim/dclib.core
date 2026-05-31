@@ -121,6 +121,9 @@ public sealed class PuzzleHandler
         var chosenGameAction = await gameMessageService.ChooseOpenGameStateAction(turnPlayer, openGameActions, cancellationToken);
         switch (chosenGameAction)
         {
+            case PassTurnAction passTurnAction:
+                playerActionService.PassTurn(turnPlayer);
+                break;
             case PlayCardAction playCardAction:
                 playerActionService.PlayCard(turnPlayer, playCardAction.GameCardId);
                 break;
