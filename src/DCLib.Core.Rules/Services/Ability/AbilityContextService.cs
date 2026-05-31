@@ -14,7 +14,7 @@ internal interface IAbilityContextService
     /// Gets the actual handler of the ability, which isn't obfuscated by the ability type modifier.
     /// </summary>
     /// <param name="ability">The ability that has already been registered to the repository.</param>
-    /// <returns>The actual handler of the ability with modfications applied based on the ability type modifier.</returns>
+    /// <returns>The actual handler of the ability with modifications applied based on the ability type modifier.</returns>
     public AbilityHandler GetHandler(RegisteredAbility ability);
     
     /// <summary>
