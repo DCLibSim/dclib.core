@@ -17,4 +17,8 @@ public enum AppliedEffect
     /// A continuous effect that overrides the Value operation of <see cref="Digivolve"/>.
     /// </summary>
     DigivolveRequirementIgnore = 2,
+    /// <summary>
+    /// A continuous effect that prevents a specified character from digivolving.
+    /// </summary>
+    CannotDigivolve = 3,
 }

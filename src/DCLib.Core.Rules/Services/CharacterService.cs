@@ -69,13 +69,6 @@ internal sealed class CharacterService : ICharacterService
         return (topCardType & (CardTypes.DigiEgg | CardTypes.Digimon)) != 0;
     }
 
-    public bool? IsDigivolveable(GameCharacterId characterId)
-    {
-        // TODO: Temporarily, always return true as the condition for it to not be digivolveable is that it has an effect that prevents it from digivolving,
-        // and we haven't implemented any such effects yet.
-        return true;
-    }
-
     public bool? IsTamer(GameCharacterId characterId)
     {
         var character = gameCharacterRepository.Get(characterId);

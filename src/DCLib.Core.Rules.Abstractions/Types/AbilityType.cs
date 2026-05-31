@@ -29,4 +29,10 @@ public enum AbilityType
     /// However, it activates before the an action occurs.
     /// </summary>
     Immediate = 4,
+    /// <summary>
+    /// A digivolution procedure that marks a card as being able to digivolve from a character.
+    /// This is because Digivolution needs to use the Target function for checking valid characters to digivolve from unlike <see cref="Continuous"/> which
+    /// use the Target function to check which ones it affects. 
+    /// </summary>
+    Digivolve = 5,
 }

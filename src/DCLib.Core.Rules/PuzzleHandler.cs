@@ -3,6 +3,7 @@
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.CardService;
 using Abstractions.Services.CharacterService;
+using Abstractions.Services.DigivolutionService;
 using Abstractions.Services.GameStateService;
 using DCLib.Core.Data;
 using DCLib.Core.Rules.Abstractions.Models;
@@ -27,6 +28,7 @@ public sealed class PuzzleHandler
     private readonly ITurnService turnService;
     private readonly ICharacterService characterService;
     private readonly ICardService cardService;
+    private readonly IDigivolutionService digivolutionService;
 
     private readonly List<Action> pendingActions = new();
     private readonly List<GameCardId> addedCardIds = new();
@@ -42,12 +44,13 @@ public sealed class PuzzleHandler
         IGameMessageService gameMessageService)
     {
         this.abilityService = abilityService;
+        this.gameMessageService = gameMessageService;
         this.abilityStackService = serviceProvider.GetRequiredService<IAbilityStackService>();
         this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.cardService = serviceProvider.GetRequiredService<ICardService>();
         this.characterService = serviceProvider.GetRequiredService<ICharacterService>();
-        this.gameMessageService = gameMessageService;
+        this.digivolutionService = serviceProvider.GetRequiredService<IDigivolutionService>();
         this.turnService = serviceProvider.GetRequiredService<ITurnService>();
     }
 
@@ -133,7 +136,7 @@ public sealed class PuzzleHandler
                 break;
             case DigivolveCardAction digivolveCardAction:
                 // Get all available digivolution conditions, even special digivolution requirements.
-                var availableCardDigivolutions = cardService.GetDigivolutionConditions(digivolveCardAction.GameCardId, Reason.None)
+                var availableCardDigivolutions = digivolutionService.GetDigivolutionConditions(digivolveCardAction.GameCardId, Reason.None)
                     .Where(abilityId => abilityService.GetTarget(abilityId)(
                         abilityId,
                         digivolveCardAction.GameCardId,

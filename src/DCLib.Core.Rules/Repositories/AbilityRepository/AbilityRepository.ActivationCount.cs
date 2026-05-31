@@ -38,10 +38,18 @@ internal partial class AbilityRepository
         }
 
         var immediateAbility = immediateAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId);
-        return immediateAbility;
+        if (immediateAbility is not null)
+        {
+            return immediateAbility;
+        }
+        
+        var digivolveAbility = digivolveAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId);
+        return digivolveAbility;
     }
 
     public IEnumerable<RegisteredAbility> GetContinuousAbilities() => continuousAbilities;
+
+    public IEnumerable<RegisteredAbility> GetDigivolutionAbilities() => digivolveAbilities;
 
     public IEnumerable<RegisteredAbility> GetManualAbilities() => activatedAbilities;
 

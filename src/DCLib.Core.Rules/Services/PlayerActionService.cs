@@ -5,6 +5,7 @@ using Abstractions.Models;
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.CardService;
 using Abstractions.Services.CharacterService;
+using Abstractions.Services.DigivolutionService;
 using Abstractions.Services.GameMessageService.Types;
 using Abstractions.Services.GameStateService;
 using Abstractions.Types;
@@ -18,6 +19,7 @@ internal sealed class PlayerActionService
     private readonly IAbilityStackService abilityStackService;
     private readonly ICardService cardService;
     private readonly ICharacterService characterService;
+    private readonly IDigivolutionService digivolutionService;
     private readonly IGameStateService gameStateService;
     private readonly GameplayService gameplayService;
 
@@ -26,6 +28,7 @@ internal sealed class PlayerActionService
         IAbilityStackService abilityStackService,
         ICardService cardService,
         ICharacterService characterService,
+        IDigivolutionService digivolutionService,
         IGameStateService gameStateService,
         GameplayService gameplayService)
     {
@@ -33,6 +36,7 @@ internal sealed class PlayerActionService
         this.abilityStackService = abilityStackService;
         this.cardService = cardService;
         this.characterService = characterService;
+        this.digivolutionService = digivolutionService;
         this.gameStateService = gameStateService;
         this.gameplayService = gameplayService;
     }
@@ -74,13 +78,13 @@ internal sealed class PlayerActionService
 
         // Get list of cards that can currently be digivolved into based on the existing field.
         var charactersCanDigivolve = gameStateService.GetMatchingCharacters(
-            filter: (c, _) => characterService.IsDigivolveable(c) == true,
+            filter: (c, _) => digivolutionService.CharacterIsDigivolveable(c),
             referencePlayer: player,
             locationSelf: Location.BattleArea | Location.BreedingArea,
             locationOpponent: Location.Unknown,
             exclude: null);
         var cardsCanDigivolve = gameStateService.GetMatchingCards(
-            filter: (c, _) => cardService.CardIsDigivolveable(c),
+            filter: (c, _) => digivolutionService.CardIsDigivolveable(c),
             referencePlayer: player,
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,

@@ -22,15 +22,20 @@ public enum AbilityTypeModifier
     /// field or just the card the ability belongs to.
     /// </summary>
     Field = 1 << 1,
+    
+    /// <summary>
+    /// Determines whether a Continuous ability applies its effects to a player instead of a card or character.
+    /// </summary>
+    Player = 1 << 2,
 
     /// <summary>
     /// An ability given to the Digimon that has this card as its digivolution card.
     /// </summary>
-    Inherited = 1 << 2,
+    Inherited = 1 << 3,
 
     /// <summary>
     /// If the ability is treated as a rule instead of an effect.
     /// This allows it to be used inside the Breeding Area and is not treated as an effect for reasons.
     /// </summary>
-    Rule = 1 << 3,
+    Rule = 1 << 4,
 }

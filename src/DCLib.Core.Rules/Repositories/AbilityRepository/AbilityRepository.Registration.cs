@@ -87,6 +87,9 @@ internal partial class AbilityRepository
             case AbilityType.Continuous:
                 continuousAbilities.Add(registeredAbility);
                 break;
+            case AbilityType.Digivolve:
+                digivolveAbilities.Add(registeredAbility);
+                break;
             case AbilityType.Activated:
                 activatedAbilities.Add(registeredAbility);
                 break;

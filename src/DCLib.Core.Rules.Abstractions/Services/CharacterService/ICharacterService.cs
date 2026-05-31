@@ -41,15 +41,6 @@ public interface ICharacterService
     public bool? IsDigimon(GameCharacterId characterId);
     
     /// <summary>
-    /// Checks if the game character is digivolveable, meaning it can digivolve into a Digimon.
-    /// This is true for Characters (both Digimon and Tamers) that don't have an effect preventing them from digivolving.
-    /// If the character doesn't exist, returns null.
-    /// </summary>
-    /// <param name="characterId">The character's identifier.</param>
-    /// <returns>If the character does not have the prevent digivolve effect. Returns null if the Character does not exist.</returns>
-    public bool? IsDigivolveable(GameCharacterId characterId);
-    
-    /// <summary>
     /// Checks if the game character is a Tamer.
     /// </summary>
     /// <param name="characterId">The character's identifier.</param>

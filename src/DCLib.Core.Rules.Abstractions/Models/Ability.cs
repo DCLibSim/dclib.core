@@ -123,7 +123,7 @@ public class Ability
     /// The trigger condition of the ability, if an event is triggered. This determines
     /// if the effect can be triggered based off the event parameters to prepare it for activation.
     /// </summary>
-    public ConditionFunc Condition { get; set; } = DefaultFunctions.DefaultConditionFunction;
+    public ConditionFunc? Condition { get; set; } = null;
 
     /// <summary>
     /// The activation condition of the ability, if this condition is not fulfilled the effect will
@@ -152,13 +152,18 @@ public class Ability
     public TargetFunc Target { get; set; } = DefaultFunctions.DefaultTargetFunction;
 
     /// <summary>
+    /// Used by continuous abilities to filter down which locations to get cards or characters from.
+    /// </summary>
+    public (Location Owner, Location Opponent) TargetLocation { get; set; } = (Location.AllZones, Location.AllZones);
+
+    /// <summary>
     /// Determines whether the effect is active for a continuous ability.
     /// </summary>
     /// <remarks>
     /// Used by applied effects to provide a dynamic value based on what is changing.
     /// Also used by triggered abilities that specifically reduce memory cost, so that it can be used for pre-checking legality of an action.
     /// </remarks>
-    public ValueFunc? Value { get; set; } = (_) => 0;
+    public ValueFunc? Value { get; set; } = (_, _, _, _, _) => 0;
 
     /// <summary>
     /// A reason modifier that is passed to a rules operation, when a <see cref="AbilityType.Continuous"/> <see cref="AppliedEffect"/> has changed the rules for it.
