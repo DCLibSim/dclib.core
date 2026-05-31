@@ -53,18 +53,9 @@ internal sealed partial class AbilityService
     public GameCardId? GetHandlerCard(AbilityId abilityId)
     {
         var ability = abilityRepository.GetRegisteredAbilityById(abilityId);
-        return ability?.Handler
+        return ability is null ? null : abilityContextService.GetHandler(ability)
             .Match(
-                onCard: c =>
-                {
-                    if (!ability.Location.HasFlag(Location.DigivolutionCard))
-                    {
-                        return c;
-                    }
-
-                    var character = gameCharacterRepository.GetCharacterFromCard(c);
-                    return character?.TopCard ?? c;
-                },
+                onCard: c => c,
                 onCharacter: gameCharacterRepository.GetTopCard,
                 onPlayer: _ => null);
     }
@@ -72,7 +63,7 @@ internal sealed partial class AbilityService
     public Player GetHandlerPlayer(AbilityId abilityId)
     {
         var ability = abilityRepository.GetRegisteredAbilityById(abilityId) ?? throw new InvalidOperationException("Could not find ability.");
-        return GetHandlerPlayer(ability);
+        return abilityContextService.GetHandlerPlayer(ability);
     }
 
     public GameCardId? GetOriginalSourceCard(AbilityId abilityId)

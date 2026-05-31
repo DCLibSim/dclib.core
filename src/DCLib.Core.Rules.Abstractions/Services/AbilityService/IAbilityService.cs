@@ -75,6 +75,13 @@ public interface IAbilityService
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The player handling the ability.</returns>
     public Player GetHandlerPlayer(AbilityId abilityId);
+    
+    /// <summary>
+    /// Retrieves the operation of the ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The operation function that will run when the ability is executed.</returns>
+    public OperationFunc? GetOperation(AbilityId abilityId);
 
     /// <summary>
     /// Retrieves the original source card that initiated the chain of abilities.
@@ -154,6 +161,13 @@ public interface IAbilityService
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="abilityType">The ability type to set.</param>
     public void SetAbilityType(AbilityId abilityId, AbilityType abilityType);
+
+    /// <summary>
+    /// Sets the ability type modifier for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="modifier">The ability type modifier to set.</param>
+    public void SetAbilityTypeModifier(AbilityId abilityId, AbilityTypeModifier modifier);
 
     /// <summary>
     /// Sets the trigger event for the specified ability.

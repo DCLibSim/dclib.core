@@ -12,11 +12,13 @@ using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 
-internal sealed partial class AbilityService : IAbilityService, IAbilityStackService
+internal sealed partial class AbilityService : IAbilityService
 {
     private readonly IAbilityRepository abilityRepository;
 
     private readonly IAbilityStackRepository abilityStackRepository;
+    
+    private readonly IAbilityContextService abilityContextService;
 
     private readonly IGameFieldRepository gameFieldRepository;
 
@@ -33,37 +35,17 @@ internal sealed partial class AbilityService : IAbilityService, IAbilityStackSer
     public AbilityService(
         IAbilityRepository abilityRepository,
         IAbilityStackRepository abilityStackRepository,
+        IAbilityContextService abilityContextService,
         IGameFieldRepository gameFieldRepository,
         IGameCharacterRepository gameCharacterRepository,
         IGameStateRepository gameStateRepository)
     {
         this.abilityRepository = abilityRepository;
         this.abilityStackRepository = abilityStackRepository;
+        this.abilityContextService = abilityContextService;
         this.gameFieldRepository = gameFieldRepository;
         this.gameCharacterRepository = gameCharacterRepository;
         this.gameStateRepository = gameStateRepository;
-    }
-
-    private bool AbilityHandlerIsInCorrectLocation(RegisteredAbility ability)
-    {
-        return ability.Handler
-            .Match(
-                c => (gameFieldRepository.GetCardLocation(c) & ability.Location) > 0,
-                i => (gameFieldRepository.GetCharacterLocation(i) & ability.Location) > 0,
-                _ => true
-            );
-    }
-
-    private Player GetHandlerPlayer(RegisteredAbility ability)
-    {
-        ArgumentNullException.ThrowIfNull(ability);
-
-        // Get the player that will handle the ability depending on what it's assigned to.
-        return ability.Handler
-            .Match(
-                c => gameFieldRepository.GetCardController(c)!.Value,
-                onCharacter: i => gameFieldRepository.GetCharacterController(i)!.Value,
-                p => p);
     }
 
     private static (HandlerEffectGroup? HandlerGroup, GlobalEffectGroup? GlobalGroup, int Count, ResetEvent ResetEvent) GetAbilityActivationCountInformation(RegisteredAbility ability)
@@ -87,6 +69,8 @@ internal sealed partial class AbilityService : IAbilityService, IAbilityStackSer
         }
 
         return (
+            // The activation count is tracked directly against the card rather than the character, so we directly use the ability handler rather than inferring it
+            // from the ability context service based on the ability type modifier.
             HandlerGroup: new HandlerEffectGroup(ability.Handler, ability.ActivationLimit.Group),
             GlobalGroup: null,
             Count: (int) ability.ActivationLimit.Count,
@@ -119,6 +103,6 @@ internal sealed partial class AbilityService : IAbilityService, IAbilityStackSer
              return eventProperties.ReasonPlayer;
          }
 
-         return GetHandlerPlayer(ability);
+         return abilityContextService.GetHandlerPlayer(ability);
      }
 }

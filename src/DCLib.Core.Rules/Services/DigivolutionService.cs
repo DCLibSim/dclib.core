@@ -74,13 +74,16 @@ internal sealed class DigivolutionService : IDigivolutionService
     {
         return abilityRepository.GetDigivolutionAbilities()
             // Check that the digivolution ability is applied to the card.
-            .Where(ability => ability.Handler.Match(
+            .Where(ability => abilityContextService.GetHandler(ability).Match(
                 c => c == gameCardId,
                 _ => false,
                 _ => false))
             // Check that a digivolution ability is of a particular reason modifier. Used for checking digivolution overrides like App Fuse, DNA Digivolution, and Burst Digivolve.
             // Normal Digivolution is also its own separate reason from Reason.None.
             .Where(ability => reasonModifier == Reason.None || (ability.ReasonModifier & (ulong) reasonModifier) > 0)
+            // While generally digivolution abilities should not have locations, and should be usable in all locations.
+            // If a location exists, we should check against it.
+            .Where(abilityContextService.IsHandlerInLocation)
             // Check that the digivolution ability's conditions are satisfied in the current game state.
             .Where(ability => abilityContextService.IsSatisfyCondition(ability))
             // Check that the character is undefined, or that the condition can digivolve from the character.
@@ -92,7 +95,13 @@ internal sealed class DigivolutionService : IDigivolutionService
 
     public bool ConditionCanDigivolveFromCharacter(AbilityId digivolveConId, GameCardId cardId, GameCharacterId characterId, AbilityId? reasonAbilityId = null)
     {
-        var digivolveCon = abilityRepository.GetAbilityById(digivolveConId)!;
+        var digivolveCon = abilityRepository.GetRegisteredAbilityById(digivolveConId)!;
+        
+        // Check that the digivolution conditions are met, such that the card is in the correct location and the board state is satisfied.
+        if (!abilityContextService.IsHandlerInLocation(digivolveCon) || !abilityContextService.IsSatisfyCondition(digivolveCon))
+        {
+            return false;
+        }
         
         // Check that the character can digivolve at all, and does not have an effect applied that prevents it from digivolving.
         // This is done by removing the card from the parameters.

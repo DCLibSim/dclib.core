@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.UnitTests;
 
-using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Repositories.ServiceCollectionExtensions;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,7 +41,6 @@ internal sealed class PuzzleHandlerMockCreation
         var serviceProvider = RegisterServices(mockGameMessageService);
         var puzzleHandler = new PuzzleHandler(
             serviceProvider,
-            serviceProvider.GetRequiredService<IAbilityService>(),
             mockGameMessageService);
 
         return new PuzzleHandlerMockCreation(serviceProvider, mockGameMessageService, puzzleHandler);
@@ -56,7 +54,6 @@ internal sealed class PuzzleHandlerMockCreation
         var serviceProvider = RegisterServices(customMockGameMessageService);
         var puzzleHandler = new PuzzleHandler(
             serviceProvider,
-            serviceProvider.GetRequiredService<IAbilityService>(),
             customMockGameMessageService);
 
         return new PuzzleHandlerMockCreation(serviceProvider, customMockGameMessageService, puzzleHandler);

@@ -13,6 +13,7 @@ using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
 using NSubstitute;
+using Services.Ability;
 using Xunit;
 
 public class DigivolutionPlayerActionShould
@@ -434,9 +435,27 @@ public class DigivolutionPlayerActionShould
         var whenDigivolvingAbility = abilityService.CreateAbility(digivolutionCardId);
         abilityService.SetAbilityType(whenDigivolvingAbility, AbilityType.Triggered);
         abilityService.SetEvent(whenDigivolvingAbility, TriggerEvent.Digivolved);
+        abilityService.SetAbilityTypeModifier(whenDigivolvingAbility, AbilityTypeModifier.Character);
         abilityService.SetCondition(whenDigivolvingAbility, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetOperation(whenDigivolvingAbility, (_, _, _, _, _, _, _) => { });
         abilityService.RegisterAbility(whenDigivolvingAbility, digivolutionCardId);
+        
+        var inheritedWhenDigivolvingAbility = abilityService.CreateAbility(digivolutionCardId);
+        abilityService.SetAbilityType(inheritedWhenDigivolvingAbility, AbilityType.Triggered);
+        abilityService.SetEvent(inheritedWhenDigivolvingAbility, TriggerEvent.Digivolved);
+        abilityService.SetAbilityTypeModifier(inheritedWhenDigivolvingAbility, AbilityTypeModifier.Inherited);
+        abilityService.SetCondition(inheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(inheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _) => { });
+        abilityService.RegisterAbility(inheritedWhenDigivolvingAbility, baseCardId);
+        
+        
+        var untriggeredInheritedWhenDigivolvingAbility = abilityService.CreateAbility(digivolutionCardId);
+        abilityService.SetAbilityType(untriggeredInheritedWhenDigivolvingAbility, AbilityType.Triggered);
+        abilityService.SetEvent(untriggeredInheritedWhenDigivolvingAbility, TriggerEvent.Digivolved);
+        abilityService.SetAbilityTypeModifier(untriggeredInheritedWhenDigivolvingAbility, AbilityTypeModifier.Inherited);
+        abilityService.SetCondition(untriggeredInheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(untriggeredInheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _) => { });
+        abilityService.RegisterAbility(untriggeredInheritedWhenDigivolvingAbility, digivolutionCardId);
 
         // Mock GameMessageService to return first DigivolveCardAction and first digivolution condition
         gameMessageService
@@ -471,6 +490,8 @@ public class DigivolutionPlayerActionShould
         // Assert - "When Digivolving" ability was triggered and added to the ability stack
         var (_, triggeredAbilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
         Assert.Contains(whenDigivolvingAbility, triggeredAbilities);
+        Assert.Contains(inheritedWhenDigivolvingAbility, triggeredAbilities);
+        Assert.DoesNotContain(untriggeredInheritedWhenDigivolvingAbility, triggeredAbilities);
     }
 
     [Fact]

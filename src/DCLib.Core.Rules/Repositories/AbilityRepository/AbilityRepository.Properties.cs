@@ -384,39 +384,12 @@ internal partial class AbilityRepository
     // -------------------------------------------------------------------------
     // Handler  (init-only on RegisteredAbility; only valid for registered abilities;
     //           requires full object reconstruction)
+    // A handler cannot be set, and can only be set at registration time, because it is a core part of the identity of a registered ability.
     // -------------------------------------------------------------------------
 
     public AbilityHandler? GetHandler(AbilityId abilityId)
         => ResolveAbility(abilityId)?.Handler
            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
-
-    /// <remarks>
-    /// Because <see cref="RegisteredAbility.Handler"/> is <c>init</c>-only, changing it
-    /// requires constructing a new <see cref="RegisteredAbility"/> that copies every
-    /// property across with only <c>Handler</c> swapped, then replacing the instance
-    /// in whichever typed list owns it.  Unregistered abilities simply update the base
-    /// nullable <see cref="Ability.Handler"/> field.
-    /// </remarks>
-    public void SetHandler(AbilityId abilityId, AbilityHandler value)
-    {
-        if (unregisteredAbilities.TryGetValue(abilityId, out var unregistered))
-        {
-            unregistered.Handler = value;
-            return;
-        }
-
-        var current = GetRegisteredAbilityById(abilityId)
-            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
-
-        var replacement = new RegisteredAbility(current, value)
-        {
-            AbilityIdentifier = current.AbilityIdentifier,
-            OriginalSource = current.OriginalSource,
-            Source = current.Source,
-        };
-        ReplaceRegisteredAbility(current, replacement);
-        RebuildResetIndex(replacement);
-    }
 
     // -------------------------------------------------------------------------
     // Mutable delegate properties, used by the core rules engine for evaluating game state or changing game state.
