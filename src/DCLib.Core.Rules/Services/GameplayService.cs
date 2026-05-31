@@ -56,7 +56,7 @@ internal sealed class GameplayService
                     return false;
                 }
                 
-                var cost = valueFunc(ability);
+                var cost = valueFunc(ability, cardId, characterId, cardController, null);
                 return gameStateService.CanPayCost(cardController, cost);
             });
 
@@ -72,7 +72,7 @@ internal sealed class GameplayService
             return false;
         }
         
-        var baseMemoryCost = digivolveMemoryFunc(digivolveCondition);
+        var baseMemoryCost = digivolveMemoryFunc(digivolveCondition, card, character, null, null);
 
         // TODO: Trigger immediate effects.
 

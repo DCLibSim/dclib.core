@@ -1,7 +1,7 @@
 namespace DCLib.Core.Rules.Services;
 
+using Ability;
 using Abstractions.Models;
-using Abstractions.Services.AbilityService;
 using Abstractions.Services.DigivolutionService;
 using Abstractions.Types;
 using Repositories.AbilityRepository;
@@ -9,17 +9,20 @@ using Repositories.GameFieldRepository;
 
 internal sealed class DigivolutionService : IDigivolutionService
 {
-    private readonly IAbilityService abilityService;
+    private readonly IAbilityContextService abilityContextService;
     private readonly IAbilityRepository abilityRepository;
+    private readonly IContinuousAbilityService continuousAbilityService;
     private readonly IGameFieldRepository fieldRepository;
 
     public DigivolutionService(
-        IAbilityService abilityService,
+        IAbilityContextService abilityContextService,
         IAbilityRepository abilityRepository,
+        IContinuousAbilityService continuousAbilityService,
         IGameFieldRepository fieldRepository)
     {
-        this.abilityService = abilityService;
+        this.abilityContextService = abilityContextService;
         this.abilityRepository = abilityRepository;
+        this.continuousAbilityService = continuousAbilityService;
         this.fieldRepository = fieldRepository;
     }
 
@@ -44,12 +47,30 @@ internal sealed class DigivolutionService : IDigivolutionService
             return CardIsDigivolveable(cardId.Value, reasonModifier, characterId, reasonAbilityId);
         }
         
-        // TODO: Temporarily, always return true as the condition for it to not be digivolveable is that it has an effect that prevents it from digivolving,
-        // and we haven't implemented any such effects yet.
-        return true;
+        // Check that there are no continuous abilities applied to the character that prevent it from digivolving.
+        return continuousAbilityService.GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
+            .Any(CannotDigivolve);
+        
+        bool CannotDigivolve(AbilityId ignoreAbilityId)
+        {
+            var ignoreAbility = abilityRepository.GetAbilityById(ignoreAbilityId);
+            if (ignoreAbility?.Value is null)
+            {
+                return false;
+            }
+
+            // Provide null for all target parameters, as we're only checking if the character can digivolve at all, not checking if it can ignore a specific
+            // digivolution condition.
+            // This method is only called when cardId is null, meaning we will not know what digivolution condition we are meant to meet.
+            return ignoreAbility.Value(ignoreAbilityId, null, null, null, null) > 0;
+        }
     }
 
-    public IList<AbilityId> GetDigivolutionConditions(GameCardId gameCardId, Reason reasonModifier = Reason.None, GameCharacterId? characterId = null, AbilityId? reasonAbilityId = null)
+    public IList<AbilityId> GetDigivolutionConditions(
+        GameCardId gameCardId,
+        Reason reasonModifier = Reason.None,
+        GameCharacterId? characterId = null,
+        AbilityId? reasonAbilityId = null)
     {
         return abilityRepository.GetDigivolutionAbilities()
             // Check that the digivolution ability is applied to the card.
@@ -57,19 +78,11 @@ internal sealed class DigivolutionService : IDigivolutionService
                 c => c == gameCardId,
                 _ => false,
                 _ => false))
-            // Check that its digivolution condition is fulfilled. Digivolution abilities have targets that determine valid source characters.
-            .Where(ability => ability.Condition(
-                ability.AbilityIdentifier,
-                fieldRepository.GetCardController(gameCardId) ?? throw new NullReferenceException($"Game Card Id: {gameCardId} does not exist."),
-                [],
-                [],
-                null,
-                null,
-                reasonAbilityId,
-                null))
             // Check that a digivolution ability is of a particular reason modifier. Used for checking digivolution overrides like App Fuse, DNA Digivolution, and Burst Digivolve.
             // Normal Digivolution is also its own separate reason from Reason.None.
             .Where(ability => reasonModifier == Reason.None || (ability.ReasonModifier & (ulong) reasonModifier) > 0)
+            // Check that the digivolution ability's conditions are satisfied in the current game state.
+            .Where(ability => abilityContextService.IsSatisfyCondition(ability))
             // Check that the character is undefined, or that the condition can digivolve from the character.
             .Where(ability => characterId is null || ConditionCanDigivolveFromCharacter(ability.AbilityIdentifier, gameCardId, characterId.Value, reasonAbilityId))
             // Select only the ability id.
@@ -83,13 +96,45 @@ internal sealed class DigivolutionService : IDigivolutionService
         
         // Check that the character can digivolve at all, and does not have an effect applied that prevents it from digivolving.
         // This is done by removing the card from the parameters.
-        if (!CharacterIsDigivolveable(characterId, (digivolveCon.ReasonModifier as Reason?) ?? Reason.None, null, reasonAbilityId))
+        if (continuousAbilityService.GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
+            .Any(CannotDigivolve))
         {
             return false;
+        }
+        
+        // Check if the card is affected by a continuous ability that allows it to ignore conditions.
+        if (continuousAbilityService.GetAppliedEffectsForCard(cardId, AppliedEffect.DigivolveRequirementIgnore)
+            .Any(CanIgnoreDigivolutionCondition))
+        {
+            return true;
         }
         
         // Check that the digivolution condition is fulfilled. Digivolution condition abilities have targets, such conditions should be fulfilled in the Target.
         // If it's possible to ignore a digivolution condition, we can skip the target check.
         return digivolveCon.Target(digivolveConId, cardId, characterId, fieldRepository.GetCardController(cardId)!, reasonAbilityId);
+
+        bool CanIgnoreDigivolutionCondition(AbilityId ignoreAbilityId)
+        {
+            // Checks if a continuous ability that ignores digivolution conditions would apply for this specific digivolution condition.
+            var ignoreAbility = abilityRepository.GetAbilityById(ignoreAbilityId);
+            if (ignoreAbility?.Value is null)
+            {
+                return false;
+            }
+
+            return ignoreAbility.Value(ignoreAbilityId, cardId, characterId, null, digivolveConId) > 0;
+        }
+        
+        bool CannotDigivolve(AbilityId ignoreAbilityId)
+        {
+            // Checks if a continuous ability that prevents digivolution would apply for this specific digivolution condition.
+            var ignoreAbility = abilityRepository.GetAbilityById(ignoreAbilityId);
+            if (ignoreAbility?.Value is null)
+            {
+                return false;
+            }
+
+            return ignoreAbility.Value(ignoreAbilityId, cardId, characterId, null, digivolveConId) > 0;
+        }
     }
 }
