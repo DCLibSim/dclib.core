@@ -22,9 +22,8 @@ public static class ServiceCollectionExtensions
     /// <returns><paramref name="serviceBuilder"/>.</returns>
     public static IServiceCollection RegisterGameServices(this IServiceCollection serviceBuilder)
     {
-        serviceBuilder.TryAddScoped<AbilityService>();
-        serviceBuilder.TryAddScoped<IAbilityService>(sp => sp.GetRequiredService<AbilityService>());
-        serviceBuilder.TryAddScoped<IAbilityStackService>(sp => sp.GetRequiredService<AbilityService>());
+        serviceBuilder.TryAddScoped<IAbilityService, AbilityService>();
+        serviceBuilder.TryAddScoped<IAbilityStackService, AbilityStackService>();
         serviceBuilder.TryAddScoped<IAbilityContextService, AbilityContextService>();
         serviceBuilder.TryAddScoped<ICardService, CardService>();
         serviceBuilder.TryAddScoped<ICharacterService, CharacterService>();

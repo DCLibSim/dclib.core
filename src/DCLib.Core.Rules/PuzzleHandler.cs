@@ -14,6 +14,7 @@ using DCLib.Core.Rules.Abstractions.Services;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Services.Ability;
 
 /// <summary>
 /// A game service handler for puzzles specifically.
@@ -40,11 +41,10 @@ public sealed class PuzzleHandler
     /// <param name="abilityService"></param>
     /// <param name="gameMessageService"></param>
     public PuzzleHandler(IServiceProvider serviceProvider,
-        IAbilityService abilityService,
         IGameMessageService gameMessageService)
     {
-        this.abilityService = abilityService;
         this.gameMessageService = gameMessageService;
+        this.abilityService = serviceProvider.GetRequiredService<IAbilityService>();
         this.abilityStackService = serviceProvider.GetRequiredService<IAbilityStackService>();
         this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
@@ -66,7 +66,7 @@ public sealed class PuzzleHandler
         if (abilitiesToActivate.Any())
         {
             var chosenAbility = await gameMessageService.ChooseAbility(player, abilitiesToActivate, cancellationToken);
-            abilityStackService.ActivateTriggeredAbility(chosenAbility);
+            playerActionService.ActivateTriggeredAbility(chosenAbility);
             return;
         }
 

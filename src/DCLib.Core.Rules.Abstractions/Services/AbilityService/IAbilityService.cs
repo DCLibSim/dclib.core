@@ -75,6 +75,13 @@ public interface IAbilityService
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The player handling the ability.</returns>
     public Player GetHandlerPlayer(AbilityId abilityId);
+    
+    /// <summary>
+    /// Retrieves the operation of the ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The operation function that will run when the ability is executed.</returns>
+    public OperationFunc? GetOperation(AbilityId abilityId);
 
     /// <summary>
     /// Retrieves the original source card that initiated the chain of abilities.

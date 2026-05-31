@@ -1,4 +1,4 @@
-﻿namespace DCLib.Core.Rules.Abstractions.Services.AbilityService;
+﻿namespace DCLib.Core.Rules.Services.Ability;
 
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
@@ -7,14 +7,14 @@ using DCLib.Core.Rules.Abstractions.Types;
 /// <summary>
 /// Manages the stack of triggered abilities, handling activation order and clustering for game events.
 /// </summary>
-public interface IAbilityStackService
+internal interface IAbilityStackService
 {
     /// <summary>
     /// Activates a specific triggered ability from the stack.
     /// </summary>
     /// <param name="abilityId">The ID of the triggered ability to activate.</param>
     /// <returns>True if activation succeeded, false otherwise.</returns>
-    public bool ActivateTriggeredAbility(AbilityId abilityId);
+    public bool RemoveTriggeredAbilityFromStack(AbilityId abilityId);
 
     /// <summary>
     /// Adds the current trigger cluster to the ability stack for processing.

@@ -12,11 +12,12 @@ using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 
-internal sealed partial class AbilityService : IAbilityService, IAbilityStackService
+internal sealed partial class AbilityService : IAbilityService
 {
     private readonly IAbilityRepository abilityRepository;
 
     private readonly IAbilityStackRepository abilityStackRepository;
+    
     private readonly IAbilityContextService abilityContextService;
 
     private readonly IGameFieldRepository gameFieldRepository;

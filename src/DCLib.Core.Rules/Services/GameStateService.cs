@@ -1,8 +1,8 @@
 ﻿namespace DCLib.Core.Rules.Services;
 
-using Ability;
 using System;
 using Abstractions.Models;
+using Abstractions.Services.AbilityService;
 using Abstractions.Services.GameStateService;
 using Abstractions.Types;
 using Repositories.GameCardRepository;
@@ -22,14 +22,14 @@ internal sealed class GameStateService : IGameStateService
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
-    private readonly AbilityService abilityService;
+    private readonly IAbilityService abilityService;
     private readonly IGameCharacterRepository gameCharacterRepository;
 
     public GameStateService(IGameCardRepository gameCardRepository,
         IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
-        AbilityService abilityService)
+        IAbilityService abilityService)
     {
         this.gameCardRepository = gameCardRepository;
         this.gameCharacterRepository = gameCharacterRepository;

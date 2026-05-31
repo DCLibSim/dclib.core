@@ -1,8 +1,9 @@
 namespace DCLib.Core.Rules.Services;
 
-using Ability;
 using System;
+using Ability;
 using Abstractions.Models;
+using Abstractions.Services.AbilityService;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.CardService;
 using Abstractions.Services.CharacterService;
@@ -19,20 +20,23 @@ internal sealed class GameplayService
     private readonly ICharacterService characterService;
     private readonly IDigivolutionService digivolutionService;
     private readonly IGameStateService gameStateService;
-    private readonly AbilityService abilityService;
+    private readonly IAbilityService abilityService;
+    private readonly IAbilityStackService abilityStackService;
 
     public GameplayService(
         ICardService cardService,
         ICharacterService characterService,
         IDigivolutionService digivolutionService,
         IGameStateService gameStateService,
-        AbilityService abilityService)
+        IAbilityService abilityService,
+        IAbilityStackService abilityStackService)
     {
         this.cardService = cardService;
         this.characterService = characterService;
         this.digivolutionService = digivolutionService;
         this.gameStateService = gameStateService;
         this.abilityService = abilityService;
+        this.abilityStackService = abilityStackService;
     }
     
     public bool CanDigivolveAnyCondition(GameCardId cardId, GameCharacterId characterId, AbilityId? reasonAbility, Reason reasonModifier = Reason.None)
@@ -103,7 +107,7 @@ internal sealed class GameplayService
         // Trigger on play abilities.
         var digivolveEventReason = Reason.Digivolve | GetEventReasonForAbility(digivolveCondition);
 
-        abilityService.AddTriggeredAbilitiesToCluster(new EventProperties
+        abilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Digivolved,
             ReasonAbility = digivolveCondition,
@@ -151,7 +155,7 @@ internal sealed class GameplayService
         }
 
         // Trigger on play abilities.
-        abilityService.AddTriggeredAbilitiesToCluster(new EventProperties
+        abilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Played,
             ReasonAbility = reasonAbility,

@@ -42,7 +42,6 @@ internal sealed class PuzzleHandlerMockCreation
         var serviceProvider = RegisterServices(mockGameMessageService);
         var puzzleHandler = new PuzzleHandler(
             serviceProvider,
-            serviceProvider.GetRequiredService<IAbilityService>(),
             mockGameMessageService);
 
         return new PuzzleHandlerMockCreation(serviceProvider, mockGameMessageService, puzzleHandler);
@@ -56,7 +55,6 @@ internal sealed class PuzzleHandlerMockCreation
         var serviceProvider = RegisterServices(customMockGameMessageService);
         var puzzleHandler = new PuzzleHandler(
             serviceProvider,
-            serviceProvider.GetRequiredService<IAbilityService>(),
             customMockGameMessageService);
 
         return new PuzzleHandlerMockCreation(serviceProvider, customMockGameMessageService, puzzleHandler);

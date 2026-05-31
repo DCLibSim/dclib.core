@@ -1,6 +1,7 @@
 ﻿namespace DCLib.Core.Rules.Services;
 
 using System.Threading.Tasks;
+using Ability;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.CardService;
@@ -54,9 +55,17 @@ internal sealed class PlayerActionService
 
     public bool ActivateTriggeredAbility(AbilityId abilityId)
     {
-        var result = abilityStackService.ActivateTriggeredAbility(abilityId);
+        // If an ability was successfully removed from the triggered ability stack, activate the ability.
+        var result = abilityStackService.RemoveTriggeredAbilityFromStack(abilityId);
+        if (result)
+        {
+            abilityService.ActivateAbility(abilityId);
+        }
+        
+        // TODO: Add Rules processing check step here, for 0 DP deletion, extra link removal, and etc.
+        
+        // Trigger the abilities that may have been triggered from the activation of the ability (e.g. on play, on digivolution, etc).
         abilityStackService.AddTriggerClusterToAbilityStack();
-
         return result;
     }
 

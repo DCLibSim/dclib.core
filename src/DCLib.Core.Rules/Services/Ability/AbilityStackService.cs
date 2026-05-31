@@ -1,13 +1,34 @@
 namespace DCLib.Core.Rules.Services.Ability;
 
-using DCLib.Core.Rules.Abstractions.Models;
-using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
-using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.Repositories.AbilityStackRepository.Models;
+using Abstractions.Models;
+using Abstractions.Services.AbilityService;
+using Abstractions.Services.AbilityService.Models;
+using Abstractions.Types;
+using Repositories.AbilityRepository;
+using Repositories.AbilityStackRepository;
+using Repositories.AbilityStackRepository.Models;
+using Repositories.GameStateRepository;
 
-internal sealed partial class AbilityService
+internal sealed class AbilityStackService : IAbilityStackService
 {
-    public bool ActivateTriggeredAbility(AbilityId abilityId)
+    private readonly IAbilityRepository abilityRepository;
+    private readonly IAbilityStackRepository abilityStackRepository;
+    private readonly IAbilityContextService abilityContextService;
+    private readonly IGameStateRepository gameStateRepository;
+
+    public AbilityStackService(
+        IAbilityRepository abilityRepository,
+        IAbilityStackRepository abilityStackRepository,
+        IAbilityContextService abilityContextService,
+        IGameStateRepository gameStateRepository)
+    {
+        this.abilityRepository = abilityRepository;
+        this.abilityStackRepository = abilityStackRepository;
+        this.abilityContextService = abilityContextService;
+        this.gameStateRepository = gameStateRepository;
+    }
+    
+    public bool RemoveTriggeredAbilityFromStack(AbilityId abilityId)
     {
         var ability = abilityRepository.GetRegisteredAbilityById(abilityId)
             ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
@@ -24,7 +45,6 @@ internal sealed partial class AbilityService
 
         // Regardless of whether the activation was successful, the ability was successfully popped
         // from the stack.
-        ActivateAbility(ability);
         return true;
     }
 
