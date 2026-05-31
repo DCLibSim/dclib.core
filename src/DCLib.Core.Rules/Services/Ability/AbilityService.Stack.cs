@@ -35,40 +35,21 @@ internal sealed partial class AbilityService
         var triggerCluster = new TriggerCluster();
         foreach (var ability in abilities)
         {
-            // Check ability's handler is in the correct location.
-            if (ability.Location is not Location.Unknown and not Location.AllZones && !ability.Handler.Match(
-                    onCard: c => (gameFieldRepository.GetCardLocation(c) & ability.Location) > 0,
-                    onCharacter: i => (gameFieldRepository.GetCharacterLocation(i) & ability.Location) > 0,
-                    onPlayer: p => false))
-            {
-                continue;
-            }
-
-            // Check if the ability fulfils its conditions.
-            var handlerPlayer = GetHandlerPlayer(ability);
-            var success = ability.Condition is null || ability.Condition(
-                ability: ability.AbilityIdentifier,
-                user: handlerPlayer,
-                targetCards: properties.TargetCards,
-                targetCharacters: properties.TargetCharacters,
-                targetPlayer: properties.TargetPlayer,
-                triggerEvent: properties.TriggerEvent,
-                reasonAbility: properties.ReasonAbility,
-                reasonPlayer: GetReasonPlayer(properties));
-            if (!success)
+            // Check ability's handler is in the correct location and its trigger condition is satisfied.
+            if (abilityContextService.IsSatisfyCondition(ability, properties) == false)
             {
                 continue;
             }
 
             abilitiesTriggered.Add(ability.AbilityIdentifier);
             var turnPlayer = gameStateRepository.GetTurnPlayer();
-            if (turnPlayer == handlerPlayer)
+            if (turnPlayer == abilityContextService.GetHandlerPlayer(ability))
             {
-                triggerCluster.TurnPlayerAbilities.Add(new(ability, properties));
+                triggerCluster.TurnPlayerAbilities.Add(new TriggeredAbility(ability, properties));
             }
             else
             {
-                triggerCluster.OpponentAbilities.Add(new(ability, properties));
+                triggerCluster.OpponentAbilities.Add(new TriggeredAbility(ability, properties));
             }
         }
 

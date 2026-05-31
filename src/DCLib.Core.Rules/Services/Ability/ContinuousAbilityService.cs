@@ -187,7 +187,7 @@ internal sealed class ContinuousAbilityService : IContinuousAbilityService
             // If the ability does not have a field effect, then it will only ever apply to itself.
             if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field))
             {
-                ability.Handler.Match(
+                contextService.GetHandler(ability).Match(
                     card => AddAppliedEffectToCard(ability.AbilityIdentifier, card),
                     character => AddAppliedEffectToCharacter(ability.AbilityIdentifier, character),
                     player => AddAppliedEffectToPlayer(ability.AbilityIdentifier, player));

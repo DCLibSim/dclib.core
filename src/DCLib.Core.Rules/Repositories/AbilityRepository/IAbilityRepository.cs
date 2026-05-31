@@ -393,20 +393,6 @@ internal interface IAbilityRepository
     public void SetEvent(AbilityId abilityId, TriggerEvent value);
 
     /// <summary>
-    /// Sets the handler for the specified ability.
-    /// </summary>
-    /// <remarks>
-    /// Because <see cref="RegisteredAbility.Handler"/> is <c>init</c>-only, changing it
-    /// requires constructing a new <see cref="RegisteredAbility"/> that copies every
-    /// property across with only <c>Handler</c> swapped, then replacing the instance
-    /// in whichever typed list owns it.  Unregistered abilities simply update the base
-    /// nullable <see cref="Ability.Handler"/> field.
-    /// </remarks>
-    /// <param name="abilityId">The unique identifier of the ability.</param>
-    /// <param name="value">The handler to set.</param>
-    public void SetHandler(AbilityId abilityId, AbilityHandler value);
-
-    /// <summary>
     /// Sets the active location for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>

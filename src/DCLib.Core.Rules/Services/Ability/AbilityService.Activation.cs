@@ -22,8 +22,8 @@ internal sealed partial class AbilityService
             throw new ArgumentOutOfRangeException($"Ability type {ability.AbilityType} not supported.");
         }
 
-        // Check the ability's handler is in its correct location.
-        if (!AbilityHandlerIsInCorrectLocation(ability))
+        // Check the ability's handler is in its correct location and that its trigger/field state condition is satisfied.
+        if (!abilityContextService.IsSatisfyCondition(ability, properties))
         {
             return false;
         }
@@ -37,10 +37,11 @@ internal sealed partial class AbilityService
             return false;
         }
 
+        var handlerPlayer = abilityContextService.GetHandlerPlayer(ability);
         // Check the activation condition has been fulfilled.
         if (!ability.Activation(
             ability.AbilityIdentifier,
-            GetHandlerPlayer(ability),
+            handlerPlayer,
             properties?.TargetCards ?? [],
             properties?.TargetCharacters ?? [],
             properties?.TargetPlayer,
@@ -70,7 +71,7 @@ internal sealed partial class AbilityService
 
         ability.Operation(
             ability.AbilityIdentifier,
-            GetHandlerPlayer(ability),
+            handlerPlayer,
             properties?.TargetCards ?? [],
             properties?.TargetCharacters ?? [],
             properties?.TargetPlayer,

@@ -99,6 +99,7 @@ internal partial class AbilityRepository
             case AbilityType.Immediate:
                 immediateAbilities.Add(registeredAbility);
                 break;
+            case AbilityType.Unknown:
             default:
                 throw new ArgumentOutOfRangeException(nameof(ability.AbilityType), "Cannot register an ability without an Ability Type.");
         }

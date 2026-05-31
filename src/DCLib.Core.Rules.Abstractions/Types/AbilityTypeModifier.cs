@@ -27,15 +27,42 @@ public enum AbilityTypeModifier
     /// Determines whether a Continuous ability applies its effects to a player instead of a card or character.
     /// </summary>
     Player = 1 << 2,
+    
+    /// <summary>
+    /// An ability given to the character that has this card as its top card in the stack.
+    /// </summary>
+    /// <remarks>
+    /// This is typically used for original abilities on a card.
+    /// </remarks>
+    Character = 1 << 3,
 
     /// <summary>
     /// An ability given to the Digimon that has this card as its digivolution card.
     /// </summary>
-    Inherited = 1 << 3,
+    /// <remarks>
+    /// This is typically used for original inherited abilities on a card.
+    /// </remarks>
+    Inherited = 1 << 4,
+    
+    /// <summary>
+    /// An ability given to the Digimon that has this card as its linked card.
+    /// </summary>
+    /// <remarks>
+    /// This is typically used for the original linked abilities for a card.
+    /// </remarks>
+    Link = 1 << 5,
+    
+    /// <summary>
+    /// Used by the rules engine, to check if an ability is meant to be attached to the instance of a card instead of the card itself.
+    /// </summary>
+    /// <remarks>
+    /// Should not ever be defined by lua, as these modifiers should be exclusive to each other.
+    /// </remarks>
+    CharacterFromCard = Character | Inherited | Link,
 
     /// <summary>
     /// If the ability is treated as a rule instead of an effect.
     /// This allows it to be used inside the Breeding Area and is not treated as an effect for reasons.
     /// </summary>
-    Rule = 1 << 4,
+    Rule = 1 << 6,
 }

@@ -74,7 +74,7 @@ internal sealed class DigivolutionService : IDigivolutionService
     {
         return abilityRepository.GetDigivolutionAbilities()
             // Check that the digivolution ability is applied to the card.
-            .Where(ability => ability.Handler.Match(
+            .Where(ability => abilityContextService.GetHandler(ability).Match(
                 c => c == gameCardId,
                 _ => false,
                 _ => false))
