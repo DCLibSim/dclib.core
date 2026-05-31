@@ -31,9 +31,6 @@ public sealed class PuzzleHandler
     private readonly ICardService cardService;
     private readonly IDigivolutionService digivolutionService;
 
-    private readonly List<Action> pendingActions = new();
-    private readonly List<GameCardId> addedCardIds = new();
-
     /// <summary>
     /// Default constructor for creating a puzzle handler.
     /// </summary>
@@ -90,12 +87,6 @@ public sealed class PuzzleHandler
     public void InitializeDuelPuzzle()
     {
         gameStateService.InitializePlayerFields();
-        foreach (var action in pendingActions)
-        {
-            action();
-        }
-        
-        pendingActions.Clear();
     }
 
     /// <summary>
