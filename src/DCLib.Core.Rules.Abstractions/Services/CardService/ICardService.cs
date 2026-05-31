@@ -17,15 +17,6 @@ public interface ICardService
     public bool CardIsPlayable(GameCardId gameCardId);
 
     /// <summary>
-    /// Gets all continuous abilities that are currently applying a specific effect on a card.
-    /// </summary>
-    /// <param name="gameCardId">The ID of the card.</param>
-    /// <param name="appliedEffect">The applied effect to filter on.</param>
-    /// <param name="reasonModifier">A reason modifier to filter the continuous abilities on.</param>
-    /// <returns>A list of abilities registered to that card that fulfil the condition(s).</returns>
-    public IList<AbilityId> GetContinuousAbilitiesWithAppliedEffect(GameCardId gameCardId, AppliedEffect appliedEffect, Reason reasonModifier = Reason.None);
-
-    /// <summary>
     /// Creates a card separately from the initilisation.
     /// </summary>
     /// <param name="player">The player to create the card for.</param>

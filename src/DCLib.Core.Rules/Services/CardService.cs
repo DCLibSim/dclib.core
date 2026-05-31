@@ -35,34 +35,6 @@ internal sealed class CardService : ICardService
         return gameCard.FieldId;
     }
 
-    public IList<AbilityId> GetContinuousAbilitiesWithAppliedEffect(GameCardId gameCardId, AppliedEffect appliedEffect, Reason reasonModifier = Reason.None)
-    {
-        return abilityRepository.GetContinuousAbilities()
-            // Check that the continuous ability is of the applied effect.
-            .Where(ability => ability.Effect == appliedEffect)
-            // Check that the continuous ability is applied to the card.
-            .Where(ability => ability.Handler.Match(
-                c => c == gameCardId,
-                _ => false,
-                _ => false))
-            // Check that its continuous condition is fulfilled. Continuous ability conditions do not have targets, such conditions should be fulfilled in the Value.
-            .Where(ability => ability.Condition(
-                ability.AbilityIdentifier,
-                GetController(gameCardId),
-                [],
-                [],
-                null,
-                null,
-                null,
-                null))
-            // Check that a continuous ability is of a particular reason modifier. Used for checking rule check reason overrides, such as Iceclad (battle),
-            // App Fuse (digivolve), DNA Digivolution (digivolve), and Burst Digivolve (digivolve)
-            .Where(ability => reasonModifier == Reason.None || (ability.ReasonModifier & (ulong) reasonModifier) > 0)
-            // Select only the ability id.
-            .Select(ability => ability.AbilityIdentifier)
-            .ToList();
-    }
-
     public int GetCardMemoryCost(GameCardId gameCardId)
     {
         return gameCardRepository.Get(gameCardId)?.CardData.Cost ?? -1;
