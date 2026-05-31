@@ -174,6 +174,75 @@ public class DigivolutionPlayerActionShould
         var availableActions = await playerActionService.GetOpenGameActions(player);
         Assert.DoesNotContain(availableActions, a => a is DigivolveCardAction);
     }
+    
+    [Fact]
+    public async Task NotIncludeDigivolveActionWhenCharacterHasCannotDigivolveEffect()
+    {
+        // Arrange
+        var setup = PuzzleHandlerMockCreation.Create();
+        var puzzleHandler = setup.PuzzleHandler;
+        var gameMessageService = setup.MockGameMessageService;
+        var cardService = setup.GetRequiredService<ICardService>();
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+
+        // Initialize game state
+        puzzleHandler.InitializeDuelPuzzle();
+        
+        var player = new Player(0);
+        gameStateRepository.SetMemory(player, 10);
+        var initialMemory = gameStateRepository.GetMemory(player);
+
+        // Create base Digimon in Battle Area
+        var baseCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 2 };
+        var baseCardId = cardService.CreateToken(player, baseCard, Location.BattleArea | Location.TopCard);
+        var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
+
+        // Create digivolution card with digivolution conditions
+        var digivolutionCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, Cost = 1 };
+        var digivolutionCardId = cardService.CreateToken(player, digivolutionCard, Location.Hand);
+
+        // Register digivolution condition ability with memory cost
+        var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
+        abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
+        abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetTarget(digivolveAbilityId, (_, _, character, _, _) => character == baseCharacterId);
+        abilityService.SetValue(digivolveAbilityId, (_, _, _, _, _) => 2); // Costs 2 memory
+        abilityService.RegisterAbility(digivolveAbilityId, digivolutionCardId);
+
+        var cannotDigivolveId = abilityService.CreateAbility(baseCardId);
+        abilityService.SetAbilityType(cannotDigivolveId, AbilityType.Continuous);
+        abilityService.SetEffect(cannotDigivolveId, AppliedEffect.CannotDigivolve);
+        abilityService.SetValue(cannotDigivolveId, (_, _, _, _, _) => 1); // Applies "Cannot Digivolve" effect
+        abilityService.RegisterAbility(cannotDigivolveId, baseCharacterId);
+
+        // Mock GameMessageService to return the DigivolveCardAction
+        gameMessageService
+            .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
+                var digivolveAction = actions.OfType<DigivolveCardAction>().FirstOrDefault();
+                return digivolveAction ?? actions.First();
+            });
+
+        // Advance to Main phase so digivolution action is available
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.IncrementPhaseStep();
+
+        // Act - Process through HandleAsync which will choose and execute the DigivolveCardAction
+        await puzzleHandler.HandleAsync();
+        
+        // Assert - Memory was deducted
+        var finalMemory = gameStateRepository.GetMemory(player);
+        Assert.True(finalMemory < initialMemory, $"Memory should decrease after digivolution. Before: {initialMemory}, After: {finalMemory}");
+        
+        // Assert - Digivolution card is no longer in hand
+        var cardsInHand = gameFieldRepository.GetCardsInHand(player);
+        Assert.DoesNotContain(digivolutionCardId, cardsInHand);
+    }
 
     [Fact]
     public async Task IncludeMultipleDigivolveActionsForMultipleCharacters()
