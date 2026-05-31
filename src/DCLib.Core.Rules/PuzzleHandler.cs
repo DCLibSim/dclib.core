@@ -38,7 +38,6 @@ public sealed class PuzzleHandler
     /// Default constructor for creating a puzzle handler.
     /// </summary>
     /// <param name="serviceProvider"></param>
-    /// <param name="abilityService"></param>
     /// <param name="gameMessageService"></param>
     public PuzzleHandler(IServiceProvider serviceProvider,
         IGameMessageService gameMessageService)
