@@ -104,50 +104,43 @@ internal sealed class AbilityContextService : IAbilityContextService
         // Use the public GetHandler method to make sure we're getting the correct handler, based on the ability type modifier.
         var handler = GetHandler(ability);
 
-        // If the ability handler is a character or player, then we simply use the same logic for returning a boolean based on the location information.
-        return handler.Match(
-            onCard: card => (gameFieldRepository.GetCardLocation(card) & ability.Location & ~Location.Field) > 0,
-            onPlayer: _ => ability.Location is Location.AllZones or Location.Unknown,
-            onCharacter: CharacterMatchesLocation);
-        
-        bool CharacterMatchesLocation(GameCharacterId characterId)
+        // Check for a character from card ability type modifier.
+        var characterFromCardModifier = ability.AbilityTypeModifier & AbilityTypeModifier.CharacterFromCard;
+        if (characterFromCardModifier == 0)
         {
-            // If the character is not in the correct location, simply return false.
-            if ((gameFieldRepository.GetCharacterLocation(characterId) & ability.Location & Location.Field) == 0)
-            {
-                return false;
-            }
+            // As there is no character from card ability type modifier, we can simply check the location of the handler based on its type.
+            return handler.Match(
+                onCard: c => (gameFieldRepository.GetCardLocation(c) & ability.Location & ~Location.Field) > 0,
+                onPlayer: _ => ability.Location is Location.AllZones or Location.Unknown,
+                onCharacter: CharacterMatchesLocation);
+        }
 
-            // If there is no ability type modifier, all of its conditions are fulfilled already.
-            var characterFromCardModifier = ability.AbilityTypeModifier & AbilityTypeModifier.CharacterFromCard;
-            if (characterFromCardModifier == AbilityTypeModifier.None)
-            {
-                return true;
-            }
-            
-            // If there is an ability type modifier, check against the original ability handler to make sure it belongs to the character
-            // in the correct location.
-            var character = characterRepository.Get(characterId)
-                            ?? throw new InvalidOperationException($"Could not find character '{characterId}' for ability '{ability.AbilityIdentifier}'.");
+        // For all character from card type modifiers, we need to make sure that the handler is actually a character, and that the original handler is actually a card,
+        // as if not then the ability is not in the correct location regardless of the character from card modifier.
+        if (handler.Value is not GameCharacterId characterId || ability.Handler.Value is not GameCardId cardId)
+        {
+            return false;
+        }
 
-            // For all character from card modifiers, the original handler must be a card.
-            var card = ability.Handler.Match<GameCardId?>(c => c, _ => null, _ => null);
-            if (card is null)
-            {
-                return false;
-            }
+        // Now check that the character is actually matching to the ability's location.
+        if (!CharacterMatchesLocation(characterId))
+        {
+            return false;
+        }
 
-            // Verify the card is in the correct location in the context of the character.
-            // ReSharper disable once SwitchExpressionHandlesSomeKnownEnumValuesWithExceptionInDefault
-            // As we have already filtered on specifically the AbilityTypeModifier.CharacterFromCard flags, we can be sure that the modifier is only one of the
-            // character from card modifiers.
-            return characterFromCardModifier switch
-            {
-                AbilityTypeModifier.Character => character.TopCard == card.Value,
-                AbilityTypeModifier.Inherited => character.DigivolutionCards.Contains(card.Value),
-                AbilityTypeModifier.Link => character.LinkedCards.Contains(card.Value),
-                _ => throw new NotSupportedException($"Character from Card Modifier '{characterFromCardModifier}' is not implemented correctly."),
-            };
+        // If there is a character from card ability type modifier, make sure that it's only fulfilled when the card is part of a character.
+        var character = characterRepository.Get(characterId);
+        return character is not null && characterFromCardModifier switch
+        {
+            AbilityTypeModifier.Character => character.TopCard == cardId,
+            AbilityTypeModifier.Inherited => character.DigivolutionCards.Contains(cardId),
+            AbilityTypeModifier.Link => character.LinkedCards.Contains(cardId),
+            _ => throw new NotSupportedException($"Character from Card Modifier '{characterFromCardModifier}' is not implemented correctly."),
+        };
+
+        bool CharacterMatchesLocation(GameCharacterId gameCharacterId)
+        {
+            return (gameFieldRepository.GetCharacterLocation(gameCharacterId) & ability.Location & Location.Field) > 0;
         }
     }
 
