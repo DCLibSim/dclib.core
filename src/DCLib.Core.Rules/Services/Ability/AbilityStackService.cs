@@ -26,26 +26,6 @@ internal sealed class AbilityStackService : IAbilityStackService
         this.abilityContextService = abilityContextService;
         this.gameStateRepository = gameStateRepository;
     }
-    
-    public bool RemoveTriggeredAbilityFromStack(AbilityId abilityId)
-    {
-        var ability = abilityRepository.GetRegisteredAbilityById(abilityId)
-            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
-        if (ability.AbilityType is not AbilityType.Triggered)
-        {
-            return false;
-        }
-
-        // Attempt to remove the ability from the stack if it exists on the most recent stack.
-        if (!abilityStackRepository.RemoveTriggeredAbility(abilityId))
-        {
-            return false;
-        }
-
-        // Regardless of whether the activation was successful, the ability was successfully popped
-        // from the stack.
-        return true;
-    }
 
     public IReadOnlyList<AbilityId> AddTriggeredAbilitiesToCluster(EventProperties properties)
     {
@@ -88,5 +68,25 @@ internal sealed class AbilityStackService : IAbilityStackService
         return (
             Player: isTurnPlayer ? turnPlayer : Player.InvertPlayer(turnPlayer),
             Abilities: abilities);
+    }
+    
+    public bool RemoveTriggeredAbilityFromStack(AbilityId abilityId)
+    {
+        var ability = abilityRepository.GetRegisteredAbilityById(abilityId)
+                      ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+        if (ability.AbilityType is not AbilityType.Triggered)
+        {
+            return false;
+        }
+
+        // Attempt to remove the ability from the stack if it exists on the most recent stack.
+        if (!abilityStackRepository.RemoveTriggeredAbility(abilityId))
+        {
+            return false;
+        }
+
+        // Regardless of whether the activation was successful, the ability was successfully popped
+        // from the stack.
+        return true;
     }
 }
