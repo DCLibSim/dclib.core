@@ -136,7 +136,7 @@ internal sealed class AbilityContextService : IAbilityContextService
                 AbilityTypeModifier.Character => character.TopCard == card.Value,
                 AbilityTypeModifier.Inherited => character.DigivolutionCards.Contains(card.Value),
                 AbilityTypeModifier.Link => character.LinkedCards.Contains(card.Value),
-                _ => throw new InvalidOperationException($"Character from Card Modifier '{characterFromCardModifier}' is not implemented correctly."),
+                _ => throw new NotSupportedException($"Character from Card Modifier '{characterFromCardModifier}' is not implemented correctly."),
             };
         }
     }
