@@ -64,7 +64,7 @@ internal sealed class GameMessageService : IGameMessageService
                 GameStateActionType.Digivolve => ("Digivolve", cardService.GetCardName(gameAction.Identifier), cardService.GetCardSetId(gameAction.Identifier)),
                 GameStateActionType.Activate => ("Activate", cardService.GetCardName(abilityService.GetHandlerCard(gameAction.Identifier)!.Value), cardService.GetCardSetId(gameAction.Identifier)),
                 GameStateActionType.Attack => ("Attack", null, null),
-                _ => throw new NotImplementedException(),
+                _ => throw new InvalidOperationException($"Game State Action: {gameAction.ActionType} is not implemented."),
             };
 
             var cardName = cardNameId.HasValue ? cardNames.GetValueOrDefault(cardNameId.Value, "???") : "";
