@@ -56,7 +56,7 @@ internal sealed class AbilityStackService : IAbilityStackService
         foreach (var ability in abilities)
         {
             // Check ability's handler is in the correct location and its trigger condition is satisfied.
-            if (abilityContextService.IsSatisfyCondition(ability, properties) == false)
+            if (!abilityContextService.IsHandlerInLocation(ability) || !abilityContextService.IsSatisfyCondition(ability, properties))
             {
                 continue;
             }

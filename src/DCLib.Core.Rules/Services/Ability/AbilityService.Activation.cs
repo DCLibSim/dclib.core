@@ -23,7 +23,7 @@ internal sealed partial class AbilityService
         }
 
         // Check the ability's handler is in its correct location and that its trigger/field state condition is satisfied.
-        if (!abilityContextService.IsSatisfyCondition(ability, properties))
+        if (!abilityContextService.IsHandlerInLocation(ability) || !abilityContextService.IsSatisfyCondition(ability, properties))
         {
             return false;
         }

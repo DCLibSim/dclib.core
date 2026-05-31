@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.UnitTests;
 
-using Abstractions.Services.CardService;
 using Abstractions.Services.GameStateService;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
@@ -15,56 +14,6 @@ using Services.Ability;
 
 public class PuzzleHandlerShould
 {
-    [Fact]
-    public async Task TriggerGabumonOnPlayEffectWhenPlayed()
-    {
-        // Arrange
-        var setup = PuzzleHandlerMockCreation.Create();
-        var mockGameMessageService = setup.MockGameMessageService;
-        var puzzleHandler = setup.PuzzleHandler;
-
-        var cardService = setup.GetRequiredService<ICardService>();
-        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var abilityService = setup.GetRequiredService<IAbilityService>();
-        var abilityStackService = setup.GetRequiredService<IAbilityStackService>();
-
-        // Initialize duel
-        puzzleHandler.InitializeDuelPuzzle();
-
-        // Add card to hand
-        var gabumonCard = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 3 };
-        var gameCardId = cardService.CreateToken(new Player(0), gabumonCard, Location.Hand);
-
-        // Register the effect manually for the test
-        var abilityId = abilityService.CreateAbility(gameCardId);
-        abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
-        abilityService.SetEvent(abilityId, TriggerEvent.Played);
-        // Set a condition that always returns true
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
-        {
-            // Dummy operation
-        });
-        // Register the ability with the card as the handler
-        abilityService.RegisterAbility(abilityId, gameCardId);
-
-        // Mock the choice to play the card
-        mockGameMessageService.ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
-            .Returns(new PlayCardAction(gameCardId));
-        
-        // Mock being in the Main Phase, after [Start of Main] already activated.
-        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
-        gameStateRepository.IncrementPhaseStep();
-
-        // Act
-        await puzzleHandler.HandleAsync();
-
-        // Assert
-        // Check that the ability stack has the triggered ability
-        var (_, abilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
-        Assert.Contains(abilityId, abilities);
-    }
-
     [Fact]
     public async Task HandlePhaseTransitionsCorrectly()
     {

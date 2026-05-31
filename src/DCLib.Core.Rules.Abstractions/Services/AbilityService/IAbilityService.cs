@@ -163,6 +163,13 @@ public interface IAbilityService
     public void SetAbilityType(AbilityId abilityId, AbilityType abilityType);
 
     /// <summary>
+    /// Sets the ability type modifier for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="modifier">The ability type modifier to set.</param>
+    public void SetAbilityTypeModifier(AbilityId abilityId, AbilityTypeModifier modifier);
+
+    /// <summary>
     /// Sets the trigger event for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>

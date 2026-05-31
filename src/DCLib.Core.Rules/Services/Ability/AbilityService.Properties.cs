@@ -37,6 +37,11 @@ internal partial class AbilityService
         abilityRepository.SetCondition(abilityId, condition);
     }
 
+    public void SetAbilityTypeModifier(AbilityId abilityId, AbilityTypeModifier modifier)
+    {
+        abilityRepository.SetAbilityTypeModifier(abilityId, modifier);
+    }
+
     public void SetDescription(AbilityId abilityId, StringIdentifier? description)
     {
         abilityRepository.SetDescription(abilityId, description);

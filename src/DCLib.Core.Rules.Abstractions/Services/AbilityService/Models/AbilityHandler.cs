@@ -48,7 +48,7 @@ public readonly struct AbilityHandler
     /// <summary>
     /// Gets the underlying value of the handler, which can be a card, character, or player.
     /// </summary>
-    public object Value => (card as object) ?? (character as object) ?? throw new InvalidOperationException("AbilityHandler has no value.");
+    public object Value => (card as object) ?? (character as object) ?? (player as object) ?? throw new InvalidOperationException("AbilityHandler has no value.");
 
     /// <summary>
     /// Matches the handler type and executes the appropriate function.
