@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.UnitTests;
 
-using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Repositories.ServiceCollectionExtensions;
 using Microsoft.Extensions.DependencyInjection;

@@ -68,9 +68,19 @@ internal sealed class AbilityContextService : IAbilityContextService
         if ((ability.AbilityTypeModifier & AbilityTypeModifier.CharacterFromCard) > 0)
         {
             return ability.Handler.Match<AbilityHandler>(
-                card => characterRepository.GetCharacterFromCard(card)!.CharacterIdentifier,
-                character => character,
-                player => player);
+                onCharacter: character => character,
+                onPlayer: player => player,
+                onCard: card =>
+                {
+                    var character = characterRepository.GetCharacterFromCard(card)?.CharacterIdentifier;
+                    if (character is not null)
+                    {
+                        return character.Value;
+                    }
+
+                    return card;
+
+                });
         }
 
         return ability.Handler;

@@ -1,7 +1,6 @@
 namespace DCLib.Core.Rules.Services.Ability;
 
 using Abstractions.Models;
-using Abstractions.Services.AbilityService;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using Repositories.AbilityRepository;

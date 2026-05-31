@@ -13,7 +13,6 @@ using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
 using NSubstitute;
-using Rules.Repositories.AbilityRepository;
 using Services.Ability;
 using Xunit;
 
