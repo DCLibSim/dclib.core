@@ -115,8 +115,8 @@ internal sealed class AbilityContextService : IAbilityContextService
                 onCharacter: CharacterMatchesLocation);
         }
 
-        // For all character from card type modifiers, we need to make sure that the handler is actually a character, and that the original handler is actually a card,
-        // as if not then the ability is not in the correct location regardless of the character from card modifier.
+        // For all character from card type modifiers, we need to make sure that the handler is actually a character, and that the original handler
+        // is actually a card. If not, then the ability is not in the correct location regardless of the character from card modifier.
         if (handler.Value is not GameCharacterId characterId || ability.Handler.Value is not GameCardId cardId)
         {
             return false;
