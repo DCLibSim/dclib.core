@@ -10,7 +10,6 @@ using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 /// </summary>
 public interface IAbilityService
 {
-    
     /// <summary>
     /// Creates a new ability with the specified source and handler.
     /// </summary>
