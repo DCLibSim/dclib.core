@@ -84,18 +84,6 @@ internal sealed class CardService : ICardService
                ?? throw new InvalidOperationException($"Card {gameCardId} does not have a controller.");
     }
 
-    public IList<AbilityId> GetDigivolutionConditions(GameCardId gameCardId, Reason reasonModifier)
-    {
-        return GetContinuousAbilitiesWithAppliedEffect(gameCardId, AppliedEffect.Digivolve, reasonModifier);
-    }
-
-    public bool CardIsDigivolveable(GameCardId gameCardId)
-    {
-        // TODO: Temporarily, always return true as the condition for it to not be digivolveable is that it has an effect that prevents it from digivolving,
-        // and we haven't implemented any such effects yet.
-        return GetContinuousAbilitiesWithAppliedEffect(gameCardId, AppliedEffect.Digivolve).Count > 0;
-    }
-
     public bool CardIsPlayable(GameCardId gameCardId)
     {
         var card = gameCardRepository.Get(gameCardId) ?? throw new InvalidOperationException($"Card was not found for {gameCardId}.");

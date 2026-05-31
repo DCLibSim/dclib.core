@@ -43,6 +43,8 @@ internal partial class AbilityRepository
 
     public IEnumerable<RegisteredAbility> GetContinuousAbilities() => continuousAbilities;
 
+    public IEnumerable<RegisteredAbility> GetDigivolutionAbilities() => digivolveAbilities;
+
     public IEnumerable<RegisteredAbility> GetManualAbilities() => activatedAbilities;
 
     public IEnumerable<RegisteredAbility> GetTriggeredAbilitiesByEvent(TriggerEvent triggerEvent)

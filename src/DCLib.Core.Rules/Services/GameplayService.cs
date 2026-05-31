@@ -6,6 +6,7 @@ using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.CardService;
 using Abstractions.Services.CharacterService;
+using Abstractions.Services.DigivolutionService;
 using Abstractions.Services.GameStateService;
 using Abstractions.Types;
 
@@ -16,51 +17,36 @@ internal sealed class GameplayService
 {
     private readonly ICardService cardService;
     private readonly ICharacterService characterService;
+    private readonly IDigivolutionService digivolutionService;
     private readonly IGameStateService gameStateService;
     private readonly AbilityService abilityService;
 
     public GameplayService(
         ICardService cardService,
         ICharacterService characterService,
+        IDigivolutionService digivolutionService,
         IGameStateService gameStateService,
         AbilityService abilityService)
     {
         this.cardService = cardService;
         this.characterService = characterService;
+        this.digivolutionService = digivolutionService;
         this.gameStateService = gameStateService;
         this.abilityService = abilityService;
     }
     
     public bool CanDigivolveAnyCondition(GameCardId cardId, GameCharacterId characterId, AbilityId? reasonAbility, Reason reasonModifier = Reason.None)
     {
-        var cardCanDigivolve = cardService.CardIsDigivolveable(cardId);
-        var characterCanDigivolve = characterService.IsDigivolveable(characterId);
-        if (!cardCanDigivolve || characterCanDigivolve == false)
+        // Check that the card can digivolve from a specific character. If not, prematurely end the 
+        if (!digivolutionService.CardIsDigivolveable(cardId, reasonModifier, characterId, reasonAbility))
         {
             return false;
         }
         
         var cardController = cardService.GetController(cardId);
         
-        // Check if the card has the ability to override its own digivolution requirement(s).
-        var ignoreDigivolutionRequirements = cardService.GetContinuousAbilitiesWithAppliedEffect(cardId, AppliedEffect.DigivolveRequirementIgnore)
-            .Any(ability => abilityService.GetTarget(ability)(
-                ability,
-                cardId,
-                characterId,
-                cardController,
-                reasonAbility));
-        
         // Get the (active) digivolution conditions belonging to the card.
-        var digivolutionConditions = cardService.GetDigivolutionConditions(cardId, reasonModifier)
-            // Check that the digivolution condition is fulfilled. Digivolution condition abilities have targets, such conditions should be fulfilled in the Target.
-            // If it's possible to ignore a digivolution condition, we can skip the target check.
-            .Where(ability => ignoreDigivolutionRequirements || abilityService.GetTarget(ability)(
-                ability,
-                cardId,
-                characterId,
-                cardController,
-                reasonAbility))
+        var digivolutionConditions = digivolutionService.GetDigivolutionConditions(cardId, reasonModifier, characterId, reasonAbility)
             // TODO: Checking cost needs to also handle conditional checking of cost reductions, even if some cost reductions may not be fulfilled by time of digivolving.
             .Any(ability =>
             {

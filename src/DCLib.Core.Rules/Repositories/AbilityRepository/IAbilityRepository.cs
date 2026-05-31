@@ -132,6 +132,12 @@ internal interface IAbilityRepository
     public IEnumerable<RegisteredAbility> GetContinuousAbilities();
 
     /// <summary>
+    /// Gets all digivolution condition abilities in the repository.
+    /// </summary>
+    /// <returns>An enumerable of all digivolution abilities.</returns>
+    public IEnumerable<RegisteredAbility> GetDigivolutionAbilities();
+
+    /// <summary>
     /// Gets the description for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>

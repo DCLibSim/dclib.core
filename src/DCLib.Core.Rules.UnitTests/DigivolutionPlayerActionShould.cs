@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests;
 
+using Abstractions.Services.DigivolutionService;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
@@ -8,7 +9,6 @@ using DCLib.Core.Rules.Abstractions.Services.CardService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
@@ -411,6 +411,7 @@ public class DigivolutionPlayerActionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
         var cardService = setup.GetRequiredService<ICardService>();
+        var digivolutionService = setup.GetRequiredService<IDigivolutionService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
 
@@ -424,7 +425,7 @@ public class DigivolutionPlayerActionShould
         var cardId = cardService.CreateToken(player, card, Location.Hand);
 
         // Check WITHOUT ability
-        var isDigivolveable1 = cardService.CardIsDigivolveable(cardId);
+        var isDigivolveable1 = digivolutionService.CardIsDigivolveable(cardId);
         Assert.False(isDigivolveable1, "Card should NOT be digivolveable without ability");
 
         // Register ability
@@ -437,7 +438,7 @@ public class DigivolutionPlayerActionShould
         abilityService.RegisterAbility(abilityId, cardId);
 
         // Check WITH ability
-        var isDigivolveable2 = cardService.CardIsDigivolveable(cardId);
+        var isDigivolveable2 = digivolutionService.CardIsDigivolveable(cardId);
         Assert.True(isDigivolveable2, "Card should be digivolveable after registering ability");
 
         // Check that we can find the continuous abilities
@@ -455,7 +456,7 @@ public class DigivolutionPlayerActionShould
         var gameStateService = setup.GetRequiredService<IGameStateService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
+        var digivolutionService = setup.GetRequiredService<IDigivolutionService>();
 
         puzzleHandler.InitializeDuelPuzzle();
 
@@ -481,7 +482,7 @@ public class DigivolutionPlayerActionShould
 
         // Test GetMatchingCards with CardIsDigivolveable filter
         var cardsCanDigivolve = gameStateService.GetMatchingCards(
-            filter: (c, _) => cardService.CardIsDigivolveable(c),
+            filter: (c, _) => digivolutionService.CardIsDigivolveable(c),
             referencePlayer: player,
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,
