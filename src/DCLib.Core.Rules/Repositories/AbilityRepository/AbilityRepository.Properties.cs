@@ -478,6 +478,14 @@ internal partial class AbilityRepository
         var ability = ResolveAbility(abilityId);
         ability?.Value = value;
     }
+    
+    public (Location Owner, Location Opponent)? GetTargetLocation(AbilityId abilityId)
+        => ResolveAbility(abilityId)?.TargetLocation;
+
+    public void SetTargetLocation(AbilityId abilityId, Location owner, Location opponent)
+    {
+        ResolveAbility(abilityId)?.TargetLocation = (owner, opponent);
+    }
 
     // -------------------------------------------------------------------------
     // Source / OriginalSource  (init-only; getters only — see note above)

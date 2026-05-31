@@ -123,7 +123,7 @@ public class Ability
     /// The trigger condition of the ability, if an event is triggered. This determines
     /// if the effect can be triggered based off the event parameters to prepare it for activation.
     /// </summary>
-    public ConditionFunc Condition { get; set; } = DefaultFunctions.DefaultConditionFunction;
+    public ConditionFunc? Condition { get; set; } = null;
 
     /// <summary>
     /// The activation condition of the ability, if this condition is not fulfilled the effect will
@@ -150,6 +150,11 @@ public class Ability
     /// Used by continuous abilities to check if applies to a specific card, character, player, or ability.
     /// </summary>
     public TargetFunc Target { get; set; } = DefaultFunctions.DefaultTargetFunction;
+
+    /// <summary>
+    /// Used by continuous abilities to filter down which locations to get cards or characters from.
+    /// </summary>
+    public (Location Owner, Location Opponent) TargetLocation { get; set; } = (Location.AllZones, Location.AllZones);
 
     /// <summary>
     /// Determines whether the effect is active for a continuous ability.
