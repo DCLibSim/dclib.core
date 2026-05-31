@@ -8,6 +8,8 @@ using Types;
 /// Implementations should determine whether cards or characters can participate in
 /// digivolution, enumerate applicable digivolution conditions, and evaluate a
 /// specific digivolution condition against a character source.
+///
+/// It does not check memory costs or other costs associated with digivolution, only whether the card and character meet the conditions to digivolve.
 /// </summary>
 public interface IDigivolutionService
 {

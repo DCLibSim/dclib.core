@@ -47,11 +47,11 @@ public class DigivolutionPlayerActionShould
 
         // Register digivolution condition ability with memory cost
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Continuous);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
         abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbilityId, (_, _, character, _, _) => character == baseCharacterId);
-        abilityService.SetValue(digivolveAbilityId, _ => 2); // Costs 2 memory
+        abilityService.SetValue(digivolveAbilityId, (_, _, _, _, _) => 2); // Costs 2 memory
         abilityService.RegisterAbility(digivolveAbilityId, digivolutionCardId);
 
         // Mock GameMessageService to return the DigivolveCardAction
@@ -151,11 +151,11 @@ public class DigivolutionPlayerActionShould
 
         // Register digivolution ability with a target condition that never matches
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Continuous);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
         abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbilityId, (_, _, _, _, _) => false); // Target condition always fails
-        abilityService.SetValue(digivolveAbilityId, _ => 1);
+        abilityService.SetValue(digivolveAbilityId, (_, _, _, _, _) => 1);
         abilityService.RegisterAbility(digivolveAbilityId, digivolutionCardId);
 
         // Mock GameMessageService to just take first action (end turn or pass)
@@ -212,19 +212,19 @@ public class DigivolutionPlayerActionShould
 
         // Register digivolution condition abilities - each targets a specific character
         var abilityId1 = abilityService.CreateAbility(digivolutionCardId1);
-        abilityService.SetAbilityType(abilityId1, AbilityType.Continuous);
+        abilityService.SetAbilityType(abilityId1, AbilityType.Digivolve);
         abilityService.SetEffect(abilityId1, AppliedEffect.Digivolve);
         abilityService.SetCondition(abilityId1, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(abilityId1, (_, _, character, _, _) => character == baseCharacterId1);
-        abilityService.SetValue(abilityId1, _ => 1);
+        abilityService.SetValue(abilityId1, (_, _, _, _, _) => 1);
         abilityService.RegisterAbility(abilityId1, digivolutionCardId1);
 
         var abilityId2 = abilityService.CreateAbility(digivolutionCardId2);
-        abilityService.SetAbilityType(abilityId2, AbilityType.Continuous);
+        abilityService.SetAbilityType(abilityId2, AbilityType.Digivolve);
         abilityService.SetEffect(abilityId2, AppliedEffect.Digivolve);
         abilityService.SetCondition(abilityId2, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(abilityId2, (_, _, character, _, _) => character == baseCharacterId2);
-        abilityService.SetValue(abilityId2, _ => 1);
+        abilityService.SetValue(abilityId2, (_, _, _, _, _) => 1);
         abilityService.RegisterAbility(abilityId2, digivolutionCardId2);
 
         // Mock GameMessageService to return the first DigivolveCardAction
@@ -289,11 +289,11 @@ public class DigivolutionPlayerActionShould
 
         // Register digivolution condition ability that requires memory
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Continuous);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
         abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbilityId, (_, _, _, _, _) => true);
-        abilityService.SetValue(digivolveAbilityId, abilityId => 5); // Costs 5 memory
+        abilityService.SetValue(digivolveAbilityId, (_, _, _, _, _) => 5); // Costs 5 memory
         abilityService.RegisterAbility(digivolveAbilityId, digivolutionCardId);
 
         // Mock GameMessageService to just take first action (end turn or pass)
@@ -345,20 +345,20 @@ public class DigivolutionPlayerActionShould
 
         // First digivolution condition - costs 1 memory, targets baseCharacter
         var digivolveAbility1 = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbility1, AbilityType.Continuous);
+        abilityService.SetAbilityType(digivolveAbility1, AbilityType.Digivolve);
         abilityService.SetEffect(digivolveAbility1, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbility1, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbility1, (_, _, character, _, _) => character == baseCharacterId);
-        abilityService.SetValue(digivolveAbility1, _ => 1);
+        abilityService.SetValue(digivolveAbility1, (_, _, _, _, _) => 1);
         abilityService.RegisterAbility(digivolveAbility1, digivolutionCardId);
 
         // Second digivolution condition - costs 3 memory, targets baseCharacter
         var digivolveAbility2 = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbility2, AbilityType.Continuous);
+        abilityService.SetAbilityType(digivolveAbility2, AbilityType.Digivolve);
         abilityService.SetEffect(digivolveAbility2, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbility2, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbility2, (_, _, character, _, _) => character == baseCharacterId);
-        abilityService.SetValue(digivolveAbility2, _ => 3);
+        abilityService.SetValue(digivolveAbility2, (_, _, _, _, _) => 3);
         abilityService.RegisterAbility(digivolveAbility2, digivolutionCardId);
 
         // Create "When Digivolving" ability to verify it gets triggered
@@ -430,19 +430,18 @@ public class DigivolutionPlayerActionShould
 
         // Register ability
         var abilityId = abilityService.CreateAbility(cardId);
-        abilityService.SetAbilityType(abilityId, AbilityType.Continuous);
-        abilityService.SetEffect(abilityId, AppliedEffect.Digivolve);
+        abilityService.SetAbilityType(abilityId, AbilityType.Digivolve);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(abilityId, (_, _, _, _, _) => true);
-        abilityService.SetValue(abilityId, _ => 1);
+        abilityService.SetValue(abilityId, (_, _, _, _, _) => 1);
         abilityService.RegisterAbility(abilityId, cardId);
 
         // Check WITH ability
         var isDigivolveable2 = digivolutionService.CardIsDigivolveable(cardId);
         Assert.True(isDigivolveable2, "Card should be digivolveable after registering ability");
 
-        // Check that we can find the continuous abilities
-        var conditions = cardService.GetContinuousAbilitiesWithAppliedEffect(cardId, AppliedEffect.Digivolve);
+        // Check that we can find the digivolution conditions
+        var conditions = digivolutionService.GetDigivolutionConditions(cardId, Reason.None);
         Assert.True(conditions.Count > 0, $"Should find at least 1 condition, found {conditions.Count}");
     }
 
@@ -473,11 +472,10 @@ public class DigivolutionPlayerActionShould
         var digivolutionCardId = cardService.CreateToken(player, digivolutionCard, Location.Hand);
 
         var abilityId = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(abilityId, AbilityType.Continuous);
-        abilityService.SetEffect(abilityId, AppliedEffect.Digivolve);
+        abilityService.SetAbilityType(abilityId, AbilityType.Digivolve);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(abilityId, (_, _, _, _, _) => true);
-        abilityService.SetValue(abilityId, _ => 1);
+        abilityService.SetValue(abilityId, (_, _, _, _, _) => 1);
         abilityService.RegisterAbility(abilityId, digivolutionCardId);
 
         // Test GetMatchingCards with CardIsDigivolveable filter

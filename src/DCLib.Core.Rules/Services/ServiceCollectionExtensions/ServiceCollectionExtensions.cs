@@ -4,6 +4,7 @@ using Ability;
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.CardService;
 using Abstractions.Services.CharacterService;
+using Abstractions.Services.DigivolutionService;
 using Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,7 @@ public static class ServiceCollectionExtensions
         serviceBuilder.TryAddScoped<AbilityService>();
         serviceBuilder.TryAddScoped<IAbilityService>(sp => sp.GetRequiredService<AbilityService>());
         serviceBuilder.TryAddScoped<IAbilityStackService>(sp => sp.GetRequiredService<AbilityService>());
+        serviceBuilder.TryAddScoped<IAbilityContextService, AbilityContextService>();
         serviceBuilder.TryAddScoped<ICardService, CardService>();
         serviceBuilder.TryAddScoped<ICharacterService, CharacterService>();
         serviceBuilder.TryAddScoped<IGameStateService, GameStateService>();
@@ -31,6 +33,8 @@ public static class ServiceCollectionExtensions
         serviceBuilder.TryAddScoped<ITurnService, TurnService>();
         serviceBuilder.TryAddScoped<PlayerActionService>();
         serviceBuilder.TryAddScoped<PlayerService>();
+        serviceBuilder.TryAddScoped<IContinuousAbilityService, ContinuousAbilityService>();
+        serviceBuilder.TryAddScoped<IDigivolutionService, DigivolutionService>();
         return serviceBuilder;
     }
 }

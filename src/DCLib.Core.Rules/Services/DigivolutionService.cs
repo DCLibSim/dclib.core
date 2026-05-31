@@ -48,7 +48,7 @@ internal sealed class DigivolutionService : IDigivolutionService
         }
         
         // Check that there are no continuous abilities applied to the character that prevent it from digivolving.
-        return continuousAbilityService.GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
+        return !continuousAbilityService.GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
             .Any(CannotDigivolve);
         
         bool CannotDigivolve(AbilityId ignoreAbilityId)

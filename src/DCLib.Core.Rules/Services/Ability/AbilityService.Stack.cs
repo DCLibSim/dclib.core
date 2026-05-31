@@ -46,7 +46,7 @@ internal sealed partial class AbilityService
 
             // Check if the ability fulfils its conditions.
             var handlerPlayer = GetHandlerPlayer(ability);
-            var success = ability.Condition(
+            var success = ability.Condition is null || ability.Condition(
                 ability: ability.AbilityIdentifier,
                 user: handlerPlayer,
                 targetCards: properties.TargetCards,

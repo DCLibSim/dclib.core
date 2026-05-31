@@ -44,6 +44,7 @@ public sealed class PuzzleHandler
         IGameMessageService gameMessageService)
     {
         this.abilityService = abilityService;
+        this.gameMessageService = gameMessageService;
         this.abilityStackService = serviceProvider.GetRequiredService<IAbilityStackService>();
         this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
