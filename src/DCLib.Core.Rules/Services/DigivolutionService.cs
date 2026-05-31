@@ -95,7 +95,13 @@ internal sealed class DigivolutionService : IDigivolutionService
 
     public bool ConditionCanDigivolveFromCharacter(AbilityId digivolveConId, GameCardId cardId, GameCharacterId characterId, AbilityId? reasonAbilityId = null)
     {
-        var digivolveCon = abilityRepository.GetAbilityById(digivolveConId)!;
+        var digivolveCon = abilityRepository.GetRegisteredAbilityById(digivolveConId)!;
+        
+        // Check that the digivolution conditions are met, such that the card is in the correct location and the board state is satisfied.
+        if (!abilityContextService.IsHandlerInLocation(digivolveCon) || !abilityContextService.IsSatisfyCondition(digivolveCon))
+        {
+            return false;
+        }
         
         // Check that the character can digivolve at all, and does not have an effect applied that prevents it from digivolving.
         // This is done by removing the card from the parameters.
