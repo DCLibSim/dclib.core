@@ -65,7 +65,7 @@ internal sealed class AbilityContextService : IAbilityContextService
     {
         // If the ability has an instance, inherited, or link modifier, we need to get the character that is handling the ability instead of the card.
         // As it's actually an original ability registered to the card, that needs to be treated as if it was registered to the character.
-        if ((ability.AbilityTypeModifier & (AbilityTypeModifier.CharacterFromCard)) > 0)
+        if ((ability.AbilityTypeModifier & AbilityTypeModifier.CharacterFromCard) > 0)
         {
             return ability.Handler.Match<AbilityHandler>(
                 card => characterRepository.GetCharacterFromCard(card)!.CharacterIdentifier,
