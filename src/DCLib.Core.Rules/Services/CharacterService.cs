@@ -62,4 +62,15 @@ internal sealed class CharacterService : ICharacterService
         var topCard = character?.TopCard is not null ? gameCardRepository.Get(character.TopCard) : null;
         return topCard?.CardData.CardType.HasFlag(CardTypes.Tamer);
     }
+
+    public bool? IsCanSuspend(GameCharacter character)
+    {
+        return character.Suspended == Position.Unsuspended;
+    }
+
+    public bool? IsSuspended(GameCharacter character)
+    {
+        return character.Suspended == Position.Suspended;
+    }
+
 }
