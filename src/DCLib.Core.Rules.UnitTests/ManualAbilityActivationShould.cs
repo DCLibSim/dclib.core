@@ -19,7 +19,6 @@ public class ManualAbilityActivationShould
         var mockGameMessageService = setup.MockGameMessageService;
         var puzzleHandler = setup.PuzzleHandler;
 
-        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
 
         // Initialize duel and create a character with a top card
@@ -28,10 +27,11 @@ public class ManualAbilityActivationShould
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), topCard, Location.BattleArea);
 
         // Create activated ability registered to the character
+        var activated = false;
         var abilityId = abilityService.CreateAbility(topCard);
         abilityService.SetAbilityType(abilityId, AbilityType.Activated);
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) => gameStateRepository.AddMemory(player, 3));
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => activated = true);
         abilityService.RegisterAbility(abilityId, characterId);
 
         // Make sure we're in Main phase action step
@@ -45,14 +45,15 @@ public class ManualAbilityActivationShould
             {
                 offered = ci.ArgAt<IEnumerable<IGameStateAction>>(1);
                 var act = offered.OfType<ActivateAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId) as IGameStateAction;
-                return Task.FromResult<IGameStateAction>(act ?? new PassTurnAction());
+                return Task.FromResult(act ?? new PassTurnAction());
             });
 
         // Act
         await puzzleHandler.HandleAsync();
 
         // Assert - operation should have executed and changed memory
-        Assert.Equal(3, gameStateRepository.GetMemory(new Player(0)));
+        Assert.Contains(offered!, a => a is ActivateAbilityAction act && act.AbilityId == abilityId);
+        Assert.True(activated, "Activated ability's operation should have executed");
     }
 
     [Fact]
@@ -93,13 +94,14 @@ public class ManualAbilityActivationShould
             {
                 offered = ci.ArgAt<IEnumerable<IGameStateAction>>(1);
                 var act = offered.OfType<ActivateAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId) as IGameStateAction;
-                return Task.FromResult<IGameStateAction>(act ?? new PassTurnAction());
+                return Task.FromResult(act ?? new PassTurnAction());
             });
 
         // Act
         await puzzleHandler.HandleAsync();
 
         // Assert
+        Assert.Contains(offered!, a => a is ActivateAbilityAction act && act.AbilityId == abilityId);
         Assert.Equal(4, gameStateRepository.GetMemory(new Player(0)));
     }
 
@@ -140,13 +142,14 @@ public class ManualAbilityActivationShould
             {
                 offered = ci.ArgAt<IEnumerable<IGameStateAction>>(1);
                 var act = offered.OfType<ActivateAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId) as IGameStateAction;
-                return Task.FromResult<IGameStateAction>(act ?? new PassTurnAction());
+                return Task.FromResult(act ?? new PassTurnAction());
             });
 
         // Act
         await puzzleHandler.HandleAsync();
 
         // Assert
+        Assert.Contains(offered!, a => a is ActivateAbilityAction act && act.AbilityId == abilityId);
         Assert.Equal(5, gameStateRepository.GetMemory(new Player(0)));
     }
 
@@ -165,12 +168,13 @@ public class ManualAbilityActivationShould
         var topCard = puzzleHandler.AddCardToLocation(new Player(0), new Card { SetId = "C1", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 0 }, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), topCard, Location.BattleArea);
 
+        var activated = false;
         var abilityId = abilityService.CreateAbility(topCard);
         abilityService.SetAbilityType(abilityId, AbilityType.Activated);
         // Set Condition to false - manual offering currently respects Condition
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => false);
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) => gameStateRepository.AddMemory(player, 6));
+        abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) => activated = true);
         abilityService.RegisterAbility(abilityId, characterId);
 
         setup.GetRequiredService<IGameStateRepository>().AdvanceToPhase(TurnPhase.Main);
@@ -183,14 +187,15 @@ public class ManualAbilityActivationShould
             {
                 offered = ci.ArgAt<IEnumerable<IGameStateAction>>(1);
                 var act = offered.OfType<ActivateAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId) as IGameStateAction;
-                return Task.FromResult<IGameStateAction>(act ?? new PassTurnAction());
+                return Task.FromResult(act ?? new PassTurnAction());
             });
 
         // Act
         await puzzleHandler.HandleAsync();
 
         // Assert - Condition is respected, so operation should not have executed
-        Assert.Equal(0, gameStateRepository.GetMemory(new Player(0)));
+        Assert.DoesNotContain(offered!, a => a is ActivateAbilityAction act && act.AbilityId == abilityId);
+        Assert.False(activated, "Activated ability's operation should not have executed when Condition is false");
     }
 
     [Fact]
