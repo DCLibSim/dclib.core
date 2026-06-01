@@ -22,6 +22,7 @@ internal sealed class PlayerActionService
     private readonly ICharacterService characterService;
     private readonly IDigivolutionService digivolutionService;
     private readonly IGameStateService gameStateService;
+    private readonly IManualAbilityService manualAbilityService;
     private readonly GameplayService gameplayService;
 
     public PlayerActionService(
@@ -31,6 +32,7 @@ internal sealed class PlayerActionService
         ICharacterService characterService,
         IDigivolutionService digivolutionService,
         IGameStateService gameStateService,
+        IManualAbilityService manualAbilityService,
         GameplayService gameplayService)
     {
         this.abilityService = abilityService;
@@ -39,17 +41,18 @@ internal sealed class PlayerActionService
         this.characterService = characterService;
         this.digivolutionService = digivolutionService;
         this.gameStateService = gameStateService;
+        this.manualAbilityService = manualAbilityService;
         this.gameplayService = gameplayService;
     }
 
-    public bool ActivateAbility(AbilityId abilityId)
+    public bool ActivateManualAbility(AbilityId abilityId)
     {
-        // Check if it's an immediate ability that can be activated in the immediate trigger cluster.
-
-        // Activate the ability.
         var result = abilityService.ActivateAbility(abilityId);
+        
+        // TODO: Add Rules processing check step here, for 0 DP deletion, extra link removal, and etc.
+        
+        // Trigger abilities that were triggered by the activated ability.
         abilityStackService.AddTriggerClusterToAbilityStack();
-
         return result;
     }
 
@@ -103,7 +106,11 @@ internal sealed class PlayerActionService
                 .Select(ch => (Card: c, Character: ch)));
         var digivolveableCards = cardsCanDigivolve.Select(cch => new DigivolveCardAction(cch.Card, cch.Character)); 
         
-        return [new PassTurnAction(), ..playableCards, ..digivolveableCards, ];
+        // Get list of abilities that can be activated in the main phase.
+        var manualAbilities = manualAbilityService.GetActiveManualAbilities(player);
+        var manualAbiilityActions = manualAbilities.Select(a => new ActivateAbilityAction(a));
+        
+        return [new PassTurnAction(), ..playableCards, ..digivolveableCards, ..manualAbiilityActions];
     }
 
     public bool DigivolveCard(Player actionPlayer, GameCardId gameCardId, AbilityId digivolutionCondition, GameCharacterId characterId)
@@ -115,6 +122,12 @@ internal sealed class PlayerActionService
         return success;
     }
 
+    public void PassTurn(Player turnPlayer)
+    {
+        gameStateService.SetMemory(turnPlayer, -3);
+        abilityStackService.AddTriggerClusterToAbilityStack();
+    }
+
     public bool PlayCard(Player actionPlayer, GameCardId gameCardId)
     {
         var result = gameplayService.PlayCards([gameCardId], actionPlayer, actionPlayer);
@@ -122,11 +135,5 @@ internal sealed class PlayerActionService
         // Set abilities to 'pending activation' that triggered from playing the card(s).
         abilityStackService.AddTriggerClusterToAbilityStack();
         return result > 0;
-    }
-
-    public void PassTurn(Player turnPlayer)
-    {
-        gameStateService.SetMemory(turnPlayer, -3);
-        abilityStackService.AddTriggerClusterToAbilityStack();
     }
 }
