@@ -18,23 +18,27 @@ public enum GameStateActionType
     /// </summary>
     Play = 1,
     /// <summary>
-    /// An action where the player uses an Option card.
-    /// Associated with a <see cref="GameCardId"/>.
-    /// </summary>
-    Use = 2,
-    /// <summary>
     /// An action where the player can Digivolve into a Digimon card.
     /// Associated with a <see cref="GameCardId"/>.
     /// </summary>
-    Digivolve = 3,
+    Digivolve = 2,
     /// <summary>
     /// An action where the player can activate an Ability.
     /// Associated with a <see cref="AbilityId"/>.
     /// </summary>
-    Activate = 4,
+    Activate = 3,
     /// <summary>
     /// An action where the player can attack with a Digimon stack.
     /// Associated with a <see cref="GameCharacterId"/>.
     /// </summary>
-    Attack = 5,
+    Attack = 4,
+    /// <summary>
+    /// An action where the player uses an Option card.
+    /// Associated with a <see cref="GameCardId"/>.
+    /// </summary>
+    /// <remarks>
+    /// Thinking of removing this, as it might be possible for Options to also be activateable in [Counter] timing. In which case,
+    /// we need to make it an ability modifier instead.
+    /// </remarks>
+    Use = 5,
 }

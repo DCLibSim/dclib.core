@@ -127,6 +127,9 @@ public sealed class PuzzleHandler
             case PlayCardAction playCardAction:
                 playerActionService.PlayCard(turnPlayer, playCardAction.GameCardId);
                 break;
+            case ActivateAbilityAction activateAbilityAction:
+                playerActionService.ActivateManualAbility(activateAbilityAction.AbilityId);
+                break;
             case DigivolveCardAction digivolveCardAction:
                 // Get all available digivolution conditions, even special digivolution requirements.
                 var availableCardDigivolutions = digivolutionService.GetDigivolutionConditions(digivolveCardAction.GameCardId, Reason.None)
