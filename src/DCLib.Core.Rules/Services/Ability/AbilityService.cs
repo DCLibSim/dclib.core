@@ -19,7 +19,7 @@ internal sealed partial class AbilityService : IAbilityService
 
     private readonly IAbilityStackRepository abilityStackRepository;
     
-    private readonly IAbilityContextService abilityContextService;
+    private readonly IQueryAbilityService queryAbilityService;
 
     private readonly IGameFieldRepository gameFieldRepository;
 
@@ -36,14 +36,14 @@ internal sealed partial class AbilityService : IAbilityService
     public AbilityService(
         IAbilityRepository abilityRepository,
         IAbilityStackRepository abilityStackRepository,
-        IAbilityContextService abilityContextService,
+        IQueryAbilityService queryAbilityService,
         IGameFieldRepository gameFieldRepository,
         IGameCharacterRepository gameCharacterRepository,
         IGameStateRepository gameStateRepository)
     {
         this.abilityRepository = abilityRepository;
         this.abilityStackRepository = abilityStackRepository;
-        this.abilityContextService = abilityContextService;
+        this.queryAbilityService = queryAbilityService;
         this.gameFieldRepository = gameFieldRepository;
         this.gameCharacterRepository = gameCharacterRepository;
         this.gameStateRepository = gameStateRepository;
@@ -104,6 +104,6 @@ internal sealed partial class AbilityService : IAbilityService
              return eventProperties.ReasonPlayer;
          }
 
-         return abilityContextService.GetHandlerPlayer(ability);
+         return queryAbilityService.GetHandlerPlayer(ability);
      }
 }

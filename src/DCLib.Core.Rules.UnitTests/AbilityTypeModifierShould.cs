@@ -23,7 +23,7 @@ public class AbilityTypeModifierShould
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
-        var abilityContextService = setup.GetRequiredService<IAbilityContextService>();
+        var abilityContextService = setup.GetRequiredService<IQueryAbilityService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
@@ -73,7 +73,7 @@ public class AbilityTypeModifierShould
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
-        var abilityContextService = setup.GetRequiredService<IAbilityContextService>();
+        var abilityContextService = setup.GetRequiredService<IQueryAbilityService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();

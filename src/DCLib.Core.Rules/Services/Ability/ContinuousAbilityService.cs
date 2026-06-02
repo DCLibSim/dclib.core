@@ -89,7 +89,7 @@ internal interface IContinuousAbilityService
 internal sealed class ContinuousAbilityService : IContinuousAbilityService
 {
     private readonly IAbilityRepository abilityRepository;
-    private readonly IAbilityContextService contextService;
+    private readonly IQueryAbilityService service;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameStateService gameStateService;
@@ -107,13 +107,13 @@ internal sealed class ContinuousAbilityService : IContinuousAbilityService
 
     public ContinuousAbilityService(
         IAbilityRepository abilityRepository,
-        IAbilityContextService contextService,
+        IQueryAbilityService service,
         IGameFieldRepository gameFieldRepository,
         IGameCharacterRepository gameCharacterRepository,
         IGameStateService gameStateService)
     {
         this.abilityRepository = abilityRepository;
-        this.contextService = contextService;
+        this.service = service;
         this.gameFieldRepository = gameFieldRepository;
         this.gameCharacterRepository = gameCharacterRepository;
         this.gameStateService = gameStateService;
@@ -169,7 +169,7 @@ internal sealed class ContinuousAbilityService : IContinuousAbilityService
     
     public bool IsActive(RegisteredAbility ability, EventProperties? eventProperties = null)
     {
-        return ability.AbilityType is AbilityType.Continuous && contextService.IsHandlerInLocation(ability) && contextService.IsSatisfyCondition(ability, eventProperties);
+        return ability.AbilityType is AbilityType.Continuous && service.IsHandlerInLocation(ability) && service.IsSatisfyCondition(ability, eventProperties);
     }
 
     public void UpdateAppliedEffects(EventProperties? eventProperties = null)
@@ -188,13 +188,13 @@ internal sealed class ContinuousAbilityService : IContinuousAbilityService
             // If the ability does not have a field effect, then it will only ever apply to itself.
             if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field))
             {
-                contextService.GetHandler(ability).Match(
+                service.GetHandler(ability).Match(
                     card => AddAppliedEffectToCard(ability.AbilityIdentifier, card),
                     character => AddAppliedEffectToCharacter(ability.AbilityIdentifier, character),
                     player => AddAppliedEffectToPlayer(ability.AbilityIdentifier, player));
             }
             
-            var abilityHandlerPlayer = contextService.GetHandlerPlayer(ability);
+            var abilityHandlerPlayer = service.GetHandlerPlayer(ability);
             if (ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Player))
             {
                 // If the ability affects a player, we check that the target location is not 0 (which would indicate it doesn't target said player at all),

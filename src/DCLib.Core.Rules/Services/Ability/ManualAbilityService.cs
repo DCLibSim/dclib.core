@@ -19,16 +19,16 @@ internal interface IManualAbilityService
 
 internal sealed class ManualAbilityService : IManualAbilityService
 {
-    private readonly IAbilityContextService abilityContextService;
+    private readonly IQueryAbilityService queryAbilityService;
     private readonly IAbilityRepository abilityRepository;
     private readonly IGameStateService gameStateService;
 
     public ManualAbilityService(
-        IAbilityContextService abilityContextService,
+        IQueryAbilityService queryAbilityService,
         IAbilityRepository abilityRepository,
         IGameStateService gameStateService)
     {
-        this.abilityContextService = abilityContextService;
+        this.queryAbilityService = queryAbilityService;
         this.abilityRepository = abilityRepository;
         this.gameStateService = gameStateService;
     }
@@ -37,11 +37,11 @@ internal sealed class ManualAbilityService : IManualAbilityService
     {
         return abilityRepository.GetManualAbilities()
             // Make sure the ability belongs to the turn player
-            .Where(ability => abilityContextService.GetHandlerPlayer(ability) == turnPlayer)
+            .Where(ability => queryAbilityService.GetHandlerPlayer(ability) == turnPlayer)
             // Make sure the ability's handler is in the correct location and the ability is active.
-            .Where(abilityContextService.IsHandlerInLocation)
+            .Where(queryAbilityService.IsHandlerInLocation)
             // Make sure that the ability's condition to activate is satisfied.
-            .Where(ability => abilityContextService.IsSatisfyCondition(ability))
+            .Where(ability => queryAbilityService.IsSatisfyCondition(ability))
             .Select(ability => ability.AbilityIdentifier);
     }
 }

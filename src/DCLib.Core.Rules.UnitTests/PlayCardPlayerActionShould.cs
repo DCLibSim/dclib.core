@@ -131,7 +131,7 @@ public class PlayCardPlayerActionShould
         var cardService = setup.GetRequiredService<ICardService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
-        var abilityContextService = setup.GetRequiredService<IAbilityContextService>();
+        var abilityContextService = setup.GetRequiredService<IQueryAbilityService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
 

@@ -25,7 +25,7 @@ public static class ServiceCollectionExtensions
     {
         serviceBuilder.TryAddScoped<IAbilityService, AbilityService>();
         serviceBuilder.TryAddScoped<IAbilityStackService, AbilityStackService>();
-        serviceBuilder.TryAddScoped<IAbilityContextService, AbilityContextService>();
+        serviceBuilder.TryAddScoped<IQueryAbilityService, QueryAbilityService>();
         serviceBuilder.TryAddScoped<ICardService, CardService>();
         serviceBuilder.TryAddScoped<ICharacterService, CharacterService>();
         serviceBuilder.TryAddScoped<IGameStateService, GameStateService>();

@@ -8,7 +8,7 @@ using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 
-internal interface IAbilityContextService
+internal interface IQueryAbilityService
 {
     /// <summary>
     /// Gets the actual handler of the ability, which isn't obfuscated by the ability type modifier.
@@ -45,13 +45,13 @@ internal interface IAbilityContextService
 /// As well as checking which player handles the ability based on the ability's handler.
 /// It is for methods that are shared between all different ability types.
 /// </summary>
-internal sealed class AbilityContextService : IAbilityContextService
+internal sealed class QueryAbilityService : IQueryAbilityService
 {
     private readonly IAbilityRepository abilityRepository;
     private readonly IGameCharacterRepository characterRepository;
     private readonly IGameFieldRepository gameFieldRepository;
 
-    public AbilityContextService(
+    public QueryAbilityService(
         IAbilityRepository abilityRepository,
         IGameCharacterRepository characterRepository,
         IGameFieldRepository gameFieldRepository)

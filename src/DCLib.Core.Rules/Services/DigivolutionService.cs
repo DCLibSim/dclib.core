@@ -10,18 +10,18 @@ using Repositories.GameFieldRepository;
 
 internal sealed class DigivolutionService : IDigivolutionService
 {
-    private readonly IAbilityContextService abilityContextService;
+    private readonly IQueryAbilityService queryAbilityService;
     private readonly IAbilityRepository abilityRepository;
     private readonly IContinuousAbilityService continuousAbilityService;
     private readonly IGameFieldRepository fieldRepository;
 
     public DigivolutionService(
-        IAbilityContextService abilityContextService,
+        IQueryAbilityService queryAbilityService,
         IAbilityRepository abilityRepository,
         IContinuousAbilityService continuousAbilityService,
         IGameFieldRepository fieldRepository)
     {
-        this.abilityContextService = abilityContextService;
+        this.queryAbilityService = queryAbilityService;
         this.abilityRepository = abilityRepository;
         this.continuousAbilityService = continuousAbilityService;
         this.fieldRepository = fieldRepository;
@@ -75,7 +75,7 @@ internal sealed class DigivolutionService : IDigivolutionService
     {
         return abilityRepository.GetDigivolutionAbilities()
             // Check that the digivolution ability is applied to the card.
-            .Where(ability => abilityContextService.GetHandler(ability).Match(
+            .Where(ability => queryAbilityService.GetHandler(ability).Match(
                 c => c == gameCardId,
                 _ => false,
                 _ => false))
@@ -84,9 +84,9 @@ internal sealed class DigivolutionService : IDigivolutionService
             .Where(ability => reasonModifier == Reason.None || (ability.ReasonModifier & (ulong) reasonModifier) > 0)
             // While generally digivolution abilities should not have locations, and should be usable in all locations.
             // If a location exists, we should check against it.
-            .Where(abilityContextService.IsHandlerInLocation)
+            .Where(queryAbilityService.IsHandlerInLocation)
             // Check that the digivolution ability's conditions are satisfied in the current game state.
-            .Where(ability => abilityContextService.IsSatisfyCondition(ability))
+            .Where(ability => queryAbilityService.IsSatisfyCondition(ability))
             // Check that the character is undefined, or that the condition can digivolve from the character.
             .Where(ability => characterId is null || ConditionCanDigivolveFromCharacter(ability.AbilityIdentifier, gameCardId, characterId.Value, reasonAbilityId))
             // Select only the ability id.
@@ -99,7 +99,7 @@ internal sealed class DigivolutionService : IDigivolutionService
         var digivolveCon = abilityRepository.GetRegisteredAbilityById(digivolveConId)!;
         
         // Check that the digivolution conditions are met, such that the card is in the correct location and the board state is satisfied.
-        if (!abilityContextService.IsHandlerInLocation(digivolveCon) || !abilityContextService.IsSatisfyCondition(digivolveCon))
+        if (!queryAbilityService.IsHandlerInLocation(digivolveCon) || !queryAbilityService.IsSatisfyCondition(digivolveCon))
         {
             return false;
         }

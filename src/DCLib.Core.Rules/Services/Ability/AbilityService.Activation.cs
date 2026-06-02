@@ -23,7 +23,7 @@ internal sealed partial class AbilityService
         }
 
         // Check the ability's handler is in its correct location and that its trigger/field state condition is satisfied.
-        if (!abilityContextService.IsHandlerInLocation(ability) || !abilityContextService.IsSatisfyCondition(ability, properties))
+        if (!queryAbilityService.IsHandlerInLocation(ability) || !queryAbilityService.IsSatisfyCondition(ability, properties))
         {
             return false;
         }
@@ -37,7 +37,7 @@ internal sealed partial class AbilityService
             return false;
         }
 
-        var handlerPlayer = abilityContextService.GetHandlerPlayer(ability);
+        var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
         // Check the activation condition has been fulfilled.
         if (!ability.Activation(
             ability.AbilityIdentifier,

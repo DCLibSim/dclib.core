@@ -13,18 +13,18 @@ internal sealed class AbilityStackService : IAbilityStackService
 {
     private readonly IAbilityRepository abilityRepository;
     private readonly IAbilityStackRepository abilityStackRepository;
-    private readonly IAbilityContextService abilityContextService;
+    private readonly IQueryAbilityService queryAbilityService;
     private readonly IGameStateRepository gameStateRepository;
 
     public AbilityStackService(
         IAbilityRepository abilityRepository,
         IAbilityStackRepository abilityStackRepository,
-        IAbilityContextService abilityContextService,
+        IQueryAbilityService queryAbilityService,
         IGameStateRepository gameStateRepository)
     {
         this.abilityRepository = abilityRepository;
         this.abilityStackRepository = abilityStackRepository;
-        this.abilityContextService = abilityContextService;
+        this.queryAbilityService = queryAbilityService;
         this.gameStateRepository = gameStateRepository;
     }
 
@@ -36,14 +36,14 @@ internal sealed class AbilityStackService : IAbilityStackService
         foreach (var ability in abilities)
         {
             // Check ability's handler is in the correct location and its trigger condition is satisfied.
-            if (!abilityContextService.IsHandlerInLocation(ability) || !abilityContextService.IsSatisfyCondition(ability, properties))
+            if (!queryAbilityService.IsHandlerInLocation(ability) || !queryAbilityService.IsSatisfyCondition(ability, properties))
             {
                 continue;
             }
 
             abilitiesTriggered.Add(ability.AbilityIdentifier);
             var turnPlayer = gameStateRepository.GetTurnPlayer();
-            if (turnPlayer == abilityContextService.GetHandlerPlayer(ability))
+            if (turnPlayer == queryAbilityService.GetHandlerPlayer(ability))
             {
                 triggerCluster.TurnPlayerAbilities.Add(new TriggeredAbility(ability, properties));
             }
