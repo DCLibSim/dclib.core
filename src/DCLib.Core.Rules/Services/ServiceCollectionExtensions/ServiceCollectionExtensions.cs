@@ -10,6 +10,7 @@ using DCLib.Core.Rules.Abstractions.Services;
 using FieldQueryUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using StateServices;
 
 /// <summary>
 /// A set of extension methods for related to registering game services.
@@ -24,9 +25,9 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection RegisterGameServices(this IServiceCollection serviceBuilder)
     {
         serviceBuilder.RegisterFieldQueryUtilities();
+        serviceBuilder.RegisterAbilityStateServices();
         
         serviceBuilder.TryAddScoped<IAbilityService, AbilityService>();
-        serviceBuilder.TryAddScoped<IAbilityStackService, AbilityStackService>();
         serviceBuilder.TryAddScoped<ICardService, CardService>();
         serviceBuilder.TryAddScoped<ICharacterService, CharacterService>();
         serviceBuilder.TryAddScoped<IGameStateService, GameStateService>();
@@ -34,9 +35,7 @@ public static class ServiceCollectionExtensions
         serviceBuilder.TryAddScoped<ITurnService, TurnService>();
         serviceBuilder.TryAddScoped<PlayerActionService>();
         serviceBuilder.TryAddScoped<PlayerService>();
-        serviceBuilder.TryAddScoped<IContinuousAbilityService, ContinuousAbilityService>();
         serviceBuilder.TryAddScoped<IDigivolutionService, DigivolutionService>();
-        serviceBuilder.TryAddScoped<IManualAbilityService, ManualAbilityService>();
         return serviceBuilder;
     }
 }

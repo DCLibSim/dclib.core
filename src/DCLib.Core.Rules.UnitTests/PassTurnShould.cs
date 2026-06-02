@@ -9,6 +9,7 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using Services.Ability;
 using NSubstitute;
+using StateServices;
 using Xunit;
 
 public class PassTurnShould
@@ -22,7 +23,7 @@ public class PassTurnShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var abilityStackService = setup.GetRequiredService<IAbilityStackService>();
+        var abilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
@@ -86,7 +87,7 @@ public class PassTurnShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var abilityStackService = setup.GetRequiredService<IAbilityStackService>();
+        var abilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();

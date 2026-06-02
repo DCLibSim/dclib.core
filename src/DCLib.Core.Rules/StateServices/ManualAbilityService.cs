@@ -1,10 +1,10 @@
-namespace DCLib.Core.Rules.Services.Ability;
+namespace DCLib.Core.Rules.StateServices;
 
-using Abstractions.Models;
-using Abstractions.Services.GameStateService;
-using Abstractions.Types;
-using FieldQueryUtilities;
-using Repositories.AbilityRepository;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.GameStateService;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.FieldQueryUtilities;
+using DCLib.Core.Rules.Repositories.AbilityRepository;
 
 internal interface IManualAbilityService
 {

@@ -1,22 +1,54 @@
-namespace DCLib.Core.Rules.Services.Ability;
+namespace DCLib.Core.Rules.StateServices;
 
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Types;
-using FieldQueryUtilities;
-using Repositories.AbilityRepository;
-using Repositories.AbilityStackRepository;
-using Repositories.AbilityStackRepository.Models;
-using Repositories.GameStateRepository;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.FieldQueryUtilities;
+using DCLib.Core.Rules.Repositories.AbilityRepository;
+using DCLib.Core.Rules.Repositories.AbilityStackRepository;
+using DCLib.Core.Rules.Repositories.AbilityStackRepository.Models;
+using DCLib.Core.Rules.Repositories.GameStateRepository;
 
-internal sealed class AbilityStackService : IAbilityStackService
+/// <summary>
+/// Manages the stack of triggered abilities, handling activation order and clustering for game events.
+/// </summary>
+internal interface ITriggeredAbilityStackService
+{
+    /// <summary>
+    /// Adds the current trigger cluster to the ability stack for processing.
+    /// </summary>
+    /// <returns>True if the cluster was added successfully.</returns>
+    public bool AddTriggerClusterToAbilityStack();
+
+    /// <summary>
+    /// Adds triggered abilities that match the event properties to a new cluster.
+    /// </summary>
+    /// <param name="properties">The properties of the triggering event.</param>
+    /// <returns>A read-only list of ability IDs added to the cluster.</returns>
+    public IReadOnlyList<AbilityId> AddTriggeredAbilitiesToCluster(EventProperties properties);
+
+    /// <summary>
+    /// Retrieves the player and their triggered abilities ready for activation.
+    /// </summary>
+    /// <returns>A tuple containing the player and their activatable abilities.</returns>
+    public (Player Player, IEnumerable<AbilityId> Abilities) GetTriggeredAbilitiesToActivate();
+    
+    /// <summary>
+    /// Activates a specific triggered ability from the stack.
+    /// </summary>
+    /// <param name="abilityId">The ID of the triggered ability to activate.</param>
+    /// <returns>True if activation succeeded, false otherwise.</returns>
+    public bool RemoveTriggeredAbilityFromStack(AbilityId abilityId);
+}
+
+internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackService
 {
     private readonly IAbilityRepository abilityRepository;
     private readonly IAbilityStackRepository abilityStackRepository;
     private readonly IQueryAbilityService queryAbilityService;
     private readonly IGameStateRepository gameStateRepository;
 
-    public AbilityStackService(
+    public TriggeredAbilityStackService(
         IAbilityRepository abilityRepository,
         IAbilityStackRepository abilityStackRepository,
         IQueryAbilityService queryAbilityService,

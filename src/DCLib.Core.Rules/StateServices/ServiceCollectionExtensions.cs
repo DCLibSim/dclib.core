@@ -1,0 +1,15 @@
+namespace DCLib.Core.Rules.StateServices;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+internal static class ServiceCollectionExtensions
+{
+    public static IServiceCollection RegisterAbilityStateServices(this IServiceCollection serviceBuilder)
+    {
+        serviceBuilder.TryAddScoped<IAppliedEffectService, AppliedEffectService>();
+        serviceBuilder.TryAddScoped<IManualAbilityService, ManualAbilityService>();
+        serviceBuilder.TryAddScoped<ITriggeredAbilityStackService, TriggeredAbilityStackService>();
+        return serviceBuilder;
+    }
+}

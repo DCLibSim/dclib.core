@@ -1,21 +1,21 @@
-namespace DCLib.Core.Rules.Services.Ability;
+namespace DCLib.Core.Rules.StateServices;
 
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Services.GameStateService;
-using Abstractions.Types;
-using FieldQueryUtilities;
-using Models;
-using Repositories.AbilityRepository;
-using Repositories.GameCharacterRepository;
-using Repositories.GameFieldRepository;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Services.GameStateService;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.FieldQueryUtilities;
+using DCLib.Core.Rules.Models;
+using DCLib.Core.Rules.Repositories.AbilityRepository;
+using DCLib.Core.Rules.Repositories.GameCharacterRepository;
+using DCLib.Core.Rules.Repositories.GameFieldRepository;
 
 /// <summary>
 /// Provides services for managing the lifecycle and application of continuous abilities.
 /// Tracks which continuous abilities are active, queries applied effects on game entities,
 /// and updates the active ability state when game state changes occur.
 /// </summary>
-internal interface IContinuousAbilityService
+internal interface IAppliedEffectService
 {
     /// <summary>
     /// Gets all currently active continuous abilities.
@@ -86,7 +86,7 @@ internal interface IContinuousAbilityService
     public void UpdateAppliedEffects(EventProperties? eventProperties = null);
 }
 
-internal sealed class ContinuousAbilityService : IContinuousAbilityService
+internal sealed class AppliedEffectService : IAppliedEffectService
 {
     private readonly IAbilityRepository abilityRepository;
     private readonly IQueryAbilityService service;
@@ -105,7 +105,7 @@ internal sealed class ContinuousAbilityService : IContinuousAbilityService
     private readonly Dictionary<GameCharacterId, HashSet<AbilityId>> appliedEffectsToCharacters = new();
     private readonly Dictionary<Player, HashSet<AbilityId>> appliedEffectsToPlayers = new();
 
-    public ContinuousAbilityService(
+    public AppliedEffectService(
         IAbilityRepository abilityRepository,
         IQueryAbilityService service,
         IGameFieldRepository gameFieldRepository,

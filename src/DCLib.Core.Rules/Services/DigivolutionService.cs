@@ -1,29 +1,29 @@
 namespace DCLib.Core.Rules.Services;
 
-using Ability;
 using Abstractions.Models;
 using Abstractions.Services.DigivolutionService;
 using Abstractions.Types;
 using FieldQueryUtilities;
 using Repositories.AbilityRepository;
 using Repositories.GameFieldRepository;
+using StateServices;
 
 internal sealed class DigivolutionService : IDigivolutionService
 {
     private readonly IQueryAbilityService queryAbilityService;
     private readonly IAbilityRepository abilityRepository;
-    private readonly IContinuousAbilityService continuousAbilityService;
+    private readonly IAppliedEffectService appliedEffectService;
     private readonly IGameFieldRepository fieldRepository;
 
     public DigivolutionService(
         IQueryAbilityService queryAbilityService,
         IAbilityRepository abilityRepository,
-        IContinuousAbilityService continuousAbilityService,
+        IAppliedEffectService appliedEffectService,
         IGameFieldRepository fieldRepository)
     {
         this.queryAbilityService = queryAbilityService;
         this.abilityRepository = abilityRepository;
-        this.continuousAbilityService = continuousAbilityService;
+        this.appliedEffectService = appliedEffectService;
         this.fieldRepository = fieldRepository;
     }
 
@@ -49,7 +49,7 @@ internal sealed class DigivolutionService : IDigivolutionService
         }
         
         // Check that there are no continuous abilities applied to the character that prevent it from digivolving.
-        return !continuousAbilityService.GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
+        return !appliedEffectService.GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
             .Any(CannotDigivolve);
         
         bool CannotDigivolve(AbilityId ignoreAbilityId)
@@ -106,14 +106,14 @@ internal sealed class DigivolutionService : IDigivolutionService
         
         // Check that the character can digivolve at all, and does not have an effect applied that prevents it from digivolving.
         // This is done by removing the card from the parameters.
-        if (continuousAbilityService.GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
+        if (appliedEffectService.GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
             .Any(CannotDigivolve))
         {
             return false;
         }
         
         // Check if the card is affected by a continuous ability that allows it to ignore conditions.
-        if (continuousAbilityService.GetAppliedEffectsForCard(cardId, AppliedEffect.DigivolveRequirementIgnore)
+        if (appliedEffectService.GetAppliedEffectsForCard(cardId, AppliedEffect.DigivolveRequirementIgnore)
             .Any(CanIgnoreDigivolutionCondition))
         {
             return true;

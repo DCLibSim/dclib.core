@@ -12,6 +12,7 @@ using FieldQueryUtilities;
 using NSubstitute;
 using Rules.Repositories.GameStateRepository;
 using Services.Ability;
+using StateServices;
 using Xunit;
 
 public class PlayCardPlayerActionShould
@@ -27,7 +28,7 @@ public class PlayCardPlayerActionShould
         var cardService = setup.GetRequiredService<ICardService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var abilityStackService = setup.GetRequiredService<IAbilityStackService>();
+        var abilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
@@ -79,7 +80,7 @@ public class PlayCardPlayerActionShould
         var cardService = setup.GetRequiredService<ICardService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var abilityStackService = setup.GetRequiredService<IAbilityStackService>();
+        var abilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();

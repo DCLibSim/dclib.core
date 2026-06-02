@@ -10,6 +10,7 @@ using Abstractions.Services.CharacterService;
 using Abstractions.Services.DigivolutionService;
 using Abstractions.Services.GameStateService;
 using Abstractions.Types;
+using StateServices;
 
 /// <summary>
 /// Service for gameplay actions that involve orchestrating multiple services.
@@ -21,7 +22,7 @@ internal sealed class GameplayService
     private readonly IDigivolutionService digivolutionService;
     private readonly IGameStateService gameStateService;
     private readonly IAbilityService abilityService;
-    private readonly IAbilityStackService abilityStackService;
+    private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public GameplayService(
         ICardService cardService,
@@ -29,14 +30,14 @@ internal sealed class GameplayService
         IDigivolutionService digivolutionService,
         IGameStateService gameStateService,
         IAbilityService abilityService,
-        IAbilityStackService abilityStackService)
+        ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.cardService = cardService;
         this.characterService = characterService;
         this.digivolutionService = digivolutionService;
         this.gameStateService = gameStateService;
         this.abilityService = abilityService;
-        this.abilityStackService = abilityStackService;
+        this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
     
     public bool CanDigivolveAnyCondition(GameCardId cardId, GameCharacterId characterId, AbilityId? reasonAbility, Reason reasonModifier = Reason.None)
@@ -107,7 +108,7 @@ internal sealed class GameplayService
         // Trigger on play abilities.
         var digivolveEventReason = Reason.Digivolve | GetEventReasonForAbility(digivolveCondition);
 
-        abilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Digivolved,
             ReasonAbility = digivolveCondition,
@@ -155,7 +156,7 @@ internal sealed class GameplayService
         }
 
         // Trigger on play abilities.
-        abilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Played,
             ReasonAbility = reasonAbility,
