@@ -1,6 +1,8 @@
 namespace DCLib.Core.Rules.Repositories.GameStateRepository;
 
+using Abstractions.Services.GameStateService.Types;
 using Abstractions.Types;
+using Models;
 
 internal interface IGameStateRepository
 {
@@ -22,6 +24,12 @@ internal interface IGameStateRepository
     /// <param name="memoryCost">The memory cost the player is attempting to pay.</param>
     /// <returns>If the player is allowed to pay that amount of memory.</returns>
     public bool CanPayCost(Player player, int memoryCost);
+    
+    /// <summary>
+    /// Gets all information state-based information related to an ongoing attack.
+    /// </summary>
+    /// <returns>The attack step, the attacker, the attack target.</returns>
+    public AttackState? GetAttackState();
     
     /// <summary>
     /// Gets the information about what the turn count currently is.

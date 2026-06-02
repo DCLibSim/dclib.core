@@ -2,6 +2,7 @@
 
 using Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Delegates;
+using Abstractions.Services.GameStateService.Types;
 using DCLib.Core.Data;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
@@ -71,13 +72,21 @@ public sealed class PuzzleHandler
             playerActionService.ActivateTriggeredAbility(GetRegisteredAbility(chosenAbility));
             return;
         }
+        
+        // If an attack is in process and has changed something, we should return to make sure we repeat the entire handler orchestration.
+        if (HandleAttackTransition())
+        {
+            
+        }
 
+        // If the turn transition has processed something, we should return to make sure we repeat the entire handler orchestration.
         if (HandleTurnTransition())
         {
             return;
         }
-
-        // If there are no triggered abilities proceed to next step or phase, unless we are in an Open Game State (Main Phase with no effects triggered).
+        
+        // If the Phase has transitioned in some way, return so we make sure to repeat the entire handler orchestration.
+        // The only way to proceed is to be in the Main Phase with no effects triggered, which is the only point in time where we would be in an open game state.
         if (HandlePhaseTransition())
         {
             return;
@@ -174,6 +183,49 @@ public sealed class PuzzleHandler
     public AbilityId RegisterAbility(AbilityId abilityId, GameCardId handler) =>
         abilityService.RegisterAbility(abilityId, handler);
 
+    private bool HandleAttackTransition()
+    {
+        // Get the step of the attack we are in.
+        var attackStep = gameStateService.GetAttackStep();
+        if (attackStep is null)
+        {
+            return false;
+        }
+
+        switch (attackStep)
+        {
+            case AttackStep.Declaration:
+                // As the attack's "when attack" effects should've triggered already before this by the attack declaration method.
+                // We simply need to trigger Counter effects and progress to Counter step.
+                return true;
+            case AttackStep.Counter:
+                break;
+            case AttackStep.Blocker:
+                break;
+            case AttackStep.Battle:
+                break;
+            case AttackStep.Security:
+                break;
+            case AttackStep.Player:
+                break;
+            case AttackStep.EndOfAttack:
+                break;
+            case AttackStep.AttackCleanup:
+                break;
+            case null:
+                break;
+            default:
+                throw new ArgumentOutOfRangeException();
+        }
+        
+        // Handle the step of the attack process we are in.
+        var attacker = gameStateService.GetAttacker();
+        var attackTarget = gameStateService.GetAttackTarget();
+        var isAttackingPlayer = gameStateService.GetAttackTargetPlayer();
+        
+        return false;
+    }
+
     private async Task<bool> HandlePlayerActionChoice(CancellationToken cancellationToken)
     {
         // Get all available gameplay actions.
@@ -182,7 +234,7 @@ public sealed class PuzzleHandler
         var chosenGameAction = await gameMessageService.ChooseOpenGameStateAction(turnPlayer, openGameActions, cancellationToken);
         switch (chosenGameAction)
         {
-            case PassTurnAction passTurnAction:
+            case PassTurnAction _:
                 playerActionService.PassTurn(turnPlayer);
                 break;
             case PlayCardAction playCardAction:
@@ -192,6 +244,9 @@ public sealed class PuzzleHandler
                 break;
             case ActivateAbilityAction activateAbilityAction:
                 playerActionService.ActivateManualAbility(GetRegisteredAbility(activateAbilityAction.AbilityId));
+                break;
+            case AttackAction attackAbilityAction:
+                playerActionService.DeclareAttack(turnPlayer, attackAbilityAction.AttackerId, attackAbilityAction.AttackTargetId);
                 break;
             case DigivolveCardAction digivolveCardAction:
                 // Get all available digivolution conditions, even special digivolution requirements.

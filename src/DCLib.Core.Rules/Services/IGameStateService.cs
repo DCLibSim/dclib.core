@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.Services;
 
 using Abstractions.Models;
+using Abstractions.Services.GameStateService.Types;
 using Abstractions.Types;
 
 /// <summary>
@@ -11,6 +12,10 @@ internal interface IGameStateService
     public void InitializePlayerFields();
     public bool CanPayCost(Player player, int cost);
     public int DrawCards(Player player, int number);
+    public AttackStep? GetAttackStep();
+    public GameCharacterId? GetAttacker();
+    public GameCharacterId? GetAttackTarget();
+    public Player? GetAttackTargetPlayer();
     public IEnumerable<GameCard> GetMatchingCards(
         Func<GameCard, object?[], bool>? filter,
         Player referencePlayer,

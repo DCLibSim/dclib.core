@@ -2,10 +2,13 @@ namespace DCLib.Core.Rules.Repositories.GameStateRepository;
 
 using Abstractions.Models;
 using Abstractions.Types;
+using Models;
 
 internal sealed class GameStateRepository : IGameStateRepository
 {
     private readonly Dictionary<AbilityId, int> abilityActivationCount = new();
+
+    private AttackState? attackState = null;
     
     /// <summary>
     /// The memory gauge of the game, it will always be positive for player 0 (starting player), and negative for player 1 (other player).
@@ -56,6 +59,11 @@ internal sealed class GameStateRepository : IGameStateRepository
         // Get the memory for a specific player.
         var modifier = GetMemoryModifier(player);
         return ((memory * modifier) - memoryCost) > -10;
+    }
+
+    public AttackState? GetAttackState()
+    {
+        return attackState;
     }
 
     public int GetMemory(Player player)

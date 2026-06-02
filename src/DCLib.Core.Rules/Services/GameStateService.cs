@@ -7,6 +7,7 @@ using AtomicActions;
 using FieldQueryUtilities;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
+using Abstractions.Services.GameStateService.Types;
 
 /// <summary>
 /// Defines the rules and the actions performable by effects on the game state,
@@ -52,6 +53,14 @@ internal sealed class GameStateService : IGameStateService
     {
         return moveZoneService.DrawCards(player, number);
     }
+
+    public AttackStep? GetAttackStep() => gameStateRepository.GetAttackState()?.Step;
+
+    public GameCharacterId? GetAttacker() => gameStateRepository.GetAttackState()?.Attacker;
+
+    public GameCharacterId? GetAttackTarget() => gameStateRepository.GetAttackState()?.Target;
+
+    public Player? GetAttackTargetPlayer() => gameStateRepository.GetAttackState()?.TargetPlayer;
 
     public IEnumerable<GameCard> GetMatchingCards(
         Func<GameCard, object?[], bool>? filter,
