@@ -6,7 +6,7 @@ graph TD
     GameServices["Gameplay Services"]
     EffectScripts["Effect Scripts"]
     CardData["Card Data Library"]
-    GameAbstractions["Gameplay Service Abstractions"]
+    GameAbstractions["Gameplay API Services"]
     DataLibrary["Data Library"]
 
     UIClient -->|network| Server
@@ -19,75 +19,67 @@ graph TD
     CardData --> DataLibrary
 ```
 
-# Gameplay Services
-```mermaid
-graph TD
-    PlayerActionService --> GameStateService
-    PlayerActionService --> AbilityService
-    GameStateService --> AbilityRepository
-    GameStateService --> GameFieldRepository
-    GameStateService --> InstanceRepository
-    AbilityService --> AbilityRepository
-    AbilityService --> GameStateRepository
-    AbilityService --> GameFieldRepository
-    GameCardService --> GameCardRepository
-    GameInstanceService --> InstanceRepository
-```
+# Internal Service Layering
+As the internal service implementations are complex, and require various dependencies on each other. We require designing a layering system to avoid accidental circular dependencies and to ensure that the services are properly decoupled. The layering system is as follows:
+1. Game Handler/Puzzle Handler (Top Layer)
+2. Public API (Lua Implmentations, only exposes IDs instead of internal objects)
+3. Gameplay Services
+4. Entity Services
+   1. Entity Query Services
+   2. Entity State Services (manipulates the state of entities)
+5. Repositories (Bottom Layer)
 
-```mermaid
-classDiagram
-%% Domain Entities (with bidirectional IDs)
-    class GameCard {
-        +Id
-        +Name
-        +AssignedAbilityIds
-    }
+Additionally:
+- The Public API is **not used by the Puzzle Handler**
+- Gameplay Services and below are considered **internal engine layers**
+- The Puzzle Handler interacts only with Gameplay Services
 
-    class GameInstance {
-        +Id
-        +Name
-        +AssignedAbilityIds
-    }
+## 1. Game Handler / Puzzle Handler (Top Layer)
+### Game Execution Orchestrator
 
-    class Ability {
-        +Id
-        +GameCardId
-        +GameInstanceId
-    }
+The Puzzle Handler is the top-level execution system responsible for driving the entire game flow. It orchestrates gameplay sequences such as turns, phases, and scripted scenarios, and coordinates the execution of Gameplay Services. It does not implement rules or manage state directly, and it remains fully decoupled from persistence and internal entity structures.
 
-    class Field {
-        +Zones
-        +CardPositions
-    }
+---
 
-%% Dependencies / Relationships
-    GameInstance --> GameCard : contains (via ContainedCardIds)
-    GameCard --> Ability : owns (via AssignedAbilityIds)
-    GameInstance --> Ability : owns (AssignedAbilityIds)
-    Ability --> GameCard : parentId
-    Ability --> GameInstance : parentId
-    Field --> GameCard : contains (via card IDs)
-    Field --> GameInstance : contains (via instance IDs)
-```
+## 2. Public API (Lua Implementation Layer)
+### External Scripting Interface (ID-Based Access Only)
 
-## Game State Service
-The game state service is the overall component responsible for evaluating the rules of the game and manges the following services:
-* Game Field Service
-* Instance Service
-* Game Card Service
-* Ability Service
+The Public API provides a controlled external interface for Lua scripts. It exposes game functionality using only entity IDs and primitive data types, ensuring that no internal objects or references are leaked outside the engine. This layer acts as a sandboxed boundary for external interaction and routes requests into internal Gameplay or Entity Services.
 
-## Game Field Service
-The Game Field Services manages the areas in which cards exist and move between for a single player. This includes zones such as the player's hand, deck, trash, and the play (battle + breeding) area. It ensures that cards are properly tracked and that their states are updated as they move through different zones.
+---
 
-## Instance Service
-The instance service is responsible for managing individual play area instances. Each instance represents either a Digimon or Tamer. It is also responsible for creating and managing each instance.
+## 3. Gameplay Services
+### Core Rules and Game Mechanics Execution Layer
 
-## Game Card Service
-The game card service handles the creation, modification, and management of cards within the game. It ensures that cards are properly instantiated with their attributes and abilities, and it manages any changes to card states during gameplay.
+Gameplay Services implement the core rules of the game and define how actions are resolved. This includes combat resolution, turn progression, triggers, effects, and other game mechanics. These services coordinate Entity Services to read and mutate state but do not directly access repositories or expose internal data structures externally.
 
-## Ability Service
-The ability service manages the abilities associated with cards. It is responsible for creating, managing, and retrieving the abilities associated with a card or card(s).
+---
+
+## 4. Entity Services
+### Domain State Ownership and Entity Interaction Layer
+
+Entity Services are responsible for managing the authoritative state of domain entities such as Characters and Cards. They ensure consistency across entity data and related structures, and act as the primary interface for reading and modifying entity state. They are split into Query and State responsibilities to separate read-only traversal from mutation logic.
+
+---
+
+### 4.1 Entity Query Services
+#### Read-Only Entity Traversal and State Projection Layer
+
+Entity Query Services provide read-only access to entity data and relationships. They are responsible for traversing and aggregating game state across multiple entities, such as retrieving all cards in a zone or resolving ownership chains. These services do not modify state and may compose multiple Entity State Services and repositories to build projections of the current game state.
+
+---
+
+### 4.2 Entity State Services
+#### Entity State Mutation and Consistency Management Layer
+
+Entity State Services are responsible for authoritative mutation of entity state and maintaining consistency between related data sources. This includes updating entity attributes, managing relationships, and synchronizing with supporting systems such as spatial indexes. These services may coordinate multiple repositories to ensure state integrity but do not implement gameplay rules.
+
+---
+
+## 5. Repositories (Bottom Layer)
+## Raw Data Storage and Persistence Layer
+
+Repositories are the lowest-level persistence layer responsible for storing and retrieving raw entity data. They provide basic CRUD operations and simple indexing capabilities without containing any game logic, validation rules, or cross-entity orchestration. They serve as the foundation upon which all higher-level services operate.
 
 # Lua Classes/Services
 ```mermaid

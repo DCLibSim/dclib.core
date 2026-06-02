@@ -1,12 +1,12 @@
-namespace DCLib.Core.Rules.Services.Ability;
+namespace DCLib.Core.Rules.EntityServices;
 
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Types;
-using Models;
-using Repositories.AbilityRepository;
-using Repositories.GameCharacterRepository;
-using Repositories.GameFieldRepository;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Models;
+using DCLib.Core.Rules.Repositories.AbilityRepository;
+using DCLib.Core.Rules.Repositories.GameCharacterRepository;
+using DCLib.Core.Rules.Repositories.GameFieldRepository;
 
 internal interface IAbilityContextService
 {

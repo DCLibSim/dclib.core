@@ -7,6 +7,7 @@ using Abstractions.Services.CharacterService;
 using Abstractions.Services.DigivolutionService;
 using Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Services;
+using EntityServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

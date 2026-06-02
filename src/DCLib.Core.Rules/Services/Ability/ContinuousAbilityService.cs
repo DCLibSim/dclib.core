@@ -4,6 +4,7 @@ using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameStateService;
 using Abstractions.Types;
+using EntityServices;
 using Models;
 using Repositories.AbilityRepository;
 using Repositories.GameCharacterRepository;

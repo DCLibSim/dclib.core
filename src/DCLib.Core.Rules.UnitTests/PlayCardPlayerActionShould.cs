@@ -8,6 +8,7 @@ using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
+using EntityServices;
 using NSubstitute;
 using Rules.Repositories.GameStateRepository;
 using Services.Ability;

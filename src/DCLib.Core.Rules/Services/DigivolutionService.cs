@@ -4,6 +4,7 @@ using Ability;
 using Abstractions.Models;
 using Abstractions.Services.DigivolutionService;
 using Abstractions.Types;
+using EntityServices;
 using Repositories.AbilityRepository;
 using Repositories.GameFieldRepository;
 

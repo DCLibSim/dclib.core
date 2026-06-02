@@ -7,6 +7,7 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
+using EntityServices;
 using Services.Ability;
 using Xunit;
 
