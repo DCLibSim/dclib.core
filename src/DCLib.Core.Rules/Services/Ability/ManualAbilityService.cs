@@ -3,7 +3,7 @@ namespace DCLib.Core.Rules.Services.Ability;
 using Abstractions.Models;
 using Abstractions.Services.GameStateService;
 using Abstractions.Types;
-using EntityServices;
+using FieldQueryUtilities;
 using Repositories.AbilityRepository;
 
 internal interface IManualAbilityService

@@ -1,10 +1,10 @@
-namespace DCLib.Core.Rules.EntityServices;
+namespace DCLib.Core.Rules.FieldQueryUtilities;
 
-using Abstractions.Models;
-using Abstractions.Types;
-using Repositories.GameCardRepository;
-using Repositories.GameCharacterRepository;
-using Repositories.GameFieldRepository;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Repositories.GameCardRepository;
+using DCLib.Core.Rules.Repositories.GameCharacterRepository;
+using DCLib.Core.Rules.Repositories.GameFieldRepository;
 
 /// <summary>
 /// A service for querying the game field for entities matching certain criteria.

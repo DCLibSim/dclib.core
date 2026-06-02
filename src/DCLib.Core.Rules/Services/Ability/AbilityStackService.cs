@@ -3,7 +3,7 @@ namespace DCLib.Core.Rules.Services.Ability;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
-using EntityServices;
+using FieldQueryUtilities;
 using Repositories.AbilityRepository;
 using Repositories.AbilityStackRepository;
 using Repositories.AbilityStackRepository.Models;

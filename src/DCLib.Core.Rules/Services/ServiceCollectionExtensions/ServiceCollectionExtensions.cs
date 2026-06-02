@@ -7,7 +7,7 @@ using Abstractions.Services.CharacterService;
 using Abstractions.Services.DigivolutionService;
 using Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Services;
-using EntityServices;
+using FieldQueryUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -23,9 +23,10 @@ public static class ServiceCollectionExtensions
     /// <returns><paramref name="serviceBuilder"/>.</returns>
     public static IServiceCollection RegisterGameServices(this IServiceCollection serviceBuilder)
     {
+        serviceBuilder.RegisterFieldQueryUtilities();
+        
         serviceBuilder.TryAddScoped<IAbilityService, AbilityService>();
         serviceBuilder.TryAddScoped<IAbilityStackService, AbilityStackService>();
-        serviceBuilder.TryAddScoped<IQueryAbilityService, QueryAbilityService>();
         serviceBuilder.TryAddScoped<ICardService, CardService>();
         serviceBuilder.TryAddScoped<ICharacterService, CharacterService>();
         serviceBuilder.TryAddScoped<IGameStateService, GameStateService>();

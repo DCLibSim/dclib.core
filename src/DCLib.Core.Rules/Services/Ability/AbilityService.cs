@@ -11,7 +11,7 @@ using DCLib.Core.Rules.Repositories.AbilityStackRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using EntityServices;
+using FieldQueryUtilities;
 
 internal sealed partial class AbilityService : IAbilityService
 {
