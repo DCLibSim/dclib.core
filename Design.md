@@ -55,24 +55,17 @@ Gameplay Services implement the core rules of the game and define how actions ar
 
 ---
 
-## 4. Entity Services
+## 4. State Services
 ### Domain State Ownership and Entity Interaction Layer
 
 Entity Services are responsible for managing the authoritative state of domain entities such as Characters and Cards. They ensure consistency across entity data and related structures, and act as the primary interface for reading and modifying entity state. They are split into Query and State responsibilities to separate read-only traversal from mutation logic.
 
 ---
 
-### 4.1 Entity Query Services
+### 4.1 Field Query Services
 #### Read-Only Entity Traversal and State Projection Layer
 
 Entity Query Services provide read-only access to entity data and relationships. They are responsible for traversing and aggregating game state across multiple entities, such as retrieving all cards in a zone or resolving ownership chains. These services do not modify state and may compose multiple Entity State Services and repositories to build projections of the current game state.
-
----
-
-### 4.2 Entity State Services
-#### Entity State Mutation and Consistency Management Layer
-
-Entity State Services are responsible for authoritative mutation of entity state and maintaining consistency between related data sources. This includes updating entity attributes, managing relationships, and synchronizing with supporting systems such as spatial indexes. These services may coordinate multiple repositories to ensure state integrity but do not implement gameplay rules.
 
 ---
 
