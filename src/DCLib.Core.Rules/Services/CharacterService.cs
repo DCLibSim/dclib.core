@@ -7,6 +7,7 @@ using Data.Types;
 using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;
+using AtomicActions;
 
 /// <inheritdoc />
 internal sealed class CharacterService : ICharacterService
@@ -14,15 +15,18 @@ internal sealed class CharacterService : ICharacterService
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameFieldRepository gameFieldRepository;
+    private readonly MoveZoneService moveZoneService;
 
     public CharacterService(
         IGameCharacterRepository gameCharacterRepository,
         IGameCardRepository gameCardRepository,
-        IGameFieldRepository gameFieldRepository)
+        IGameFieldRepository gameFieldRepository,
+        MoveZoneService moveZoneService)
     {
         this.gameCharacterRepository = gameCharacterRepository;
         this.gameCardRepository = gameCardRepository;
         this.gameFieldRepository = gameFieldRepository;
+        this.moveZoneService = moveZoneService;
     }
 
     public Player GetController(GameCharacterId character)
@@ -33,21 +37,18 @@ internal sealed class CharacterService : ICharacterService
 
     public bool DigivolveCharacter(GameCharacterId characterId, GameCardId cardId, Player reasonPlayer)
     {
-        var character = gameCharacterRepository.Get(characterId);
-        if (character is null)
-        {
-            return false;
-        }
-        
-        var currentTopCard = character.TopCard;
-        gameCharacterRepository.AddTopCard(characterId, cardId);
-        gameFieldRepository.MoveCard(cardId, Location.BattleArea | Location.TopCard);
-        gameFieldRepository.MoveCard(currentTopCard, Location.BattleArea | Location.DigivolutionCard);
-        return true;
+        return moveZoneService.DigivolveCharacter(characterId, cardId);
     }
 
     public GameCharacterId PlayCharacter(Player reasonPlayer, GameCardId gameCardId, Location location)
     {
+        var gameCard = gameCardRepository.Get(gameCardId)
+            ?? throw new NullReferenceException($"Card with id {gameCardId} not found.");
+
+        var character = moveZoneService.CreateCharacter(gameCard, reasonPlayer, location)
+            ?? throw new InvalidOperationException($"Failed to create character from card {gameCardId}.");
+
+        return character.CharacterIdentifier;
     }
 
     public bool? IsDigimon(GameCharacterId characterId)

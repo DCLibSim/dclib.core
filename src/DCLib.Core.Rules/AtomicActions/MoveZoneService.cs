@@ -71,6 +71,19 @@ internal sealed class MoveZoneService
         return gameFieldRepository.MoveCard(gameCard.FieldId, characterLocation | Location.TopCard);
     }
 
+    public bool DigivolveCharacter(GameCharacterId characterId, GameCardId cardId)
+    {
+    var gameCard = gameCardRepository.Get(cardId)
+        ?? throw new NullReferenceException($"Card with id {cardId} not found.");
+    var gameCharacter = gameCharacterRepository.Get(characterId);
+    if (gameCharacter is null)
+    {
+        return false;
+    }
+
+    return AddCardToCharacterTopCard(gameCard, gameCharacter);
+    }
+
     /// <summary>
     /// A method for used for creating and hatching characters from a card, and placing them onto the field.
     /// It doesn't enforce any additional rules beyond the moving of zones.
