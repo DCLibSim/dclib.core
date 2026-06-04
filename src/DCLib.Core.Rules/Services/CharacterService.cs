@@ -48,10 +48,6 @@ internal sealed class CharacterService : ICharacterService
 
     public GameCharacterId PlayCharacter(Player reasonPlayer, GameCardId gameCardId, Location location)
     {
-        var character = gameCharacterRepository.Create(gameCardId);
-        gameFieldRepository.AddCharacter(reasonPlayer, character.CharacterIdentifier, location);
-        gameFieldRepository.MoveCard(gameCardId, location | Location.TopCard);
-        return character.CharacterIdentifier;
     }
 
     public bool? IsDigimon(GameCharacterId characterId)

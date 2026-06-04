@@ -1,0 +1,268 @@
+namespace DCLib.Core.Rules.AtomicActions;
+
+using Abstractions.Models;
+using Abstractions.Types;
+using Data.Types;
+using Repositories.GameCardRepository;
+using Repositories.GameCharacterRepository;
+using Repositories.GameFieldRepository;
+
+/// <summary>
+/// A set of atomic actions related to moving cards between zones, and the rules related to that.
+/// </summary>
+internal sealed class MoveZoneService
+{
+    /// <summary>
+    /// A private enumeration for determining the result of moving a card.
+    /// Used only internally for checking triggers and cost fulfilment.
+    /// </summary>
+    private enum MovedStatus
+    {
+        /// <summary>
+        /// The card was not moved, either because the move was illegal.
+        /// </summary>
+        NotMoved = 0,
+        /// <summary>
+        /// The card was successfully moved.
+        /// </summary>
+        Moved = 1,
+        /// <summary>
+        /// The token has been removed from the game entirely.
+        /// </summary>
+        Token = 2,
+    }
+    
+    private readonly IGameCardRepository gameCardRepository;
+    private readonly IGameCharacterRepository gameCharacterRepository;
+    private readonly IGameFieldRepository gameFieldRepository;
+
+    public MoveZoneService(
+        IGameCardRepository gameCardRepository,
+        IGameCharacterRepository gameCharacterRepository,
+        IGameFieldRepository gameFieldRepository)
+    {
+        this.gameCardRepository = gameCardRepository;
+        this.gameCharacterRepository = gameCharacterRepository;
+        this.gameFieldRepository = gameFieldRepository;
+    }
+    
+    public bool AddCardToCharacterTopCard(GameCard gameCard, GameCharacter gameCharacter)
+    {
+        var topCard = gameCardRepository.Get(gameCharacter.TopCard)
+            ?? throw new NullReferenceException($"Top card {gameCharacter.TopCard} not found for character {gameCharacter.CharacterIdentifier}. Character was invalid.");
+        
+        // Check that neither card is a Token.
+        if ((topCard.CardData.CardType | gameCard.CardData.CardType).HasFlag(CardTypes.Token))
+        {
+            return false;
+        }
+
+        // Attempt to add the card to the character's top card stack. If this fails, then the card should not be moved, and the character should not be updated.
+        var result = gameCharacterRepository.AddTopCard(gameCharacter.CharacterIdentifier, gameCard.FieldId);
+        if (!result)
+        {
+            return false;
+        }
+        
+        // Update the card locations to be the same as the character's location, with the appropriate flags for top card and digivolution card.
+        // Don't use the private helper methods, as there are no special rules that would prevent this action.
+        var characterLocation = gameFieldRepository.GetCharacterLocation(gameCharacter.CharacterIdentifier);
+        gameFieldRepository.MoveCard(topCard.FieldId, characterLocation | Location.DigivolutionCard);
+        return gameFieldRepository.MoveCard(gameCard.FieldId, characterLocation | Location.TopCard);
+    }
+
+    /// <summary>
+    /// A method for used for creating and hatching characters from a card, and placing them onto the field.
+    /// It doesn't enforce any additional rules beyond the moving of zones.
+    /// </summary>
+    /// <param name="gameCard">The card to create a character from.</param>
+    /// <param name="toField">The player whose field to create the character on.</param>
+    /// <param name="location">The location to create the character.</param>
+    /// <returns>The character that was created from the card.</returns>
+    public GameCharacter? CreateCharacter(GameCard gameCard, Player toField, Location location)
+    {
+        var character = gameCharacterRepository.Create(gameCard.FieldId);
+        gameFieldRepository.AddCharacter(toField, character.CharacterIdentifier, location);
+        gameFieldRepository.MoveCard(gameCard.FieldId, location | Location.TopCard);
+        return character;
+    }
+    
+    public int DrawCards(Player player, int number)
+    {
+        // Enforce legality of drawing cards.
+
+        // Draw any number of cards from the top of the deck up to number.
+        var topCards = gameFieldRepository.GetCardsInDeck(player).Take(number);
+        var moved = topCards.Select(c => gameFieldRepository.MoveCard(c, Location.Hand));
+        return moved.Count(s => s);
+        
+        // TODO: Trigger events fired from drawing cards.
+    }
+
+    public GameCharacter MergeCharacters(GameCharacter topCharacter, GameCharacter bottomCharacter, Location location)
+    {
+        // For DNA Digivolution only.
+        return topCharacter;
+    }
+
+    public int TrashCards(IEnumerable<GameCard> cardsToTrash)
+    {
+        return cardsToTrash.Select(c => MoveCardBetweenZones(c, Location.Trash))
+            .Count(moved => moved is MovedStatus.Moved or MovedStatus.Token);
+        
+        // TODO: Trigger events fired from sending to trash.
+    }
+
+    /// <summary>
+    /// Moves a card between zones.
+    /// </summary>
+    /// <param name="gameCard">The card to move between zones.</param>
+    /// <param name="newLocation">The location to move the card to.</param>
+    /// <returns>If the card was successfully moved.</returns>
+    private MovedStatus MoveCardBetweenZones(GameCard gameCard, Location newLocation)
+    {
+        // If it's a Token, it should be removed from the field instead of moving to a new location.
+        // It is still treated as having moved to that zone.
+        if (gameCard.CardData.CardType.HasFlag(CardTypes.Token))
+        {
+            return gameFieldRepository.RemoveCard(gameCard.FieldId)
+                ? MovedStatus.Token
+                : MovedStatus.NotMoved;
+        }
+        
+        // If the card is the top card of its stack with no digivolution cards, it cannot be moved.
+        var character = gameCharacterRepository.GetCharacterFromCard(gameCard.FieldId);
+        if (character?.TopCard == gameCard.FieldId && character.DigivolutionCards.Count == 0)
+        {
+            return MovedStatus.NotMoved;
+        }
+
+        // Check that the card was moved, if it wasn't then we couldn't do anything.
+        var result = gameFieldRepository.MoveCard(gameCard.FieldId, newLocation)
+            ? MovedStatus.Moved
+            : MovedStatus.NotMoved;
+        if (result is MovedStatus.NotMoved || character is null)
+        {
+            return result;
+        }
+
+        // If the card currently belongs to a character, we need to remove it from the character.
+        if (character.TopCard == gameCard.FieldId)
+        {
+            gameCharacterRepository.RemoveTopCard(character.CharacterIdentifier);
+        }
+        else if (character.DigivolutionCards.Contains(gameCard.FieldId))
+        {
+            gameCharacterRepository.RemoveDigivolutionCard(character.CharacterIdentifier, gameCard.FieldId);
+        }
+        else if (character.LinkedCards.Contains(gameCard.FieldId))
+        {
+            gameCharacterRepository.RemoveLinkedCard(character.CharacterIdentifier, gameCard.FieldId);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Moves a character between the Battle Area and the Breeding Area.
+    /// </summary>
+    /// <param name="gameCharacter">The game character to move between the field.</param>
+    /// <param name="newLocation">Whether the character should go to the battle area or breeding area.</param>
+    /// <returns>If the character was successfully moved.</returns>
+    private bool MoveCharacterBetweenField(GameCharacter gameCharacter, Location newLocation)
+    {
+        // Make sure that newLocation is either the battle area or breeding area, as those are the only two valid locations for this method.
+        newLocation &= Location.Field;
+        var result = gameFieldRepository.MoveCharacter(gameCharacter.CharacterIdentifier, newLocation);
+        
+        // If the character wasn't moved, then the rest of the cards in the stack should not be moved either.
+        if (!result)
+        {
+            return result;
+        }
+
+        // Update all cards as part of the Game Character's stack as well, as they are considered to be moving with the character.
+        // Update the location of the top card.
+        gameFieldRepository.MoveCard(gameCharacter.TopCard, newLocation | Location.TopCard);
+            
+        // Update the location of the digivolution cards.
+        foreach (var card in gameCharacter.DigivolutionCards)
+        {
+            gameFieldRepository.MoveCard(card, newLocation | Location.DigivolutionCard);
+        }
+            
+        // Update the location of the linked cards.
+        foreach (var card in gameCharacter.LinkedCards)
+        {
+            gameFieldRepository.MoveCard(card, newLocation | Location.LinkedCard);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Moves a character out of the battle area or breeding area.
+    /// </summary>
+    /// <param name="gameCharacter">The game character to move out of the battle area.</param>
+    /// <param name="newLocation"></param>
+    /// <returns></returns>
+    private MovedStatus MoveCharacterOutOfField(GameCharacter gameCharacter, Location newLocation)
+    {
+        // Move the top card to the designated zone first.
+        var topCard = gameCardRepository.Get(gameCharacter.TopCard)
+            ?? throw new NullReferenceException($"Top card with id {gameCharacter.TopCard} not found for character {gameCharacter.CharacterIdentifier}. Character was in an invalid state.");
+        
+        // If the top card is a token, then we should remove it from the game instead of moving it to the new location.
+        var isToken = topCard.CardData.CardType.HasFlag(CardTypes.Token);
+        var result = isToken
+            ? gameFieldRepository.RemoveCard(topCard.FieldId)
+            : gameFieldRepository.MoveCard(topCard.FieldId, newLocation);
+
+        // If it wasn't removed or moved, then the character is still considered to not have moved, and the rest of the cards in the stack should not be moved either.
+        if (!result)
+        {
+            return MovedStatus.NotMoved;
+        }
+
+        // Move all other cards in the stack to the trash.
+        var trashedCards = new List<GameCardId>();
+        var leftCards = new List<GameCardId>();
+        foreach (var card in gameCharacter.AllCards)
+        {
+            if (card == topCard.FieldId)
+            {
+                // Skip the top card, as it's already been moved.
+                continue;
+            }
+
+            var gameCard = gameCardRepository.Get(card)
+                ?? throw new NullReferenceException($"Card with id {card} not found for character {gameCharacter.CharacterIdentifier}.");
+            var moved = MoveCardBetweenZones(gameCard, Location.Trash);
+            switch (moved)
+            {
+                case MovedStatus.NotMoved:
+                    continue;
+                case MovedStatus.Moved:
+                    trashedCards.Add(card);
+                    leftCards.Add(card);
+                    break;
+                case MovedStatus.Token:
+                    leftCards.Add(card);
+                    break;
+                default:
+                    throw new NotSupportedException($"MovedStatus '{moved}' is not supported.");
+            }
+        }
+
+        if (trashedCards.Count > 0)
+        {
+            // TODO: Trigger events from sending to trash, with a reason of rule.
+        }
+        
+        // TODO: Don't explicitly remove, and instead move it into limbo. The handler should clean it up instead.
+        gameCharacterRepository.Remove(gameCharacter.CharacterIdentifier);
+
+        // The top card is only cared about for the final result.
+        return isToken ? MovedStatus.Token : MovedStatus.Moved;
+    }
+}

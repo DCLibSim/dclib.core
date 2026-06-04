@@ -134,14 +134,14 @@ internal interface IGameFieldRepository
     /// Used when cards leave play permanently or tokens expire.
     /// </summary>
     /// <param name="cardId">The card to remove.</param>
-    public void RemoveCard(GameCardId cardId);
+    public bool RemoveCard(GameCardId cardId);
 
     /// <summary>
     /// Removes a game character from the field.
     /// Any associated cards are expected to be handled by higher-level services.
     /// </summary>
     /// <param name="characterId">The character to remove.</param>
-    public void RemoveCharacter(GameCharacterId characterId);
+    public bool RemoveCharacter(GameCharacterId characterId);
     
     /// <summary>
     /// Shuffles the player's deck, and re-organises the cards in a random order.

@@ -4,6 +4,7 @@ using System;
 using Abstractions.Models;
 using Abstractions.Services.GameStateService;
 using Abstractions.Types;
+using AtomicActions;
 using FieldQueryUtilities;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
@@ -20,18 +21,18 @@ internal sealed class GameStateService : IGameStateService
 {
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
+    private readonly MoveZoneService moveZoneService;
     private readonly QueryFieldService queryFieldService;
-    private readonly IGameCharacterRepository gameCharacterRepository;
 
     public GameStateService(
-        IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
+        MoveZoneService moveZoneService,
         QueryFieldService queryFieldService)
     {
-        this.gameCharacterRepository = gameCharacterRepository;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
+        this.moveZoneService = moveZoneService;
         this.queryFieldService = queryFieldService;
     }
 
@@ -48,14 +49,7 @@ internal sealed class GameStateService : IGameStateService
 
     public int DrawCards(Player player, int number)
     {
-        // Enforce legality of drawing cards.
-
-        // Draw any number of cards from the top of the deck up to number.
-        var topCards = gameFieldRepository.GetCardsInDeck(player).Take(number);
-        var moved = topCards.Select(c => gameFieldRepository.MoveCard(c, Location.Hand));
-        return moved.Count(s => s);
-        
-        // TODO: Trigger events from changes in memory.
+        return moveZoneService.DrawCards(player, number);
     }
 
     public IEnumerable<GameCardId> GetMatchingCards(

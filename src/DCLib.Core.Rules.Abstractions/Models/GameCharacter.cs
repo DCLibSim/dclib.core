@@ -9,6 +9,11 @@ using Types;
 public sealed class GameCharacter
 {
     /// <summary>
+    /// A getter property to easily retrieve all of the character's top cards.
+    /// </summary>
+    public IEnumerable<GameCardId> AllCards => [TopCard, ..DigivolutionCards, ..LinkedCards];
+
+    /// <summary>
     /// Unique identifier for this character.
     /// </summary>
     public GameCharacterId CharacterIdentifier { get; init; } = new();
