@@ -8,7 +8,6 @@ using AtomicActions;
 using FieldQueryUtilities;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
-using Repositories.GameCharacterRepository;
 
 /// <summary>
 /// Defines the rules and the actions performable by effects on the game state,
@@ -21,17 +20,20 @@ internal sealed class GameStateService : IGameStateService
 {
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
+    private readonly AtomicActionService atomicActionService;
     private readonly MoveZoneService moveZoneService;
     private readonly QueryFieldService queryFieldService;
 
     public GameStateService(
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
+        AtomicActionService atomicActionService,
         MoveZoneService moveZoneService,
         QueryFieldService queryFieldService)
     {
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
+        this.atomicActionService = atomicActionService;
         this.moveZoneService = moveZoneService;
         this.queryFieldService = queryFieldService;
     }
@@ -112,21 +114,11 @@ internal sealed class GameStateService : IGameStateService
 
     public bool PayCost(Player player, int cost)
     {
-        if (!gameStateRepository.CanPayCost(player, cost))
-        {
-            return false;
-        }
-
-        gameStateRepository.AddMemory(player, -cost);
-        
-        // TODO: Trigger events from changes in memory.
-        return true;
+        return atomicActionService.PayCost(player, cost);
     }
 
     public bool SetMemory(Player player, int newMemory)
     {
-        return gameStateRepository.SetMemory(player, newMemory);
-        
-        // TODO: Trigger events from changes in memory.
+        return atomicActionService.SetMemory(player, newMemory);
     }
 }
