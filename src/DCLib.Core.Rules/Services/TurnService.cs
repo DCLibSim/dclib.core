@@ -38,10 +38,7 @@ internal sealed class TurnService : ITurnService
             null,
             null);
 
-        foreach (var characterId in allCharacters)
-        {
-            atomicActionService.Unsuspend(characterId);
-        }
+        atomicActionService.Unsuspend(allCharacters);
     }
 
     public int IncrementPhaseStep()

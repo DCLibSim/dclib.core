@@ -85,7 +85,7 @@ internal sealed class AtomicActionService
         return Unsuspend([character]) > 0;
     }
 
-    public int Unsuspend(HashSet<GameCharacter> characters)
+    public int Unsuspend(IEnumerable<GameCharacter> characters)
     {
         var unsuspendedCharacters = new List<GameCharacter>(characters);
         foreach (var character in characters)
