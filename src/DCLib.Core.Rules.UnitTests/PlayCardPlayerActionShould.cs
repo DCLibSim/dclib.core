@@ -11,7 +11,6 @@ using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using FieldQueryUtilities;
 using NSubstitute;
 using Rules.Repositories.GameStateRepository;
-using Services.Ability;
 using StateServices;
 using Xunit;
 

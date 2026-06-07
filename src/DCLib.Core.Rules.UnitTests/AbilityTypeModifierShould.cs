@@ -8,7 +8,6 @@ using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using FieldQueryUtilities;
-using Services.Ability;
 using Xunit;
 
 public class AbilityTypeModifierShould

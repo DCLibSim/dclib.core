@@ -7,7 +7,6 @@ using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using Services.Ability;
 using NSubstitute;
 using StateServices;
 using Xunit;

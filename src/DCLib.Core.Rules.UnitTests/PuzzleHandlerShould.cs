@@ -7,10 +7,8 @@ using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.Services;
 using NSubstitute;
 using Rules.Repositories.GameStateRepository;
-using Services.Ability;
 using StateServices;
 
 public class PuzzleHandlerShould
@@ -138,7 +136,6 @@ public class PuzzleHandlerShould
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
-        var playerService = setup.GetRequiredService<PlayerService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         
         // Initialize duel
