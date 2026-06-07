@@ -2,20 +2,13 @@
 
 using System;
 using Abstractions.Models;
+using Abstractions.Services.GameStateService.Types;
 using Abstractions.Types;
 using AtomicActions;
 using FieldQueryUtilities;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
-using Abstractions.Services.GameStateService.Types;
 
-/// <summary>
-/// Defines the rules and the actions performable by effects on the game state,
-/// and not related to a specific card or instance.
-/// </summary>
-/// <remarks>
-/// Would bundle up actions related to the game field and the game state.
-/// </remarks>
 internal sealed class GameStateService : IGameStateService
 {
     private readonly IGameFieldRepository gameFieldRepository;
@@ -44,22 +37,13 @@ internal sealed class GameStateService : IGameStateService
         gameFieldRepository.AddPlayerField(new Player(1), []);
     }
 
-    public bool CanPayCost(Player player, int cost)
-    {
-        return gameStateRepository.CanPayCost(player, cost);
-    }
+    public bool CanPayCost(Player player, int cost) => gameStateRepository.CanPayCost(player, cost);
 
-    public int DrawCards(Player player, int number)
-    {
-        return moveZoneService.DrawCards(player, number);
-    }
+    public int DrawCards(Player player, int number) => moveZoneService.DrawCards(player, number);
 
     public AttackStep? GetAttackStep() => gameStateRepository.GetAttackState()?.Step;
-
     public GameCharacterId? GetAttacker() => gameStateRepository.GetAttackState()?.Attacker;
-
     public GameCharacterId? GetAttackTarget() => gameStateRepository.GetAttackState()?.Target;
-
     public Player? GetAttackTargetPlayer() => gameStateRepository.GetAttackState()?.TargetPlayer;
 
     public IEnumerable<GameCard> GetMatchingCards(
@@ -68,16 +52,14 @@ internal sealed class GameStateService : IGameStateService
         Location locationSelf,
         Location locationOpponent,
         IEnumerable<GameCard>? exclude = null,
-        params object?[] filterArgs
-    )
+        params object?[] filterArgs)
     {
-        var results = queryFieldService.GetMatchingCards(
-            referencePlayer: referencePlayer,
-            locationSelf: locationSelf,
-            locationOpponent: locationOpponent,
-            filter: filter is not null ? (c) => filter(c, filterArgs) : null,
-            exclude: exclude?.Select(c => c.FieldId));
-        return results;
+        return queryFieldService.GetMatchingCards(
+            referencePlayer,
+            locationSelf,
+            locationOpponent,
+            filter is null ? null : card => filter(card, filterArgs),
+            exclude?.Select(card => card.FieldId));
     }
 
     public IEnumerable<GameCharacter> GetMatchingCharacters(
@@ -88,45 +70,28 @@ internal sealed class GameStateService : IGameStateService
         IEnumerable<GameCharacter>? exclude = null,
         params object?[] filterArgs)
     {
-        var results = queryFieldService.GetMatchingCharacters(
-            referencePlayer: referencePlayer,
-            locationSelf: locationSelf,
-            locationOpponent: locationOpponent,
-            filter: filter is not null ? (c) => filter(c, filterArgs) : null,
-            exclude: exclude?.Select(c => c.CharacterIdentifier));
-        return results;
+        return queryFieldService.GetMatchingCharacters(
+            referencePlayer,
+            locationSelf,
+            locationOpponent,
+            filter is null ? null : character => filter(character, filterArgs),
+            exclude?.Select(character => character.CharacterIdentifier));
     }
 
-    public int GetMemory(Player player)
-    {
-        return gameStateRepository.GetMemory(player);
-    }
+    public int GetMemory(Player player) => gameStateRepository.GetMemory(player);
 
     public bool ShuffleDeck(Player player)
     {
-        // Shuffling the deck does not update the field state for the clients, because
-        // the clients should have no knowledge as to the order of their deck.
         gameFieldRepository.ShuffleDeck(player);
         return true;
     }
 
-    public Player GetTurnPlayer()
-    {
-        return gameStateRepository.GetTurnPlayer();
-    }
+    public Player GetTurnPlayer() => gameStateRepository.GetTurnPlayer();
 
-    public (TurnPhase phase, int phaseStep) GetTurnPhase()
-    {
-        return (gameStateRepository.GetTurnPhase(), gameStateRepository.GetTurnPhaseStep());
-    }
+    public (TurnPhase phase, int phaseStep) GetTurnPhase() =>
+        (gameStateRepository.GetTurnPhase(), gameStateRepository.GetTurnPhaseStep());
 
-    public bool PayCost(Player player, int cost)
-    {
-        return atomicActionService.PayCost(player, cost);
-    }
+    public bool PayCost(Player player, int cost) => atomicActionService.PayCost(player, cost);
 
-    public bool SetMemory(Player player, int newMemory)
-    {
-        return atomicActionService.SetMemory(player, newMemory);
-    }
+    public bool SetMemory(Player player, int newMemory) => atomicActionService.SetMemory(player, newMemory);
 }

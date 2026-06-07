@@ -1,10 +1,11 @@
-namespace DCLib.Core.Rules.Services;
+namespace DCLib.Core.Rules.StateServices;
 
 using Abstractions.Models;
 using Abstractions.Types;
-using Repositories.GameCharacterRepository;
-using Repositories.GameFieldRepository;
-using Repositories.GameStateRepository;
+using DCLib.Core.Rules.Repositories.GameCharacterRepository;
+using DCLib.Core.Rules.Repositories.GameFieldRepository;
+using DCLib.Core.Rules.Repositories.GameStateRepository;
+using DCLib.Core.Rules.Services;
 
 internal interface IAttackService
 {
@@ -16,9 +17,6 @@ internal interface IAttackService
     public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true);
 }
 
-/// <summary>
-/// Provides the functionality to check what attacks are legal.
-/// </summary>
 internal sealed class AttackService : IAttackService
 {
     private readonly ICharacterService characterService;
@@ -38,15 +36,11 @@ internal sealed class AttackService : IAttackService
         this.gameStateRepository = gameStateRepository;
     }
 
-    public bool DeclareAttackOnCharacter(GameCharacterId attackerId, GameCharacterId attackTargetId)
-    {
+    public bool DeclareAttackOnCharacter(GameCharacterId attackerId, GameCharacterId attackTargetId) =>
         throw new NotImplementedException();
-    }
 
-    public bool DeclareAttackOnPlayer(GameCharacterId attackerId, Player targetPlayer)
-    {
+    public bool DeclareAttackOnPlayer(GameCharacterId attackerId, Player targetPlayer) =>
         throw new NotImplementedException();
-    }
 
     public IEnumerable<(GameCharacterId Attacker, GameCharacterId? Target)> GetAttackOptions(Player turnPlayer)
     {
@@ -74,26 +68,19 @@ internal sealed class AttackService : IAttackService
 
     public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true)
     {
-        var turnPlayer = gameStateRepository.GetTurnPlayer();
-        return characterService.GetController(character) == turnPlayer
+        return characterService.GetController(character) == gameStateRepository.GetTurnPlayer()
             && characterService.IsDigimon(character) == true
             && (!checkAttackCost || IsAbleToPayAttackCost(character));
     }
 
-    public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false)
-    {
-        return IsAbleToAttack(attacker, checkAttackCost);
-    }
+    public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false) =>
+        IsAbleToAttack(attacker, checkAttackCost);
 
-    public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true)
-    {
-        return IsAbleToAttack(attacker, checkAttackCost)
-            && characterService.IsDigimon(target) == true
-            && characterService.IsSuspended(target) == true;
-    }
+    public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true) =>
+        IsAbleToAttack(attacker, checkAttackCost)
+        && characterService.IsDigimon(target) == true
+        && characterService.IsSuspended(target) == true;
 
-    private bool IsAbleToPayAttackCost(GameCharacter character)
-    {
-        return characterService.IsCanSuspend(character) == true;
-    }
+    private bool IsAbleToPayAttackCost(GameCharacter character) =>
+        characterService.IsCanSuspend(character) == true;
 }
