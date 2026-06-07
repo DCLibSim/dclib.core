@@ -3,8 +3,13 @@ namespace DCLib.Core.Rules.AtomicActions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-public static class ServiceCollectionExtensions
+internal static class ServiceCollectionExtensions
 {
+    /// <summary>
+    /// Registers the services that are used by various internal services for handling rules.
+    /// </summary>
+    /// <param name="serviceBuilder">The service builder to register the services to.</param>
+    /// <returns>The service builder to register the services to.</returns>
     public static IServiceCollection RegisterAtomicActionServices(this IServiceCollection serviceBuilder)
     {
         serviceBuilder.TryAddScoped<AtomicActionService>();
