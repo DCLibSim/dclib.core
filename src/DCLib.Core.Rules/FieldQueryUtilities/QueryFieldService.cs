@@ -1,0 +1,213 @@
+namespace DCLib.Core.Rules.FieldQueryUtilities;
+
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Repositories.GameCardRepository;
+using DCLib.Core.Rules.Repositories.GameCharacterRepository;
+using DCLib.Core.Rules.Repositories.GameFieldRepository;
+
+/// <summary>
+/// A service for querying the game field for entities matching certain criteria.
+/// </summary>
+internal sealed class QueryFieldService
+{
+    private readonly IGameCardRepository gameCardRepository;
+    private readonly IGameCharacterRepository gameCharacterRepository;
+    private readonly IGameFieldRepository gameFieldRepository;
+
+    public QueryFieldService(
+        IGameCardRepository gameCardRepository,
+        IGameCharacterRepository gameCharacterRepository,
+        IGameFieldRepository gameFieldRepository)
+    {
+        this.gameCardRepository = gameCardRepository;
+        this.gameCharacterRepository = gameCharacterRepository;
+        this.gameFieldRepository = gameFieldRepository;
+    }
+    
+    public IEnumerable<GameCard> GetMatchingCards(
+        Player referencePlayer,
+        Location locationSelf,
+        Location locationOpponent,
+        Func<GameCard, bool>? filter = null,
+        IEnumerable<GameCardId>? exclude = null
+    )
+    {
+        var cardIds = new HashSet<GameCardId>();
+        
+        if (locationSelf != Location.Unknown)
+        {
+            // Get the cards for the reference player.
+            cardIds.UnionWith(
+                GetCardsInLocations(referencePlayer, locationSelf)
+            );
+        }
+        
+        if (locationOpponent is not Location.Unknown)
+        {
+            // Get the cards for the reference player's opponent.
+            var opponent = Player.InvertPlayer(referencePlayer);
+            cardIds.UnionWith(
+                GetCardsInLocations(opponent, locationOpponent)
+            );
+        }
+        
+        if (exclude is not null)
+        {
+            // Remove cards whose Ids were asked to be excluded.
+            cardIds.ExceptWith(exclude);
+        }
+
+        // Get all the Game Cards and remove null values.
+        var result = cardIds.Select(gameCardRepository.Get)
+            .OfType<GameCard>();
+
+        // If a filter is applied, filter down the results.
+        return filter is not null
+            ? result.Where(filter)
+            : result;
+    }
+
+    public IEnumerable<GameCharacter> GetMatchingCharacters(
+        Player referencePlayer,
+        Location locationSelf,
+        Location locationOpponent,
+        Func<GameCharacter, bool>? filter = null,
+        IEnumerable<GameCharacterId>? exclude = null)
+    {
+        var characterIds = new HashSet<GameCharacterId>();
+        
+        if (locationSelf is not Location.Unknown)
+        {
+            // Get the characters in the specified locations for the reference player.
+            characterIds.UnionWith(
+                GetCharactersInLocations(referencePlayer, locationSelf)
+            );
+        }
+        
+        if (locationOpponent is not Location.Unknown)
+        {
+            // Get the characters in the specified locations for the reference player's opponent.
+            var opponent = Player.InvertPlayer(referencePlayer);
+            characterIds.UnionWith(
+                GetCharactersInLocations(opponent, locationOpponent)
+            );
+        }
+        
+        if (exclude is not null)
+        {
+            // Remove Characters whose IDs were asked to be excluded.
+            characterIds.ExceptWith(exclude);
+        }
+        
+        // Get the game characters and remove null values.
+        var results = characterIds.Select(gameCharacterRepository.Get)
+            .OfType<GameCharacter>();
+
+        // Filter down characters if a filter is applied.
+        return filter is not null
+            ? results.Where(filter)
+            : results;
+    }
+
+    private IEnumerable<GameCardId> GetCardsInLocations(Player player, Location locations)
+    {
+        if (locations == Location.Unknown)
+        {
+            return Enumerable.Empty<GameCardId>();
+        }
+
+        var allCards = new HashSet<GameCardId>();
+
+        if (locations.HasFlag(Location.Deck))
+        {
+            allCards.UnionWith(gameFieldRepository.GetCardsInDeck(player));
+        }
+
+        if (locations.HasFlag(Location.DigiEggDeck))
+        {
+            allCards.UnionWith(gameFieldRepository.GetCardsInDigiEggDeck(player));
+        }
+
+        if (locations.HasFlag(Location.Hand))
+        {
+            allCards.UnionWith(gameFieldRepository.GetCardsInHand(player));
+        }
+
+        if (locations.HasFlag(Location.Security))
+        {
+            allCards.UnionWith(gameFieldRepository.GetCardsInSecurity(player));
+        }
+
+        if (locations.HasFlag(Location.Trash))
+        {
+            allCards.UnionWith(gameFieldRepository.GetCardsInTrash(player));
+        }
+
+        if (locations.HasFlag(Location.BattleArea))
+        {
+            var cards = gameFieldRepository.GetCharactersInBattleArea(player)
+                .SelectMany(i => gameCharacterRepository.GetAllCardsInCharacter(i) ?? []);
+            allCards.UnionWith(cards);
+        }
+
+        if (locations.HasFlag(Location.BreedingArea))
+        {
+            var cards = gameFieldRepository.GetCharactersInBreedingArea(player)
+                .SelectMany(i => gameCharacterRepository.GetAllCardsInCharacter(i) ?? []);
+            allCards.UnionWith(cards);
+        }
+
+        if (locations.HasFlag(Location.DigivolutionCard))
+        {
+            var cards = gameFieldRepository.GetCharactersInBattleArea(player)
+                .Union(gameFieldRepository.GetCharactersInBreedingArea(player))
+                .SelectMany(i => gameCharacterRepository.GetDigivolutionCards(i) ?? []);
+            allCards.UnionWith(cards);
+        }
+
+        if (locations.HasFlag(Location.DigivolutionCard))
+        {
+            var cards = gameFieldRepository.GetCharactersInBattleArea(player)
+                .Union(gameFieldRepository.GetCharactersInBreedingArea(player))
+                .SelectMany(i => gameCharacterRepository.GetLinkedCards(i) ?? []);
+            allCards.UnionWith(cards);
+        }
+
+        if (locations.HasFlag(Location.TopCard))
+        {
+            var cards = gameFieldRepository.GetCharactersInBattleArea(player)
+                .Union(gameFieldRepository.GetCharactersInBreedingArea(player))
+                .Select(i => gameCharacterRepository.GetTopCard(i)!.Value);
+            allCards.UnionWith(cards);
+        }
+
+        return allCards;
+    }
+
+    private IEnumerable<GameCharacterId> GetCharactersInLocations(Player player, Location locations)
+    {
+        if (locations == Location.Unknown)
+        {
+            return Enumerable.Empty<GameCharacterId>();
+        }
+
+        var allCharacters = new HashSet<GameCharacterId>();
+
+        if (locations.HasFlag(Location.BattleArea))
+        {
+            allCharacters.UnionWith(
+                gameFieldRepository.GetCharactersInBattleArea(player)
+            );
+        }
+
+        if (locations.HasFlag(Location.BreedingArea))
+        {
+            allCharacters.UnionWith(
+                gameFieldRepository.GetCharactersInBreedingArea(player)
+            );
+        }
+
+        return allCharacters;
+    }
+}

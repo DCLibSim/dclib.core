@@ -1,4 +1,4 @@
-namespace DCLib.Core.Rules.Services.Ability;
+namespace DCLib.Core.Rules.FieldQueryUtilities;
 
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
@@ -8,50 +8,18 @@ using Repositories.AbilityRepository;
 using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;
 
-internal interface IAbilityContextService
-{
-    /// <summary>
-    /// Gets the actual handler of the ability, which isn't obfuscated by the ability type modifier.
-    /// </summary>
-    /// <param name="ability">The ability that has already been registered to the repository.</param>
-    /// <returns>The actual handler of the ability with modifications applied based on the ability type modifier.</returns>
-    public AbilityHandler GetHandler(RegisteredAbility ability);
-    
-    /// <summary>
-    /// Gets the handler player of the ability, which is the player that is currently controlling the ability.
-    /// </summary>
-    /// <param name="ability">An ability that has already been registered to the repository.</param>
-    /// <returns>The player that owns the ability.</returns>
-    public Player GetHandlerPlayer(RegisteredAbility ability);
-    
-    /// <summary>
-    /// Checks if the handler of the ability is in the correct location to activate the ability.
-    /// </summary>
-    /// <param name="ability">An ability that has already been registered to the repository.</param>
-    /// <returns>If the handler of the ability is in the correct location.</returns>
-    public bool IsHandlerInLocation(RegisteredAbility ability);
-    
-    /// <summary>
-    /// Checks if the ability's condition is satisfied.
-    /// </summary>
-    /// <param name="ability">An ability that has already been registered to the repository.</param>
-    /// <param name="eventProperties">A set of event properties for an event that has just occurred.</param>
-    /// <returns>If the ability satisfies its conditions.</returns>
-    public bool IsSatisfyCondition(RegisteredAbility ability, EventProperties? eventProperties = null);
-}
-
 /// <summary>
 /// An ability for checking only if an ability is active based on its condition, location condition.
 /// As well as checking which player handles the ability based on the ability's handler.
 /// It is for methods that are shared between all different ability types.
 /// </summary>
-internal sealed class AbilityContextService : IAbilityContextService
+internal sealed class QueryAbilityService : IQueryAbilityService
 {
     private readonly IAbilityRepository abilityRepository;
     private readonly IGameCharacterRepository characterRepository;
     private readonly IGameFieldRepository gameFieldRepository;
 
-    public AbilityContextService(
+    public QueryAbilityService(
         IAbilityRepository abilityRepository,
         IGameCharacterRepository characterRepository,
         IGameFieldRepository gameFieldRepository)

@@ -7,22 +7,14 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.AbilityRepository.Models;
-using DCLib.Core.Rules.Repositories.AbilityStackRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
-using DCLib.Core.Rules.Repositories.GameFieldRepository;
-using DCLib.Core.Rules.Repositories.GameStateRepository;
+using FieldQueryUtilities;
 
 internal sealed partial class AbilityService : IAbilityService
 {
     private readonly IAbilityRepository abilityRepository;
-
-    private readonly IAbilityStackRepository abilityStackRepository;
     
-    private readonly IAbilityContextService abilityContextService;
-
-    private readonly IGameFieldRepository gameFieldRepository;
-
-    private readonly IGameStateRepository gameStateRepository;
+    private readonly IQueryAbilityService queryAbilityService;
 
     private readonly IGameCharacterRepository gameCharacterRepository;
 
@@ -34,18 +26,12 @@ internal sealed partial class AbilityService : IAbilityService
 
     public AbilityService(
         IAbilityRepository abilityRepository,
-        IAbilityStackRepository abilityStackRepository,
-        IAbilityContextService abilityContextService,
-        IGameFieldRepository gameFieldRepository,
-        IGameCharacterRepository gameCharacterRepository,
-        IGameStateRepository gameStateRepository)
+        IQueryAbilityService queryAbilityService,
+        IGameCharacterRepository gameCharacterRepository)
     {
         this.abilityRepository = abilityRepository;
-        this.abilityStackRepository = abilityStackRepository;
-        this.abilityContextService = abilityContextService;
-        this.gameFieldRepository = gameFieldRepository;
+        this.queryAbilityService = queryAbilityService;
         this.gameCharacterRepository = gameCharacterRepository;
-        this.gameStateRepository = gameStateRepository;
     }
 
     private static (HandlerEffectGroup? HandlerGroup, GlobalEffectGroup? GlobalGroup, int Count, ResetEvent ResetEvent) GetAbilityActivationCountInformation(RegisteredAbility ability)
@@ -103,6 +89,6 @@ internal sealed partial class AbilityService : IAbilityService
              return eventProperties.ReasonPlayer;
          }
 
-         return abilityContextService.GetHandlerPlayer(ability);
+         return queryAbilityService.GetHandlerPlayer(ability);
      }
 }

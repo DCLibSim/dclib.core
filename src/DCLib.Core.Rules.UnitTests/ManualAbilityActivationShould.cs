@@ -8,6 +8,7 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using NSubstitute;
 using Rules.Repositories.GameStateRepository;
+using StateServices;
 
 public class ManualAbilityActivationShould
 {
@@ -206,7 +207,7 @@ public class ManualAbilityActivationShould
         var puzzleHandler = setup.PuzzleHandler;
 
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var manualAbilityService = setup.GetRequiredService<DCLib.Core.Rules.Services.Ability.IManualAbilityService>();
+        var manualAbilityService = setup.GetRequiredService<IManualAbilityService>();
 
         puzzleHandler.InitializeDuelPuzzle();
         var topCard = puzzleHandler.AddCardToLocation(new Player(0), new Card { SetId = "NA", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 0 }, Location.BattleArea | Location.TopCard);

@@ -2,8 +2,8 @@ namespace DCLib.Core.Rules.Services;
 
 using Abstractions.Services;
 using Abstractions.Types;
-using Repositories.GameCharacterRepository;
-using Repositories.GameFieldRepository;
+using AtomicActions;
+using FieldQueryUtilities;
 using Repositories.GameStateRepository;
 
 /// <summary>
@@ -11,29 +11,32 @@ using Repositories.GameStateRepository;
 /// </summary>
 internal sealed class TurnService : ITurnService
 {
-    private readonly IGameFieldRepository gameFieldRepository;
+    private readonly AtomicActionService atomicActionService;
+    private readonly QueryFieldService queryFieldService;
     private readonly IGameStateRepository gameStateRepository;
-    private readonly IGameCharacterRepository gameCharacterRepository;
 
     public TurnService(
-        IGameFieldRepository gameFieldRepository,
-        IGameStateRepository gameStateRepository,
-        IGameCharacterRepository gameCharacterRepository)
+        AtomicActionService atomicActionService,
+        QueryFieldService queryFieldService,
+        IGameStateRepository gameStateRepository)
     {
-        this.gameFieldRepository = gameFieldRepository;
+        this.atomicActionService = atomicActionService;
+        this.queryFieldService = queryFieldService;
         this.gameStateRepository = gameStateRepository;
-        this.gameCharacterRepository = gameCharacterRepository;
     }
 
     public void StartOfTurnUnsuspendCharacters(Player player)
     {
         // Unsuspend all characters for the player
-        var allCharacters = gameFieldRepository.GetCharactersInBattleArea(player)
-            .Union(gameFieldRepository.GetCharactersInBreedingArea(player));
-        foreach (var characterId in allCharacters)
-        {
-            gameCharacterRepository.SetSuspended(characterId, Position.Unsuspended);
-        }
+        // TODO: Unsuspend Digimon the opponent has affected by <Reboot>.
+        var allCharacters = queryFieldService.GetMatchingCharacters(
+            player,
+            Location.Field,
+            Location.Unknown,
+            null,
+            null);
+
+        atomicActionService.Unsuspend(allCharacters);
     }
 
     public int IncrementPhaseStep()

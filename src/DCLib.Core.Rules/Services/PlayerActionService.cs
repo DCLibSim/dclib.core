@@ -1,7 +1,6 @@
 ﻿namespace DCLib.Core.Rules.Services;
 
 using System.Threading.Tasks;
-using Ability;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.CardService;
@@ -10,6 +9,7 @@ using Abstractions.Services.DigivolutionService;
 using Abstractions.Services.GameMessageService.Types;
 using Abstractions.Services.GameStateService;
 using Abstractions.Types;
+using StateServices;
 
 /// <summary>
 /// Defines the actions a player can do explicitly.
@@ -17,7 +17,7 @@ using Abstractions.Types;
 internal sealed class PlayerActionService
 {
     private readonly IAbilityService abilityService;
-    private readonly IAbilityStackService abilityStackService;
+    private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly ICardService cardService;
     private readonly ICharacterService characterService;
     private readonly IDigivolutionService digivolutionService;
@@ -27,7 +27,7 @@ internal sealed class PlayerActionService
 
     public PlayerActionService(
         IAbilityService abilityService,
-        IAbilityStackService abilityStackService,
+        ITriggeredAbilityStackService triggeredAbilityStackService,
         ICardService cardService,
         ICharacterService characterService,
         IDigivolutionService digivolutionService,
@@ -36,7 +36,7 @@ internal sealed class PlayerActionService
         GameplayService gameplayService)
     {
         this.abilityService = abilityService;
-        this.abilityStackService = abilityStackService;
+        this.triggeredAbilityStackService = triggeredAbilityStackService;
         this.cardService = cardService;
         this.characterService = characterService;
         this.digivolutionService = digivolutionService;
@@ -52,14 +52,14 @@ internal sealed class PlayerActionService
         // TODO: Add Rules processing check step here, for 0 DP deletion, extra link removal, and etc.
         
         // Trigger abilities that were triggered by the activated ability.
-        abilityStackService.AddTriggerClusterToAbilityStack();
+        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         return result;
     }
 
     public bool ActivateTriggeredAbility(AbilityId abilityId)
     {
         // If an ability was successfully removed from the triggered ability stack, activate the ability.
-        var result = abilityStackService.RemoveTriggeredAbilityFromStack(abilityId);
+        var result = triggeredAbilityStackService.RemoveTriggeredAbilityFromStack(abilityId);
         if (result)
         {
             abilityService.ActivateAbility(abilityId);
@@ -68,13 +68,13 @@ internal sealed class PlayerActionService
         // TODO: Add Rules processing check step here, for 0 DP deletion, extra link removal, and etc.
         
         // Trigger the abilities that may have been triggered from the activation of the ability (e.g. on play, on digivolution, etc).
-        abilityStackService.AddTriggerClusterToAbilityStack();
+        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         return result;
     }
 
     public IEnumerable<AbilityId> GetAbilitiesToActivate()
     {
-        return abilityStackService.GetTriggeredAbilitiesToActivate().Abilities;
+        return triggeredAbilityStackService.GetTriggeredAbilitiesToActivate().Abilities;
     }
 
     internal async Task<IEnumerable<IGameStateAction>> GetOpenGameActions(Player player)
@@ -118,14 +118,14 @@ internal sealed class PlayerActionService
         var success = gameplayService.DigivolveCard(characterId, gameCardId, digivolutionCondition, actionPlayer, false);
         
         // Set abilities to 'pending activation' that triggered from the digivolution.
-        abilityStackService.AddTriggerClusterToAbilityStack();
+        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         return success;
     }
 
     public void PassTurn(Player turnPlayer)
     {
         gameStateService.SetMemory(turnPlayer, -3);
-        abilityStackService.AddTriggerClusterToAbilityStack();
+        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
     }
 
     public bool PlayCard(Player actionPlayer, GameCardId gameCardId)
@@ -133,7 +133,7 @@ internal sealed class PlayerActionService
         var result = gameplayService.PlayCards([gameCardId], actionPlayer, actionPlayer);
 
         // Set abilities to 'pending activation' that triggered from playing the card(s).
-        abilityStackService.AddTriggerClusterToAbilityStack();
+        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         return result > 0;
     }
 }

@@ -42,6 +42,10 @@ public enum Location
     /// </summary>
     LinkedCard = 1 << 7,
     /// <summary>
+    /// If the card is part of a character by being either <see cref="TopCard"/>, <see cref="DigivolutionCard"/>, <see cref="LinkedCard"/>.
+    /// </summary>
+    Character =  TopCard | DigivolutionCard | LinkedCard,
+    /// <summary>
     /// If the card is in the player's security stack.
     /// </summary>
     Security = 1 << 8,

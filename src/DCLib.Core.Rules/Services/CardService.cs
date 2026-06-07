@@ -1,6 +1,7 @@
 ﻿namespace DCLib.Core.Rules.Services;
 
 using Abstractions.Types;
+using AtomicActions;
 using Data;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.CardService;
@@ -15,24 +16,25 @@ internal sealed class CardService : ICardService
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
+    private readonly MoveZoneService moveZoneService;
 
     public CardService(
         IAbilityRepository abilityRepository,
         IGameCardRepository gameCardRepository,
         IGameFieldRepository gameFieldRepository,
-        IGameStateRepository gameStateRepository)
+        IGameStateRepository gameStateRepository,
+        MoveZoneService moveZoneService)
     {
         this.abilityRepository = abilityRepository;
         this.gameCardRepository = gameCardRepository;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
+        this.moveZoneService = moveZoneService;
     }
     
     public GameCardId CreateToken(Player player, Card card, Location location)
     {
-        var gameCard = gameCardRepository.Add(card, player);
-        gameFieldRepository.AddCard(player, gameCard.FieldId, location);
-        return gameCard.FieldId;
+        return moveZoneService.CreateToken(player, card, location);
     }
 
     public int GetCardMemoryCost(GameCardId gameCardId)

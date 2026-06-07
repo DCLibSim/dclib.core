@@ -71,8 +71,8 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         return null;
     }
 
-    public Location GetCardLocation(GameCardId cardId) =>
-        cardLocations.GetValueOrDefault(cardId, Location.Unknown);
+    public Location GetCardLocation(GameCardId cardId)
+        => cardLocations.GetValueOrDefault(cardId, Location.Unknown);
     
     public Player? GetCharacterController(GameCharacterId characterId)
     {
@@ -136,22 +136,23 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         return true;
     }
 
-    public void RemoveCard(GameCardId cardId)
+    public bool RemoveCard(GameCardId cardId)
     {
         if (!cardControllers.TryGetValue(cardId, out var owner))
         {
-            return;
+            return false;
         }
 
         var field = playerFields[owner];
         RemoveCardInternal(field, cardId, cardLocations[cardId]);
+        return true;
     }
 
-    public void RemoveCharacter(GameCharacterId characterId)
+    public bool RemoveCharacter(GameCharacterId characterId)
     {
         if (!characterLocations.TryGetValue(characterId, out var location))
         {
-            return;
+            return false;
         }
 
         var owner = playerFields.Values
@@ -159,11 +160,12 @@ internal sealed class GameFieldRepository : IGameFieldRepository
             .Player;
         if (!owner.HasValue)
         {
-            return;
+            return false;
         }
 
         var field = playerFields[owner.Value];
         RemoveCharacterInternal(field, characterId, location);
+        return true;
     }
 
     public void ShuffleDeck(Player player)

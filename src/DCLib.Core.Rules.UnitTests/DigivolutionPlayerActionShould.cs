@@ -13,7 +13,7 @@ using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
 using NSubstitute;
-using Services.Ability;
+using StateServices;
 using Xunit;
 
 public class DigivolutionPlayerActionShould
@@ -395,7 +395,7 @@ public class DigivolutionPlayerActionShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var cardService = setup.GetRequiredService<ICardService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var abilityStackService = setup.GetRequiredService<IAbilityStackService>();
+        var abilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         // Initialize game state
         puzzleHandler.InitializeDuelPuzzle();

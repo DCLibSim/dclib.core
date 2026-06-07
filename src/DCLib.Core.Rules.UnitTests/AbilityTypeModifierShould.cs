@@ -7,7 +7,7 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
-using Services.Ability;
+using FieldQueryUtilities;
 using Xunit;
 
 public class AbilityTypeModifierShould
@@ -22,7 +22,7 @@ public class AbilityTypeModifierShould
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
-        var abilityContextService = setup.GetRequiredService<IAbilityContextService>();
+        var abilityContextService = setup.GetRequiredService<IQueryAbilityService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
@@ -72,7 +72,7 @@ public class AbilityTypeModifierShould
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
-        var abilityContextService = setup.GetRequiredService<IAbilityContextService>();
+        var abilityContextService = setup.GetRequiredService<IQueryAbilityService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();

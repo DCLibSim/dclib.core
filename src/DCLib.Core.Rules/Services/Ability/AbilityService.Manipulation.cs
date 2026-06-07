@@ -53,7 +53,7 @@ internal sealed partial class AbilityService
     public GameCardId? GetHandlerCard(AbilityId abilityId)
     {
         var ability = abilityRepository.GetRegisteredAbilityById(abilityId);
-        return ability is null ? null : abilityContextService.GetHandler(ability)
+        return ability is null ? null : queryAbilityService.GetHandler(ability)
             .Match(
                 onCard: c => c,
                 onCharacter: gameCharacterRepository.GetTopCard,
@@ -63,7 +63,7 @@ internal sealed partial class AbilityService
     public Player GetHandlerPlayer(AbilityId abilityId)
     {
         var ability = abilityRepository.GetRegisteredAbilityById(abilityId) ?? throw new InvalidOperationException("Could not find ability.");
-        return abilityContextService.GetHandlerPlayer(ability);
+        return queryAbilityService.GetHandlerPlayer(ability);
     }
 
     public GameCardId? GetOriginalSourceCard(AbilityId abilityId)

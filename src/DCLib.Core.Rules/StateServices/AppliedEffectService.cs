@@ -1,20 +1,19 @@
-namespace DCLib.Core.Rules.Services.Ability;
+namespace DCLib.Core.Rules.StateServices;
 
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Services.GameStateService;
-using Abstractions.Types;
-using Models;
-using Repositories.AbilityRepository;
-using Repositories.GameCharacterRepository;
-using Repositories.GameFieldRepository;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Services.GameStateService;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.FieldQueryUtilities;
+using DCLib.Core.Rules.Models;
+using DCLib.Core.Rules.Repositories.AbilityRepository;
 
 /// <summary>
 /// Provides services for managing the lifecycle and application of continuous abilities.
 /// Tracks which continuous abilities are active, queries applied effects on game entities,
 /// and updates the active ability state when game state changes occur.
 /// </summary>
-internal interface IContinuousAbilityService
+internal interface IAppliedEffectService
 {
     /// <summary>
     /// Gets all currently active continuous abilities.
@@ -85,12 +84,10 @@ internal interface IContinuousAbilityService
     public void UpdateAppliedEffects(EventProperties? eventProperties = null);
 }
 
-internal sealed class ContinuousAbilityService : IContinuousAbilityService
+internal sealed class AppliedEffectService : IAppliedEffectService
 {
     private readonly IAbilityRepository abilityRepository;
-    private readonly IAbilityContextService contextService;
-    private readonly IGameFieldRepository gameFieldRepository;
-    private readonly IGameCharacterRepository gameCharacterRepository;
+    private readonly IQueryAbilityService service;
     private readonly IGameStateService gameStateService;
 
     /// <summary>
@@ -104,17 +101,13 @@ internal sealed class ContinuousAbilityService : IContinuousAbilityService
     private readonly Dictionary<GameCharacterId, HashSet<AbilityId>> appliedEffectsToCharacters = new();
     private readonly Dictionary<Player, HashSet<AbilityId>> appliedEffectsToPlayers = new();
 
-    public ContinuousAbilityService(
+    public AppliedEffectService(
         IAbilityRepository abilityRepository,
-        IAbilityContextService contextService,
-        IGameFieldRepository gameFieldRepository,
-        IGameCharacterRepository gameCharacterRepository,
+        IQueryAbilityService service,
         IGameStateService gameStateService)
     {
         this.abilityRepository = abilityRepository;
-        this.contextService = contextService;
-        this.gameFieldRepository = gameFieldRepository;
-        this.gameCharacterRepository = gameCharacterRepository;
+        this.service = service;
         this.gameStateService = gameStateService;
     }
 
@@ -168,7 +161,7 @@ internal sealed class ContinuousAbilityService : IContinuousAbilityService
     
     public bool IsActive(RegisteredAbility ability, EventProperties? eventProperties = null)
     {
-        return ability.AbilityType is AbilityType.Continuous && contextService.IsHandlerInLocation(ability) && contextService.IsSatisfyCondition(ability, eventProperties);
+        return ability.AbilityType is AbilityType.Continuous && service.IsHandlerInLocation(ability) && service.IsSatisfyCondition(ability, eventProperties);
     }
 
     public void UpdateAppliedEffects(EventProperties? eventProperties = null)
@@ -187,13 +180,13 @@ internal sealed class ContinuousAbilityService : IContinuousAbilityService
             // If the ability does not have a field effect, then it will only ever apply to itself.
             if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field))
             {
-                contextService.GetHandler(ability).Match(
+                service.GetHandler(ability).Match(
                     card => AddAppliedEffectToCard(ability.AbilityIdentifier, card),
                     character => AddAppliedEffectToCharacter(ability.AbilityIdentifier, character),
                     player => AddAppliedEffectToPlayer(ability.AbilityIdentifier, player));
             }
             
-            var abilityHandlerPlayer = contextService.GetHandlerPlayer(ability);
+            var abilityHandlerPlayer = service.GetHandlerPlayer(ability);
             if (ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Player))
             {
                 // If the ability affects a player, we check that the target location is not 0 (which would indicate it doesn't target said player at all),

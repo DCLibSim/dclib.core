@@ -14,7 +14,7 @@ using DCLib.Core.Rules.Abstractions.Services;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Services;
 using Microsoft.Extensions.DependencyInjection;
-using Services.Ability;
+using StateServices;
 
 /// <summary>
 /// A game service handler for puzzles specifically.
@@ -22,7 +22,7 @@ using Services.Ability;
 public sealed class PuzzleHandler
 {
     private readonly IAbilityService abilityService;
-    private readonly IAbilityStackService abilityStackService;
+    private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly IGameStateService gameStateService;
     private readonly PlayerActionService playerActionService;
     private readonly IGameMessageService gameMessageService;
@@ -41,7 +41,7 @@ public sealed class PuzzleHandler
     {
         this.gameMessageService = gameMessageService;
         this.abilityService = serviceProvider.GetRequiredService<IAbilityService>();
-        this.abilityStackService = serviceProvider.GetRequiredService<IAbilityStackService>();
+        this.triggeredAbilityStackService = serviceProvider.GetRequiredService<ITriggeredAbilityStackService>();
         this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.cardService = serviceProvider.GetRequiredService<ICardService>();
@@ -58,7 +58,7 @@ public sealed class PuzzleHandler
     public async Task HandleAsync(CancellationToken cancellationToken = default)
     {
         // If there are triggered abilities resolve those first.
-        var (player, abilitiesToActivate) = abilityStackService.GetTriggeredAbilitiesToActivate();
+        var (player, abilitiesToActivate) = triggeredAbilityStackService.GetTriggeredAbilitiesToActivate();
         if (abilitiesToActivate.Any())
         {
             var chosenAbility = await gameMessageService.ChooseAbility(player, abilitiesToActivate, cancellationToken);
@@ -163,18 +163,18 @@ public sealed class PuzzleHandler
                 switch (phaseStep)
                 {
                     case 0:
-                        abilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+                        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
                         {
                             TriggerEvent = TriggerEvent.TurnStart,
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
                         });
-                        abilityStackService.AddTriggerClusterToAbilityStack();
+                        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                         turnService.IncrementPhaseStep();
                         break;
                     case 1:
                         turnService.StartOfTurnUnsuspendCharacters(turnPlayer);
-                        abilityStackService.AddTriggerClusterToAbilityStack();
+                        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                         turnService.IncrementPhaseStep();
                         break;
                     case 2:
@@ -188,18 +188,18 @@ public sealed class PuzzleHandler
                 switch (phaseStep)
                 {
                     case 0:
-                        abilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+                        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
                         {
                             TriggerEvent = TriggerEvent.DrawStart,
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
                         });
-                        abilityStackService.AddTriggerClusterToAbilityStack();
+                        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                         turnService.IncrementPhaseStep();
                         break;
                     case 1:
                         gameStateService.DrawCards(turnPlayer, 1);
-                        abilityStackService.AddTriggerClusterToAbilityStack();
+                        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                         turnService.IncrementPhaseStep();
                         break;
                     case 2:
@@ -213,13 +213,13 @@ public sealed class PuzzleHandler
                 switch (phaseStep)
                 {
                     case 0:
-                        abilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+                        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
                         {
                             TriggerEvent = TriggerEvent.TurnStart,
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
                         });
-                        abilityStackService.AddTriggerClusterToAbilityStack();
+                        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                         turnService.IncrementPhaseStep();
                         break;
                     case 1:
@@ -238,13 +238,13 @@ public sealed class PuzzleHandler
                 switch (phaseStep)
                 {
                     case 0:
-                        abilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+                        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
                         {
                             TriggerEvent = TriggerEvent.MainStart,
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
                         });
-                        abilityStackService.AddTriggerClusterToAbilityStack();
+                        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                         turnService.IncrementPhaseStep();
                         return true;
                     case 1:
@@ -293,12 +293,12 @@ public sealed class PuzzleHandler
 
         // Immediately trigger any abilities trigger after entering "Turn End Step", the turn end step will be paused until they are resolved, and
         // if the turn end condition is no longer met after resolving those abilities, the turn will continue as normal.
-        abilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.TurnEnd,
             ReasonPlayer = turnPlayer,
             EventReason = Reason.Rule,
         });
-        return abilityStackService.AddTriggerClusterToAbilityStack();
+        return triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
     }
 }

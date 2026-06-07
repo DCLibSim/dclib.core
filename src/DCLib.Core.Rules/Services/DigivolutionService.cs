@@ -1,28 +1,29 @@
 namespace DCLib.Core.Rules.Services;
 
-using Ability;
 using Abstractions.Models;
 using Abstractions.Services.DigivolutionService;
 using Abstractions.Types;
+using FieldQueryUtilities;
 using Repositories.AbilityRepository;
 using Repositories.GameFieldRepository;
+using StateServices;
 
 internal sealed class DigivolutionService : IDigivolutionService
 {
-    private readonly IAbilityContextService abilityContextService;
+    private readonly IQueryAbilityService queryAbilityService;
     private readonly IAbilityRepository abilityRepository;
-    private readonly IContinuousAbilityService continuousAbilityService;
+    private readonly IAppliedEffectService appliedEffectService;
     private readonly IGameFieldRepository fieldRepository;
 
     public DigivolutionService(
-        IAbilityContextService abilityContextService,
+        IQueryAbilityService queryAbilityService,
         IAbilityRepository abilityRepository,
-        IContinuousAbilityService continuousAbilityService,
+        IAppliedEffectService appliedEffectService,
         IGameFieldRepository fieldRepository)
     {
-        this.abilityContextService = abilityContextService;
+        this.queryAbilityService = queryAbilityService;
         this.abilityRepository = abilityRepository;
-        this.continuousAbilityService = continuousAbilityService;
+        this.appliedEffectService = appliedEffectService;
         this.fieldRepository = fieldRepository;
     }
 
@@ -48,7 +49,7 @@ internal sealed class DigivolutionService : IDigivolutionService
         }
         
         // Check that there are no continuous abilities applied to the character that prevent it from digivolving.
-        return !continuousAbilityService.GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
+        return !appliedEffectService.GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
             .Any(CannotDigivolve);
         
         bool CannotDigivolve(AbilityId ignoreAbilityId)
@@ -74,7 +75,7 @@ internal sealed class DigivolutionService : IDigivolutionService
     {
         return abilityRepository.GetDigivolutionAbilities()
             // Check that the digivolution ability is applied to the card.
-            .Where(ability => abilityContextService.GetHandler(ability).Match(
+            .Where(ability => queryAbilityService.GetHandler(ability).Match(
                 c => c == gameCardId,
                 _ => false,
                 _ => false))
@@ -83,9 +84,9 @@ internal sealed class DigivolutionService : IDigivolutionService
             .Where(ability => reasonModifier == Reason.None || (ability.ReasonModifier & (ulong) reasonModifier) > 0)
             // While generally digivolution abilities should not have locations, and should be usable in all locations.
             // If a location exists, we should check against it.
-            .Where(abilityContextService.IsHandlerInLocation)
+            .Where(queryAbilityService.IsHandlerInLocation)
             // Check that the digivolution ability's conditions are satisfied in the current game state.
-            .Where(ability => abilityContextService.IsSatisfyCondition(ability))
+            .Where(ability => queryAbilityService.IsSatisfyCondition(ability))
             // Check that the character is undefined, or that the condition can digivolve from the character.
             .Where(ability => characterId is null || ConditionCanDigivolveFromCharacter(ability.AbilityIdentifier, gameCardId, characterId.Value, reasonAbilityId))
             // Select only the ability id.
@@ -98,21 +99,21 @@ internal sealed class DigivolutionService : IDigivolutionService
         var digivolveCon = abilityRepository.GetRegisteredAbilityById(digivolveConId)!;
         
         // Check that the digivolution conditions are met, such that the card is in the correct location and the board state is satisfied.
-        if (!abilityContextService.IsHandlerInLocation(digivolveCon) || !abilityContextService.IsSatisfyCondition(digivolveCon))
+        if (!queryAbilityService.IsHandlerInLocation(digivolveCon) || !queryAbilityService.IsSatisfyCondition(digivolveCon))
         {
             return false;
         }
         
         // Check that the character can digivolve at all, and does not have an effect applied that prevents it from digivolving.
         // This is done by removing the card from the parameters.
-        if (continuousAbilityService.GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
+        if (appliedEffectService.GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
             .Any(CannotDigivolve))
         {
             return false;
         }
         
         // Check if the card is affected by a continuous ability that allows it to ignore conditions.
-        if (continuousAbilityService.GetAppliedEffectsForCard(cardId, AppliedEffect.DigivolveRequirementIgnore)
+        if (appliedEffectService.GetAppliedEffectsForCard(cardId, AppliedEffect.DigivolveRequirementIgnore)
             .Any(CanIgnoreDigivolutionCondition))
         {
             return true;
