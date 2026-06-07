@@ -36,7 +36,6 @@ public static class ServiceCollectionExtensions
         serviceBuilder.TryAddScoped<GameplayService>();
         serviceBuilder.TryAddScoped<ITurnService, TurnService>();
         serviceBuilder.TryAddScoped<PlayerActionService>();
-        serviceBuilder.TryAddScoped<PlayerService>();
         serviceBuilder.TryAddScoped<IDigivolutionService, DigivolutionService>();
         return serviceBuilder;
     }

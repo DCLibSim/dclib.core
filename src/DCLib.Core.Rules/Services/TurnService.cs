@@ -4,8 +4,6 @@ using Abstractions.Services;
 using Abstractions.Types;
 using AtomicActions;
 using FieldQueryUtilities;
-using Repositories.GameCharacterRepository;
-using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
 
 /// <summary>

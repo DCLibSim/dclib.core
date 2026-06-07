@@ -1,7 +1,6 @@
 ﻿namespace DCLib.Core.Rules.Services;
 
 using System.Threading.Tasks;
-using Ability;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.CardService;

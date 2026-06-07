@@ -7,8 +7,6 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
-using DCLib.Core.Rules.Repositories.GameCharacterRepository;
-using DCLib.Core.Rules.Repositories.GameFieldRepository;
 
 /// <summary>
 /// Provides services for managing the lifecycle and application of continuous abilities.

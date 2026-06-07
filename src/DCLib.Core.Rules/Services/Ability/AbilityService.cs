@@ -8,7 +8,6 @@ using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.AbilityRepository.Models;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
-using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using FieldQueryUtilities;
 
 internal sealed partial class AbilityService : IAbilityService

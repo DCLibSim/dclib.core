@@ -99,7 +99,6 @@ public class PuzzleHandlerShould
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
-        var playerService = setup.GetRequiredService<PlayerService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
 
         // Initialize duel
@@ -108,7 +107,7 @@ public class PuzzleHandlerShould
         // Assume that player has already activated effects or played cards setting them to -1 memory during main phase.
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
-        playerService.SetMemory(gameStateRepository.GetTurnPlayer(), -1);
+        gameStateRepository.SetMemory(gameStateRepository.GetTurnPlayer(), -1);
 
         // Mock ability and action choices
         await puzzleHandler.HandleAsync();
@@ -147,7 +146,7 @@ public class PuzzleHandlerShould
         
         // Assume that player has finished effects putting them back to -1 memory during unsuspend phase.
         gameStateRepository.IncrementPhaseStep();
-        playerService.SetMemory(gameStateRepository.GetTurnPlayer(), -1);
+        gameStateRepository.SetMemory(gameStateRepository.GetTurnPlayer(), -1);
         
         // Act
         await puzzleHandler.HandleAsync();
