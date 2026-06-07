@@ -27,8 +27,8 @@ public static class ServiceCollectionExtensions
     {
         serviceBuilder.RegisterFieldQueryUtilities();
         serviceBuilder.RegisterAbilityStateServices();
+        serviceBuilder.RegisterAtomicActionServices();
         
-        serviceBuilder.TryAddScoped<MoveZoneService>();
         serviceBuilder.TryAddScoped<IAbilityService, AbilityService>();
         serviceBuilder.TryAddScoped<ICardService, CardService>();
         serviceBuilder.TryAddScoped<ICharacterService, CharacterService>();
