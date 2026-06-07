@@ -7,23 +7,15 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.AbilityRepository.Models;
-using DCLib.Core.Rules.Repositories.AbilityStackRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
-using DCLib.Core.Rules.Repositories.GameStateRepository;
 using FieldQueryUtilities;
 
 internal sealed partial class AbilityService : IAbilityService
 {
     private readonly IAbilityRepository abilityRepository;
-
-    private readonly IAbilityStackRepository abilityStackRepository;
     
     private readonly IQueryAbilityService queryAbilityService;
-
-    private readonly IGameFieldRepository gameFieldRepository;
-
-    private readonly IGameStateRepository gameStateRepository;
 
     private readonly IGameCharacterRepository gameCharacterRepository;
 
@@ -35,18 +27,12 @@ internal sealed partial class AbilityService : IAbilityService
 
     public AbilityService(
         IAbilityRepository abilityRepository,
-        IAbilityStackRepository abilityStackRepository,
         IQueryAbilityService queryAbilityService,
-        IGameFieldRepository gameFieldRepository,
-        IGameCharacterRepository gameCharacterRepository,
-        IGameStateRepository gameStateRepository)
+        IGameCharacterRepository gameCharacterRepository)
     {
         this.abilityRepository = abilityRepository;
-        this.abilityStackRepository = abilityStackRepository;
         this.queryAbilityService = queryAbilityService;
-        this.gameFieldRepository = gameFieldRepository;
         this.gameCharacterRepository = gameCharacterRepository;
-        this.gameStateRepository = gameStateRepository;
     }
 
     private static (HandlerEffectGroup? HandlerGroup, GlobalEffectGroup? GlobalGroup, int Count, ResetEvent ResetEvent) GetAbilityActivationCountInformation(RegisteredAbility ability)

@@ -90,8 +90,6 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 {
     private readonly IAbilityRepository abilityRepository;
     private readonly IQueryAbilityService service;
-    private readonly IGameFieldRepository gameFieldRepository;
-    private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameStateService gameStateService;
 
     /// <summary>
@@ -108,14 +106,10 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     public AppliedEffectService(
         IAbilityRepository abilityRepository,
         IQueryAbilityService service,
-        IGameFieldRepository gameFieldRepository,
-        IGameCharacterRepository gameCharacterRepository,
         IGameStateService gameStateService)
     {
         this.abilityRepository = abilityRepository;
         this.service = service;
-        this.gameFieldRepository = gameFieldRepository;
-        this.gameCharacterRepository = gameCharacterRepository;
         this.gameStateService = gameStateService;
     }
 
