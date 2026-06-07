@@ -6,6 +6,7 @@ using Abstractions.Services.CardService;
 using Abstractions.Services.CharacterService;
 using Abstractions.Services.DigivolutionService;
 using Abstractions.Services.GameStateService;
+using AtomicActions;
 using DCLib.Core.Rules.Abstractions.Services;
 using FieldQueryUtilities;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +28,7 @@ public static class ServiceCollectionExtensions
         serviceBuilder.RegisterFieldQueryUtilities();
         serviceBuilder.RegisterAbilityStateServices();
         
+        serviceBuilder.TryAddScoped<MoveZoneService>();
         serviceBuilder.TryAddScoped<IAbilityService, AbilityService>();
         serviceBuilder.TryAddScoped<ICardService, CardService>();
         serviceBuilder.TryAddScoped<ICharacterService, CharacterService>();

@@ -2,6 +2,7 @@ namespace DCLib.Core.Rules.AtomicActions;
 
 using Abstractions.Models;
 using Abstractions.Types;
+using Data;
 using Data.Types;
 using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
@@ -124,6 +125,20 @@ internal sealed class MoveZoneService
             .Count(moved => moved is MovedStatus.Moved or MovedStatus.Token);
         
         // TODO: Trigger events fired from sending to trash.
+    }
+
+    /// <summary>
+    /// Creates a token card and places it at a specific location on the field.
+    /// </summary>
+    /// <param name="player">The player who owns the token.</param>
+    /// <param name="card">The card data to create the token from.</param>
+    /// <param name="location">The location to place the token.</param>
+    /// <returns>The created token's field id.</returns>
+    public GameCardId CreateToken(Player player, Card card, Location location)
+    {
+        var gameCard = gameCardRepository.Add(card, player);
+        gameFieldRepository.AddCard(player, gameCard.FieldId, location);
+        return gameCard.FieldId;
     }
 
     /// <summary>
