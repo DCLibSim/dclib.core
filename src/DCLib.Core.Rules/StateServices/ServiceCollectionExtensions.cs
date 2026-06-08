@@ -10,6 +10,7 @@ internal static class ServiceCollectionExtensions
         serviceBuilder.TryAddScoped<IAppliedEffectService, AppliedEffectService>();
         serviceBuilder.TryAddScoped<IManualAbilityService, ManualAbilityService>();
         serviceBuilder.TryAddScoped<ITriggeredAbilityStackService, TriggeredAbilityStackService>();
+        serviceBuilder.TryAddScoped<AttackService>();
         return serviceBuilder;
     }
 }

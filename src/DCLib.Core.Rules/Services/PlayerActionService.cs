@@ -13,6 +13,7 @@ using StateServices;
 internal sealed class PlayerActionService
 {
     private readonly IAbilityService abilityService;
+    private readonly AttackService attackService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly ICardService cardService;
     private readonly ICharacterService characterService;
@@ -22,6 +23,7 @@ internal sealed class PlayerActionService
     private readonly GameplayService gameplayService;
     public PlayerActionService(
         IAbilityService abilityService,
+        AttackService attackService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
         ICardService cardService,
         ICharacterService characterService,
@@ -31,6 +33,7 @@ internal sealed class PlayerActionService
         GameplayService gameplayService)
     {
         this.abilityService = abilityService;
+        this.attackService = attackService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
         this.cardService = cardService;
         this.characterService = characterService;
@@ -65,6 +68,22 @@ internal sealed class PlayerActionService
         // Trigger the abilities that may have been triggered from the activation of the ability (e.g. on play, on digivolution, etc).
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         return result;
+    }
+
+    public void DeclareAttack(Player turnPlayer, GameCharacter attacker, GameCharacter? attackTarget)
+    {
+        var result = attackTarget is not null
+            ? attackService.DeclareAttackOnCharacter(attacker, attackTarget)
+            : attackService.DeclareAttackOnPlayer(attacker, Player.InvertPlayer(turnPlayer));
+
+        // As no attack was declared we don't trigger anything.
+        if (!result)
+        {
+            return;
+        }
+
+        // Set abilities to 'pending activation' that triggered from playing the card(s).
+        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
     }
 
     public IEnumerable<RegisteredAbility> GetAbilitiesToActivate()

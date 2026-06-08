@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.Repositories.GameStateRepository;
 
 using Abstractions.Models;
+using Abstractions.Services.GameStateService.Types;
 using Abstractions.Types;
 using Models;
 
@@ -61,6 +62,18 @@ internal sealed class GameStateRepository : IGameStateRepository
         return ((memory * modifier) - memoryCost) > -10;
     }
 
+    public bool FinishAttack()
+    {
+        if (attackState?.Step is not AttackStep.AttackCleanup)
+        {
+            return false;
+        }
+
+        attackState = null;
+        return true;
+
+    }
+
     public AttackState? GetAttackState()
     {
         return attackState;
@@ -99,6 +112,16 @@ internal sealed class GameStateRepository : IGameStateRepository
         return phaseStep;
     }
 
+    public void SetAttackTarget(GameCharacterId attackTargetIdentifier)
+    {
+        throw new NotImplementedException();
+    }
+
+    public void SetAttackTarget(Player player)
+    {
+        throw new NotImplementedException();
+    }
+
     public void NewTurn()
     {
         turnCount++;
@@ -125,6 +148,28 @@ internal sealed class GameStateRepository : IGameStateRepository
         IsTurnEnding = isTurnEnd;
         return true;
 
+    }
+
+    public bool StartAttack(GameCharacterId attackerIdentifier, GameCharacterId targetIdentifier)
+    {
+        if (attackState is not null)
+        {
+            return false;
+        }
+
+        attackState = new AttackState(attackerIdentifier, targetIdentifier, null, AttackStep.Declaration);
+        return true;
+    }
+
+    public bool StartAttack(GameCharacterId attackerIdentifier, Player targetPlayer)
+    {
+        if (attackState is not null)
+        {
+            return false;
+        }
+
+        attackState = new AttackState(attackerIdentifier, null, targetPlayer, AttackStep.Declaration);
+        return true;
     }
 
     private int GetMemoryModifier(Player player)

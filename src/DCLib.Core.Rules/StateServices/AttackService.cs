@@ -1,52 +1,75 @@
 namespace DCLib.Core.Rules.StateServices;
 
 using Abstractions.Models;
+using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
-using DCLib.Core.Rules.Repositories.GameCharacterRepository;
+using AtomicActions;
+using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
 
-internal interface IAttackService
+/// <summary>
+/// Provides the functionality to check what attacks are legal and begin attacks.
+/// </summary>
+internal sealed class AttackService
 {
-    public bool DeclareAttackOnCharacter(GameCharacterId attackerId, GameCharacterId attackTargetId);
-    public bool DeclareAttackOnPlayer(GameCharacterId attackerId, Player targetPlayer);
-    public IEnumerable<(GameCharacterId Attacker, GameCharacterId? Target)> GetAttackOptions(Player turnPlayer);
-    public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true);
-    public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false);
-    public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true);
-}
-
-internal sealed class AttackService : IAttackService
-{
-    private readonly ICharacterService characterService;
-    private readonly IGameCharacterRepository gameCharacterRepository;
+    private readonly AtomicActionService atomicActionService;
+    private readonly CharacterQueryService characterQueryService;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
+    private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public AttackService(
-        ICharacterService characterService,
-        IGameCharacterRepository gameCharacterRepository,
+        AtomicActionService atomicActionService,
+        CharacterQueryService characterQueryService,
         IGameFieldRepository gameFieldRepository,
-        IGameStateRepository gameStateRepository)
+        IGameStateRepository gameStateRepository,
+        ITriggeredAbilityStackService triggeredAbilityStackService)
     {
-        this.characterService = characterService;
-        this.gameCharacterRepository = gameCharacterRepository;
+        this.atomicActionService = atomicActionService;
+        this.characterQueryService = characterQueryService;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
+        this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
-    public bool DeclareAttackOnCharacter(GameCharacterId attackerId, GameCharacterId attackTargetId) =>
-        throw new NotImplementedException();
+    public bool DeclareAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget)
+    {
+        if (!IsAbleToAttackTarget(attacker, attackTarget, true) || !PayAttackCost(attacker))
+        {
+            return false;
+        }
 
-    public bool DeclareAttackOnPlayer(GameCharacterId attackerId, Player targetPlayer) =>
-        throw new NotImplementedException();
+        if (!gameStateRepository.StartAttack(attacker.CharacterIdentifier, attackTarget.CharacterIdentifier))
+        {
+            return false;
+        }
+
+        AddAttackTriggers(attacker, [attackTarget.CharacterIdentifier], null);
+        return true;
+    }
+
+    public bool DeclareAttackOnPlayer(GameCharacter attacker, Player targetPlayer)
+    {
+        if (!IsAbleToAttackPlayer(attacker, true) || !PayAttackCost(attacker))
+        {
+            return false;
+        }
+
+        if (!gameStateRepository.StartAttack(attacker.CharacterIdentifier, targetPlayer))
+        {
+            return false;
+        }
+
+        AddAttackTriggers(attacker, [], targetPlayer);
+        return true;
+    }
 
     public IEnumerable<(GameCharacterId Attacker, GameCharacterId? Target)> GetAttackOptions(Player turnPlayer)
     {
         var validAttackers = gameFieldRepository.GetCharactersInBattleArea(turnPlayer)
-            .Select(gameCharacterRepository.Get)
-            .OfType<GameCharacter>()
+            .Select(characterQueryService.GetCharacter)
             .Where(character => IsAbleToAttack(character));
 
         return validAttackers.SelectMany(GetAttackTargets);
@@ -55,8 +78,7 @@ internal sealed class AttackService : IAttackService
         {
             var opponent = Player.InvertPlayer(turnPlayer);
             var characterTargets = gameFieldRepository.GetCharactersInBattleArea(opponent)
-                .Select(gameCharacterRepository.Get)
-                .OfType<GameCharacter>()
+                .Select(characterQueryService.GetCharacter)
                 .Where(target => IsAbleToAttackTarget(attacker, target))
                 .Select(target => (attacker.CharacterIdentifier, (GameCharacterId?)target.CharacterIdentifier));
 
@@ -66,21 +88,39 @@ internal sealed class AttackService : IAttackService
         }
     }
 
-    public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true)
-    {
-        return characterService.GetController(character) == gameStateRepository.GetTurnPlayer()
-            && characterService.IsDigimon(character) == true
-            && (!checkAttackCost || IsAbleToPayAttackCost(character));
-    }
+    public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true) =>
+        gameFieldRepository.GetCharacterController(character.CharacterIdentifier) == gameStateRepository.GetTurnPlayer()
+        && characterQueryService.IsDigimon(character)
+        && (!checkAttackCost || IsAbleToPayAttackCost(character));
 
     public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false) =>
         IsAbleToAttack(attacker, checkAttackCost);
 
     public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true) =>
         IsAbleToAttack(attacker, checkAttackCost)
-        && characterService.IsDigimon(target) == true
-        && characterService.IsSuspended(target) == true;
+        && characterQueryService.IsDigimon(target)
+        && target.Suspended is Position.Suspended;
 
     private bool IsAbleToPayAttackCost(GameCharacter character) =>
-        characterService.IsCanSuspend(character) == true;
+        characterQueryService.IsCanSuspend(character);
+
+    private bool PayAttackCost(GameCharacter character) =>
+        IsAbleToPayAttackCost(character) && atomicActionService.Suspend(character);
+
+    private void AddAttackTriggers(
+        GameCharacter attacker,
+        IEnumerable<GameCharacterId> targetCharacters,
+        Player? targetPlayer)
+    {
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvent = TriggerEvent.Attack,
+            EventReason = Reason.Rule,
+            ReasonAbility = null,
+            ReasonPlayer = gameFieldRepository.GetCharacterController(attacker.CharacterIdentifier),
+            TargetCharacters = targetCharacters,
+            TargetCards = [],
+            TargetPlayer = targetPlayer,
+        });
+    }
 }

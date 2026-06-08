@@ -246,7 +246,13 @@ public sealed class PuzzleHandler
                 playerActionService.ActivateManualAbility(GetRegisteredAbility(activateAbilityAction.AbilityId));
                 break;
             case AttackAction attackAbilityAction:
-                playerActionService.DeclareAttack(turnPlayer, attackAbilityAction.AttackerId, attackAbilityAction.AttackTargetId);
+                var attacker = gameCharacterRepository.Get(attackAbilityAction.AttackerId)
+                    ?? throw new InvalidOperationException($"Character was not found for {attackAbilityAction.AttackerId}.");
+                var attackTarget = attackAbilityAction.AttackTargetId is { } targetId
+                    ? gameCharacterRepository.Get(targetId)
+                        ?? throw new InvalidOperationException($"Character was not found for {targetId}.")
+                    : null;
+                playerActionService.DeclareAttack(turnPlayer, attacker, attackTarget);
                 break;
             case DigivolveCardAction digivolveCardAction:
                 // Get all available digivolution conditions, even special digivolution requirements.
