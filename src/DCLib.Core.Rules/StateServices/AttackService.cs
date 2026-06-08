@@ -3,6 +3,7 @@ namespace DCLib.Core.Rules.StateServices;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
+using Abstractions.Services.GameStateService.Types;
 using AtomicActions;
 using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
@@ -114,7 +115,7 @@ internal sealed class AttackService
     {
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
-            TriggerEvent = TriggerEvent.Attack,
+            TriggerEvent = TriggerEvent.AttackDeclaration,
             EventReason = Reason.Rule,
             ReasonAbility = null,
             ReasonPlayer = gameFieldRepository.GetCharacterController(attacker.CharacterIdentifier),
@@ -123,4 +124,15 @@ internal sealed class AttackService
             TargetPlayer = targetPlayer,
         });
     }
+
+    public void ProceedToCounterStep()
+    {
+        gameStateRepository.AdvanceToAttackStep(AttackStep.Counter);
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvent = TriggerEvent.Counter,
+            EventReason = Reason.None
+        });
+    }
+
 }

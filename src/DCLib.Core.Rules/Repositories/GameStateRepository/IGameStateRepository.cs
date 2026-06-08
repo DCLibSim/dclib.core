@@ -13,6 +13,13 @@ internal interface IGameStateRepository
     public bool IsTurnEnding { get; }
     
     /// <summary>
+    /// Advances the attack state to the next attack step based on the current step.
+    /// </summary>
+    /// <param name="attackStepToAdvanceTo">The attack step to skip to.</param>
+    /// <returns>If the attack step was advanced to.</returns>
+    public bool AdvanceToAttackStep(AttackStep attackStepToAdvanceTo);
+    
+    /// <summary>
     /// Advances the game state to the next phase based on the current phase.
     /// </summary>
     /// <param name="phaseToAdvanceTo">The phase we are advancing to.</param>

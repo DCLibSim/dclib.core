@@ -48,7 +48,24 @@ internal sealed class GameStateRepository : IGameStateRepository
         // The maximum amount of memory is 10, and the minimum is -10.
         memory = Math.Clamp(memory, -10, 10);
     }
-    
+
+    public bool AdvanceToAttackStep(AttackStep attackStepToAdvanceTo)
+    {
+        if (attackState is null)
+        {
+            return false;
+        }
+
+        // An attack can only move forward and skip steps but cannot go backwards.
+        if (attackState.Step >= attackStepToAdvanceTo)
+        {
+            return false;
+        }
+
+        attackState.Step = attackStepToAdvanceTo;
+        return true;
+    }
+
     public void AdvanceToPhase(TurnPhase phaseToAdvanceTo)
     {
         turnPhase = phaseToAdvanceTo;

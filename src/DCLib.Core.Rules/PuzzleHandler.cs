@@ -33,13 +33,15 @@ public sealed class PuzzleHandler
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IAbilityRepository abilityRepository;
+    private readonly AttackService attackService;
 
     /// <summary>
     /// Default constructor for creating a puzzle handler.
     /// </summary>
     /// <param name="serviceProvider"></param>
     /// <param name="gameMessageService"></param>
-    public PuzzleHandler(IServiceProvider serviceProvider,
+    public PuzzleHandler(
+        IServiceProvider serviceProvider,
         IGameMessageService gameMessageService)
     {
         this.gameMessageService = gameMessageService;
@@ -47,6 +49,7 @@ public sealed class PuzzleHandler
         this.gameCharacterRepository = serviceProvider.GetRequiredService<IGameCharacterRepository>();
         this.abilityRepository = serviceProvider.GetRequiredService<IAbilityRepository>();
         this.abilityService = serviceProvider.GetRequiredService<IAbilityService>();
+        this.attackService = serviceProvider.GetRequiredService<AttackService>();
         this.triggeredAbilityStackService = serviceProvider.GetRequiredService<ITriggeredAbilityStackService>();
         this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
@@ -197,10 +200,15 @@ public sealed class PuzzleHandler
             case AttackStep.Declaration:
                 // As the attack's "when attack" effects should've triggered already before this by the attack declaration method.
                 // We simply need to trigger Counter effects and progress to Counter step.
+                attackService.ProceedToCounterStep();
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.Counter:
+                attackService.ProceedToBlockerStep();
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 break;
             case AttackStep.Blocker:
+                attackService.ProceedToBattle();
                 break;
             case AttackStep.Battle:
                 break;
