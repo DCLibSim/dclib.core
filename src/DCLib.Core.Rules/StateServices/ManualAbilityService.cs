@@ -3,7 +3,6 @@ namespace DCLib.Core.Rules.StateServices;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Models;
-using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 
 internal interface IManualAbilityService
@@ -21,16 +20,12 @@ internal sealed class ManualAbilityService : IManualAbilityService
 {
     private readonly IQueryAbilityService queryAbilityService;
     private readonly IAbilityRepository abilityRepository;
-    private readonly IGameStateService gameStateService;
-
     public ManualAbilityService(
         IQueryAbilityService queryAbilityService,
-        IAbilityRepository abilityRepository,
-        IGameStateService gameStateService)
+        IAbilityRepository abilityRepository)
     {
         this.queryAbilityService = queryAbilityService;
         this.abilityRepository = abilityRepository;
-        this.gameStateService = gameStateService;
     }
 
     public IEnumerable<RegisteredAbility> GetActiveManualAbilities(Player turnPlayer)

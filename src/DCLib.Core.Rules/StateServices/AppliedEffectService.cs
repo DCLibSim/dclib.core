@@ -6,7 +6,6 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
-using DCLib.Core.Rules.Services;
 
 /// <summary>
 /// Provides services for managing the lifecycle and application of continuous abilities.
@@ -88,7 +87,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 {
     private readonly IAbilityRepository abilityRepository;
     private readonly IQueryAbilityService service;
-    private readonly IGameStateService gameStateService;
+    private readonly QueryFieldService queryFieldService;
 
     /// <summary>
     /// A list of registered abilities that were found to be active in the last check, used to compare which abilities are newer.
@@ -104,11 +103,11 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     public AppliedEffectService(
         IAbilityRepository abilityRepository,
         IQueryAbilityService service,
-        IGameStateService gameStateService)
+        QueryFieldService queryFieldService)
     {
         this.abilityRepository = abilityRepository;
         this.service = service;
-        this.gameStateService = gameStateService;
+        this.queryFieldService = queryFieldService;
     }
 
     public IEnumerable<RegisteredAbility> GetActiveContinuousAbilities()
@@ -215,22 +214,18 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             
             // If the ability does not affect a player, get all matching cards and characters to its targeting condition.
             // Then add the effect to all of those cards or characters.
-            var matchingCards = gameStateService.GetMatchingCards(
-                (card, p) => ability.Target(ability.AbilityIdentifier, card.FieldId, null, null, null),
-                abilityHandlerPlayer,
-                ability.TargetLocation.Owner,
-                ability.TargetLocation.Opponent,
-                null,
-                []) ;
+            var matchingCards = queryFieldService.GetMatchingCards(
+                referencePlayer: abilityHandlerPlayer,
+                locationSelf: ability.TargetLocation.Owner,
+                locationOpponent: ability.TargetLocation.Opponent,
+                filter: card => ability.Target(ability.AbilityIdentifier, card.FieldId, null, null, null));
             _ = matchingCards.Select(card => AddAppliedEffectToCard(ability.AbilityIdentifier, card.FieldId));
 
-            var matchingCharacters = gameStateService.GetMatchingCharacters(
-                (character, p) => ability.Target(ability.AbilityIdentifier, null, character.CharacterIdentifier, null, null),
-                abilityHandlerPlayer,
-                ability.TargetLocation.Owner,
-                ability.TargetLocation.Opponent,
-                null,
-                []);
+            var matchingCharacters = queryFieldService.GetMatchingCharacters(
+                referencePlayer: abilityHandlerPlayer,
+                locationSelf: ability.TargetLocation.Owner,
+                locationOpponent: ability.TargetLocation.Opponent,
+                filter: character => ability.Target(ability.AbilityIdentifier, null, character.CharacterIdentifier, null, null));
             _ = matchingCharacters.Select(character => AddAppliedEffectToCharacter(ability.AbilityIdentifier, character.CharacterIdentifier));
         }
     }
