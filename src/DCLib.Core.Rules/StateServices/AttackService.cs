@@ -8,13 +8,13 @@ using AtomicActions;
 using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using DCLib.Core.Rules.Services;
 
 /// <summary>
 /// Provides the functionality to check what attacks are legal and begin attacks.
 /// </summary>
 internal sealed class AttackService
 {
+    private readonly IAppliedEffectService appliedEffectService;
     private readonly AtomicActionService atomicActionService;
     private readonly CharacterQueryService characterQueryService;
     private readonly IGameFieldRepository gameFieldRepository;
@@ -22,17 +22,34 @@ internal sealed class AttackService
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public AttackService(
+        IAppliedEffectService appliedEffectService,
         AtomicActionService atomicActionService,
         CharacterQueryService characterQueryService,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
+        this.appliedEffectService = appliedEffectService;
         this.atomicActionService = atomicActionService;
         this.characterQueryService = characterQueryService;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
+    }
+
+    public void BlockWithTarget(GameCharacter blocker)
+    {
+        gameStateRepository.SetAttackTarget(blocker.CharacterIdentifier);
+        
+        var blockingPlayer = gameFieldRepository.GetCharacterController(blocker.CharacterIdentifier);
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvent = TriggerEvent.Block,
+            TargetCharacters = [blocker.CharacterIdentifier],
+            TargetPlayer = blockingPlayer,
+            ReasonPlayer = blockingPlayer,
+            EventReason = Reason.Rule
+        });
     }
 
     public bool DeclareAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget)
@@ -89,6 +106,16 @@ internal sealed class AttackService
         }
     }
 
+    public IEnumerable<GameCharacterId> GetBlockerOptions(Player targetPlayer)
+    {
+        var validBlockers = gameFieldRepository.GetCharactersInBattleArea(targetPlayer)
+            .Select(characterQueryService.GetCharacter)
+            .Where(characterQueryService.IsCanBlock);
+
+        return validBlockers.Select(blocker => blocker.CharacterIdentifier);
+    }
+
+    // TODO: Move IsAbleToAttack specifically to CharacterQueryService.
     public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true) =>
         gameFieldRepository.GetCharacterController(character.CharacterIdentifier) == gameStateRepository.GetTurnPlayer()
         && characterQueryService.IsDigimon(character)
@@ -141,4 +168,18 @@ internal sealed class AttackService
     public void ProceedToBattle() =>
         gameStateRepository.AdvanceToAttackStep(AttackStep.Battle);
 
+    public void ProceedToSecurity() =>
+        gameStateRepository.AdvanceToAttackStep(AttackStep.Security);
+
+    public void ProceedToPlayer() =>
+        gameStateRepository.AdvanceToAttackStep(AttackStep.Player);
+
+    public void ProceedToEndOfAttack() =>
+        gameStateRepository.AdvanceToAttackStep(AttackStep.EndOfAttack);
+
+    public void ProceedToAttackCleanup() =>
+        gameStateRepository.AdvanceToAttackStep(AttackStep.AttackCleanup);
+
+    public bool FinishAttack() =>
+        gameStateRepository.FinishAttack();
 }

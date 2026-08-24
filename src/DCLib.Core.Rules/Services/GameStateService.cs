@@ -11,6 +11,7 @@ using Repositories.GameStateRepository;
 
 internal sealed class GameStateService : IGameStateService
 {
+    private readonly CharacterQueryService characterService;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
     private readonly AtomicActionService atomicActionService;
@@ -18,12 +19,14 @@ internal sealed class GameStateService : IGameStateService
     private readonly QueryFieldService queryFieldService;
 
     public GameStateService(
+        CharacterQueryService characterService,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
         AtomicActionService atomicActionService,
         MoveZoneService moveZoneService,
         QueryFieldService queryFieldService)
     {
+        this.characterService = characterService;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
         this.atomicActionService = atomicActionService;
@@ -42,8 +45,28 @@ internal sealed class GameStateService : IGameStateService
     public int DrawCards(Player player, int number) => moveZoneService.DrawCards(player, number);
 
     public AttackStep? GetAttackStep() => gameStateRepository.GetAttackState()?.Step;
-    public GameCharacterId? GetAttacker() => gameStateRepository.GetAttackState()?.Attacker;
-    public GameCharacterId? GetAttackTarget() => gameStateRepository.GetAttackState()?.Target;
+
+    public GameCharacter? GetAttacker()
+    {
+        var attacker = gameStateRepository.GetAttackState()?.Attacker;
+        if (attacker is null)
+        {
+            return null;
+        }
+
+        return characterService.GetCharacter(attacker.Value);
+    }
+    
+    public GameCharacter? GetAttackTarget()
+    {
+        var attacker = gameStateRepository.GetAttackState()?.Target;
+        if (attacker is null)
+        {
+            return null;
+        }
+
+        return characterService.GetCharacter(attacker.Value);
+    }
     public Player? GetAttackTargetPlayer() => gameStateRepository.GetAttackState()?.TargetPlayer;
 
     public IEnumerable<GameCard> GetMatchingCards(

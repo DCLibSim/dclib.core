@@ -13,8 +13,8 @@ internal interface IGameStateService
     public bool CanPayCost(Player player, int cost);
     public int DrawCards(Player player, int number);
     public AttackStep? GetAttackStep();
-    public GameCharacterId? GetAttacker();
-    public GameCharacterId? GetAttackTarget();
+    public GameCharacter? GetAttacker();
+    public GameCharacter? GetAttackTarget();
     public Player? GetAttackTargetPlayer();
     public IEnumerable<GameCard> GetMatchingCards(
         Func<GameCard, object?[], bool>? filter,

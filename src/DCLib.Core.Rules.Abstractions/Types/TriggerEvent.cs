@@ -58,4 +58,8 @@ public enum TriggerEvent
     /// When an attack reaches the counter timing.
     /// </summary>
     Counter = 1 << 11,
+    /// <summary>
+    /// When an attack is blocked by a Blocker character.
+    /// </summary>
+    Block = 1 << 12,
 }
