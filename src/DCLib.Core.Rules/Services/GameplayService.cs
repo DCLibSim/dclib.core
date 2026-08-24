@@ -2,13 +2,9 @@ namespace DCLib.Core.Rules.Services;
 
 using System;
 using Abstractions.Models;
-using Abstractions.Services.AbilityService;
 using Abstractions.Services.AbilityService.Models;
-using Abstractions.Services.CardService;
-using Abstractions.Services.CharacterService;
-using Abstractions.Services.DigivolutionService;
-using Abstractions.Services.GameStateService;
 using Abstractions.Types;
+using Models;
 using StateServices;
 
 /// <summary>
@@ -39,18 +35,18 @@ internal sealed class GameplayService
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
     
-    public bool CanDigivolveAnyCondition(GameCardId cardId, GameCharacterId characterId, AbilityId? reasonAbility, Reason reasonModifier = Reason.None)
+    public bool CanDigivolveAnyCondition(GameCard card, GameCharacter character, RegisteredAbility? reasonAbility, Reason reasonModifier = Reason.None)
     {
         // Check that the card can digivolve from a specific character. If not, prematurely end the 
-        if (!digivolutionService.CardIsDigivolveable(cardId, reasonModifier, characterId, reasonAbility))
+        if (!digivolutionService.CardIsDigivolveable(card, reasonModifier, character, reasonAbility))
         {
             return false;
         }
         
-        var cardController = cardService.GetController(cardId);
+        var cardController = cardService.GetController(card);
         
         // Get the (active) digivolution conditions belonging to the card.
-        var digivolutionConditions = digivolutionService.GetDigivolutionConditions(cardId, reasonModifier, characterId, reasonAbility)
+        var digivolutionConditions = digivolutionService.GetDigivolutionConditions(card, reasonModifier, character, reasonAbility)
             // TODO: Checking cost needs to also handle conditional checking of cost reductions, even if some cost reductions may not be fulfilled by time of digivolving.
             .Any(ability =>
             {
@@ -60,14 +56,14 @@ internal sealed class GameplayService
                     return false;
                 }
                 
-                var cost = valueFunc(ability, cardId, characterId, cardController, null);
+                var cost = valueFunc(ability.AbilityIdentifier, card.FieldId, character.CharacterIdentifier, cardController, null);
                 return gameStateService.CanPayCost(cardController, cost);
             });
 
         return digivolutionConditions;
     }
 
-    public bool DigivolveCard(GameCharacterId character, GameCardId card, AbilityId digivolveCondition, Player reasonPlayer, bool? ignoreMemoryCost = false)
+    public bool DigivolveCard(GameCharacter character, GameCard card, RegisteredAbility digivolveCondition, Player reasonPlayer, bool? ignoreMemoryCost = false)
     {
         var reasonAbility = abilityService.GetCurrentActivatingAbility();
         var digivolveMemoryFunc = abilityService.GetValue(digivolveCondition);
@@ -76,7 +72,12 @@ internal sealed class GameplayService
             return false;
         }
         
-        var baseMemoryCost = digivolveMemoryFunc(digivolveCondition, card, character, null, null);
+        var baseMemoryCost = digivolveMemoryFunc(
+            digivolveCondition.AbilityIdentifier,
+            card.FieldId,
+            character.CharacterIdentifier,
+            null,
+            null);
 
         // TODO: Trigger immediate effects.
 
@@ -91,7 +92,7 @@ internal sealed class GameplayService
         // If the digivolution requires extra operations to complete, perform those now. Examples, include App Fusion and Burst Digivolution.
         var operation = abilityService.GetOperation(digivolveCondition);
         if (operation is not null
-            && operation(digivolveCondition, reasonPlayer, [card], [character], null, null, null) == 0)
+            && operation(digivolveCondition.AbilityIdentifier, reasonPlayer, [card.FieldId], [character.CharacterIdentifier], null, null, null) == 0)
         {
             // If the operation resolved to 0, then the operation has determined that the digivolution needs to be cancelled prematurely.
             return false;
@@ -110,23 +111,23 @@ internal sealed class GameplayService
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Digivolved,
-            ReasonAbility = digivolveCondition,
+            ReasonAbility = digivolveCondition.AbilityIdentifier,
             ReasonPlayer = reasonAbility is null ? reasonPlayer : null, // If the reason ability is populated let the ability service determine the reason player.
             TargetPlayer = characterService.GetController(character),
-            TargetCards = [card],
-            TargetCharacters = [character],
+            TargetCards = [card.FieldId],
+            TargetCharacters = [character.CharacterIdentifier],
             EventReason = digivolveEventReason
         });
         return true;
     }
     
-    public int PlayCards(IEnumerable<GameCardId> gameCardIds, Player reasonPlayer, Player playToField, Location? location = null, bool? ignoreMemoryCost = false)
+    public int PlayCards(IEnumerable<GameCard> gameCards, Player reasonPlayer, Player playToField, Location? location = null, bool? ignoreMemoryCost = false)
     {
         var reasonAbility = abilityService.GetCurrentActivatingAbility();
         var successfulPlays = 0;
         var targets = new List<GameCharacterId>();
 
-        var totalMemoryCost = gameCardIds.Sum(cardService.GetCardMemoryCost);
+        var totalMemoryCost = gameCards.Sum(cardService.GetCardMemoryCost);
 
         // TODO: Trigger immediate effects.
 
@@ -142,15 +143,15 @@ internal sealed class GameplayService
         }
 
         // Create new field characters.
-        foreach (var gameCard in gameCardIds)
+        foreach (var gameCard in gameCards)
         {
             // Check that no effects are currently preventing playing of this card.
             
             // Play the card to a location.
-            var characterId = characterService.PlayCharacter(reasonPlayer, gameCard, location ?? Location.BattleArea);
+            var character = characterService.PlayCharacter(reasonPlayer, gameCard, location ?? Location.BattleArea);
 
             // Increment the cards played by this action.
-            targets.Add(characterId);
+            targets.Add(character.CharacterIdentifier);
             successfulPlays++;
         }
 
@@ -158,10 +159,10 @@ internal sealed class GameplayService
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Played,
-            ReasonAbility = reasonAbility,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
             ReasonPlayer = reasonAbility is null ? reasonPlayer : null, // If the reason ability is populated let the ability service determine the reason player.
             TargetPlayer = playToField,
-            TargetCards = gameCardIds,
+            TargetCards = gameCards.Select(c => c.FieldId),
             TargetCharacters = targets,
             EventReason = GetEventReasonForAbility(reasonAbility)
         });
@@ -169,18 +170,17 @@ internal sealed class GameplayService
         return successfulPlays;
     }
 
-    private Reason GetEventReasonForAbility(AbilityId? reasonAbility)
+    private Reason GetEventReasonForAbility(RegisteredAbility? reasonAbility)
     {
         // If there is no ability specified, default to Rule to preserve existing behaviour.
         // Some callers may return a default/empty AbilityId (struct default) which has an underlying Guid.Empty.
         // Treat such values as "no ability" as well.
-        if (!reasonAbility.HasValue || reasonAbility.Value == Guid.Empty)
+        if (reasonAbility is null)
         {
             return Reason.Rule;
         }
 
-        var modifier = abilityService.GetAbilityTypeModifier(reasonAbility.Value);
+        var modifier = abilityService.GetAbilityTypeModifier(reasonAbility);
         return (modifier & AbilityTypeModifier.Rule) > 0 ? Reason.Rule : Reason.Effect;
     }
 }
-

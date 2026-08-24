@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.StateServices;
 
-using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.FieldQueryUtilities;
@@ -8,6 +7,7 @@ using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.AbilityStackRepository;
 using DCLib.Core.Rules.Repositories.AbilityStackRepository.Models;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using DCLib.Core.Rules.Models;
 
 /// <summary>
 /// Manages the stack of triggered abilities, handling activation order and clustering for game events.
@@ -25,20 +25,20 @@ internal interface ITriggeredAbilityStackService
     /// </summary>
     /// <param name="properties">The properties of the triggering event.</param>
     /// <returns>A read-only list of ability IDs added to the cluster.</returns>
-    public IReadOnlyList<AbilityId> AddTriggeredAbilitiesToCluster(EventProperties properties);
+    public IReadOnlyList<RegisteredAbility> AddTriggeredAbilitiesToCluster(EventProperties properties);
 
     /// <summary>
     /// Retrieves the player and their triggered abilities ready for activation.
     /// </summary>
     /// <returns>A tuple containing the player and their activatable abilities.</returns>
-    public (Player Player, IEnumerable<AbilityId> Abilities) GetTriggeredAbilitiesToActivate();
+    public (Player Player, IEnumerable<RegisteredAbility> Abilities) GetTriggeredAbilitiesToActivate();
     
     /// <summary>
     /// Activates a specific triggered ability from the stack.
     /// </summary>
-    /// <param name="abilityId">The ID of the triggered ability to activate.</param>
+    /// <param name="ability">The triggered ability to activate.</param>
     /// <returns>True if activation succeeded, false otherwise.</returns>
-    public bool RemoveTriggeredAbilityFromStack(AbilityId abilityId);
+    public bool RemoveTriggeredAbilityFromStack(RegisteredAbility ability);
 }
 
 internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackService
@@ -60,10 +60,10 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
         this.gameStateRepository = gameStateRepository;
     }
 
-    public IReadOnlyList<AbilityId> AddTriggeredAbilitiesToCluster(EventProperties properties)
+    public IReadOnlyList<RegisteredAbility> AddTriggeredAbilitiesToCluster(EventProperties properties)
     {
         var abilities = abilityRepository.GetTriggeredAbilitiesByEvent(properties.TriggerEvent);
-        var abilitiesTriggered = new List<AbilityId>();
+        var abilitiesTriggered = new List<RegisteredAbility>();
         var triggerCluster = new TriggerCluster();
         foreach (var ability in abilities)
         {
@@ -73,7 +73,7 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
                 continue;
             }
 
-            abilitiesTriggered.Add(ability.AbilityIdentifier);
+            abilitiesTriggered.Add(ability);
             var turnPlayer = gameStateRepository.GetTurnPlayer();
             if (turnPlayer == queryAbilityService.GetHandlerPlayer(ability))
             {
@@ -94,7 +94,7 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
         return abilityStackRepository.AddTriggerClusterToAbilityStack();
     }
 
-    public (Player Player, IEnumerable<AbilityId> Abilities) GetTriggeredAbilitiesToActivate()
+    public (Player Player, IEnumerable<RegisteredAbility> Abilities) GetTriggeredAbilitiesToActivate()
     {
         var (isTurnPlayer, abilities) = abilityStackRepository.GetTriggeredAbilitiesToActivate();
         var turnPlayer = gameStateRepository.GetTurnPlayer();
@@ -103,17 +103,15 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
             Abilities: abilities);
     }
     
-    public bool RemoveTriggeredAbilityFromStack(AbilityId abilityId)
+    public bool RemoveTriggeredAbilityFromStack(RegisteredAbility ability)
     {
-        var ability = abilityRepository.GetRegisteredAbilityById(abilityId)
-                      ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
         if (ability.AbilityType is not AbilityType.Triggered)
         {
             return false;
         }
 
         // Attempt to remove the ability from the stack if it exists on the most recent stack.
-        if (!abilityStackRepository.RemoveTriggeredAbility(abilityId))
+        if (!abilityStackRepository.RemoveTriggeredAbility(ability.AbilityIdentifier))
         {
             return false;
         }

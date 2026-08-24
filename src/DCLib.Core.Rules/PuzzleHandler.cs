@@ -1,18 +1,17 @@
 ﻿namespace DCLib.Core.Rules;
 
 using Abstractions.Services.AbilityService.Models;
-using Abstractions.Services.CardService;
-using Abstractions.Services.CharacterService;
-using Abstractions.Services.DigivolutionService;
-using Abstractions.Services.GameStateService;
+using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Data;
 using DCLib.Core.Rules.Abstractions.Models;
-using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
-using DCLib.Core.Rules.Abstractions.Services;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Services;
+using DCLib.Core.Rules.Models;
+using DCLib.Core.Rules.Repositories.AbilityRepository;
+using DCLib.Core.Rules.Repositories.GameCardRepository;
+using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using Microsoft.Extensions.DependencyInjection;
 using StateServices;
 
@@ -30,6 +29,9 @@ public sealed class PuzzleHandler
     private readonly ICharacterService characterService;
     private readonly ICardService cardService;
     private readonly IDigivolutionService digivolutionService;
+    private readonly IGameCardRepository gameCardRepository;
+    private readonly IGameCharacterRepository gameCharacterRepository;
+    private readonly IAbilityRepository abilityRepository;
 
     /// <summary>
     /// Default constructor for creating a puzzle handler.
@@ -40,6 +42,9 @@ public sealed class PuzzleHandler
         IGameMessageService gameMessageService)
     {
         this.gameMessageService = gameMessageService;
+        this.gameCardRepository = serviceProvider.GetRequiredService<IGameCardRepository>();
+        this.gameCharacterRepository = serviceProvider.GetRequiredService<IGameCharacterRepository>();
+        this.abilityRepository = serviceProvider.GetRequiredService<IAbilityRepository>();
         this.abilityService = serviceProvider.GetRequiredService<IAbilityService>();
         this.triggeredAbilityStackService = serviceProvider.GetRequiredService<ITriggeredAbilityStackService>();
         this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
@@ -58,11 +63,12 @@ public sealed class PuzzleHandler
     public async Task HandleAsync(CancellationToken cancellationToken = default)
     {
         // If there are triggered abilities resolve those first.
-        var (player, abilitiesToActivate) = triggeredAbilityStackService.GetTriggeredAbilitiesToActivate();
+        var (player, abilities) = triggeredAbilityStackService.GetTriggeredAbilitiesToActivate();
+        var abilitiesToActivate = abilities.Select(ability => ability.AbilityIdentifier);
         if (abilitiesToActivate.Any())
         {
             var chosenAbility = await gameMessageService.ChooseAbility(player, abilitiesToActivate, cancellationToken);
-            playerActionService.ActivateTriggeredAbility(chosenAbility);
+            playerActionService.ActivateTriggeredAbility(GetRegisteredAbility(chosenAbility));
             return;
         }
 
@@ -110,8 +116,63 @@ public sealed class PuzzleHandler
     /// <param name="location">The location to create the character at.</param>
     public GameCharacterId CreateCharacterOnField(Player player, GameCardId topCard, Location location)
     {
-        return characterService.PlayCharacter(player, topCard, location);
+        var gameCard = gameCardRepository.Get(topCard)
+                       ?? throw new InvalidOperationException($"Card was not found for {topCard}.");
+        return characterService.PlayCharacter(player, gameCard, location).CharacterIdentifier;
     }
+
+    /// <summary>
+    /// Creates an unregistered ability for a card.
+    /// </summary>
+    /// <param name="source">The source card for the ability.</param>
+    /// <returns>The identifier of the created ability.</returns>
+    public AbilityId CreateAbility(GameCardId source)
+    {
+        var card = gameCardRepository.Get(source)
+                   ?? throw new InvalidOperationException($"Card was not found for {source}.");
+        return abilityService.CreateAbility(card);
+    }
+
+    /// <summary>
+    /// Sets the type of an ability being configured.
+    /// </summary>
+    /// <param name="abilityId">The ability being configured.</param>
+    /// <param name="abilityType">The ability type to assign.</param>
+    public void SetAbilityType(AbilityId abilityId, AbilityType abilityType) =>
+        abilityService.SetAbilityType(abilityId, abilityType);
+
+    /// <summary>
+    /// Sets the trigger event of an ability being configured.
+    /// </summary>
+    /// <param name="abilityId">The ability being configured.</param>
+    /// <param name="triggerEvent">The event that triggers the ability.</param>
+    public void SetEvent(AbilityId abilityId, TriggerEvent triggerEvent) =>
+        abilityService.SetEvent(abilityId, triggerEvent);
+
+    /// <summary>
+    /// Sets the operation of an ability being configured.
+    /// </summary>
+    /// <param name="abilityId">The ability being configured.</param>
+    /// <param name="operation">The operation to execute.</param>
+    public void SetOperation(AbilityId abilityId, OperationAction? operation) =>
+        abilityService.SetOperation(abilityId, operation);
+
+    /// <summary>
+    /// Sets the display description of an ability being configured.
+    /// </summary>
+    /// <param name="abilityId">The ability being configured.</param>
+    /// <param name="description">The description identifier to assign.</param>
+    public void SetDescription(AbilityId abilityId, StringIdentifier? description) =>
+        abilityService.SetDescription(abilityId, description);
+
+    /// <summary>
+    /// Registers an ability to a card.
+    /// </summary>
+    /// <param name="abilityId">The ability to register.</param>
+    /// <param name="handler">The card that handles the ability.</param>
+    /// <returns>The identifier of the registered ability.</returns>
+    public AbilityId RegisterAbility(AbilityId abilityId, GameCardId handler) =>
+        abilityService.RegisterAbility(abilityId, handler);
 
     private async Task<bool> HandlePlayerActionChoice(CancellationToken cancellationToken)
     {
@@ -125,20 +186,27 @@ public sealed class PuzzleHandler
                 playerActionService.PassTurn(turnPlayer);
                 break;
             case PlayCardAction playCardAction:
-                playerActionService.PlayCard(turnPlayer, playCardAction.GameCardId);
+                var playCard = gameCardRepository.Get(playCardAction.GameCardId)
+                    ?? throw new InvalidOperationException($"Card was not found for {playCardAction.GameCardId}.");
+                playerActionService.PlayCard(turnPlayer, playCard);
                 break;
             case ActivateAbilityAction activateAbilityAction:
-                playerActionService.ActivateManualAbility(activateAbilityAction.AbilityId);
+                playerActionService.ActivateManualAbility(GetRegisteredAbility(activateAbilityAction.AbilityId));
                 break;
             case DigivolveCardAction digivolveCardAction:
                 // Get all available digivolution conditions, even special digivolution requirements.
-                var availableCardDigivolutions = digivolutionService.GetDigivolutionConditions(digivolveCardAction.GameCardId, Reason.None)
-                    .Where(abilityId => abilityService.GetTarget(abilityId)(
-                        abilityId,
-                        digivolveCardAction.GameCardId,
-                        digivolveCardAction.GameCharacterId,
+                var digivolveCard = gameCardRepository.Get(digivolveCardAction.GameCardId)
+                    ?? throw new InvalidOperationException($"Card was not found for {digivolveCardAction.GameCardId}.");
+                var digivolveCharacter = gameCharacterRepository.Get(digivolveCardAction.GameCharacterId)
+                    ?? throw new InvalidOperationException($"Character was not found for {digivolveCardAction.GameCharacterId}.");
+                var availableCardDigivolutions = digivolutionService.GetDigivolutionConditions(digivolveCard, Reason.None, digivolveCharacter)
+                    .Where(ability => abilityService.GetTarget(ability)(
+                        ability.AbilityIdentifier,
+                        digivolveCard.FieldId,
+                        digivolveCharacter.CharacterIdentifier,
                         turnPlayer,
-                        null));
+                        null))
+                    .Select(ability => ability.AbilityIdentifier);
                 
                 // Let the player select which digivolution condition to use if multiple are available.
                 var abilityId = availableCardDigivolutions.Count() == 1
@@ -146,11 +214,21 @@ public sealed class PuzzleHandler
                     : await gameMessageService.ChooseAbility(turnPlayer, availableCardDigivolutions, cancellationToken);
                 
                 // Perform the digivolution operation.
-                playerActionService.DigivolveCard(turnPlayer, digivolveCardAction.GameCardId, abilityId, digivolveCardAction.GameCharacterId);
+                playerActionService.DigivolveCard(
+                    turnPlayer,
+                    digivolveCard,
+                    GetRegisteredAbility(abilityId),
+                    digivolveCharacter);
                 break;
         }
 
         return false;
+    }
+
+    private RegisteredAbility GetRegisteredAbility(AbilityId abilityId)
+    {
+        return abilityRepository.GetRegisteredAbilityById(abilityId)
+               ?? throw new InvalidOperationException($"Ability was not found for {abilityId}.");
     }
 
     private bool HandlePhaseTransition()

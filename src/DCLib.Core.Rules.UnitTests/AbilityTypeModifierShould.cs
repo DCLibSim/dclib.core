@@ -1,10 +1,9 @@
 namespace DCLib.Core.Rules.UnitTests;
 
-using Abstractions.Services.CardService;
+using DCLib.Core.Rules.Services;
 using Abstractions.Types;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using FieldQueryUtilities;

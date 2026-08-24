@@ -1,59 +1,50 @@
 namespace DCLib.Core.Rules.Services;
 
 using Abstractions.Models;
-using Abstractions.Services.CharacterService;
 using Abstractions.Types;
 using Data.Types;
 using Repositories.GameCardRepository;
-using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;
 using AtomicActions;
 
 /// <inheritdoc />
 internal sealed class CharacterService : ICharacterService
 {
-    private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly MoveZoneService moveZoneService;
 
     public CharacterService(
-        IGameCharacterRepository gameCharacterRepository,
         IGameCardRepository gameCardRepository,
         IGameFieldRepository gameFieldRepository,
         MoveZoneService moveZoneService)
     {
-        this.gameCharacterRepository = gameCharacterRepository;
         this.gameCardRepository = gameCardRepository;
         this.gameFieldRepository = gameFieldRepository;
         this.moveZoneService = moveZoneService;
     }
 
-    public Player GetController(GameCharacterId character)
+    public Player GetController(GameCharacter character)
     {
-        return gameFieldRepository.GetCharacterController(character)
-            ?? throw new InvalidOperationException($"Character with id {character} is not on the field, so it has no controller.");
+        return gameFieldRepository.GetCharacterController(character.CharacterIdentifier)
+            ?? throw new InvalidOperationException($"Character with id {character.CharacterIdentifier} is not on the field, so it has no controller.");
     }
 
-    public bool DigivolveCharacter(GameCharacterId characterId, GameCardId cardId, Player reasonPlayer)
+    public bool DigivolveCharacter(GameCharacter character, GameCard card, Player reasonPlayer)
     {
-        return moveZoneService.DigivolveCharacter(characterId, cardId);
+        return moveZoneService.DigivolveCharacter(character, card);
     }
 
-    public GameCharacterId PlayCharacter(Player reasonPlayer, GameCardId gameCardId, Location location)
+    public GameCharacter PlayCharacter(Player reasonPlayer, GameCard gameCard, Location location)
     {
-        var gameCard = gameCardRepository.Get(gameCardId)
-            ?? throw new NullReferenceException($"Card with id {gameCardId} not found.");
-
         var character = moveZoneService.CreateCharacter(gameCard, reasonPlayer, location)
-            ?? throw new InvalidOperationException($"Failed to create character from card {gameCardId}.");
+            ?? throw new InvalidOperationException($"Failed to create character from card {gameCard.FieldId}.");
 
-        return character.CharacterIdentifier;
+        return character;
     }
 
-    public bool? IsDigimon(GameCharacterId characterId)
+    public bool? IsDigimon(GameCharacter character)
     {
-        var character = gameCharacterRepository.Get(characterId);
         var topCard = character?.TopCard is not null ? gameCardRepository.Get(character.TopCard) : null;
         if (topCard is null)
         {
@@ -66,9 +57,8 @@ internal sealed class CharacterService : ICharacterService
         return (topCardType & (CardTypes.DigiEgg | CardTypes.Digimon)) != 0;
     }
 
-    public bool? IsTamer(GameCharacterId characterId)
+    public bool? IsTamer(GameCharacter character)
     {
-        var character = gameCharacterRepository.Get(characterId);
         var topCard = character?.TopCard is not null ? gameCardRepository.Get(character.TopCard) : null;
         return topCard?.CardData.CardType.HasFlag(CardTypes.Tamer);
     }

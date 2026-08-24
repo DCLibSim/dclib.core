@@ -2,7 +2,6 @@ namespace DCLib.Core.Rules.StateServices;
 
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
-using DCLib.Core.Rules.Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Models;
@@ -19,23 +18,23 @@ internal interface IAppliedEffectService
     /// Gets all currently active continuous abilities.
     /// </summary>
     /// <returns>A set of abilities that were set up as active during the last continuous check.</returns>
-    public IEnumerable<AbilityId> GetActiveContinuousAbilities();
+    public IEnumerable<RegisteredAbility> GetActiveContinuousAbilities();
 
     /// <summary>
     /// Gets all continuous abilities applying a specific effect to the specified card.
     /// </summary>
-    /// <param name="cardId">The card to query applied effects for.</param>
+    /// <param name="card">The card to query applied effects for.</param>
     /// <param name="appliedEffect">The type of applied effect to filter on.</param>
     /// <returns>An enumeration of ability identifiers that apply the specified effect to the card (ordered oldest to newest).</returns>
-    public IEnumerable<AbilityId> GetAppliedEffectsForCard(GameCardId cardId, AppliedEffect appliedEffect);
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCard(GameCard card, AppliedEffect appliedEffect);
 
     /// <summary>
     /// Gets all continuous abilities applying a specific effect to the specified character.
     /// </summary>
-    /// <param name="characterId">The character to query applied effects for.</param>
+    /// <param name="character">The character to query applied effects for.</param>
     /// <param name="appliedEffect">The type of applied effect to filter on.</param>
     /// <returns>An enumeration of ability identifiers that apply the specified effect to the character (ordered oldest to newest).</returns>
-    public IEnumerable<AbilityId> GetAppliedEffectsForCharacter(GameCharacterId characterId, AppliedEffect appliedEffect);
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCharacter(GameCharacter character, AppliedEffect appliedEffect);
 
     /// <summary>
     /// Gets all continuous abilities applying a specific effect to the specified player.
@@ -43,23 +42,23 @@ internal interface IAppliedEffectService
     /// <param name="player">The player to query applied effects for.</param>
     /// <param name="appliedEffect">The type of applied effect to filter on.</param>
     /// <returns>An enumeration of ability identifiers that apply the specified effect to the player (ordered oldest to newest).</returns>
-    public IEnumerable<AbilityId> GetAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect);
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect);
 
     /// <summary>
     /// Gets the most recently applied continuous ability of a specific effect type on the specified card.
     /// </summary>
-    /// <param name="cardId">The card to query.</param>
+    /// <param name="card">The card to query.</param>
     /// <param name="appliedEffect">The type of applied effect to filter on.</param>
     /// <returns>The ability identifier of the most recent ability applying the specified effect, or null if none are active.</returns>
-    public AbilityId? GetLastAppliedEffectsForCard(GameCardId cardId, AppliedEffect appliedEffect);
+    public RegisteredAbility? GetLastAppliedEffectsForCard(GameCard card, AppliedEffect appliedEffect);
 
     /// <summary>
     /// Gets the most recently applied continuous ability of a specific effect type on the specified character.
     /// </summary>
-    /// <param name="characterId">The character to query.</param>
+    /// <param name="character">The character to query.</param>
     /// <param name="appliedEffect">The type of applied effect to filter on.</param>
     /// <returns>The ability identifier of the most recent ability applying the specified effect, or null if none are active.</returns>
-    public AbilityId? GetLastAppliedEffectsForCharacter(GameCharacterId characterId, AppliedEffect appliedEffect);
+    public RegisteredAbility? GetLastAppliedEffectsForCharacter(GameCharacter character, AppliedEffect appliedEffect);
 
     /// <summary>
     /// Gets the most recently applied continuous ability of a specific effect type affecting the specified player.
@@ -67,7 +66,7 @@ internal interface IAppliedEffectService
     /// <param name="player">The player to query.</param>
     /// <param name="appliedEffect">The type of applied effect to filter on.</param>
     /// <returns>The ability identifier of the most recent ability applying the specified effect, or null if none are active.</returns>
-    public AbilityId? GetLastAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect);
+    public RegisteredAbility? GetLastAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect);
     
     /// <summary>
     /// Checks if a continuous ability is currently active as part of the card.
@@ -88,7 +87,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 {
     private readonly IAbilityRepository abilityRepository;
     private readonly IQueryAbilityService service;
-    private readonly IGameStateService gameStateService;
+    private readonly QueryFieldService queryFieldService;
 
     /// <summary>
     /// A list of registered abilities that were found to be active in the last check, used to compare which abilities are newer.
@@ -104,58 +103,69 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     public AppliedEffectService(
         IAbilityRepository abilityRepository,
         IQueryAbilityService service,
-        IGameStateService gameStateService)
+        QueryFieldService queryFieldService)
     {
         this.abilityRepository = abilityRepository;
         this.service = service;
-        this.gameStateService = gameStateService;
+        this.queryFieldService = queryFieldService;
     }
 
-    public IEnumerable<AbilityId> GetActiveContinuousAbilities()
+    public IEnumerable<RegisteredAbility> GetActiveContinuousAbilities()
     {
-        return previouslyActiveAbilities
-            .Select(a => a.AbilityIdentifier) ;
+        return previouslyActiveAbilities;
     }
     
-    public IEnumerable<AbilityId> GetAppliedEffectsForCard(GameCardId cardId, AppliedEffect appliedEffect)
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCard(GameCard card, AppliedEffect appliedEffect)
     {
-        return appliedEffectsToCards.TryGetValue(cardId, out var effects)
-            ? effects.Where(abilityId => abilityRepository.GetAbilityById(abilityId)?.Effect == appliedEffect)
+        return appliedEffectsToCards.TryGetValue(card.FieldId, out var effects)
+            ? effects.Select(abilityRepository.GetRegisteredAbilityById)
+                .OfType<RegisteredAbility>()
+                .Where(ability => ability.Effect == appliedEffect)
             : [];
     }
     
-    public IEnumerable<AbilityId> GetAppliedEffectsForCharacter(GameCharacterId characterId, AppliedEffect appliedEffect)
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCharacter(GameCharacter character, AppliedEffect appliedEffect)
     {
-        return appliedEffectsToCharacters.TryGetValue(characterId, out var effects)
-            ? effects.Where(abilityId => abilityRepository.GetAbilityById(abilityId)?.Effect == appliedEffect)
+        return appliedEffectsToCharacters.TryGetValue(character.CharacterIdentifier, out var effects)
+            ? effects.Select(abilityRepository.GetRegisteredAbilityById)
+                .OfType<RegisteredAbility>()
+                .Where(ability => ability.Effect == appliedEffect)
             : [];
     }
     
-    public IEnumerable<AbilityId> GetAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect)
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect)
     {
         return appliedEffectsToPlayers.TryGetValue(player, out var effects)
-            ? effects.Where(abilityId => abilityRepository.GetAbilityById(abilityId)?.Effect == appliedEffect)
+            ? effects.Select(abilityRepository.GetRegisteredAbilityById)
+                .OfType<RegisteredAbility>()
+                .Where(ability => ability.Effect == appliedEffect)
             : [];
     }
     
-    public AbilityId? GetLastAppliedEffectsForCard(GameCardId cardId, AppliedEffect appliedEffect)
+    public RegisteredAbility? GetLastAppliedEffectsForCard(GameCard card, AppliedEffect appliedEffect)
     {
-        return appliedEffectsToCards.TryGetValue(cardId, out var effects)
-            ? effects.Last(abilityId => abilityRepository.GetAbilityById(abilityId)?.Effect == appliedEffect)
+        return appliedEffectsToCards.TryGetValue(card.FieldId, out var effects)
+            ? effects.Select(abilityRepository.GetRegisteredAbilityById)
+                .OfType<RegisteredAbility>()
+                .LastOrDefault(ability => ability.Effect == appliedEffect)
             : null;
     }
     
-    public AbilityId? GetLastAppliedEffectsForCharacter(GameCharacterId characterId, AppliedEffect appliedEffect)
+    public RegisteredAbility? GetLastAppliedEffectsForCharacter(GameCharacter character, AppliedEffect appliedEffect)
     {
-        return appliedEffectsToCharacters.TryGetValue(characterId, out var effects)
-            ? effects.Last(abilityId => abilityRepository.GetAbilityById(abilityId)?.Effect == appliedEffect)
+        return appliedEffectsToCharacters.TryGetValue(character.CharacterIdentifier, out var effects)
+            ? effects.Select(abilityRepository.GetRegisteredAbilityById)
+                .OfType<RegisteredAbility>()
+                .LastOrDefault(ability => ability.Effect == appliedEffect)
             : null;
     }
     
-    public AbilityId? GetLastAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect)
+    public RegisteredAbility? GetLastAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect)
     {
         return appliedEffectsToPlayers.TryGetValue(player, out var effects)
-            ? effects.Last(abilityId => abilityRepository.GetAbilityById(abilityId)?.Effect == appliedEffect)
+            ? effects.Select(abilityRepository.GetRegisteredAbilityById)
+                .OfType<RegisteredAbility>()
+                .LastOrDefault(ability => ability.Effect == appliedEffect)
             : null;
     }
     
@@ -204,23 +214,19 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             
             // If the ability does not affect a player, get all matching cards and characters to its targeting condition.
             // Then add the effect to all of those cards or characters.
-            var matchingCards = gameStateService.GetMatchingCards(
-                (id, p) => ability.Target(ability.AbilityIdentifier, id, null, null, null),
-                abilityHandlerPlayer,
-                ability.TargetLocation.Owner,
-                ability.TargetLocation.Opponent,
-                null,
-                []) ;
-            _ = matchingCards.Select(cardId => AddAppliedEffectToCard(ability.AbilityIdentifier, cardId));
+            var matchingCards = queryFieldService.GetMatchingCards(
+                referencePlayer: abilityHandlerPlayer,
+                locationSelf: ability.TargetLocation.Owner,
+                locationOpponent: ability.TargetLocation.Opponent,
+                filter: card => ability.Target(ability.AbilityIdentifier, card.FieldId, null, null, null));
+            _ = matchingCards.Select(card => AddAppliedEffectToCard(ability.AbilityIdentifier, card.FieldId));
 
-            var matchingCharacters = gameStateService.GetMatchingCharacters(
-                (id, p) => ability.Target(ability.AbilityIdentifier, null, id, null, null),
-                abilityHandlerPlayer,
-                ability.TargetLocation.Owner,
-                ability.TargetLocation.Opponent,
-                null,
-                []);
-            _ = matchingCharacters.Select(characterId => AddAppliedEffectToCharacter(ability.AbilityIdentifier, characterId));
+            var matchingCharacters = queryFieldService.GetMatchingCharacters(
+                referencePlayer: abilityHandlerPlayer,
+                locationSelf: ability.TargetLocation.Owner,
+                locationOpponent: ability.TargetLocation.Opponent,
+                filter: character => ability.Target(ability.AbilityIdentifier, null, character.CharacterIdentifier, null, null));
+            _ = matchingCharacters.Select(character => AddAppliedEffectToCharacter(ability.AbilityIdentifier, character.CharacterIdentifier));
         }
     }
     

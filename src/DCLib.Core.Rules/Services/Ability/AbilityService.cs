@@ -1,14 +1,14 @@
 namespace DCLib.Core.Rules.Services.Ability;
 
-using DCLib.Core.Rules.Abstractions.Models;
-using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.AbilityRepository.Models;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
+using DCLib.Core.Rules.Repositories.GameCardRepository;
 using FieldQueryUtilities;
+using DCLib.Core.Rules.Services;
 
 internal sealed partial class AbilityService : IAbilityService
 {
@@ -17,21 +17,24 @@ internal sealed partial class AbilityService : IAbilityService
     private readonly IQueryAbilityService queryAbilityService;
 
     private readonly IGameCharacterRepository gameCharacterRepository;
+    private readonly IGameCardRepository gameCardRepository;
 
     /// <summary>
     /// An ordered list of abilities that tell us what abilities are still pending resolution,
     /// and are mid-activation.
     /// </summary>
-    private readonly LinkedList<AbilityId> activatingEffects = new();
+    private readonly LinkedList<RegisteredAbility> activatingEffects = new();
 
     public AbilityService(
         IAbilityRepository abilityRepository,
         IQueryAbilityService queryAbilityService,
-        IGameCharacterRepository gameCharacterRepository)
+        IGameCharacterRepository gameCharacterRepository,
+        IGameCardRepository gameCardRepository)
     {
         this.abilityRepository = abilityRepository;
         this.queryAbilityService = queryAbilityService;
         this.gameCharacterRepository = gameCharacterRepository;
+        this.gameCardRepository = gameCardRepository;
     }
 
     private static (HandlerEffectGroup? HandlerGroup, GlobalEffectGroup? GlobalGroup, int Count, ResetEvent ResetEvent) GetAbilityActivationCountInformation(RegisteredAbility ability)

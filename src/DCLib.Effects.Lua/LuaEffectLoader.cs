@@ -1,20 +1,16 @@
 namespace DCLib.Effects.Lua;
 
 using Core.Rules.Abstractions.Models;
-using Core.Rules.Abstractions.Services.AbilityService;
-using Core.Rules.Abstractions.Services.CardService;
 using Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules;
 
 /// <summary>
 /// Loads and registers Lua-based effects for cards.
 /// </summary>
 public sealed class LuaEffectLoader
 {
-    private readonly IAbilityService abilityService;
-
-    public LuaEffectLoader(ICardService _, IAbilityService abilityService)
+    public LuaEffectLoader()
     {
-        this.abilityService = abilityService;
     }
 
     /// <summary>
@@ -22,20 +18,20 @@ public sealed class LuaEffectLoader
     /// </summary>
     public void RegisterInitialEffect(string setIdentifier, GameCardId gameCardId)
     {
-        if (setIdentifier is "BT1-029")
-        {
-            // Create an ability
-            var abilityId = abilityService.CreateAbility(gameCardId);
-            
-            // Set properties one at a time, like Lua would do
-            abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
-            abilityService.SetEvent(abilityId, TriggerEvent.Played);
-            abilityService.SetOperation(abilityId, DrawCardOperation);
-            abilityService.SetDescription(abilityId, new StringIdentifier(setIdentifier, 0));
-            
-            // Finally, register the ability
-            abilityService.RegisterAbility(abilityId, gameCardId);
-        }
+        // if (setIdentifier is "BT1-029")
+        // {
+        //     // Create an ability
+        //     var abilityId = puzzleHandler.CreateAbility(gameCardId);
+        //     
+        //     // Set properties one at a time, like Lua would do
+        //     puzzleHandler.SetAbilityType(abilityId, AbilityType.Triggered);
+        //     puzzleHandler.SetEvent(abilityId, TriggerEvent.Played);
+        //     puzzleHandler.SetOperation(abilityId, DrawCardOperation);
+        //     puzzleHandler.SetDescription(abilityId, new StringIdentifier(setIdentifier, 0));
+        //     
+        //     // Finally, register the ability
+        //     puzzleHandler.RegisterAbility(abilityId, gameCardId);
+        // }
     }
 
     /// <summary>

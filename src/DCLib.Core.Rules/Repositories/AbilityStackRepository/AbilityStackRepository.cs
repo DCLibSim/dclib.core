@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using Abstractions.Models;
 using Models;
+using DCLib.Core.Rules.Models;
 
 internal sealed class AbilityStackRepository : IAbilityStackRepository
 {
@@ -33,7 +34,7 @@ internal sealed class AbilityStackRepository : IAbilityStackRepository
         return true;
     }
 
-    public (bool, IEnumerable<AbilityId>) GetTriggeredAbilitiesToActivate()
+    public (bool, IEnumerable<RegisteredAbility>) GetTriggeredAbilitiesToActivate()
     {
         if (pendingActivationAbilities.Count == 0 || pendingActivationAbilities.Last is null)
         {
@@ -42,8 +43,8 @@ internal sealed class AbilityStackRepository : IAbilityStackRepository
 
         var currentTriggerCluster = pendingActivationAbilities.Last.Value;
         return currentTriggerCluster.IsTurnPlayerChoice
-            ? (currentTriggerCluster.IsTurnPlayerChoice, currentTriggerCluster.TurnPlayerAbilities.Select(a => a.Ability.AbilityIdentifier))
-            : (currentTriggerCluster.IsTurnPlayerChoice, currentTriggerCluster.OpponentAbilities.Select(a => a.Ability.AbilityIdentifier));
+            ? (currentTriggerCluster.IsTurnPlayerChoice, currentTriggerCluster.TurnPlayerAbilities.Select(a => a.Ability))
+            : (currentTriggerCluster.IsTurnPlayerChoice, currentTriggerCluster.OpponentAbilities.Select(a => a.Ability));
     }
 
     public bool RemoveTriggeredAbility(AbilityId abilityId)

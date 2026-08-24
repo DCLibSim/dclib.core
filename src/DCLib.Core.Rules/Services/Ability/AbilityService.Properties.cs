@@ -3,28 +3,28 @@ namespace DCLib.Core.Rules.Services.Ability;
 using Abstractions.Delegates;
 using Abstractions.Models;
 using Abstractions.Types;
+using DCLib.Core.Rules.Models;
 
 internal partial class AbilityService
 {
-    public OperationFunc? GetOperation(AbilityId abilityId)
+    public OperationFunc? GetOperation(RegisteredAbility ability)
     {
-        return abilityRepository.GetOperation(abilityId);
+        return ability.Operation;
     }
     
-    public TargetFunc GetTarget(AbilityId abilityId)
+    public TargetFunc GetTarget(RegisteredAbility ability)
     {
-        return abilityRepository.GetRegisteredAbilityById(abilityId)?.Target
-               ?? ((_, _, _, _, _) => false);
+        return ability.Target;
     }
 
-    public ValueFunc? GetValue(AbilityId abilityId)
+    public ValueFunc? GetValue(RegisteredAbility ability)
     {
-        return abilityRepository.GetRegisteredAbilityById(abilityId)?.Value;
+        return ability.Value;
     }
 
-    public AbilityTypeModifier GetAbilityTypeModifier(AbilityId abilityId)
+    public AbilityTypeModifier GetAbilityTypeModifier(RegisteredAbility ability)
     {
-        return abilityRepository.GetAbilityTypeModifier(abilityId);
+        return ability.AbilityTypeModifier;
     }
 
     public void SetActivation(AbilityId abilityId, ConditionFunc activation)

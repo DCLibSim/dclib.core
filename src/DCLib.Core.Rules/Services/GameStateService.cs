@@ -2,7 +2,6 @@
 
 using System;
 using Abstractions.Models;
-using Abstractions.Services.GameStateService;
 using Abstractions.Types;
 using AtomicActions;
 using FieldQueryUtilities;
@@ -54,12 +53,12 @@ internal sealed class GameStateService : IGameStateService
         return moveZoneService.DrawCards(player, number);
     }
 
-    public IEnumerable<GameCardId> GetMatchingCards(
-        Func<GameCardId, object?[], bool>? filter,
+    public IEnumerable<GameCard> GetMatchingCards(
+        Func<GameCard, object?[], bool>? filter,
         Player referencePlayer,
         Location locationSelf,
         Location locationOpponent,
-        IEnumerable<GameCardId>? exclude = null,
+        IEnumerable<GameCard>? exclude = null,
         params object?[] filterArgs
     )
     {
@@ -67,26 +66,26 @@ internal sealed class GameStateService : IGameStateService
             referencePlayer: referencePlayer,
             locationSelf: locationSelf,
             locationOpponent: locationOpponent,
-            filter: filter is not null ? (c) => filter(c.FieldId, filterArgs) : null,
-            exclude: exclude);
-        return results.Select(c => c.FieldId);
+            filter: filter is not null ? (c) => filter(c, filterArgs) : null,
+            exclude: exclude?.Select(c => c.FieldId));
+        return results;
     }
 
-    public IEnumerable<GameCharacterId> GetMatchingCharacters(
-        Func<GameCharacterId, object?[], bool>? filter,
+    public IEnumerable<GameCharacter> GetMatchingCharacters(
+        Func<GameCharacter, object?[], bool>? filter,
         Player referencePlayer,
         Location locationSelf,
         Location locationOpponent,
-        IEnumerable<GameCharacterId>? exclude = null,
+        IEnumerable<GameCharacter>? exclude = null,
         params object?[] filterArgs)
     {
         var results = queryFieldService.GetMatchingCharacters(
             referencePlayer: referencePlayer,
             locationSelf: locationSelf,
             locationOpponent: locationOpponent,
-            filter: filter is not null ? (c) => filter(c.CharacterIdentifier, filterArgs) : null,
-            exclude: exclude);
-        return results.Select(c => c.CharacterIdentifier);
+            filter: filter is not null ? (c) => filter(c, filterArgs) : null,
+            exclude: exclude?.Select(c => c.CharacterIdentifier));
+        return results;
     }
 
     public int GetMemory(Player player)

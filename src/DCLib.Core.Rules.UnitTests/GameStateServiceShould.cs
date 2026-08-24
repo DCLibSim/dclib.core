@@ -1,8 +1,7 @@
 namespace DCLib.Core.Rules.UnitTests;
 
-using Abstractions.Services.GameStateService;
+using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Abstractions.Models;
-using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using NSubstitute;
