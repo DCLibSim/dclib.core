@@ -135,4 +135,10 @@ internal sealed class AttackService
         });
     }
 
+    public void ProceedToBlockerStep() =>
+        gameStateRepository.AdvanceToAttackStep(AttackStep.Blocker);
+
+    public void ProceedToBattle() =>
+        gameStateRepository.AdvanceToAttackStep(AttackStep.Battle);
+
 }
