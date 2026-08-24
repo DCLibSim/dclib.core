@@ -2,7 +2,7 @@ namespace DCLib.Core.Rules.UnitTests;
 
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Rules.Abstractions.Services.AbilityService;
+using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
@@ -223,7 +223,7 @@ public class ManualAbilityActivationShould
         var active = manualAbilityService.GetActiveManualAbilities(new Player(0));
 
         // Assert - Activation defaults to a predicate that returns true, so the ability should be offered
-        Assert.Contains(abilityId, active);
+        Assert.Contains(abilityId, active.Select(ability => ability.AbilityIdentifier));
     }
 
     [Fact]

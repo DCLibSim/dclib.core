@@ -1,10 +1,9 @@
 namespace DCLib.Core.Rules.UnitTests;
 
-using Abstractions.Services.GameStateService;
+using DCLib.Core.Rules.Services;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
-using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using NSubstitute;
@@ -190,7 +189,7 @@ public class PuzzleHandlerShould
         // Act & Assert
         // Verify that TurnStart ability is in the triggered abilities
         var (_, abilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
-        Assert.Contains(abilityId, abilities);
+        Assert.Contains(abilityId, abilities.Select(ability => ability.AbilityIdentifier));
     }
 
     [Fact]
@@ -235,7 +234,7 @@ public class PuzzleHandlerShould
 
         // Verify that DrawStart ability is in the triggered abilities
         var (_, abilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
-        Assert.Contains(abilityId, abilities);
+        Assert.Contains(abilityId, abilities.Select(ability => ability.AbilityIdentifier));
         
         await puzzleHandler.HandleAsync();
     }
@@ -279,7 +278,7 @@ public class PuzzleHandlerShould
 
         // Verify that MainStart ability is in the triggered abilities
         var (_, abilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
-        Assert.Contains(abilityId, abilities);
+        Assert.Contains(abilityId, abilities.Select(ability => ability.AbilityIdentifier));
     }
 
     [Fact]
@@ -319,7 +318,7 @@ public class PuzzleHandlerShould
         Assert.Equal(new Player(0), gameStateRepository.GetTurnPlayer());
         Assert.True(gameStateRepository.IsTurnEnding);
         Assert.Equal(new Player(0), player);
-        Assert.Contains(abilityId, abilities);
+        Assert.Contains(abilityId, abilities.Select(ability => ability.AbilityIdentifier));
         
         // Act: Choose ability to activate and resolve
         await puzzleHandler.HandleAsync();

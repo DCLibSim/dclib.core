@@ -14,7 +14,7 @@ internal sealed partial class AbilityService
         return ActivateAbility(ability);
     }
 
-    private bool ActivateAbility(RegisteredAbility ability, EventProperties? properties = null)
+    public bool ActivateAbility(RegisteredAbility ability, EventProperties? properties = null)
     {
         // Only activated, triggered, or immediate abilities can be activated.
         if (ability.AbilityType is not (AbilityType.Activated or AbilityType.Triggered or AbilityType.Immediate))
@@ -53,7 +53,7 @@ internal sealed partial class AbilityService
         }
 
         // Update the activation details of the ability (e.g. count limit, and etc.).
-        activatingEffects.AddLast(ability.AbilityIdentifier);
+        activatingEffects.AddLast(ability);
         if (globalGroup is not null)
         {
             abilityRepository.RegisterGlobalActivationCount(globalGroup, new(resetEvent, 0));
@@ -78,7 +78,7 @@ internal sealed partial class AbilityService
             properties?.ReasonAbility,
             properties is not null ? GetReasonPlayer(properties) : null);
 
-        activatingEffects.Remove(ability.AbilityIdentifier);
+        activatingEffects.Remove(ability);
         return true;
     }
 }

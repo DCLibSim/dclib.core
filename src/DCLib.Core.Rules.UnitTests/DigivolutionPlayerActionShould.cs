@@ -1,17 +1,14 @@
 namespace DCLib.Core.Rules.UnitTests;
 
-using Abstractions.Services.DigivolutionService;
+using DCLib.Core.Rules.Services;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
-using DCLib.Core.Rules.Abstractions.Services.AbilityService;
-using DCLib.Core.Rules.Abstractions.Services.CardService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
-using DCLib.Core.Rules.Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
+using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using DCLib.Core.Rules.Services;
 using NSubstitute;
 using StateServices;
 using Xunit;
@@ -489,9 +486,9 @@ public class DigivolutionPlayerActionShould
         
         // Assert - "When Digivolving" ability was triggered and added to the ability stack
         var (_, triggeredAbilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
-        Assert.Contains(whenDigivolvingAbility, triggeredAbilities);
-        Assert.Contains(inheritedWhenDigivolvingAbility, triggeredAbilities);
-        Assert.DoesNotContain(untriggeredInheritedWhenDigivolvingAbility, triggeredAbilities);
+        Assert.Contains(whenDigivolvingAbility, triggeredAbilities.Select(ability => ability.AbilityIdentifier));
+        Assert.Contains(inheritedWhenDigivolvingAbility, triggeredAbilities.Select(ability => ability.AbilityIdentifier));
+        Assert.DoesNotContain(untriggeredInheritedWhenDigivolvingAbility, triggeredAbilities.Select(ability => ability.AbilityIdentifier));
     }
 
     [Fact]
@@ -504,6 +501,7 @@ public class DigivolutionPlayerActionShould
         var digivolutionService = setup.GetRequiredService<IDigivolutionService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
+        var gameCardRepository = setup.GetRequiredService<IGameCardRepository>();
 
         puzzleHandler.InitializeDuelPuzzle();
 
@@ -515,7 +513,8 @@ public class DigivolutionPlayerActionShould
         var cardId = cardService.CreateToken(player, card, Location.Hand);
 
         // Check WITHOUT ability
-        var isDigivolveable1 = digivolutionService.CardIsDigivolveable(cardId);
+        var gameCard = gameCardRepository.Get(cardId)!;
+        var isDigivolveable1 = digivolutionService.CardIsDigivolveable(gameCard);
         Assert.False(isDigivolveable1, "Card should NOT be digivolveable without ability");
 
         // Register ability
@@ -527,11 +526,11 @@ public class DigivolutionPlayerActionShould
         abilityService.RegisterAbility(abilityId, cardId);
 
         // Check WITH ability
-        var isDigivolveable2 = digivolutionService.CardIsDigivolveable(cardId);
+        var isDigivolveable2 = digivolutionService.CardIsDigivolveable(gameCard);
         Assert.True(isDigivolveable2, "Card should be digivolveable after registering ability");
 
         // Check that we can find the digivolution conditions
-        var conditions = digivolutionService.GetDigivolutionConditions(cardId, Reason.None);
+        var conditions = digivolutionService.GetDigivolutionConditions(gameCard, Reason.None);
         Assert.True(conditions.Count > 0, $"Should find at least 1 condition, found {conditions.Count}");
     }
 

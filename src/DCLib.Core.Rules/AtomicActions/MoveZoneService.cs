@@ -72,16 +72,8 @@ internal sealed class MoveZoneService
         return gameFieldRepository.MoveCard(gameCard.FieldId, characterLocation | Location.TopCard);
     }
 
-    public bool DigivolveCharacter(GameCharacterId characterId, GameCardId cardId)
+    public bool DigivolveCharacter(GameCharacter gameCharacter, GameCard gameCard)
     {
-    var gameCard = gameCardRepository.Get(cardId)
-        ?? throw new NullReferenceException($"Card with id {cardId} not found.");
-    var gameCharacter = gameCharacterRepository.Get(characterId);
-    if (gameCharacter is null)
-    {
-        return false;
-    }
-
     return AddCardToCharacterTopCard(gameCard, gameCharacter);
     }
 

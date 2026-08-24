@@ -3,9 +3,29 @@ namespace DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Models;
 
 internal sealed partial class AbilityService
 {
+    public AbilityId CreateAbility(GameCard source, AbilityHandler handler)
+    {
+        var abilityId = abilityRepository.CreateAbility(source.FieldId);
+        abilityRepository.RegisterAbility(abilityId, handler);
+        return abilityId;
+    }
+
+    public AbilityId CreateAbility(AbilityHandler source, AbilityHandler handler, GameCard originalSource)
+    {
+        var abilityId = abilityRepository.CreateAbility(source, originalSource.FieldId);
+        abilityRepository.RegisterAbility(abilityId, handler);
+        return abilityId;
+    }
+
+    public AbilityId CreateAbility(GameCard source)
+    {
+        return abilityRepository.CreateAbility(source.FieldId);
+    }
+
     public AbilityId CreateAbility(GameCardId source, AbilityHandler handler)
     {
         var abilityId = abilityRepository.CreateAbility(source);
@@ -40,43 +60,42 @@ internal sealed partial class AbilityService
         abilityRepository.SetEvent(abilityId, triggerEvent);
     }
 
-    public AbilityId? GetCurrentActivatingAbility()
+    public RegisteredAbility? GetCurrentActivatingAbility()
     {
         return activatingEffects.LastOrDefault();
     }
 
-    public StringIdentifier? GetAbilityDescription(AbilityId abilityId)
+    public StringIdentifier? GetAbilityDescription(RegisteredAbility ability)
     {
-        return abilityRepository.GetRegisteredAbilityById(abilityId)?.Description;
+        return ability.Description;
     }
 
-    public GameCardId? GetHandlerCard(AbilityId abilityId)
+    public GameCard? GetHandlerCard(RegisteredAbility ability)
     {
-        var ability = abilityRepository.GetRegisteredAbilityById(abilityId);
-        return ability is null ? null : queryAbilityService.GetHandler(ability)
+        return queryAbilityService.GetHandler(ability)
             .Match(
-                onCard: c => c,
-                onCharacter: gameCharacterRepository.GetTopCard,
+                onCard: gameCardRepository.Get,
+                onCharacter: characterId => gameCharacterRepository.GetTopCard(characterId) is { } topCard
+                    ? gameCardRepository.Get(topCard)
+                    : null,
                 onPlayer: _ => null);
     }
 
-    public Player GetHandlerPlayer(AbilityId abilityId)
+    public Player GetHandlerPlayer(RegisteredAbility ability)
     {
-        var ability = abilityRepository.GetRegisteredAbilityById(abilityId) ?? throw new InvalidOperationException("Could not find ability.");
         return queryAbilityService.GetHandlerPlayer(ability);
     }
 
-    public GameCardId? GetOriginalSourceCard(AbilityId abilityId)
+    public GameCard? GetOriginalSourceCard(RegisteredAbility ability)
     {
-        return abilityRepository.GetRegisteredAbilityById(abilityId)?.OriginalSource;
+        return gameCardRepository.Get(ability.OriginalSource);
     }
 
-    public GameCardId? GetSourceCard(AbilityId abilityId)
+    public GameCard? GetSourceCard(RegisteredAbility ability)
     {
-        return abilityRepository.GetRegisteredAbilityById(abilityId)?
-            .Source
-            .Match<GameCardId?>(
-                c => c,
+        return ability.Source
+            .Match<GameCard?>(
+                gameCardRepository.Get,
                 onCharacter: i => null,
                 p => null);
     }

@@ -3,7 +3,7 @@ namespace DCLib.Core.Rules.UnitTests;
 using Abstractions.Models;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Rules.Abstractions.Services.AbilityService;
+using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
@@ -61,7 +61,7 @@ public class PassTurnShould
 
         // Assert - the triggered ability should be present
         var (_, abilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
-        Assert.Contains(abilityId, abilities);
+        Assert.Contains(abilityId, abilities.Select(ability => ability.AbilityIdentifier));
 
         // Act - resolve the triggered ability (choose + activate)
         await puzzleHandler.HandleAsync();

@@ -2,13 +2,9 @@
 
 using System.Threading.Tasks;
 using Abstractions.Models;
-using Abstractions.Services.AbilityService;
-using Abstractions.Services.CardService;
-using Abstractions.Services.CharacterService;
-using Abstractions.Services.DigivolutionService;
 using Abstractions.Services.GameMessageService.Types;
-using Abstractions.Services.GameStateService;
 using Abstractions.Types;
+using Models;
 using StateServices;
 
 /// <summary>
@@ -24,7 +20,6 @@ internal sealed class PlayerActionService
     private readonly IGameStateService gameStateService;
     private readonly IManualAbilityService manualAbilityService;
     private readonly GameplayService gameplayService;
-
     public PlayerActionService(
         IAbilityService abilityService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
@@ -45,9 +40,9 @@ internal sealed class PlayerActionService
         this.gameplayService = gameplayService;
     }
 
-    public bool ActivateManualAbility(AbilityId abilityId)
+    public bool ActivateManualAbility(RegisteredAbility ability)
     {
-        var result = abilityService.ActivateAbility(abilityId);
+        var result = abilityService.ActivateAbility(ability);
         
         // TODO: Add Rules processing check step here, for 0 DP deletion, extra link removal, and etc.
         
@@ -56,13 +51,13 @@ internal sealed class PlayerActionService
         return result;
     }
 
-    public bool ActivateTriggeredAbility(AbilityId abilityId)
+    public bool ActivateTriggeredAbility(RegisteredAbility ability)
     {
         // If an ability was successfully removed from the triggered ability stack, activate the ability.
-        var result = triggeredAbilityStackService.RemoveTriggeredAbilityFromStack(abilityId);
+        var result = triggeredAbilityStackService.RemoveTriggeredAbilityFromStack(ability);
         if (result)
         {
-            abilityService.ActivateAbility(abilityId);
+            abilityService.ActivateAbility(ability);
         }
         
         // TODO: Add Rules processing check step here, for 0 DP deletion, extra link removal, and etc.
@@ -72,7 +67,7 @@ internal sealed class PlayerActionService
         return result;
     }
 
-    public IEnumerable<AbilityId> GetAbilitiesToActivate()
+    public IEnumerable<RegisteredAbility> GetAbilitiesToActivate()
     {
         return triggeredAbilityStackService.GetTriggeredAbilitiesToActivate().Abilities;
     }
@@ -86,7 +81,7 @@ internal sealed class PlayerActionService
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,
             exclude: null);
-        var playableCards = cardsToPlay.Select(c => new PlayCardAction(c));
+        var playableCards = cardsToPlay.Select(c => new PlayCardAction(c.FieldId));
 
         // Get list of cards that can currently be digivolved into based on the existing field.
         var charactersCanDigivolve = gameStateService.GetMatchingCharacters(
@@ -104,18 +99,20 @@ internal sealed class PlayerActionService
             .SelectMany(c => charactersCanDigivolve
                 .Where(ch => gameplayService.CanDigivolveAnyCondition(c, ch, null))
                 .Select(ch => (Card: c, Character: ch)));
-        var digivolveableCards = cardsCanDigivolve.Select(cch => new DigivolveCardAction(cch.Card, cch.Character)); 
+        var digivolveableCards = cardsCanDigivolve.Select(cch => new DigivolveCardAction(
+            cch.Card.FieldId,
+            cch.Character.CharacterIdentifier));
         
         // Get list of abilities that can be activated in the main phase.
         var manualAbilities = manualAbilityService.GetActiveManualAbilities(player);
-        var manualAbiilityActions = manualAbilities.Select(a => new ActivateAbilityAction(a));
+        var manualAbiilityActions = manualAbilities.Select(a => new ActivateAbilityAction(a.AbilityIdentifier));
         
         return [new PassTurnAction(), ..playableCards, ..digivolveableCards, ..manualAbiilityActions];
     }
 
-    public bool DigivolveCard(Player actionPlayer, GameCardId gameCardId, AbilityId digivolutionCondition, GameCharacterId characterId)
+    public bool DigivolveCard(Player actionPlayer, GameCard card, RegisteredAbility digivolutionCondition, GameCharacter character)
     {
-        var success = gameplayService.DigivolveCard(characterId, gameCardId, digivolutionCondition, actionPlayer, false);
+        var success = gameplayService.DigivolveCard(character, card, digivolutionCondition, actionPlayer, false);
         
         // Set abilities to 'pending activation' that triggered from the digivolution.
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
@@ -128,9 +125,9 @@ internal sealed class PlayerActionService
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
     }
 
-    public bool PlayCard(Player actionPlayer, GameCardId gameCardId)
+    public bool PlayCard(Player actionPlayer, GameCard card)
     {
-        var result = gameplayService.PlayCards([gameCardId], actionPlayer, actionPlayer);
+        var result = gameplayService.PlayCards([card], actionPlayer, actionPlayer);
 
         // Set abilities to 'pending activation' that triggered from playing the card(s).
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();

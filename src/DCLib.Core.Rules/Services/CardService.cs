@@ -4,29 +4,20 @@ using Abstractions.Types;
 using AtomicActions;
 using Data;
 using DCLib.Core.Rules.Abstractions.Models;
-using DCLib.Core.Rules.Abstractions.Services.CardService;
-using Repositories.AbilityRepository;
-using Repositories.GameCardRepository;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
 
 internal sealed class CardService : ICardService
 {
-    private readonly IAbilityRepository abilityRepository;
-    private readonly IGameCardRepository gameCardRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
     private readonly MoveZoneService moveZoneService;
 
     public CardService(
-        IAbilityRepository abilityRepository,
-        IGameCardRepository gameCardRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
         MoveZoneService moveZoneService)
     {
-        this.abilityRepository = abilityRepository;
-        this.gameCardRepository = gameCardRepository;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
         this.moveZoneService = moveZoneService;
@@ -37,32 +28,32 @@ internal sealed class CardService : ICardService
         return moveZoneService.CreateToken(player, card, location);
     }
 
-    public int GetCardMemoryCost(GameCardId gameCardId)
+    public int GetCardMemoryCost(GameCard gameCard)
     {
-        return gameCardRepository.Get(gameCardId)?.CardData.Cost ?? -1;
+        return gameCard.CardData.Cost;
     }
 
-    public int? GetCardName(GameCardId gameCardId)
+    public int? GetCardName(GameCard gameCard)
     {
-        return gameCardRepository.Get(gameCardId)?.CardData.CardName;
+        return gameCard.CardData.CardName;
     }
 
-    public string? GetCardSetId(GameCardId gameCardId)
+    public string? GetCardSetId(GameCard gameCard)
     {
-        return gameCardRepository.Get(gameCardId)?.CardData.SetId;
+        return gameCard.CardData.SetId;
     }
 
-    public Player GetController(GameCardId gameCardId)
+    public Player GetController(GameCard gameCard)
     {
-        return gameFieldRepository.GetCardController(gameCardId) 
-               ?? throw new InvalidOperationException($"Card {gameCardId} does not have a controller.");
+        return gameFieldRepository.GetCardController(gameCard.FieldId)
+               ?? throw new InvalidOperationException($"Card {gameCard.FieldId} does not have a controller.");
     }
 
-    public bool CardIsPlayable(GameCardId gameCardId)
+    public bool CardIsPlayable(GameCard gameCard)
     {
-        var card = gameCardRepository.Get(gameCardId) ?? throw new InvalidOperationException($"Card was not found for {gameCardId}.");
-        var memoryCost = card.CardData.Cost;
-        var player = gameFieldRepository.GetCardController(gameCardId) ?? throw new InvalidOperationException($"Card {gameCardId} does not have a controller.");
+        var memoryCost = gameCard.CardData.Cost;
+        var player = gameFieldRepository.GetCardController(gameCard.FieldId)
+                     ?? throw new InvalidOperationException($"Card {gameCard.FieldId} does not have a controller.");
         return gameStateRepository.CanPayCost(player, memoryCost);
     }
 }
