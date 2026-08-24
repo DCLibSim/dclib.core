@@ -79,7 +79,7 @@ public sealed class PuzzleHandler
         // If an attack is in process and has changed something, we should return to make sure we repeat the entire handler orchestration.
         if (await HandleAttackTransition(cancellationToken))
         {
-            
+            return;
         }
 
         // If the turn transition has processed something, we should return to make sure we repeat the entire handler orchestration.
@@ -167,45 +167,73 @@ public sealed class PuzzleHandler
             case AttackStep.Counter:
                 attackService.ProceedToBlockerStep();
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
-                break;
+                return true;
             case AttackStep.Blocker:
                 // Let the opponent choose a different character with the <Blocker> effect to block with.
                 var targetPlayer = isAttackingPlayer ?? (attackTarget is not null 
                     ? characterService.GetController(attackTarget) 
                     : throw new InvalidOperationException("No attack target found for attack."));
-                var allowedBlockers = attackService.GetBlockerOptions(targetPlayer);
-                var selectedBlockerId = await gameMessageService.ChooseCharacter(targetPlayer, allowedBlockers, cancellationToken);
-                var selectedBlocker = gameCharacterRepository.Get(selectedBlockerId)
-                    ?? throw new InvalidOperationException("Selected blocker character could not found.");
-                attackService.BlockWithTarget(selectedBlocker);
+                var allowedBlockers = attackService.GetBlockerOptions(targetPlayer).ToArray();
+                if (allowedBlockers.Length > 0)
+                {
+                    var selectedBlockerId = await gameMessageService.ChooseCharacter(
+                        player: targetPlayer,
+                        allowedBlockers: allowedBlockers,
+                        cancellable: true,
+                        cancellationToken: cancellationToken);
+                    var selectedBlocker = selectedBlockerId is not null
+                        ? gameCharacterRepository.Get(selectedBlockerId.Value)
+                        : null;
+                    if (selectedBlocker is not null)
+                    {
+                        attackService.BlockWithTarget(selectedBlocker);
+                    }
+                }
+                
                 // Check that there is a character attack target character selected, if there is move to the Battle Step.
                 // If there is not, check that the attack target player has security, if there is move to Security.
                 // If there is not, move to Player which declares the attacking player has won the game.
-                attackService.ProceedToBattle();
+                if (gameStateService.GetAttackTarget() is not null)
+                {
+                    attackService.ProceedToBattle();
+                }
+                else if (isAttackingPlayer is { } player && attackService.HasSecurity(player))
+                {
+                    attackService.ProceedToSecurity();
+                }
+                else
+                {
+                    attackService.ProceedToPlayer();
+                }
+
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
-                break;
+                return true;
             case AttackStep.Battle:
                 // Check that there is an character attack target selected.
                 // If there is a target, check that the target is still on the field.
                 // Perform a battle if the target is still on the field.
                 // After battle, check if piercing has been flagged as activated.
                 // If piercing has been flagged then move to the security step.
-                break;
+                attackService.ProceedToEndOfAttack();
+                return true;
             case AttackStep.Security:
                 // Check the attacker's security attack value, perform a security check.
                 // Re-check the attacker's security attack value, and continue performing security checks
                 // until the number of security checks has matched the attacker's security attack value.
                 // Afterwards, skip to the end of attack step.
-                break;
+                attackService.ProceedToEndOfAttack();
+                return true;
             case AttackStep.Player:
                 // The attacking player wins the game.
-                break;
+                attackService.ProceedToEndOfAttack();
+                return true;
             case AttackStep.EndOfAttack:
                 // Trigger End of Attack abilities, proceed to attack cleanup afterwards.
-                break;
+                attackService.ProceedToAttackCleanup();
+                return true;
             case AttackStep.AttackCleanup:
                 // Clear out all attack step values, (attack target, attacker, and reset all abilities that get cleaned up at the end of an attack).
-                break;
+                return attackService.FinishAttack();
             case null:
                 break;
             default:

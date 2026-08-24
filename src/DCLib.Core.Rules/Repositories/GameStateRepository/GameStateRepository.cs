@@ -131,12 +131,30 @@ internal sealed class GameStateRepository : IGameStateRepository
 
     public void SetAttackTarget(GameCharacterId attackTargetIdentifier)
     {
-        throw new NotImplementedException();
+        if (attackState is null)
+        {
+            return;
+        }
+
+        attackState = new AttackState(
+            attackState.Attacker,
+            attackTargetIdentifier,
+            attackState.TargetPlayer,
+            attackState.Step);
     }
 
     public void SetAttackTarget(Player player)
     {
-        throw new NotImplementedException();
+        if (attackState is null)
+        {
+            return;
+        }
+
+        attackState = new AttackState(
+            attackState.Attacker,
+            attackState.Target,
+            player,
+            attackState.Step);
     }
 
     public void NewTurn()

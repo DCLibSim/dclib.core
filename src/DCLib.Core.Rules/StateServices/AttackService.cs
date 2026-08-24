@@ -115,6 +115,9 @@ internal sealed class AttackService
         return validBlockers.Select(blocker => blocker.CharacterIdentifier);
     }
 
+    public bool HasSecurity(Player player) =>
+        gameFieldRepository.GetCardsInSecurity(player).Any();
+
     // TODO: Move IsAbleToAttack specifically to CharacterQueryService.
     public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true) =>
         gameFieldRepository.GetCharacterController(character.CharacterIdentifier) == gameStateRepository.GetTurnPlayer()

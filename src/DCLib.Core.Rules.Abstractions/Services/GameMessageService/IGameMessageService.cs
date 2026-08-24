@@ -35,7 +35,9 @@ public interface IGameMessageService
     /// </summary>
     /// <param name="player">The player that needs to make the choice.</param>
     /// <param name="allowedBlockers">A set of characters the player can choose from.</param>
+    /// <param name="cancellable">If the player can cancel the selection without choosing a character.</param>
     /// <param name="cancellationToken">A cancellation token to observe for cancellation requests.</param>
     /// <returns>The player's chosen character.</returns>
-    public Task<GameCharacterId> ChooseCharacter(Player player, IEnumerable<GameCharacterId> allowedBlockers, CancellationToken cancellationToken = default);
+    public Task<GameCharacterId?> ChooseCharacter(Player player, IEnumerable<GameCharacterId> allowedBlockers, bool cancellable = false,
+        CancellationToken cancellationToken = default);
 }
