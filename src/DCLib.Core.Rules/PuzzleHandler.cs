@@ -12,7 +12,6 @@ using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
-using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using Microsoft.Extensions.DependencyInjection;
 using AtomicActions;
 using Data.Types;
@@ -32,7 +31,6 @@ public sealed class PuzzleHandler
     private readonly CharacterQueryService characterService;
     private readonly IDigivolutionService digivolutionService;
     private readonly IGameCardRepository gameCardRepository;
-    private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IAbilityRepository abilityRepository;
     private readonly AttackService attackService;
     private readonly MoveZoneService moveZoneService;
@@ -48,7 +46,6 @@ public sealed class PuzzleHandler
     {
         this.gameMessageService = gameMessageService;
         this.gameCardRepository = serviceProvider.GetRequiredService<IGameCardRepository>();
-        this.gameCharacterRepository = serviceProvider.GetRequiredService<IGameCharacterRepository>();
         this.abilityRepository = serviceProvider.GetRequiredService<IAbilityRepository>();
         this.abilityService = serviceProvider.GetRequiredService<IAbilityService>();
         this.attackService = serviceProvider.GetRequiredService<AttackService>();
@@ -190,7 +187,7 @@ public sealed class PuzzleHandler
                         cancellable: true,
                         cancellationToken: cancellationToken);
                     var selectedBlocker = selectedBlockerId is not null
-                        ? gameCharacterRepository.Get(selectedBlockerId.Value)
+                        ? characterService.GetCharacter(selectedBlockerId.Value)
                         : null;
                     if (selectedBlocker is not null)
                     {
@@ -303,6 +300,8 @@ public sealed class PuzzleHandler
                 return true;
             case AttackStep.Player:
                 // TODO: The attacking player wins the game.
+                attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer!.Value);
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.EndOfAttack:
                 // Trigger End of Attack abilities, proceed to attack cleanup afterwards.
@@ -341,11 +340,11 @@ public sealed class PuzzleHandler
                 playerActionService.ActivateManualAbility(GetRegisteredAbility(activateAbilityAction.AbilityId));
                 break;
             case AttackAction attackAbilityAction:
-                var attacker = gameCharacterRepository.Get(attackAbilityAction.AttackerId)
+                var attacker = characterService.GetCharacter(attackAbilityAction.AttackerId)
                     ?? throw new InvalidOperationException($"Character was not found for {attackAbilityAction.AttackerId}.");
                 var attackTarget = attackAbilityAction.AttackTargetId is { } targetId
-                    ? gameCharacterRepository.Get(targetId)
-                        ?? throw new InvalidOperationException($"Character was not found for {targetId}.")
+                    ? characterService.GetCharacter(targetId)
+                      ?? throw new InvalidOperationException($"Character was not found for {targetId}.")
                     : null;
                 playerActionService.DeclareAttack(turnPlayer, attacker, attackTarget);
                 break;
@@ -353,8 +352,8 @@ public sealed class PuzzleHandler
                 // Get all available digivolution conditions, even special digivolution requirements.
                 var digivolveCard = gameCardRepository.Get(digivolveCardAction.GameCardId)
                     ?? throw new InvalidOperationException($"Card was not found for {digivolveCardAction.GameCardId}.");
-                var digivolveCharacter = gameCharacterRepository.Get(digivolveCardAction.GameCharacterId)
-                    ?? throw new InvalidOperationException($"Character was not found for {digivolveCardAction.GameCharacterId}.");
+                var digivolveCharacter = characterService.GetCharacter(digivolveCardAction.GameCharacterId) 
+                                         ?? throw new InvalidOperationException($"Character was not found for {digivolveCardAction.GameCharacterId}.");
                 var availableCardDigivolutions = digivolutionService.GetDigivolutionConditions(digivolveCard, Reason.None, digivolveCharacter)
                     .Where(ability => abilityService.GetTarget(ability)(
                         ability.AbilityIdentifier,
