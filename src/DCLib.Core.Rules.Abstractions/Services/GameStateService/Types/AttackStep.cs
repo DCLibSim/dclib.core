@@ -28,18 +28,26 @@ public enum AttackStep
     /// <summary>
     /// Perform security checks based on the Security Attack of the Digimon.
     /// </summary>
-    Security = 5,
+    RevealSecurity = 5,
+    /// <summary>
+    /// Performs a security battle, if the security check revealed a Digimon.
+    /// </summary>
+    SecurityBattle = 6,
+    /// <summary>
+    /// Proceeds to the end of the attack step after all security checks have concluded.
+    /// </summary>
+    SecurityChecksFinished = 7,
     /// <summary>
     /// An attack against the player has directly been performed. The attacking player wins the game.
     /// </summary>
-    Player = 6,
+    Player = 8,
     /// <summary>
     /// The attack has ended and [End of Attack] effects should trigger.
     /// </summary>
-    EndOfAttack = 7,
+    EndOfAttack = 9,
     /// <summary>
     /// The attack has completed, including all effects have resolved. Clean up any "until end of attack" effects
     /// and any other necessary clean up to reset the game state for the next action.
     /// </summary>
-    AttackCleanup = 8,
+    AttackCleanup = 10,
 }

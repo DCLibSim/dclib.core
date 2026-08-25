@@ -75,7 +75,7 @@ internal sealed class AttackService
             return false;
         }
 
-        AddAttackTriggers(attacker, [attackTarget.CharacterIdentifier], null);
+        AddAttackTriggers(attacker, null);
         return true;
     }
 
@@ -91,7 +91,7 @@ internal sealed class AttackService
             return false;
         }
 
-        AddAttackTriggers(attacker, [], targetPlayer);
+        AddAttackTriggers(attacker, targetPlayer);
         return true;
     }
 
@@ -130,13 +130,26 @@ internal sealed class AttackService
     public bool HasSecurity(Player player) =>
         gameFieldRepository.GetCardsInSecurity(player).Any();
 
+    public void RemoveSecurityCard(GameCard card, Player attackingPlayer)
+    {
+        gameStateRepository.SetAttackSecurityCheck(card);
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvent = TriggerEvent.SecurityRemoved,
+            TargetCards = [card.FieldId],
+            TargetPlayer = gameFieldRepository.GetCardController(card.FieldId),
+            ReasonPlayer = attackingPlayer,
+            EventReason = Reason.Battle
+        });
+    }
+
     public bool PerformBattle(GameCharacter attacker, GameCharacter attackTarget)
     {
         // TODO: Allow comparing of other values, such as Digivolution Sources if any Digimon has Iceclad.
         // TODO: Create a GetDP method inside the CharacterQueryService.
         GameCharacter? battleWinner = null;
-        var attackerPower = GetPower(attacker);
-        var targetPower = GetPower(attackTarget);
+        var attackerPower = GetCharacterPower(attacker);
+        var targetPower = GetCharacterPower(attackTarget);
         if (attackerPower < targetPower)
         {
             moveZoneService.DeleteCharacters([attacker], Reason.Battle);
@@ -174,12 +187,49 @@ internal sealed class AttackService
         return true;
     }
 
-    private int GetPower(GameCharacter character)
+    public bool PerformSecurityBattle(GameCharacter attacker, GameCard topSecurityCard)
+    {
+        var attackerPower = GetCharacterPower(attacker);
+        var targetPower = GetSecurityPower(topSecurityCard);
+        if (attackerPower < targetPower)
+        {
+            moveZoneService.DeleteCharacters([attacker], Reason.Battle);
+            triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+            {
+                TriggerEvent = TriggerEvent.WinBattle,
+                TargetCards = [topSecurityCard.FieldId],
+                EventReason = Reason.Battle
+            });
+        } 
+        else if (targetPower < attackerPower)
+        {
+            triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+            {
+                TriggerEvent = TriggerEvent.WinBattle,
+                TargetCharacters = [attacker.CharacterIdentifier],
+                EventReason = Reason.Battle
+            });
+        }
+        else
+        {
+            moveZoneService.DeleteCharacters([attacker], Reason.Battle);
+        }
+        
+        return true;
+    }
+
+    private int GetCharacterPower(GameCharacter character)
     {
         // TODO: Change this to get DP directly from the Character, rather than the Card. The DP can be impacted by applied effects as well.
         var card = gameCardRepository.Get(character.TopCard)
             ?? throw new InvalidOperationException($"Top card {character.TopCard} was not found.");
         return card.CardData.DP;
+    }
+
+    private int GetSecurityPower(GameCard securityCard)
+    {
+        // TODO: Change this to be impacted by applied effects that increase or decrease Security Digimon's DP.
+        return securityCard.CardData.DP; 
     }
 
     // TODO: Move IsAbleToAttack specifically to CharacterQueryService.
@@ -204,28 +254,28 @@ internal sealed class AttackService
 
     private void AddAttackTriggers(
         GameCharacter attacker,
-        IEnumerable<GameCharacterId> targetCharacters,
         Player? targetPlayer)
     {
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.AttackDeclaration,
-            EventReason = Reason.Rule,
-            ReasonAbility = null,
+            EventReason = Reason.Rule, // TODO: Add effect if we can determine that an effect declared the attack, this does not equate to the rest of the attack process.
+            ReasonAbility = null, // TODO: Grab the currently activating ability to set as the reason ability.
             ReasonPlayer = gameFieldRepository.GetCharacterController(attacker.CharacterIdentifier),
-            TargetCharacters = targetCharacters,
+            TargetCharacters = [attacker.CharacterIdentifier],
             TargetCards = [],
             TargetPlayer = targetPlayer,
         });
     }
 
-    public void ProceedToCounterStep()
+    public void ProceedToCounterStep(Player attackingPlayer)
     {
         gameStateRepository.AdvanceToAttackStep(AttackStep.Counter);
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Counter,
             TargetCharacters = [gameStateRepository.GetAttackState()!.Attacker],
+            ReasonPlayer = attackingPlayer,
             EventReason = Reason.None
         });
     }
@@ -240,13 +290,28 @@ internal sealed class AttackService
         gameStateRepository.AdvanceToAttackStep(AttackStep.PiercingCheck);
     
     public void ProceedToSecurity() =>
-        gameStateRepository.AdvanceToAttackStep(AttackStep.Security);
+        gameStateRepository.AdvanceToAttackStep(AttackStep.RevealSecurity);
+
+    public void ProceedToSecurityBattle() =>
+        gameStateRepository.AdvanceToAttackStep(AttackStep.SecurityBattle);
 
     public void ProceedToPlayer() =>
         gameStateRepository.AdvanceToAttackStep(AttackStep.Player);
 
-    public void ProceedToEndOfAttack() =>
+    public void ProceedToSecurityConcluded() =>
+        gameStateRepository.AdvanceToAttackStep(AttackStep.SecurityChecksFinished);
+
+    public void ProceedToEndOfAttack(GameCharacterId? attackingCharacter, Player attackingPlayer)
+    {
         gameStateRepository.AdvanceToAttackStep(AttackStep.EndOfAttack);
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvent = TriggerEvent.EndOfAttack,
+            TargetCharacters = attackingCharacter is not null ? [attackingCharacter.Value] : [],
+            ReasonPlayer = attackingPlayer,
+            EventReason = Reason.Rule,
+        });
+    }
 
     public void ProceedToAttackCleanup() =>
         gameStateRepository.AdvanceToAttackStep(AttackStep.AttackCleanup);

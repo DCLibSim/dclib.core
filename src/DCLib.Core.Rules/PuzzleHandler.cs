@@ -15,6 +15,7 @@ using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using Microsoft.Extensions.DependencyInjection;
 using AtomicActions;
+using Data.Types;
 using StateServices;
 
 /// <summary>
@@ -155,15 +156,22 @@ public sealed class PuzzleHandler
         
         // Handle the step of the attack process we are in.
         var attacker = gameStateService.GetAttacker();
+        var attackingPlayer = attacker is not null
+            ? characterService.GetController(attacker)
+            : (Player?)null;
         var attackTarget = gameStateService.GetAttackTarget();
-        var isAttackingPlayer = gameStateService.GetAttackTargetPlayer();
+        var attackedPlayer = gameStateService.GetAttackTargetPlayer();
+        var attackTargetPlayer = attackedPlayer
+            ?? (attackTarget is not null 
+                ? characterService.GetController(attackTarget) 
+                : null);
 
         switch (attackStep)
         {
             case AttackStep.Declaration:
                 // As the attack's "when attack" effects should've triggered already before this by the attack declaration method.
                 // We simply need to trigger Counter effects and progress to Counter step.
-                attackService.ProceedToCounterStep();
+                attackService.ProceedToCounterStep(attackingPlayer!.Value);
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.Counter:
@@ -172,9 +180,7 @@ public sealed class PuzzleHandler
                 return true;
             case AttackStep.Blocker:
                 // Let the opponent choose a different character with the <Blocker> effect to block with.
-                var targetPlayer = isAttackingPlayer ?? (attackTarget is not null 
-                    ? characterService.GetController(attackTarget) 
-                    : throw new InvalidOperationException("No attack target found for attack."));
+                var targetPlayer = attackTargetPlayer ?? throw new InvalidOperationException("No attack target found for attack.");
                 var allowedBlockers = attackService.GetBlockerOptions(targetPlayer).ToArray();
                 if (allowedBlockers.Length > 0)
                 {
@@ -199,7 +205,7 @@ public sealed class PuzzleHandler
                 {
                     attackService.ProceedToBattle();
                 }
-                else if (isAttackingPlayer is { } player && attackService.HasSecurity(player))
+                else if (attackedPlayer is not null && attackService.HasSecurity(attackedPlayer.Value))
                 {
                     attackService.ProceedToSecurity();
                 }
@@ -214,7 +220,7 @@ public sealed class PuzzleHandler
                 // TODO: Do a double check that both characters are still in the battle area before performing battle.
                 if (attacker is null || attackTarget is null)
                 {
-                    attackService.ProceedToEndOfAttack();
+                    attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer!.Value);
                     return true;
                 }
                 
@@ -231,20 +237,72 @@ public sealed class PuzzleHandler
                     attackService.ProceedToSecurity();
                 }
                 
-                attackService.ProceedToEndOfAttack();
+                attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer!.Value);
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 break;
-            case AttackStep.Security:
+            case AttackStep.RevealSecurity:
                 // Check the attacker's security attack value, perform a security check.
                 // Re-check the attacker's security attack value, and continue performing security checks
                 // until the number of security checks has matched the attacker's security attack value.
                 // Afterwards, skip to the end of attack step.
-                attackService.ProceedToEndOfAttack();
+                var securityAttack = attacker is not null ? characterService.GetSecurityAttack(attacker) : 0;
+                var securityCheckCount = gameStateService.GetAttackSecurityCheckCount();
+                var targetSecurityPlayer = attackedPlayer
+                    ?? throw new InvalidOperationException("Security checks require a player target.");
+                var topSecurityCard = gameStateService.GetTopSecurityCard(targetSecurityPlayer);
+                if (attacker is null || topSecurityCard is null || securityAttack <= securityCheckCount)
+                {
+                    // If the character's security attack is less than or equal to the number of security cards already checked.
+                    // Go to the next step of the attack.
+                    attackService.ProceedToSecurityConcluded();
+                    triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                    return true;
+                }
+
+                // TODO: Check that the top security card has a Security effect, if it does force its activation as the target player's security effect.
+                // Activating the security effect skips the triggered ability process.
+                attackService.RemoveSecurityCard(topSecurityCard, attackingPlayer!.Value);
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                return true;
+            case AttackStep.SecurityBattle:
+                if (attacker is null)
+                {
+                    attackService.ProceedToSecurityConcluded();
+                    return true;
+                }
+
+                var revealedSecurityCard = gameStateService.GetAttackSecurityCheck();
+                if (revealedSecurityCard is not null)
+                {
+                    // If the security card is a Digimon.
+                    // TODO: Replace with card query service.
+                    if (revealedSecurityCard.CardData.CardType.HasFlag(CardTypes.Digimon))
+                    {
+                        attackService.PerformSecurityBattle(attacker, revealedSecurityCard);
+                    }
+                    
+                    // Trash the security card after the battle has concluded.
+                    moveZoneService.TrashCards([revealedSecurityCard], Reason.Rule);
+                }
+                
+                attackService.ProceedToSecurityConcluded();
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                return true;
+            case AttackStep.SecurityChecksFinished:
+                var securityAttack2 = attacker is not null ? characterService.GetSecurityAttack(attacker) : 0;
+                var securityCheckCount2 = gameStateService.GetAttackSecurityCheckCount();
+
+                if (securityAttack2 < securityCheckCount2)
+                {
+                    attackService.ProceedToSecurity();
+                    triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                }
+                
+                attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer!.Value);
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.Player:
-                // The attacking player wins the game.
-                attackService.ProceedToEndOfAttack();
+                // TODO: The attacking player wins the game.
                 return true;
             case AttackStep.EndOfAttack:
                 // Trigger End of Attack abilities, proceed to attack cleanup afterwards.

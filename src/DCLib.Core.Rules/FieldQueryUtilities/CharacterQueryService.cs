@@ -71,4 +71,15 @@ internal sealed class CharacterQueryService
             ?? throw new NullReferenceException($"Top card of character {character.CharacterIdentifier} not found");
         return topCard.CardData.CardType.HasFlag(CardTypes.Tamer);
     }
+
+    public int? GetSecurityAttack(GameCharacter attacker)
+    {
+        if (!IsDigimon(attacker))
+        {
+            return null;
+        }
+        
+        // TODO: Check the applied effects on the character that increase or decrease the security attack.
+        return 1;
+    }
 }

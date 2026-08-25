@@ -14,8 +14,11 @@ internal interface IGameStateService
     public int DrawCards(Player player, int number);
     public AttackStep? GetAttackStep();
     public GameCharacter? GetAttacker();
+    public GameCard? GetAttackSecurityCheck();
+    public int? GetAttackSecurityCheckCount();
     public GameCharacter? GetAttackTarget();
     public Player? GetAttackTargetPlayer();
+    public GameCard? GetTopSecurityCard(Player player);
     public IEnumerable<GameCard> GetMatchingCards(
         Func<GameCard, object?[], bool>? filter,
         Player referencePlayer,

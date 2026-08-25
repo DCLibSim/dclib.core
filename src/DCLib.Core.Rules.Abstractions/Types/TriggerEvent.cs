@@ -70,4 +70,8 @@ public enum TriggerEvent
     /// When a battle has been completed.
     /// </summary>
     EndOfBattle = 1 << 14,
+    /// <summary>
+    /// When an attack has been completed.
+    /// </summary>
+    EndOfAttack = 1 << 15,
 }

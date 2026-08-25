@@ -112,6 +112,14 @@ internal interface IGameStateRepository
     /// <param name="player">The player to set the memory for.</param>
     /// <param name="amount">The amount to set the memory to.</param>
     public bool SetMemory(Player player, int amount);
+
+    /// <summary>
+    /// Sets the security check currently being performed in this battle.
+    /// Only one security check can happen at a time, but multiple security checks can happen in an attack.
+    /// </summary>
+    /// <param name="card">The card in security that will be checked against.</param>
+    /// <returns>The number of security checks performed during this battle.</returns>
+    public int SetAttackSecurityCheck(GameCard card);
     
     /// <summary>
     /// Sets if the turn is in the ending step of the game, which is used to determine whether to advance to the next turn after all

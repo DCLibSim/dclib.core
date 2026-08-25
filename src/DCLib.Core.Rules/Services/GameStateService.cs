@@ -6,12 +6,14 @@ using Abstractions.Services.GameStateService.Types;
 using Abstractions.Types;
 using AtomicActions;
 using FieldQueryUtilities;
+using Repositories.GameCardRepository;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
 
 internal sealed class GameStateService : IGameStateService
 {
     private readonly CharacterQueryService characterService;
+    private readonly IGameCardRepository gameCardRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
     private readonly AtomicActionService atomicActionService;
@@ -20,6 +22,7 @@ internal sealed class GameStateService : IGameStateService
 
     public GameStateService(
         CharacterQueryService characterService,
+        IGameCardRepository gameCardRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
         AtomicActionService atomicActionService,
@@ -27,6 +30,7 @@ internal sealed class GameStateService : IGameStateService
         QueryFieldService queryFieldService)
     {
         this.characterService = characterService;
+        this.gameCardRepository = gameCardRepository;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
         this.atomicActionService = atomicActionService;
@@ -56,6 +60,19 @@ internal sealed class GameStateService : IGameStateService
 
         return characterService.GetCharacter(attacker.Value);
     }
+
+    public GameCard? GetAttackSecurityCheck()
+    {
+        var securityCheckCard = gameStateRepository.GetAttackState()?.CurrentSecurityCheck;
+        return securityCheckCard  is not null
+            ? gameCardRepository.Get(securityCheckCard.Value)
+            : null;
+    }
+
+    public int? GetAttackSecurityCheckCount()
+    {
+        return gameStateRepository.GetAttackState()?.SecurityCheckCount;
+    }
     
     public GameCharacter? GetAttackTarget()
     {
@@ -68,6 +85,15 @@ internal sealed class GameStateService : IGameStateService
         return characterService.GetCharacter(attacker.Value);
     }
     public Player? GetAttackTargetPlayer() => gameStateRepository.GetAttackState()?.TargetPlayer;
+
+    public GameCard? GetTopSecurityCard(Player player)
+    {
+        var playerSecurity = gameFieldRepository.GetCardsInSecurity(player) ;
+        return playerSecurity.Any()
+            ? gameCardRepository.Get(playerSecurity.First())
+            : null;
+
+    }
 
     public IEnumerable<GameCard> GetMatchingCards(
         Func<GameCard, object?[], bool>? filter,

@@ -129,7 +129,7 @@ internal sealed class MoveZoneService
         return topCharacter;
     }
 
-    public int TrashCards(IEnumerable<GameCard> cardsToTrash)
+    public int TrashCards(IEnumerable<GameCard> cardsToTrash, Reason eventReason = Reason.None)
     {
         return cardsToTrash.Select(c => MoveCardBetweenZones(c, Location.Trash))
             .Count(moved => moved is MovedStatus.Moved or MovedStatus.Token);

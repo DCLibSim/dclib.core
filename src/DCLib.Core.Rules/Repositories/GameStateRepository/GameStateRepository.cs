@@ -79,6 +79,16 @@ internal sealed class GameStateRepository : IGameStateRepository
         return ((memory * modifier) - memoryCost) > -10;
     }
 
+    public void ClearAttackSecurityCheck()
+    {
+        if (attackState is null)
+        {
+            return;
+        }
+
+        attackState.CurrentSecurityCheck = null;
+    }
+
     public bool FinishAttack()
     {
         if (attackState?.Step is not AttackStep.AttackCleanup)
@@ -143,6 +153,14 @@ internal sealed class GameStateRepository : IGameStateRepository
             attackState.Step);
     }
 
+    public void NewTurn()
+    {
+        turnCount++;
+        turnPlayer = Player.InvertPlayer(turnPlayer);
+        turnPhase = TurnPhase.Unsuspend;
+        phaseStep = 0;
+    }
+
     public void SetAttackTarget(Player player)
     {
         if (attackState is null)
@@ -157,20 +175,23 @@ internal sealed class GameStateRepository : IGameStateRepository
             attackState.Step);
     }
 
-    public void NewTurn()
-    {
-        turnCount++;
-        turnPlayer = Player.InvertPlayer(turnPlayer);
-        turnPhase = TurnPhase.Unsuspend;
-        phaseStep = 0;
-    }
-
     public bool SetMemory(Player player, int amount)
     {
         var previousMemory = GetMemoryModifier(player) * memory;
         var modifier = GetMemoryModifier(player);
         memory = Math.Clamp(amount * modifier, -10, 10);
         return previousMemory != memory;
+    }
+
+    public int SetAttackSecurityCheck(GameCard card)
+    {
+        if (attackState is null)
+        {
+            return 0;
+        }
+
+        attackState.CurrentSecurityCheck = card.FieldId;
+        return attackState.SecurityCheckCount++;
     }
 
     public bool SetTurnEndingStep(bool isTurnEnd)
