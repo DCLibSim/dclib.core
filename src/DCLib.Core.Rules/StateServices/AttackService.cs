@@ -156,20 +156,17 @@ internal sealed class AttackService
         var targetPower = GetPower(target);
         if (attackerPower < targetPower)
         {
-            // TODO: Create a delete method instead, for more particular deletion.
-            moveZoneService.TrashCharacter(attacker);
+            moveZoneService.DeleteCharacters([attacker], Reason.Battle);
             battleWinner = target;
         } 
         else if (targetPower < attackerPower)
         {
-            // TODO: Create a delete method instead, for more particular deletion.
-            moveZoneService.TrashCharacter(target);
+            moveZoneService.DeleteCharacters([target], Reason.Battle);
             battleWinner = attacker;
         }
         else
         {
-            moveZoneService.TrashCharacter(attacker);
-            moveZoneService.TrashCharacter(target);
+            moveZoneService.DeleteCharacters([attacker, target], Reason.Battle);
         }
         
         if (battleWinner is not null)
@@ -178,7 +175,7 @@ internal sealed class AttackService
             {
                 TriggerEvent = TriggerEvent.WinBattle,
                 TargetCharacters = [ battleWinner.CharacterIdentifier ],
-                EventReason = Reason.None
+                EventReason = Reason.Battle | Reason.Rule,
             });
         }
 
@@ -236,6 +233,7 @@ internal sealed class AttackService
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Counter,
+            TargetCharacters = [gameStateRepository.GetAttackState()!.Attacker],
             EventReason = Reason.None
         });
     }

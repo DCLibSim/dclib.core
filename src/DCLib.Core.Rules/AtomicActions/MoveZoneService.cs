@@ -1,12 +1,14 @@
 namespace DCLib.Core.Rules.AtomicActions;
 
 using Abstractions.Models;
+using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using Data;
 using Data.Types;
 using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;
+using StateServices;
 
 /// <summary>
 /// A set of atomic actions related to moving cards between zones, and the rules related to that.
@@ -36,15 +38,18 @@ internal sealed class MoveZoneService
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameFieldRepository gameFieldRepository;
+    private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public MoveZoneService(
         IGameCardRepository gameCardRepository,
         IGameCharacterRepository gameCharacterRepository,
-        IGameFieldRepository gameFieldRepository)
+        IGameFieldRepository gameFieldRepository,
+        ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.gameCardRepository = gameCardRepository;
         this.gameCharacterRepository = gameCharacterRepository;
         this.gameFieldRepository = gameFieldRepository;
+        this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
     
     public bool AddCardToCharacterTopCard(GameCard gameCard, GameCharacter gameCharacter)
@@ -72,9 +77,22 @@ internal sealed class MoveZoneService
         return gameFieldRepository.MoveCard(gameCard.FieldId, characterLocation | Location.TopCard);
     }
 
+    public int DeleteCharacters(IEnumerable<GameCharacter> gameCharacters, Reason eventReason)
+    {
+        var results = gameCharacters.Select(c => (GameCharacter: c, Result: TrashCharacter(c))) 
+            .Where(r => r.Result);
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvent = TriggerEvent.Deleted,
+            TargetCharacters = results.Select(cr => cr.GameCharacter.CharacterIdentifier),
+            EventReason = eventReason
+        });
+        return results.Count();
+    }
+
     public bool DigivolveCharacter(GameCharacter gameCharacter, GameCard gameCard)
     {
-    return AddCardToCharacterTopCard(gameCard, gameCharacter);
+        return AddCardToCharacterTopCard(gameCard, gameCharacter);
     }
 
     /// <summary>
