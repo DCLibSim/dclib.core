@@ -1,7 +1,6 @@
 ﻿namespace DCLib.Core.Rules;
 
 using Abstractions.Services.AbilityService.Models;
-using DCLib.Core.Rules.Abstractions.Delegates;
 using Abstractions.Services.GameStateService.Types;
 using DCLib.Core.Data;
 using DCLib.Core.Rules.Abstractions.Models;
@@ -10,10 +9,12 @@ using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Models;
+using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using Microsoft.Extensions.DependencyInjection;
+using AtomicActions;
 using StateServices;
 
 /// <summary>
@@ -27,13 +28,14 @@ public sealed class PuzzleHandler
     private readonly PlayerActionService playerActionService;
     private readonly IGameMessageService gameMessageService;
     private readonly ITurnService turnService;
-    private readonly ICharacterService characterService;
+    private readonly CharacterQueryService characterService;
     private readonly ICardService cardService;
     private readonly IDigivolutionService digivolutionService;
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IAbilityRepository abilityRepository;
     private readonly AttackService attackService;
+    private readonly MoveZoneService moveZoneService;
 
     /// <summary>
     /// Default constructor for creating a puzzle handler.
@@ -50,11 +52,12 @@ public sealed class PuzzleHandler
         this.abilityRepository = serviceProvider.GetRequiredService<IAbilityRepository>();
         this.abilityService = serviceProvider.GetRequiredService<IAbilityService>();
         this.attackService = serviceProvider.GetRequiredService<AttackService>();
+        this.moveZoneService = serviceProvider.GetRequiredService<MoveZoneService>();
         this.triggeredAbilityStackService = serviceProvider.GetRequiredService<ITriggeredAbilityStackService>();
         this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.cardService = serviceProvider.GetRequiredService<ICardService>();
-        this.characterService = serviceProvider.GetRequiredService<ICharacterService>();
+        this.characterService = serviceProvider.GetRequiredService<CharacterQueryService>();
         this.digivolutionService = serviceProvider.GetRequiredService<IDigivolutionService>();
         this.turnService = serviceProvider.GetRequiredService<ITurnService>();
     }
@@ -130,7 +133,8 @@ public sealed class PuzzleHandler
     {
         var gameCard = gameCardRepository.Get(topCard)
                        ?? throw new InvalidOperationException($"Card was not found for {topCard}.");
-        return characterService.PlayCharacter(player, gameCard, location).CharacterIdentifier;
+        return moveZoneService.CreateCharacter(gameCard, player, location)?.CharacterIdentifier
+            ?? throw new InvalidOperationException($"Failed to create character from card {topCard}.");
     }
 
     /// <summary>
@@ -233,7 +237,6 @@ public sealed class PuzzleHandler
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 break;
             case AttackStep.Security:
-                // TODO: (Check that the attack target does not exist and piercing has been triggered) OR the attack target does not exist.
                 // Check the attacker's security attack value, perform a security check.
                 // Re-check the attacker's security attack value, and continue performing security checks
                 // until the number of security checks has matched the attacker's security attack value.

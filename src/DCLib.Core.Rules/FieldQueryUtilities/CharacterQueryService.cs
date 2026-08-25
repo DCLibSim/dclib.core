@@ -41,34 +41,26 @@ internal sealed class CharacterQueryService
 
     public bool IsCanBlock(GameCharacter character)
     {
-        var isBlocker = appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.Block).Any();
-        if (isBlocker)
+        if (appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.Block).Any()
+            || appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.CannotBlock).Any())
         {
             return false;
         }
 
-        var cannotBlockEffects = appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.CannotBlock);
-        if (cannotBlockEffects.Any())
-        {
-            return false;
-        }
-
-        // After checking other checks, make sure character can suspend or block without suspending.
         return IsCanSuspend(character);
     }
-    
+
     public bool IsCanSuspend(GameCharacter character)
     {
         // Make sure character is either unsuspended and has no effects that prevent it from suspending.
-        return character.Suspended is Position.Unsuspended && !appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.CannotSuspend).Any();
+        return character.Suspended is Position.Unsuspended
+            && !appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.CannotSuspend).Any();
     }
-    
+
     public bool IsDigimon(GameCharacter character)
     {
         var topCard = cardRepository.Get(character.TopCard)
             ?? throw new NullReferenceException($"Top card of character {character.CharacterIdentifier} not found");
-
-        // Check that the top card is either a Digimon or a Digi-Egg, as both are considered Digimon for the purpose of character type.
         var topCardType = topCard.CardData.CardType;
         return (topCardType & (CardTypes.DigiEgg | CardTypes.Digimon)) != 0;
     }

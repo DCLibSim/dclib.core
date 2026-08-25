@@ -16,7 +16,6 @@ internal sealed class PlayerActionService
     private readonly AttackService attackService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly ICardService cardService;
-    private readonly ICharacterService characterService;
     private readonly IDigivolutionService digivolutionService;
     private readonly IGameStateService gameStateService;
     private readonly IManualAbilityService manualAbilityService;
@@ -26,7 +25,6 @@ internal sealed class PlayerActionService
         AttackService attackService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
         ICardService cardService,
-        ICharacterService characterService,
         IDigivolutionService digivolutionService,
         IGameStateService gameStateService,
         IManualAbilityService manualAbilityService,
@@ -36,7 +34,6 @@ internal sealed class PlayerActionService
         this.attackService = attackService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
         this.cardService = cardService;
-        this.characterService = characterService;
         this.digivolutionService = digivolutionService;
         this.gameStateService = gameStateService;
         this.manualAbilityService = manualAbilityService;

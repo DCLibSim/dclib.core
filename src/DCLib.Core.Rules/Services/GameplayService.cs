@@ -4,6 +4,8 @@ using System;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
+using AtomicActions;
+using FieldQueryUtilities;
 using Models;
 using StateServices;
 
@@ -13,26 +15,29 @@ using StateServices;
 internal sealed class GameplayService
 {
     private readonly ICardService cardService;
-    private readonly ICharacterService characterService;
+    private readonly CharacterQueryService characterQueryService;
     private readonly IDigivolutionService digivolutionService;
     private readonly IGameStateService gameStateService;
     private readonly IAbilityService abilityService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
+    private readonly MoveZoneService moveZoneService;
 
     public GameplayService(
         ICardService cardService,
-        ICharacterService characterService,
+        CharacterQueryService characterQueryService,
         IDigivolutionService digivolutionService,
         IGameStateService gameStateService,
         IAbilityService abilityService,
-        ITriggeredAbilityStackService triggeredAbilityStackService)
+        ITriggeredAbilityStackService triggeredAbilityStackService,
+        MoveZoneService moveZoneService)
     {
         this.cardService = cardService;
-        this.characterService = characterService;
+        this.characterQueryService = characterQueryService;
         this.digivolutionService = digivolutionService;
         this.gameStateService = gameStateService;
         this.abilityService = abilityService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
+        this.moveZoneService = moveZoneService;
     }
     
     public bool CanDigivolveAnyCondition(GameCard card, GameCharacter character, RegisteredAbility? reasonAbility, Reason reasonModifier = Reason.None)
@@ -99,7 +104,7 @@ internal sealed class GameplayService
         }
 
         // Move the cards in the character's stack, if it didn't happen treat it as no digivolution has happened.
-        var digivolved = characterService.DigivolveCharacter(character, card, reasonPlayer);
+        var digivolved = moveZoneService.DigivolveCharacter(character, card);
         if (!digivolved)
         {
             return false;
@@ -113,7 +118,7 @@ internal sealed class GameplayService
             TriggerEvent = TriggerEvent.Digivolved,
             ReasonAbility = digivolveCondition.AbilityIdentifier,
             ReasonPlayer = reasonAbility is null ? reasonPlayer : null, // If the reason ability is populated let the ability service determine the reason player.
-            TargetPlayer = characterService.GetController(character),
+            TargetPlayer = characterQueryService.GetController(character),
             TargetCards = [card.FieldId],
             TargetCharacters = [character.CharacterIdentifier],
             EventReason = digivolveEventReason
@@ -148,7 +153,8 @@ internal sealed class GameplayService
             // Check that no effects are currently preventing playing of this card.
             
             // Play the card to a location.
-            var character = characterService.PlayCharacter(reasonPlayer, gameCard, location ?? Location.BattleArea);
+            var character = moveZoneService.CreateCharacter(gameCard, reasonPlayer, location ?? Location.BattleArea)
+                ?? throw new InvalidOperationException($"Failed to create character from card {gameCard.FieldId}.");
 
             // Increment the cards played by this action.
             targets.Add(character.CharacterIdentifier);
