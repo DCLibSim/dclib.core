@@ -126,6 +126,7 @@ internal sealed class MoveZoneService
     public GameCharacter MergeCharacters(GameCharacter topCharacter, GameCharacter bottomCharacter, Location location)
     {
         // For DNA Digivolution only.
+        // TODO: Implement DNA Digivolution for merging characters.
         return topCharacter;
     }
 

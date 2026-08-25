@@ -1,7 +1,7 @@
-namespace DCLib.Core.Rules.Services;
+namespace DCLib.Core.Rules.FieldQueryUtilities;
 
-using Abstractions.Models;
-using Abstractions.Types;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Types;
 
 /// <summary>
 /// Provides internal card queries and card creation operations.

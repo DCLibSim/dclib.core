@@ -1,11 +1,9 @@
-﻿namespace DCLib.Core.Rules.Services;
+﻿namespace DCLib.Core.Rules.FieldQueryUtilities;
 
-using Abstractions.Types;
-using AtomicActions;
-using Data;
 using DCLib.Core.Rules.Abstractions.Models;
-using Repositories.GameFieldRepository;
-using Repositories.GameStateRepository;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Repositories.GameFieldRepository;
+using DCLib.Core.Rules.Repositories.GameStateRepository;
 
 internal sealed class CardQueryService : ICardQueryService
 {

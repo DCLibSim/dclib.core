@@ -52,12 +52,13 @@ internal sealed class AttackService
     {
         gameStateRepository.SetAttackTarget(blocker.CharacterIdentifier);
         
-        var blockingPlayer = gameFieldRepository.GetCharacterController(blocker.CharacterIdentifier);
+        var blockingPlayer = gameFieldRepository.GetCharacterController(blocker.CharacterIdentifier)
+            ?? throw new InvalidOperationException("Could not find controller of the blocking character.");
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Block,
             TargetCharacters = [blocker.CharacterIdentifier],
-            TargetPlayer = blockingPlayer,
+            TargetPlayer = Player.InvertPlayer(blockingPlayer),
             ReasonPlayer = blockingPlayer,
             EventReason = Reason.Rule
         });

@@ -11,7 +11,7 @@ using Abstractions.Types;
 /// <param name="target">The character the attack was made against.</param>
 /// <param name="targetPlayer">If the attack is targeted at a player instead of the character.</param>
 /// <param name="step">The step of the attack we are currently in.</param>
-internal sealed class AttackState(GameCharacterId attacker, GameCharacterId? target, Player? targetPlayer, AttackStep step, int securityCheckCount = 0, GameCardId? currentSecurityCheck = null)
+internal sealed class AttackState(GameCharacterId attacker, GameCharacterId? target, Player? targetPlayer, AttackStep step)
 {
     /// <summary>
     /// The character making the attack.
