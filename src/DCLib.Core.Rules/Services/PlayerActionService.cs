@@ -15,7 +15,7 @@ internal sealed class PlayerActionService
     private readonly IAbilityService abilityService;
     private readonly AttackService attackService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
-    private readonly ICardService cardService;
+    private readonly ICardQueryService cardQueryService;
     private readonly IDigivolutionService digivolutionService;
     private readonly IGameStateService gameStateService;
     private readonly IManualAbilityService manualAbilityService;
@@ -24,7 +24,7 @@ internal sealed class PlayerActionService
         IAbilityService abilityService,
         AttackService attackService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
-        ICardService cardService,
+        ICardQueryService cardQueryService,
         IDigivolutionService digivolutionService,
         IGameStateService gameStateService,
         IManualAbilityService manualAbilityService,
@@ -33,7 +33,7 @@ internal sealed class PlayerActionService
         this.abilityService = abilityService;
         this.attackService = attackService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
-        this.cardService = cardService;
+        this.cardQueryService = cardQueryService;
         this.digivolutionService = digivolutionService;
         this.gameStateService = gameStateService;
         this.manualAbilityService = manualAbilityService;
@@ -92,7 +92,7 @@ internal sealed class PlayerActionService
     {
         // Get list of cards that can currently be played from hand.
         var cardsToPlay = gameStateService.GetMatchingCards(
-            filter: (c, _) => cardService.CardIsPlayable(c),
+            filter: (c, _) => cardQueryService.CardIsPlayable(c),
             referencePlayer: player,
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,

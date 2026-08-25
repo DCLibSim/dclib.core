@@ -28,7 +28,7 @@ public class PassTurnShould
         puzzleHandler.InitializeDuelPuzzle();
 
         // Create a character with an end of turn ability
-        var card = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 3 };
+        var card = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 3 };
         var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);
 
@@ -92,7 +92,7 @@ public class PassTurnShould
         puzzleHandler.InitializeDuelPuzzle();
 
         // Create a character with an end of turn ability that restores memory
-        var card = new Card { SetId = "BT1-100", CardType = CardTypes.Digimon, Colour = Colour.Green, CardName = 100, Cost = 3 };
+        var card = new Card { SetId = "BT1-100", CardType = CardTypes.Digimon, Colour = Colour.Green, CardName = 100, PlayCost = 3 };
         var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);
 

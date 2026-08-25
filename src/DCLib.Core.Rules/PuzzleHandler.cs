@@ -29,7 +29,6 @@ public sealed class PuzzleHandler
     private readonly IGameMessageService gameMessageService;
     private readonly ITurnService turnService;
     private readonly CharacterQueryService characterService;
-    private readonly ICardService cardService;
     private readonly IDigivolutionService digivolutionService;
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameCharacterRepository gameCharacterRepository;
@@ -56,7 +55,6 @@ public sealed class PuzzleHandler
         this.triggeredAbilityStackService = serviceProvider.GetRequiredService<ITriggeredAbilityStackService>();
         this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
-        this.cardService = serviceProvider.GetRequiredService<ICardService>();
         this.characterService = serviceProvider.GetRequiredService<CharacterQueryService>();
         this.digivolutionService = serviceProvider.GetRequiredService<IDigivolutionService>();
         this.turnService = serviceProvider.GetRequiredService<ITurnService>();
@@ -119,7 +117,7 @@ public sealed class PuzzleHandler
     /// <returns>An action that returns the GameCardId when executed during InitializeDuelPuzzle.</returns>
     public GameCardId AddCardToLocation(Player player, Card card, Location location)
     {
-        return cardService.CreateToken(player, card, location);
+        return moveZoneService.CreateCard(player, card, location);
     }
 
     /// <summary>

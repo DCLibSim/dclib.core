@@ -7,30 +7,23 @@ using DCLib.Core.Rules.Abstractions.Models;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
 
-internal sealed class CardService : ICardService
+internal sealed class CardQueryService : ICardQueryService
 {
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
-    private readonly MoveZoneService moveZoneService;
 
-    public CardService(
+    public CardQueryService(
         IGameFieldRepository gameFieldRepository,
-        IGameStateRepository gameStateRepository,
-        MoveZoneService moveZoneService)
+        IGameStateRepository gameStateRepository)
     {
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
-        this.moveZoneService = moveZoneService;
-    }
-    
-    public GameCardId CreateToken(Player player, Card card, Location location)
-    {
-        return moveZoneService.CreateToken(player, card, location);
     }
 
-    public int GetCardMemoryCost(GameCard gameCard)
+    public int? GetCardPlayCost(GameCard gameCard)
     {
-        return gameCard.CardData.Cost;
+        var playCost = gameCard.CardData.PlayCost;
+        return playCost >= 0 ? playCost : null;
     }
 
     public int? GetCardName(GameCard gameCard)
@@ -51,7 +44,13 @@ internal sealed class CardService : ICardService
 
     public bool CardIsPlayable(GameCard gameCard)
     {
-        var memoryCost = gameCard.CardData.Cost;
+        var memoryCost = gameCard.CardData.PlayCost;
+        if (memoryCost < 0)
+        {
+            // If the card's play cost is less than 0, that means it doesn't have a play cost and can't be played.
+            return false;
+        }
+        
         var player = gameFieldRepository.GetCardController(gameCard.FieldId)
                      ?? throw new InvalidOperationException($"Card {gameCard.FieldId} does not have a controller.");
         return gameStateRepository.CanPayCost(player, memoryCost);

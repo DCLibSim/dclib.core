@@ -296,7 +296,7 @@ public class PuzzleHandlerShould
         puzzleHandler.InitializeDuelPuzzle();
         
         // Set up character ability to trigger.
-        var card = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 3 };
+        var card = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 3 };
         var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);
         var abilityId = abilityService.CreateAbility(cardId);

@@ -24,7 +24,7 @@ public static class ServiceCollectionExtensions
         serviceBuilder.RegisterAtomicActionServices();
         
         serviceBuilder.TryAddScoped<IAbilityService, AbilityService>();
-        serviceBuilder.TryAddScoped<ICardService, CardService>();
+        serviceBuilder.TryAddScoped<ICardQueryService, CardQueryService>();
         serviceBuilder.TryAddScoped<IGameStateService, GameStateService>();
         serviceBuilder.TryAddScoped<GameplayService>();
         serviceBuilder.TryAddScoped<ITurnService, TurnService>();

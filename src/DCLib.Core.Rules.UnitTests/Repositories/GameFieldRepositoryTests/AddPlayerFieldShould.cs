@@ -21,7 +21,7 @@ public sealed class AddPlayerFieldShould
                 CardName = 1,
                 SetId = "T-001",
                 Colour = Colour.Purple,
-                Cost = 3,
+                PlayCost = 3,
             }, player),
             new GameCard(new Card
             {
@@ -29,7 +29,7 @@ public sealed class AddPlayerFieldShould
                 CardName = 1,
                 SetId = "T-001",
                 Colour = Colour.Purple,
-                Cost = -1,
+                PlayCost = -1,
             }, player),
         };
 

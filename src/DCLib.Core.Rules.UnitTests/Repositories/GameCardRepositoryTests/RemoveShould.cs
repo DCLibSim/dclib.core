@@ -19,7 +19,7 @@ public sealed class RemoveShould
             CardType = CardTypes.Option,
             Colour = Colour.Red,
             CardName = 1,
-            Cost = 5,
+            PlayCost = 5,
             SetId = "T-001",
         }, owner);
 
@@ -50,7 +50,7 @@ public sealed class RemoveShould
             CardType = CardTypes.Option,
             Colour = Colour.Red,
             CardName = 1,
-            Cost = 5,
+            PlayCost = 5,
             SetId = "T-001",
         }, owner);
 
@@ -69,7 +69,7 @@ public sealed class RemoveShould
             CardType = CardTypes.Option,
             Colour = Colour.Red,
             CardName = 1,
-            Cost = 5,
+            PlayCost = 5,
             SetId = "T-001",
         }, owner);
         var added2 = repo.Add(new Card
@@ -77,7 +77,7 @@ public sealed class RemoveShould
             CardType = CardTypes.Tamer,
             Colour = Colour.Black,
             CardName = 2,
-            Cost = 5,
+            PlayCost = 5,
             SetId = "T-001",
         }, owner);
 

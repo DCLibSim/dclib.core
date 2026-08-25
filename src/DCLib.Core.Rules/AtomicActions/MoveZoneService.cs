@@ -147,7 +147,7 @@ internal sealed class MoveZoneService
     /// <param name="card">The card data to create the token from.</param>
     /// <param name="location">The location to place the token.</param>
     /// <returns>The created token's field id.</returns>
-    public GameCardId CreateToken(Player player, Card card, Location location)
+    public GameCardId CreateCard(Player player, Card card, Location location)
     {
         var gameCard = gameCardRepository.Add(card, player);
         gameFieldRepository.AddCard(player, gameCard.FieldId, location);

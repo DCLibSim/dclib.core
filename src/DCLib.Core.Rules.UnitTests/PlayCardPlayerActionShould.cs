@@ -22,8 +22,7 @@ public class PlayCardPlayerActionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var mockGameMessageService = setup.MockGameMessageService;
         var puzzleHandler = setup.PuzzleHandler;
-
-        var cardService = setup.GetRequiredService<ICardService>();
+        
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
@@ -32,8 +31,8 @@ public class PlayCardPlayerActionShould
         puzzleHandler.InitializeDuelPuzzle();
 
         // Add card to hand
-        var gabumonCard = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 3 };
-        var gameCardId = cardService.CreateToken(new Player(0), gabumonCard, Location.Hand);
+        var gabumonCard = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 3 };
+        var gameCardId = puzzleHandler.AddCardToLocation(new Player(0), gabumonCard, Location.Hand);
 
         // Register the effect manually for the test
         var abilityId = abilityService.CreateAbility(gameCardId);
@@ -74,8 +73,7 @@ public class PlayCardPlayerActionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var mockGameMessageService = setup.MockGameMessageService;
         var puzzleHandler = setup.PuzzleHandler;
-
-        var cardService = setup.GetRequiredService<ICardService>();
+        
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
@@ -84,8 +82,8 @@ public class PlayCardPlayerActionShould
         puzzleHandler.InitializeDuelPuzzle();
 
         // Add card to hand
-        var gabumonCard = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 3 };
-        var gameCardId = cardService.CreateToken(new Player(0), gabumonCard, Location.Hand);
+        var gabumonCard = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 3 };
+        var gameCardId = puzzleHandler.AddCardToLocation(new Player(0), gabumonCard, Location.Hand);
 
         // Register the effect manually for the test
         var abilityId = abilityService.CreateAbility(gameCardId);
@@ -126,8 +124,7 @@ public class PlayCardPlayerActionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var mockGameMessageService = setup.MockGameMessageService;
         var puzzleHandler = setup.PuzzleHandler;
-
-        var cardService = setup.GetRequiredService<ICardService>();
+        
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var abilityContextService = setup.GetRequiredService<IQueryAbilityService>();
@@ -138,8 +135,8 @@ public class PlayCardPlayerActionShould
         puzzleHandler.InitializeDuelPuzzle();
 
         // Create a card in hand
-        var card = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 3 };
-        var gameCardId = cardService.CreateToken(new Player(0), card, Location.Hand);
+        var card = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 3 };
+        var gameCardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.Hand);
 
         // Create an ability that is an "instance" (Character) ability registered to the card
         var abilityId = abilityService.CreateAbility(gameCardId);

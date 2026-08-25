@@ -16,7 +16,7 @@ public sealed class CardIsTraitShould
             CardType = CardTypes.Digimon,
             CardName = 0,
             Colour = Colour.White,
-            Cost = 5,
+            PlayCost = 5,
             Traits = [0x500, 0x511, 0x2f12, 0x1abc]
         };
         mockCard = new GameCard(cardData, 0);
