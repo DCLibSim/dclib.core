@@ -22,20 +22,24 @@ public enum AttackStep
     /// </summary>
     Battle = 3,
     /// <summary>
+    /// Check whether piercing has been triggered, and determine whether to move to the security step.
+    /// </summary>
+    PiercingCheck = 4,
+    /// <summary>
     /// Perform security checks based on the Security Attack of the Digimon.
     /// </summary>
-    Security = 4,
+    Security = 5,
     /// <summary>
     /// An attack against the player has directly been performed. The attacking player wins the game.
     /// </summary>
-    Player = 5,
+    Player = 6,
     /// <summary>
     /// The attack has ended and [End of Attack] effects should trigger.
     /// </summary>
-    EndOfAttack = 6,
+    EndOfAttack = 7,
     /// <summary>
     /// The attack has completed, including all effects have resolved. Clean up any "until end of attack" effects
     /// and any other necessary clean up to reset the game state for the next action.
     /// </summary>
-    AttackCleanup = 7,
+    AttackCleanup = 8,
 }

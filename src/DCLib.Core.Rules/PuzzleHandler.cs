@@ -152,6 +152,7 @@ public sealed class PuzzleHandler
         }
         
         // Handle the step of the attack process we are in.
+        var attacker = gameStateService.GetAttacker();
         var attackTarget = gameStateService.GetAttackTarget();
         var isAttackingPlayer = gameStateService.GetAttackTargetPlayer();
 
@@ -208,16 +209,31 @@ public sealed class PuzzleHandler
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.Battle:
-                // Check that there is an character attack target selected.
-                // If there is a target, check that the target is still on the field.
-                // Perform a battle if the target is still on the field.
-                // After battle, check if piercing has been flagged as activated.
-                // If piercing has been flagged then move to the security step.
-                attackService.PerformBattle();
-                attackService.ProceedToEndOfAttack();
+                // TODO: Do a double check that both characters are still in the battle area before performing battle.
+                if (attacker is null || attackTarget is null)
+                {
+                    attackService.ProceedToEndOfAttack();
+                    return true;
+                }
+                
+                attackService.PerformBattle(attacker, attackTarget);
+                attackService.ProceedToPiercingCheck();
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
+            case AttackStep.PiercingCheck:
+                // A step only for checking whether we move to security or end of attack after all effects have resolved.
+                // Not a real step of the attack, and does not trigger effects.
+                // TODO: Check whether piercing has been applied to the attack state.
+                if (false)
+                {
+                    attackService.ProceedToSecurity();
+                }
+                
+                attackService.ProceedToEndOfAttack();
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                break;
             case AttackStep.Security:
+                // TODO: (Check that the attack target does not exist and piercing has been triggered) OR the attack target does not exist.
                 // Check the attacker's security attack value, perform a security check.
                 // Re-check the attacker's security attack value, and continue performing security checks
                 // until the number of security checks has matched the attacker's security attack value.

@@ -66,4 +66,8 @@ public enum TriggerEvent
     /// When a battle has been won.
     /// </summary>
     WinBattle = 1 << 13,
+    /// <summary>
+    /// When a battle has been completed.
+    /// </summary>
+    EndOfBattle = 1 << 14,
 }

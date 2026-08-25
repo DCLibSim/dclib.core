@@ -130,47 +130,31 @@ internal sealed class AttackService
     public bool HasSecurity(Player player) =>
         gameFieldRepository.GetCardsInSecurity(player).Any();
 
-    public bool PerformBattle()
+    public bool PerformBattle(GameCharacter attacker, GameCharacter attackTarget)
     {
-        var attackState = gameStateRepository.GetAttackState();
-        if (attackState?.Target is not { } targetId)
-        {
-            return false;
-        }
-
-        var attacker = gameCharacterRepository.Get(attackState.Attacker)
-            ?? throw new InvalidOperationException($"Attacker {attackState.Attacker} was not found.");
-        var target = gameCharacterRepository.Get(targetId)
-            ?? throw new InvalidOperationException($"Attack target {targetId} was not found.");
-
-        if (gameFieldRepository.GetCharacterLocation(attacker.CharacterIdentifier) != Location.BattleArea
-            || gameFieldRepository.GetCharacterLocation(target.CharacterIdentifier) != Location.BattleArea)
-        {
-            return false;
-        }
-
         // TODO: Allow comparing of other values, such as Digivolution Sources if any Digimon has Iceclad.
         // TODO: Create a GetDP method inside the CharacterQueryService.
         GameCharacter? battleWinner = null;
         var attackerPower = GetPower(attacker);
-        var targetPower = GetPower(target);
+        var targetPower = GetPower(attackTarget);
         if (attackerPower < targetPower)
         {
             moveZoneService.DeleteCharacters([attacker], Reason.Battle);
-            battleWinner = target;
+            battleWinner = attackTarget;
         } 
         else if (targetPower < attackerPower)
         {
-            moveZoneService.DeleteCharacters([target], Reason.Battle);
+            moveZoneService.DeleteCharacters([attackTarget], Reason.Battle);
             battleWinner = attacker;
         }
         else
         {
-            moveZoneService.DeleteCharacters([attacker, target], Reason.Battle);
+            moveZoneService.DeleteCharacters([attacker, attackTarget], Reason.Battle);
         }
         
         if (battleWinner is not null)
         {
+            // Trigger a battle has been won effects.
             triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
             {
                 TriggerEvent = TriggerEvent.WinBattle,
@@ -178,6 +162,14 @@ internal sealed class AttackService
                 EventReason = Reason.Battle | Reason.Rule,
             });
         }
+        
+        // Trigger end of battle effects.
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster( new EventProperties
+        {
+            TriggerEvent = TriggerEvent.EndOfBattle,
+            TargetCharacters = [attacker.CharacterIdentifier, attackTarget.CharacterIdentifier],
+            EventReason = Reason.Battle,
+        });
 
         return true;
     }
@@ -244,6 +236,9 @@ internal sealed class AttackService
     public void ProceedToBattle() =>
         gameStateRepository.AdvanceToAttackStep(AttackStep.Battle);
 
+    public void ProceedToPiercingCheck() =>
+        gameStateRepository.AdvanceToAttackStep(AttackStep.PiercingCheck);
+    
     public void ProceedToSecurity() =>
         gameStateRepository.AdvanceToAttackStep(AttackStep.Security);
 
