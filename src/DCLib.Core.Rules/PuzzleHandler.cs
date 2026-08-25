@@ -152,7 +152,6 @@ public sealed class PuzzleHandler
         }
         
         // Handle the step of the attack process we are in.
-        var attacker = gameStateService.GetAttacker();
         var attackTarget = gameStateService.GetAttackTarget();
         var isAttackingPlayer = gameStateService.GetAttackTargetPlayer();
 
@@ -214,7 +213,9 @@ public sealed class PuzzleHandler
                 // Perform a battle if the target is still on the field.
                 // After battle, check if piercing has been flagged as activated.
                 // If piercing has been flagged then move to the security step.
+                attackService.PerformBattle();
                 attackService.ProceedToEndOfAttack();
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.Security:
                 // Check the attacker's security attack value, perform a security check.
@@ -222,6 +223,7 @@ public sealed class PuzzleHandler
                 // until the number of security checks has matched the attacker's security attack value.
                 // Afterwards, skip to the end of attack step.
                 attackService.ProceedToEndOfAttack();
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.Player:
                 // The attacking player wins the game.
@@ -230,6 +232,7 @@ public sealed class PuzzleHandler
             case AttackStep.EndOfAttack:
                 // Trigger End of Attack abilities, proceed to attack cleanup afterwards.
                 attackService.ProceedToAttackCleanup();
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.AttackCleanup:
                 // Clear out all attack step values, (attack target, attacker, and reset all abilities that get cleaned up at the end of an attack).

@@ -62,4 +62,8 @@ public enum TriggerEvent
     /// When an attack is blocked by a Blocker character.
     /// </summary>
     Block = 1 << 12,
+    /// <summary>
+    /// When a battle has been won.
+    /// </summary>
+    WinBattle = 1 << 13,
 }

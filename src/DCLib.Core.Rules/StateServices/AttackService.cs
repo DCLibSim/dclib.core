@@ -6,6 +6,8 @@ using Abstractions.Types;
 using Abstractions.Services.GameStateService.Types;
 using AtomicActions;
 using DCLib.Core.Rules.FieldQueryUtilities;
+using DCLib.Core.Rules.Repositories.GameCardRepository;
+using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 
@@ -17,23 +19,32 @@ internal sealed class AttackService
     private readonly IAppliedEffectService appliedEffectService;
     private readonly AtomicActionService atomicActionService;
     private readonly CharacterQueryService characterQueryService;
+    private readonly IGameCardRepository gameCardRepository;
+    private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
+    private readonly MoveZoneService moveZoneService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public AttackService(
         IAppliedEffectService appliedEffectService,
         AtomicActionService atomicActionService,
         CharacterQueryService characterQueryService,
+        IGameCardRepository gameCardRepository,
+        IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
+        MoveZoneService moveZoneService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.appliedEffectService = appliedEffectService;
         this.atomicActionService = atomicActionService;
         this.characterQueryService = characterQueryService;
+        this.gameCardRepository = gameCardRepository;
+        this.gameCharacterRepository = gameCharacterRepository;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
+        this.moveZoneService = moveZoneService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
@@ -115,8 +126,72 @@ internal sealed class AttackService
         return validBlockers.Select(blocker => blocker.CharacterIdentifier);
     }
 
+    // TODO: Set up as query field service.
     public bool HasSecurity(Player player) =>
         gameFieldRepository.GetCardsInSecurity(player).Any();
+
+    public bool PerformBattle()
+    {
+        var attackState = gameStateRepository.GetAttackState();
+        if (attackState?.Target is not { } targetId)
+        {
+            return false;
+        }
+
+        var attacker = gameCharacterRepository.Get(attackState.Attacker)
+            ?? throw new InvalidOperationException($"Attacker {attackState.Attacker} was not found.");
+        var target = gameCharacterRepository.Get(targetId)
+            ?? throw new InvalidOperationException($"Attack target {targetId} was not found.");
+
+        if (gameFieldRepository.GetCharacterLocation(attacker.CharacterIdentifier) != Location.BattleArea
+            || gameFieldRepository.GetCharacterLocation(target.CharacterIdentifier) != Location.BattleArea)
+        {
+            return false;
+        }
+
+        // TODO: Allow comparing of other values, such as Digivolution Sources if any Digimon has Iceclad.
+        // TODO: Create a GetDP method inside the CharacterQueryService.
+        GameCharacter? battleWinner = null;
+        var attackerPower = GetPower(attacker);
+        var targetPower = GetPower(target);
+        if (attackerPower < targetPower)
+        {
+            // TODO: Create a delete method instead, for more particular deletion.
+            moveZoneService.TrashCharacter(attacker);
+            battleWinner = target;
+        } 
+        else if (targetPower < attackerPower)
+        {
+            // TODO: Create a delete method instead, for more particular deletion.
+            moveZoneService.TrashCharacter(target);
+            battleWinner = attacker;
+        }
+        else
+        {
+            moveZoneService.TrashCharacter(attacker);
+            moveZoneService.TrashCharacter(target);
+        }
+        
+        if (battleWinner is not null)
+        {
+            triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+            {
+                TriggerEvent = TriggerEvent.WinBattle,
+                TargetCharacters = [ battleWinner.CharacterIdentifier ],
+                EventReason = Reason.None
+            });
+        }
+
+        return true;
+    }
+
+    private int GetPower(GameCharacter character)
+    {
+        // TODO: Change this to get DP directly from the Character, rather than the Card. The DP can be impacted by applied effects as well.
+        var card = gameCardRepository.Get(character.TopCard)
+            ?? throw new InvalidOperationException($"Top card {character.TopCard} was not found.");
+        return card.CardData.DP;
+    }
 
     // TODO: Move IsAbleToAttack specifically to CharacterQueryService.
     public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true) =>

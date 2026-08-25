@@ -119,6 +119,9 @@ internal sealed class MoveZoneService
         // TODO: Trigger events fired from sending to trash.
     }
 
+    public bool TrashCharacter(GameCharacter character) =>
+        MoveCharacterOutOfField(character, Location.Trash) is MovedStatus.Moved or MovedStatus.Token;
+
     /// <summary>
     /// Creates a token card and places it at a specific location on the field.
     /// </summary>
@@ -247,7 +250,7 @@ internal sealed class MoveZoneService
         // Move all other cards in the stack to the trash.
         var trashedCards = new List<GameCardId>();
         var leftCards = new List<GameCardId>();
-        foreach (var card in gameCharacter.AllCards)
+        foreach (var card in gameCharacter.AllCards.ToArray())
         {
             if (card == topCard.FieldId)
             {
