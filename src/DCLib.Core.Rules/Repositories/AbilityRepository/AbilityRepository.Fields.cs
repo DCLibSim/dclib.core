@@ -34,6 +34,17 @@ internal partial class AbilityRepository
     private readonly TriggeredAbilityList immediateAbilities = [];
 
     /// <summary>
+    /// A list of abilities that only activate but don't trigger.
+    /// Currently, only used for [Security] effects.
+    /// </summary>
+    private readonly List<RegisteredAbility> securityAbilities = [];
+
+    /// <summary>
+    /// A list of abilities that may be activated during the [Counter] timing.
+    /// </summary>
+    private readonly List<RegisteredAbility> counterAbilities = [];
+
+    /// <summary>
     /// Unregistered abilities that haven't been assigned to a handler yet.
     /// These are not tracked in the main ability lists.
     /// </summary>

@@ -17,7 +17,7 @@ internal sealed partial class AbilityService
     public bool ActivateAbility(RegisteredAbility ability, EventProperties? properties = null)
     {
         // Only activated, triggered, or immediate abilities can be activated.
-        if (ability.AbilityType is not (AbilityType.Activated or AbilityType.Triggered or AbilityType.Immediate))
+        if (ability.AbilityType is not (AbilityType.Activated or AbilityType.Triggered or AbilityType.Immediate or AbilityType.Security or AbilityType.Counter))
         {
             throw new ArgumentOutOfRangeException($"Ability type {ability.AbilityType} not supported.");
         }

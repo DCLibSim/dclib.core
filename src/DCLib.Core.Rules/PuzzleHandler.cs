@@ -34,6 +34,7 @@ public sealed class PuzzleHandler
     private readonly IAbilityRepository abilityRepository;
     private readonly AttackService attackService;
     private readonly MoveZoneService moveZoneService;
+    private readonly QuickActivateService quickActivateService;
 
     /// <summary>
     /// Default constructor for creating a puzzle handler.
@@ -55,6 +56,7 @@ public sealed class PuzzleHandler
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.characterService = serviceProvider.GetRequiredService<CharacterQueryService>();
         this.digivolutionService = serviceProvider.GetRequiredService<IDigivolutionService>();
+        this.quickActivateService = serviceProvider.GetRequiredService<QuickActivateService>();
         this.turnService = serviceProvider.GetRequiredService<ITurnService>();
     }
 
@@ -166,6 +168,29 @@ public sealed class PuzzleHandler
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.Counter:
+                var counterProps = new EventProperties
+                {
+                    TriggerEvent = TriggerEvent.Counter,
+                    TargetCharacters = attacker is not null ? [attacker.CharacterIdentifier] : [],
+                    TargetPlayer = defendingPlayer,
+                    ReasonPlayer = attackingPlayer,
+                    EventReason = Reason.Rule,
+                };
+                    
+                // Activate [Counter] abilities directly, only 1 [Counter] can be used per attack.
+                var counterAbilities = quickActivateService.GetCounterAbilities(defendingPlayer, counterProps);
+                var chosenCounter = counterAbilities.Any()
+                    ? await gameMessageService.ChooseAbility(defendingPlayer, counterAbilities.Select(a => a.AbilityIdentifier), cancellationToken)
+                    : (AbilityId?) null;
+
+                if (chosenCounter.HasValue)
+                {
+                    await quickActivateService.ActivateAbilities(defendingPlayer,
+                        counterAbilities.Where(a => a.AbilityIdentifier == chosenCounter),
+                        counterProps,
+                        cancellationToken);
+                }
+                
                 attackService.ProceedToBlockerStep();
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
@@ -248,14 +273,28 @@ public sealed class PuzzleHandler
                     triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                     return true;
                 }
-
-                // TODO: Check that the top security card has a Security effect, if it does force its activation as the target player's security effect.
+                
                 // Activating the security effect skips the triggered ability process.
                 attackService.RemoveSecurityCard(topSecurityCard, attackingPlayer);
                 if (topSecurityCard.CardData.CardType.HasFlag(CardTypes.Digimon))
                 {
                     attackService.ProceedToSecurityBattle();
                 }
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                
+                // Forcefully activate all [Security] effects, player chooses order.
+                var securityProps = new EventProperties
+                {
+                    TriggerEvent = TriggerEvent.None,
+                    ReasonPlayer = attackingPlayer,
+                    TargetCards = [topSecurityCard.FieldId],
+                    TargetPlayer = defendingPlayer,
+                    EventReason = Reason.Rule,
+                };
+                var securityAbilities = quickActivateService.GetSecurityAbilitiesForCard(topSecurityCard.FieldId, securityProps);
+                await quickActivateService.ActivateAbilities(defendingPlayer, securityAbilities, securityProps, cancellationToken);
+                
+                // Abilities triggered by the security effect take priority over security removed effects.
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.SecurityBattle:

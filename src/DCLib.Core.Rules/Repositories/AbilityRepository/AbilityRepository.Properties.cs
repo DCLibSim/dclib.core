@@ -64,6 +64,19 @@ internal partial class AbilityRepository
             case AbilityType.Immediate:
                 immediateAbilities.Remove(current);
                 break;
+            case AbilityType.Digivolve:
+                digivolveAbilities.Remove(current);
+                break;
+            case AbilityType.Counter:
+                counterAbilities.Remove(current);
+                break;
+            case AbilityType.Security:
+                securityAbilities.Remove(current);
+                break;
+            case AbilityType.Unknown:
+                break;
+            default:
+                throw new ArgumentOutOfRangeException();
         }
 
         switch (replacement.AbilityType)
@@ -79,6 +92,17 @@ internal partial class AbilityRepository
                 break;
             case AbilityType.Immediate:
                 immediateAbilities.Add(replacement);
+                break;
+            case AbilityType.Digivolve:
+                digivolveAbilities.Add(replacement);
+                break;
+            case AbilityType.Counter:
+                counterAbilities.Add(replacement);
+                break;
+            case AbilityType.Security:
+                securityAbilities.Add(replacement);
+                break;
+            case AbilityType.Unknown:
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(replacement.AbilityType), "Cannot place a registered ability without a known Ability Type.");

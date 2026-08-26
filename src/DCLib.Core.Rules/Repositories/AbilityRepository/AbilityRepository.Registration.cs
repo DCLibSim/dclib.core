@@ -99,6 +99,12 @@ internal partial class AbilityRepository
             case AbilityType.Immediate:
                 immediateAbilities.Add(registeredAbility);
                 break;
+            case AbilityType.Counter:
+                counterAbilities.Add(registeredAbility);
+                break;
+            case AbilityType.Security:
+                securityAbilities.Add(registeredAbility);
+                break;
             case AbilityType.Unknown:
             default:
                 throw new ArgumentOutOfRangeException(nameof(ability.AbilityType), "Cannot register an ability without an Ability Type.");
@@ -212,6 +218,9 @@ internal partial class AbilityRepository
             AbilityType.Activated => activatedAbilities.Remove(ability),
             AbilityType.Triggered => triggeredAbilities.Remove(ability),
             AbilityType.Immediate => immediateAbilities.Remove(ability),
+            AbilityType.Digivolve => digivolveAbilities.Remove(ability),
+            AbilityType.Security => securityAbilities.Remove(ability),
+            AbilityType.Counter => counterAbilities.Remove(ability),
             _ => false,
         };
     }
