@@ -53,15 +53,21 @@ public sealed class AttackProcessShould
         var counterTriggered = false;
         var battleTriggered = false;
         var endOfAttackTriggered = false;
-        CreateTriggeredAbility(setup, attacker, TriggerEvent.AttackDeclaration, () => declarationTriggered = true);
-        CreateTriggeredAbility(setup, attacker, TriggerEvent.Counter, () => counterTriggered = true);
-        CreateTriggeredAbility(setup, attacker, TriggerEvent.EndOfBattle, () => battleTriggered = true);
-        CreateTriggeredAbility(setup, attacker, TriggerEvent.EndOfAttack, () => endOfAttackTriggered = true);
+        var declarationAbilityId = CreateTriggeredAbility(setup, attacker, TriggerEvent.AttackDeclaration, () => declarationTriggered = true);
+        var counterAbilityId = CreateTriggeredAbility(setup, attacker, TriggerEvent.Counter, () => counterTriggered = true);
+        var battleAbilityId = CreateTriggeredAbility(setup, attacker, TriggerEvent.EndOfBattle, () => battleTriggered = true);
+        var endOfAttackAbilityId = CreateTriggeredAbility(setup, attacker, TriggerEvent.EndOfAttack, () => endOfAttackTriggered = true);
+        var offeredAbilityIds = new List<AbilityId>();
         setup.MockGameMessageService.ChooseAbility(
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<AbilityId>>(),
                 Arg.Any<CancellationToken>())
-            .Returns(callInfo => Task.FromResult(callInfo.ArgAt<IEnumerable<AbilityId>>(1).First()));
+            .Returns(callInfo =>
+            {
+                var abilityIds = callInfo.ArgAt<IEnumerable<AbilityId>>(1).ToList();
+                offeredAbilityIds.AddRange(abilityIds);
+                return Task.FromResult(abilityIds.First());
+            });
 
         Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(attacker, target));
         for (var i = 0; i < 30 && !endOfAttackTriggered; i++)
@@ -73,6 +79,10 @@ public sealed class AttackProcessShould
         Assert.True(counterTriggered);
         Assert.True(battleTriggered);
         Assert.True(endOfAttackTriggered);
+        Assert.Contains(declarationAbilityId, offeredAbilityIds);
+        Assert.Contains(counterAbilityId, offeredAbilityIds);
+        Assert.Contains(battleAbilityId, offeredAbilityIds);
+        Assert.Contains(endOfAttackAbilityId, offeredAbilityIds);
     }
 
     [Fact]
@@ -476,7 +486,7 @@ public sealed class AttackProcessShould
         setup.GetRequiredService<IAppliedEffectService>().UpdateAppliedEffects();
     }
 
-    private static void CreateTriggeredAbility(
+    private static AbilityId CreateTriggeredAbility(
         PuzzleHandlerMockCreation setup,
         GameCharacter handler,
         TriggerEvent triggerEvent,
@@ -489,6 +499,7 @@ public sealed class AttackProcessShould
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => operation());
         abilityService.RegisterAbility(abilityId, handler.CharacterIdentifier);
+        return abilityId;
     }
 
     private static async Task AssertAttackSteps(
