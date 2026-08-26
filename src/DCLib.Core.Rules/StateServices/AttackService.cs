@@ -331,6 +331,6 @@ internal sealed class AttackService
     public bool FinishAttack()
     {
         // TODO: Reset all abilities that reset at the end of attack.
-        gameStateRepository.FinishAttack();
+        return gameStateRepository.FinishAttack();
     }
 }
