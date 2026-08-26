@@ -450,11 +450,11 @@ public class DigivolutionPlayerActionShould
 
         // Mock GameMessageService to return first DigivolveCardAction and first digivolution condition
         gameMessageService
-            .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>())
+            .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
             .Returns(callInfo =>
             {
                 var abilities = callInfo.ArgAt<IEnumerable<AbilityId>>(1);
-                return Task.FromResult(abilities.FirstOrDefault());
+                return Task.FromResult<AbilityId?>(abilities.FirstOrDefault());
             });
 
         gameMessageService

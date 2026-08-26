@@ -25,8 +25,8 @@ public class PuzzleHandlerShould
         puzzleHandler.InitializeDuelPuzzle();
 
         // Mock ability and action choices
-        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>())
-            .Returns(x => Task.FromResult(((IEnumerable<AbilityId>)x[1]).FirstOrDefault()));
+        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(x => Task.FromResult<AbilityId?>(((IEnumerable<AbilityId>)x[1]).FirstOrDefault()));
         mockGameMessageService.ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
             .Returns(x => Task.FromResult(((IEnumerable<IGameStateAction>)x[1]).FirstOrDefault() ?? new PlayCardAction(new GameCardId())));
 
@@ -179,8 +179,8 @@ public class PuzzleHandlerShould
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => { });
         abilityService.RegisterAbility(abilityId, new Player(0));
 
-        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult(abilityId));
+        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<AbilityId?>(abilityId));
 
         // Act
         // First HandleAsync should add TurnStart event to cluster
@@ -214,8 +214,8 @@ public class PuzzleHandlerShould
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => { });
         abilityService.RegisterAbility(abilityId, new Player(0));
 
-        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult(abilityId));
+        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<AbilityId?>(abilityId));
 
         // Act & Assert - Progress to Draw phase
         // Phase: Unsuspend, Step 0
@@ -262,8 +262,8 @@ public class PuzzleHandlerShould
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => { });
         abilityService.RegisterAbility(abilityId, new Player(0));
 
-        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult(abilityId));
+        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<AbilityId?>(abilityId));
 
         // Act & Assert - Progress through phases to Main phase
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
@@ -305,8 +305,8 @@ public class PuzzleHandlerShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.RegisterAbility(abilityId, characterId);
         abilityService.SetOperation(abilityId, ((_, _, _, _, _, _, _) => gameStateRepository.AddMemory(new Player(0), 3)));
-        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult(abilityId));
+        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<AbilityId?>(abilityId));
         
         // Set up memory state. 
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
@@ -322,7 +322,7 @@ public class PuzzleHandlerShould
         
         // Act: Choose ability to activate and resolve
         await puzzleHandler.HandleAsync();
-        await mockGameMessageService.Received(1).ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>());
+        await mockGameMessageService.Received(1).ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>());
         Assert.Equal(2, gameStateRepository.GetMemory(new Player(0)));
         
         // Act: After ability has resolved check state.

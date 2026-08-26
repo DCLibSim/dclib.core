@@ -72,8 +72,8 @@ public sealed class PuzzleHandler
         var abilitiesToActivate = abilities.Select(ability => ability.AbilityIdentifier);
         if (abilitiesToActivate.Any())
         {
-            var chosenAbility = await gameMessageService.ChooseAbility(player, abilitiesToActivate, cancellationToken);
-            playerActionService.ActivateTriggeredAbility(GetRegisteredAbility(chosenAbility));
+            var chosenAbility = await gameMessageService.ChooseAbility(player, abilitiesToActivate, cancellationToken: cancellationToken);
+            playerActionService.ActivateTriggeredAbility(GetRegisteredAbility(chosenAbility!.Value));
             return;
         }
 
@@ -180,7 +180,10 @@ public sealed class PuzzleHandler
                 // Activate [Counter] abilities directly, only 1 [Counter] can be used per attack.
                 var counterAbilities = quickActivateService.GetCounterAbilities(defendingPlayer, counterProps);
                 var chosenCounter = counterAbilities.Any()
-                    ? await gameMessageService.ChooseAbility(defendingPlayer, counterAbilities.Select(a => a.AbilityIdentifier), cancellationToken)
+                    ? await gameMessageService.ChooseAbility(defendingPlayer,
+                        abilities: counterAbilities.Select(a => a.AbilityIdentifier),
+                        cancellable: true,
+                        cancellationToken: cancellationToken)
                     : (AbilityId?) null;
 
                 if (chosenCounter.HasValue)
@@ -407,13 +410,13 @@ public sealed class PuzzleHandler
                 // Let the player select which digivolution condition to use if multiple are available.
                 var abilityId = availableCardDigivolutions.Count() == 1
                     ? availableCardDigivolutions.Single()
-                    : await gameMessageService.ChooseAbility(turnPlayer, availableCardDigivolutions, cancellationToken);
+                    : await gameMessageService.ChooseAbility(turnPlayer, availableCardDigivolutions, cancellationToken: cancellationToken);
                 
                 // Perform the digivolution operation.
                 playerActionService.DigivolveCard(
                     turnPlayer,
                     digivolveCard,
-                    GetRegisteredAbility(abilityId),
+                    GetRegisteredAbility(abilityId!.Value),
                     digivolveCharacter);
                 break;
         }

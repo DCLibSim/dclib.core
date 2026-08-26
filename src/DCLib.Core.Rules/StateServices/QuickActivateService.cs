@@ -55,13 +55,13 @@ internal sealed class QuickActivateService
         {
             var abilityToActivate = toComplete.Count == 1
                 ? abilitiesToActivate.Single().AbilityIdentifier
-                : await gameMessageService.ChooseAbility(player, abilitiesToActivate.Select(a => a.AbilityIdentifier), cancellationToken);
-            if (abilityService.ActivateAbility(toComplete[abilityToActivate], eventProperties))
+                : await gameMessageService.ChooseAbility(player, abilitiesToActivate.Select(a => a.AbilityIdentifier), cancellationToken: cancellationToken);
+            if (abilityService.ActivateAbility(toComplete[abilityToActivate!.Value], eventProperties))
             {
                 activated++;
             }
 
-            toComplete.Remove(abilityToActivate);
+            toComplete.Remove(abilityToActivate.Value);
         } while (toComplete.Count > 0);
 
         return activated;

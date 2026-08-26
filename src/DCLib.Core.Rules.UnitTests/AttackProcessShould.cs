@@ -61,12 +61,12 @@ public sealed class AttackProcessShould
         setup.MockGameMessageService.ChooseAbility(
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<AbilityId>>(),
-                Arg.Any<CancellationToken>())
+                cancellationToken: Arg.Any<CancellationToken>())
             .Returns(callInfo =>
             {
                 var abilityIds = callInfo.ArgAt<IEnumerable<AbilityId>>(1).ToList();
                 offeredAbilityIds.AddRange(abilityIds);
-                return Task.FromResult(abilityIds.First());
+                return Task.FromResult<AbilityId?>(abilityIds.First());
             });
 
         Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(attacker, target));
@@ -109,8 +109,8 @@ public sealed class AttackProcessShould
         setup.MockGameMessageService.ChooseAbility(
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<AbilityId>>(),
-                Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(abilityId));
+                cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<AbilityId?>(abilityId));
 
         Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnPlayer(attacker, new Player(1)));
         for (var i = 0; i < 30 && !securityRemovedTriggered; i++)
@@ -141,8 +141,8 @@ public sealed class AttackProcessShould
         setup.MockGameMessageService.ChooseAbility(
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<AbilityId>>(),
-                Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(abilityId));
+                cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<AbilityId?>(abilityId));
 
         Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(attacker, target));
         Assert.NotNull(abilityRepository.GetRegisteredAbilityById(abilityId));
@@ -182,8 +182,8 @@ public sealed class AttackProcessShould
         setup.MockGameMessageService.ChooseAbility(
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<AbilityId>>(),
-                Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(abilityId));
+                cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<AbilityId?>(abilityId));
 
         Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(attacker, target));
         await setup.PuzzleHandler.HandleAsync();
@@ -455,7 +455,7 @@ public sealed class AttackProcessShould
         setup.MockGameMessageService.ChooseAbility(
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<AbilityId>>(),
-                Arg.Any<CancellationToken>())
+                cancellationToken: Arg.Any<CancellationToken>())
             .Returns(new AbilityId());
         return setup;
     }

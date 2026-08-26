@@ -49,8 +49,8 @@ public class PassTurnShould
         gameStateRepository.IncrementPhaseStep();
 
         // Arrange chooser for triggered abilities
-        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult(abilityId));
+        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<AbilityId?>(abilityId));
 
         var turnPlayer = gameStateRepository.GetTurnPlayer();
 
@@ -152,8 +152,8 @@ public class PassTurnShould
         // Mock chooser to pick PassTurnAction and to choose the triggered ability when required
         mockGameMessageService.ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
             .Returns(new PassTurnAction());
-        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult(abilityId));
+        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<AbilityId?>(abilityId));
 
         // Ensure we are in Main phase and ready to take an action
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
