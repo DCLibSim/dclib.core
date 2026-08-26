@@ -559,8 +559,10 @@ public sealed class PuzzleHandler
         {
             // Otherwise, progress to the next turn.
             turnService.StartNewTurn();
+            
+            // Reset abilities at the end of a turn.
+            abilityService.ResetAbilities(ResetEvent.TurnEnd);
 
-            // TODO: Double check if we need to return here, as it currently stands no issues exist instantly ending and then moving to unsuspend phase processing.
             // Noting, effects do not trigger here so there is no player decisions to be made and return back to.
             return false;
         }
