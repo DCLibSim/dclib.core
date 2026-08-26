@@ -194,6 +194,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                     card => AddAppliedEffectToCard(ability.AbilityIdentifier, card),
                     character => AddAppliedEffectToCharacter(ability.AbilityIdentifier, character),
                     player => AddAppliedEffectToPlayer(ability.AbilityIdentifier, player));
+                return;
             }
             
             var abilityHandlerPlayer = service.GetHandlerPlayer(ability);
@@ -219,14 +220,20 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 locationSelf: ability.TargetLocation.Owner,
                 locationOpponent: ability.TargetLocation.Opponent,
                 filter: card => ability.Target(ability.AbilityIdentifier, card.FieldId, null, null, null));
-            _ = matchingCards.Select(card => AddAppliedEffectToCard(ability.AbilityIdentifier, card.FieldId));
+            foreach (var card in matchingCards)
+            {
+                AddAppliedEffectToCard(ability.AbilityIdentifier, card.FieldId);
+            }
 
             var matchingCharacters = queryFieldService.GetMatchingCharacters(
                 referencePlayer: abilityHandlerPlayer,
                 locationSelf: ability.TargetLocation.Owner,
                 locationOpponent: ability.TargetLocation.Opponent,
                 filter: character => ability.Target(ability.AbilityIdentifier, null, character.CharacterIdentifier, null, null));
-            _ = matchingCharacters.Select(character => AddAppliedEffectToCharacter(ability.AbilityIdentifier, character.CharacterIdentifier));
+            foreach (var character in matchingCharacters)
+            {
+                AddAppliedEffectToCharacter(ability.AbilityIdentifier, character.CharacterIdentifier);
+            }
         }
     }
     

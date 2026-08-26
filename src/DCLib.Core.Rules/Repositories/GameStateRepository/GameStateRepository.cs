@@ -146,11 +146,8 @@ internal sealed class GameStateRepository : IGameStateRepository
             return;
         }
 
-        attackState = new AttackState(
-            attackState.Attacker,
-            attackTargetIdentifier,
-            attackState.TargetPlayer,
-            attackState.Step);
+        attackState.Target = attackTargetIdentifier;
+        attackState.TargetPlayer = null;
     }
 
     public void NewTurn()
@@ -168,11 +165,8 @@ internal sealed class GameStateRepository : IGameStateRepository
             return;
         }
 
-        attackState = new AttackState(
-            attackState.Attacker,
-            attackState.Target,
-            player,
-            attackState.Step);
+        attackState.Target = null;
+        attackState.TargetPlayer = player;
     }
 
     public bool SetMemory(Player player, int amount)
@@ -206,25 +200,25 @@ internal sealed class GameStateRepository : IGameStateRepository
 
     }
 
-    public bool StartAttack(GameCharacterId attackerIdentifier, GameCharacterId targetIdentifier)
+    public bool StartAttack(GameCharacterId attackerIdentifier, Player attackingPlayer, GameCharacterId targetIdentifier, Player defendingPlayer)
     {
         if (attackState is not null)
         {
             return false;
         }
-
-        attackState = new AttackState(attackerIdentifier, targetIdentifier, null, AttackStep.Declaration);
+        
+        attackState = new AttackState(attackerIdentifier,attackingPlayer, targetIdentifier, null, defendingPlayer, AttackStep.Declaration);
         return true;
     }
 
-    public bool StartAttack(GameCharacterId attackerIdentifier, Player targetPlayer)
+    public bool StartAttack(GameCharacterId attackerIdentifier, Player attackingPlayer, Player targetPlayer)
     {
         if (attackState is not null)
         {
             return false;
         }
 
-        attackState = new AttackState(attackerIdentifier, null, targetPlayer, AttackStep.Declaration);
+        attackState = new AttackState(attackerIdentifier, attackingPlayer, null, targetPlayer, targetPlayer, AttackStep.Declaration);
         return true;
     }
 

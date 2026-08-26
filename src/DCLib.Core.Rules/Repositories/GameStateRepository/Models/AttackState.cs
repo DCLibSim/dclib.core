@@ -8,15 +8,22 @@ using Abstractions.Types;
 /// Game State properties of an attack.
 /// </summary>
 /// <param name="attacker">The character making the attack.</param>
+/// <param name="attackingPlayer">The player that initiated the attack.</param>
 /// <param name="target">The character the attack was made against.</param>
 /// <param name="targetPlayer">If the attack is targeted at a player instead of the character.</param>
+/// <param name="defendingPlayer">The player that initiated the attack.</param>
 /// <param name="step">The step of the attack we are currently in.</param>
-internal sealed class AttackState(GameCharacterId attacker, GameCharacterId? target, Player? targetPlayer, AttackStep step)
+internal sealed class AttackState(GameCharacterId? attacker, Player attackingPlayer, GameCharacterId? target, Player? targetPlayer, Player defendingPlayer, AttackStep step)
 {
     /// <summary>
     /// The character making the attack.
     /// </summary>
-    public GameCharacterId Attacker { get; init; } = attacker;
+    public GameCharacterId? Attacker { get; set; } = attacker;
+
+    /// <summary>
+    /// The player that is performing the attack.
+    /// </summary>
+    public Player AttackingPlayer { get; init; } = attackingPlayer;
 
     /// <summary>
     /// The character the attack was made against.
@@ -27,6 +34,11 @@ internal sealed class AttackState(GameCharacterId attacker, GameCharacterId? tar
     /// If the attack is targeted at a player instead of the character.
     /// </summary>
     public Player? TargetPlayer { get; set; } = targetPlayer;
+
+    /// <summary>
+    /// The player that is defending in the attack.
+    /// </summary>
+    public Player DefendingPlayer { get; set; } = defendingPlayer;
 
     /// <summary>
     /// The step of the attack we are currently in.
@@ -43,8 +55,8 @@ internal sealed class AttackState(GameCharacterId attacker, GameCharacterId? tar
     /// </summary>
     public GameCardId? CurrentSecurityCheck { get; set; }
 
-    public (GameCharacterId Attacker, GameCharacterId? Target, Player? TargetPlayer, AttackStep Step) Deconstruct()
+    public (GameCharacterId? Attacker, GameCharacterId? Target, Player? TargetPlayer, AttackStep Step, Player AttackingPlayer, Player DefendingPlayer) Deconstruct()
     {
-        return (Attacker, Target, TargetPlayer, Step);
+        return (Attacker, Target, TargetPlayer, Step, AttackingPlayer, DefendingPlayer);
     }
 }

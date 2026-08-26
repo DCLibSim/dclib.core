@@ -51,22 +51,26 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         }
     }
 
-    public int ClearRemovedCharacters()
+    public IEnumerable<GameCharacterId> ClearRemovedCharacters()
     {
-        var removed = 0;
-        foreach (var character in playerFields[0].Removed)
+        List<GameCharacterId> removed = [];
+        foreach (var (player, _) in playerFields)
         {
-            characterLocations.Remove(character);
-            removed++;
-        }
-        
-        foreach (var character in playerFields[1].Removed)
-        {
-            characterLocations.Remove(character);
-            removed++;
+            ClearRemoved(player);
         }
 
         return removed;
+
+        void ClearRemoved(Player player)
+        {
+            foreach (var character in playerFields[player].Removed)
+            {
+                characterLocations.Remove(character);
+            }
+        
+            removed.AddRange(playerFields[player].Removed);
+            playerFields[player].Removed.Clear();
+        }
     }
 
     public IEnumerable<GameCardId> GetCardsInDeck(Player player) => playerFields[player].Deck;

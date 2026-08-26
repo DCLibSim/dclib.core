@@ -81,6 +81,7 @@ public sealed class AttackProcessShould
         var attacker = CreateCharacter(setup, new Player(0), 2000);
         var target = CreateCharacter(setup, new Player(1), 1000);
         var blocker = CreateCharacter(setup, new Player(1), 500);
+        AddBlockerEffect(setup, blocker);
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
         characterRepository.SetSuspended(target.CharacterIdentifier, Position.Suspended);
         setup.MockGameMessageService.ChooseCharacter(
@@ -112,15 +113,16 @@ public sealed class AttackProcessShould
         var setup = CreateAttackSetup();
         var attacker = CreateCharacter(setup, new Player(0), 2000);
         var blocker = CreateCharacter(setup, new Player(1), 500);
+        AddBlockerEffect(setup, blocker);
+
+        var attackService = setup.GetRequiredService<AttackService>();
+        Assert.True(attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
         setup.MockGameMessageService.ChooseCharacter(
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<GameCharacterId>>(),
                 Arg.Any<bool>(),
                 Arg.Any<CancellationToken>())
             .Returns(blocker.CharacterIdentifier);
-
-        var attackService = setup.GetRequiredService<AttackService>();
-        Assert.True(attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
 
         await AssertAttackSteps(setup.PuzzleHandler, setup.GetRequiredService<IGameStateService>(), [
             AttackStep.Counter,
@@ -161,6 +163,17 @@ public sealed class AttackProcessShould
         }, Location.BattleArea | Location.TopCard);
         var characterId = setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
         return setup.GetRequiredService<CharacterQueryService>().GetCharacter(characterId);
+    }
+
+    private static void AddBlockerEffect(PuzzleHandlerMockCreation setup, GameCharacter blocker)
+    {
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityId = abilityService.CreateAbility(blocker.TopCard);
+        abilityService.SetAbilityType(abilityId, AbilityType.Continuous);
+        abilityService.SetEffect(abilityId, AppliedEffect.Block);
+        abilityService.SetLocation(abilityId, Location.BattleArea);
+        abilityService.RegisterAbility(abilityId, blocker.CharacterIdentifier);
+        setup.GetRequiredService<IAppliedEffectService>().UpdateAppliedEffects();
     }
 
     private static async Task AssertAttackSteps(

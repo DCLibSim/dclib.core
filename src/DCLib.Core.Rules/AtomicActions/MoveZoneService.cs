@@ -8,6 +8,7 @@ using Data.Types;
 using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;
+using Repositories.GameStateRepository;
 using StateServices;
 
 /// <summary>
@@ -38,17 +39,20 @@ internal sealed class MoveZoneService
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameFieldRepository gameFieldRepository;
+    private readonly IGameStateRepository gameStateRepository;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public MoveZoneService(
         IGameCardRepository gameCardRepository,
         IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
+        IGameStateRepository gameStateRepository,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.gameCardRepository = gameCardRepository;
         this.gameCharacterRepository = gameCharacterRepository;
         this.gameFieldRepository = gameFieldRepository;
+        this.gameStateRepository = gameStateRepository;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
     
@@ -79,7 +83,32 @@ internal sealed class MoveZoneService
 
     public int ClearSavedRemovedCharacters()
     {
-        return gameFieldRepository.ClearRemovedCharacters();
+        var removedCharacters = gameFieldRepository.ClearRemovedCharacters();
+        var attackState = gameStateRepository.GetAttackState();
+        
+        return removedCharacters
+            .Count(RemoveCharacter);
+
+        bool RemoveCharacter(GameCharacterId gameCharacterId)
+        {
+            var result = gameCharacterRepository.Remove(gameCharacterId);
+            if (!result || attackState is null)
+            {
+                return result;
+            }
+
+            if (attackState.Attacker == gameCharacterId)
+            {
+                attackState.Attacker = null;
+            }
+
+            if (attackState.Target == gameCharacterId)
+            {
+                attackState.Target = null;
+            }
+
+            return result;
+        }
     }
 
     public int DeleteCharacters(IEnumerable<GameCharacter> gameCharacters, Reason eventReason)

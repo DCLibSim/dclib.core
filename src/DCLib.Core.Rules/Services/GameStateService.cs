@@ -9,6 +9,7 @@ using FieldQueryUtilities;
 using Repositories.GameCardRepository;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
+using Repositories.GameStateRepository.Models;
 
 internal sealed class GameStateService : IGameStateService
 {
@@ -85,6 +86,12 @@ internal sealed class GameStateService : IGameStateService
         return characterService.GetCharacter(attacker.Value);
     }
     public Player? GetAttackTargetPlayer() => gameStateRepository.GetAttackState()?.TargetPlayer;
+
+    public (GameCharacterId? Attacker, GameCharacterId? Target, Player? TargetPlayer, AttackStep Step, Player AttackingPlayer, Player DefendingPlayer) GetAttackState()
+    {
+        return gameStateRepository.GetAttackState()?.Deconstruct()
+            ?? throw new InvalidOperationException("");
+    }
 
     public GameCard? GetTopSecurityCard(Player player)
     {

@@ -30,8 +30,8 @@ internal interface IGameFieldRepository
     /// <summary>
     /// A method for clearing out saved characters that have been removed from the field.
     /// </summary>
-    /// <returns>The number of characters cleared out.</returns>
-    public int ClearRemovedCharacters();
+    /// <returns>The characters that have been cleared out since..</returns>
+    public IEnumerable<GameCharacterId> ClearRemovedCharacters();
 
     /// <summary>
     /// Adds a new game character to the field at the specified location.

@@ -12,6 +12,7 @@ internal interface IGameStateService
     public void InitializePlayerFields();
     public bool CanPayCost(Player player, int cost);
     public int DrawCards(Player player, int number);
+    public (GameCharacterId? Attacker, GameCharacterId? Target, Player? TargetPlayer, AttackStep Step, Player AttackingPlayer, Player DefendingPlayer) GetAttackState();
     public AttackStep? GetAttackStep();
     public GameCharacter? GetAttacker();
     public GameCard? GetAttackSecurityCheck();

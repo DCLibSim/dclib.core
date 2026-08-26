@@ -128,20 +128,23 @@ internal interface IGameStateRepository
     /// <param name="isTurnEnd">If the turn ending step was changed in value.</param>
     /// <returns></returns>
     public bool SetTurnEndingStep(bool isTurnEnd);
-    
+
     /// <summary>
     /// Starts the attack with the given attacker and target.
     /// </summary>
     /// <param name="attackerIdentifier">The character declaring the attack.</param>
+    /// <param name="attackingPlayer"></param>
     /// <param name="targetIdentifier">The character that will be battled.</param>
+    /// <param name="defendingPlayer"></param>
     /// <returns>If the attack was started.</returns>
-    public bool StartAttack(GameCharacterId attackerIdentifier, GameCharacterId targetIdentifier);
+    public bool StartAttack(GameCharacterId attackerIdentifier, Player attackingPlayer, GameCharacterId targetIdentifier, Player defendingPlayer);
 
     /// <summary>
     /// Starts the attack with the given attacker and target player.
     /// </summary>
     /// <param name="attackerIdentifier">The character declaring the attack.</param>
+    /// <param name="attackingPlayer"></param>
     /// <param name="targetPlayer">The player that is being attacked.</param>
     /// <returns>If the attack was started.</returns>
-    public bool StartAttack(GameCharacterId attackerIdentifier, Player targetPlayer);
+    public bool StartAttack(GameCharacterId attackerIdentifier, Player attackingPlayer, Player targetPlayer);
 }

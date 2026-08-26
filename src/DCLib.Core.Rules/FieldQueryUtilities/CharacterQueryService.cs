@@ -41,7 +41,7 @@ internal sealed class CharacterQueryService
 
     public bool IsCanBlock(GameCharacter character)
     {
-        if (appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.Block).Any()
+        if (!appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.Block).Any()
             || appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.CannotBlock).Any())
         {
             return false;

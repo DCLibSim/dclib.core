@@ -71,7 +71,11 @@ internal sealed class AttackService
             return false;
         }
 
-        if (!gameStateRepository.StartAttack(attacker.CharacterIdentifier, attackTarget.CharacterIdentifier))
+        var attackingPlayer = gameFieldRepository.GetCharacterController(attacker.CharacterIdentifier) 
+            ?? throw new InvalidOperationException("Could not find controller for character.");
+        var defendingPlayer = gameFieldRepository.GetCharacterController(attackTarget.CharacterIdentifier) 
+            ?? throw new InvalidOperationException("Could not find controller for character.");
+        if (!gameStateRepository.StartAttack(attacker.CharacterIdentifier, attackingPlayer, attackTarget.CharacterIdentifier, defendingPlayer))
         {
             return false;
         }
@@ -87,7 +91,9 @@ internal sealed class AttackService
             return false;
         }
 
-        if (!gameStateRepository.StartAttack(attacker.CharacterIdentifier, targetPlayer))
+        var attackingPlayer = gameFieldRepository.GetCharacterController(attacker.CharacterIdentifier)
+            ?? throw new InvalidOperationException("Could not find controller for character.");
+        if (!gameStateRepository.StartAttack(attacker.CharacterIdentifier, attackingPlayer, targetPlayer))
         {
             return false;
         }
@@ -272,10 +278,15 @@ internal sealed class AttackService
     public void ProceedToCounterStep(Player attackingPlayer)
     {
         gameStateRepository.AdvanceToAttackStep(AttackStep.Counter);
+        var attacker = gameStateRepository.GetAttackState()?.Attacker;
+        GameCharacterId[] targetCharacters = attacker is not null
+            ? [attacker.Value]
+            : [];
+        
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Counter,
-            TargetCharacters = [gameStateRepository.GetAttackState()!.Attacker],
+            TargetCharacters = targetCharacters,
             ReasonPlayer = attackingPlayer,
             EventReason = Reason.None
         });
