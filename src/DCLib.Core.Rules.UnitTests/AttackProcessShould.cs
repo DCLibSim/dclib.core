@@ -41,6 +41,40 @@ public sealed class AttackProcessShould
     }
 
     [Fact]
+    public async Task DeleteAttackerAfterLosingCharacterBattle()
+    {
+        var setup = CreateAttackSetup();
+        var attacker = CreateCharacter(setup, new Player(0), 2000);
+        var target = CreateCharacter(setup, new Player(1), 3000);
+        var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
+        characterRepository.SetSuspended(target.CharacterIdentifier, Position.Suspended);
+
+        var attackService = setup.GetRequiredService<AttackService>();
+        Assert.True(attackService.DeclareAttackOnCharacter(attacker, target));
+
+        var gameStateService = setup.GetRequiredService<IGameStateService>();
+        await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
+            AttackStep.Counter,
+            AttackStep.Blocker,
+            AttackStep.Battle
+        ]);
+
+        await setup.PuzzleHandler.HandleAsync();
+        Assert.Equal(AttackStep.PiercingCheck, gameStateService.GetAttackStep());
+        Assert.DoesNotContain(
+            attacker.CharacterIdentifier,
+            setup.GetRequiredService<IGameFieldRepository>().GetCharactersInBattleArea(new Player(0)));
+
+        await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
+            AttackStep.EndOfAttack,
+            AttackStep.AttackCleanup
+        ]);
+
+        await setup.PuzzleHandler.HandleAsync();
+        Assert.Null(gameStateService.GetAttackStep());
+    }
+
+    [Fact]
     public async Task ResolveAttackAgainstPlayer()
     {
         var setup = CreateAttackSetup();
