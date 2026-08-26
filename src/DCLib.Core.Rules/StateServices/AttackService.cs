@@ -110,7 +110,7 @@ internal sealed class AttackService
     {
         var validAttackers = gameFieldRepository.GetCharactersInBattleArea(turnPlayer)
             .Select(characterQueryService.GetCharacter)
-            .Where(character => IsAbleToAttack(character));
+            .Where(character => characterQueryService.IsAbleToAttack(character));
 
         return validAttackers.SelectMany(GetAttackTargets);
 
@@ -242,26 +242,18 @@ internal sealed class AttackService
         // TODO: Change this to be impacted by applied effects that increase or decrease Security Digimon's DP.
         return securityCard.CardData.DP; 
     }
-
-    // TODO: Move IsAbleToAttack specifically to CharacterQueryService.
-    public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true) =>
-        gameFieldRepository.GetCharacterController(character.CharacterIdentifier) == gameStateRepository.GetTurnPlayer()
-        && characterQueryService.IsDigimon(character)
-        && (!checkAttackCost || IsAbleToPayAttackCost(character));
+    
 
     public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false) =>
-        IsAbleToAttack(attacker, checkAttackCost);
+        characterQueryService.IsAbleToAttack(attacker, checkAttackCost);
 
     public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true) =>
-        IsAbleToAttack(attacker, checkAttackCost)
+        characterQueryService.IsAbleToAttack(attacker, checkAttackCost)
         && characterQueryService.IsDigimon(target)
         && target.Suspended is Position.Suspended;
 
-    private bool IsAbleToPayAttackCost(GameCharacter character) =>
-        characterQueryService.IsCanSuspend(character);
-
     private bool PayAttackCost(GameCharacter character) =>
-        IsAbleToPayAttackCost(character) && atomicActionService.Suspend(character);
+        characterQueryService.IsAbleToPayAttackCost(character) && atomicActionService.Suspend(character);
 
     private void AddAttackTriggers(
         GameCharacter attacker,

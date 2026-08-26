@@ -235,8 +235,8 @@ public sealed class PuzzleHandler
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.Battle:
-                // TODO: Do a double check that both characters are still in the battle area before performing battle.
-                if (attacker is null || attackTarget is null)
+                if (attacker is null || characterService.IsLocation(attacker, Location.BattleArea) 
+                    || attackTarget is null || characterService.IsLocation(attackTarget, Location.BattleArea))
                 {
                     attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
                     return true;

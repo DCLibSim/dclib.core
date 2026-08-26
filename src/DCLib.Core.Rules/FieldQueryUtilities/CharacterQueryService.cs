@@ -6,6 +6,7 @@ using Data.Types;
 using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;
+using Repositories.GameStateRepository;
 using StateServices;
 
 internal sealed class CharacterQueryService
@@ -14,17 +15,20 @@ internal sealed class CharacterQueryService
     private readonly IGameCardRepository cardRepository;
     private readonly IGameCharacterRepository characterRepository;
     private readonly IGameFieldRepository gameFieldRepository;
+    private IGameStateRepository gameStateRepository;
 
     public CharacterQueryService(
         IAppliedEffectService appliedEffectService,
         IGameCardRepository cardRepository,
         IGameCharacterRepository characterRepository,
-        IGameFieldRepository gameFieldRepository)
+        IGameFieldRepository gameFieldRepository,
+        IGameStateRepository gameStateRepository)
     {
         this.appliedEffectService = appliedEffectService;
         this.cardRepository = cardRepository;
         this.characterRepository = characterRepository;
         this.gameFieldRepository = gameFieldRepository;
+        this.gameStateRepository = gameStateRepository;
     }
 
     public GameCharacter GetCharacter(GameCharacterId characterId)
@@ -37,6 +41,17 @@ internal sealed class CharacterQueryService
     {
         return gameFieldRepository.GetCharacterController(character.CharacterIdentifier)
             ?? throw new InvalidOperationException("Character not found or player for character not found.");
+    }
+    
+    public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true) =>
+        gameFieldRepository.GetCharacterController(character.CharacterIdentifier) == gameStateRepository.GetTurnPlayer()
+        && IsDigimon(character)
+        && (!checkAttackCost || IsAbleToPayAttackCost(character));
+
+    public bool IsAbleToPayAttackCost(GameCharacter character)
+    {
+        // TODO: Check against the applied effects, whether the 
+        return IsCanSuspend(character);
     }
 
     public bool IsCanBlock(GameCharacter character)
@@ -63,6 +78,12 @@ internal sealed class CharacterQueryService
             ?? throw new NullReferenceException($"Top card of character {character.CharacterIdentifier} not found");
         var topCardType = topCard.CardData.CardType;
         return (topCardType & (CardTypes.DigiEgg | CardTypes.Digimon)) != 0;
+    }
+    
+    public bool IsLocation(GameCharacter character, Location location)
+    {
+        // Check that the character is part of any passed in location.
+        return (gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier) & location) > 0;
     }
 
     public bool IsTamer(GameCharacter character)
