@@ -28,6 +28,12 @@ internal interface IGameFieldRepository
     public void AddPlayerField(Player player, IEnumerable<GameCard> playerCards);
 
     /// <summary>
+    /// A method for clearing out saved characters that have been removed from the field.
+    /// </summary>
+    /// <returns>The number of characters cleared out.</returns>
+    public int ClearRemovedCharacters();
+
+    /// <summary>
     /// Adds a new game character to the field at the specified location.
     /// </summary>
     /// <param name="player">The owner of the character.</param>

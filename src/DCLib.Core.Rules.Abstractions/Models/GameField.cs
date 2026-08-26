@@ -60,4 +60,10 @@ public sealed record GameField
     /// A list of cards that were added to an instance in either the Breeding Area or the Battle Area.
     /// </summary>
     public List<GameCardId> CharacterCards { get; } = [];
+
+    /// <summary>
+    /// A location for characters that have been removed from the field, but their states need to be saved.
+    /// All characters in this location should be cleared out before reaching an open game state.
+    /// </summary>
+    public List<GameCharacterId> Removed { get; } = [];
 }

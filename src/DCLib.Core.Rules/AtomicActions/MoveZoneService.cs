@@ -77,6 +77,11 @@ internal sealed class MoveZoneService
         return gameFieldRepository.MoveCard(gameCard.FieldId, characterLocation | Location.TopCard);
     }
 
+    public int ClearSavedRemovedCharacters()
+    {
+        return gameFieldRepository.ClearRemovedCharacters();
+    }
+
     public int DeleteCharacters(IEnumerable<GameCharacter> gameCharacters, Reason eventReason)
     {
         var results = gameCharacters.Select(c => (GameCharacter: c, Result: TrashCharacter(c))) 
@@ -301,8 +306,9 @@ internal sealed class MoveZoneService
             // TODO: Trigger events from sending to trash, with a reason of rule.
         }
         
-        // TODO: Don't explicitly remove, and instead move it into limbo. The handler should clean it up instead.
-        gameCharacterRepository.Remove(gameCharacter.CharacterIdentifier);
+        // Move the character to a limbo zone, so we can save the state of the character until we clean it up
+        // before reaching an open game state.
+        gameFieldRepository.MoveCharacter(gameCharacter.CharacterIdentifier, Location.Removed);
 
         // The top card is only cared about for the final result.
         return isToken ? MovedStatus.Token : MovedStatus.Moved;
