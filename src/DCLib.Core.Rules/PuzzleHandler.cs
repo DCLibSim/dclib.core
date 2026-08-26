@@ -252,6 +252,10 @@ public sealed class PuzzleHandler
                 // TODO: Check that the top security card has a Security effect, if it does force its activation as the target player's security effect.
                 // Activating the security effect skips the triggered ability process.
                 attackService.RemoveSecurityCard(topSecurityCard, attackingPlayer);
+                if (topSecurityCard.CardData.CardType.HasFlag(CardTypes.Digimon))
+                {
+                    attackService.ProceedToSecurityBattle();
+                }
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.SecurityBattle:

@@ -328,6 +328,9 @@ internal sealed class AttackService
     public void ProceedToAttackCleanup() =>
         gameStateRepository.AdvanceToAttackStep(AttackStep.AttackCleanup);
 
-    public bool FinishAttack() =>
+    public bool FinishAttack()
+    {
+        // TODO: Reset all abilities that reset at the end of attack.
         gameStateRepository.FinishAttack();
+    }
 }
