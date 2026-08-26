@@ -111,6 +111,83 @@ public sealed class AttackProcessShould
     }
 
     [Fact]
+    public async Task ActivateCounterAbilityDuringCounterTiming()
+    {
+        var setup = CreateAttackSetup();
+        var attacker = CreateCharacter(setup, new Player(0), 2000);
+        var target = CreateCharacter(setup, new Player(1), 1000);
+        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.CharacterIdentifier, Position.Suspended);
+        var counterCardId = setup.PuzzleHandler.AddCardToLocation(new Player(1), new Card
+        {
+            SetId = "COUNTER",
+            CardType = CardTypes.Tamer,
+            Colour = Colour.Red,
+            CardName = 5,
+            PlayCost = 5
+        }, Location.Hand);
+
+        var activated = false;
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityId = abilityService.CreateAbility(counterCardId);
+        abilityService.SetAbilityType(abilityId, AbilityType.Counter);
+        abilityService.SetLocation(abilityId, Location.Hand);
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => activated = true);
+        abilityService.RegisterAbility(abilityId, counterCardId);
+        setup.MockGameMessageService.ChooseAbility(
+                Arg.Any<Player>(),
+                Arg.Any<IEnumerable<AbilityId>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(abilityId));
+
+        Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(attacker, target));
+        await setup.PuzzleHandler.HandleAsync();
+        await setup.PuzzleHandler.HandleAsync();
+
+        Assert.True(activated);
+        Assert.Equal(AttackStep.Blocker, setup.GetRequiredService<IGameStateService>().GetAttackStep());
+    }
+
+    [Fact]
+    public async Task ActivateSecurityAbilityDuringSecurityTiming()
+    {
+        var setup = CreateAttackSetup();
+        var attacker = CreateCharacter(setup, new Player(0), 2000);
+        var securityCardId = setup.PuzzleHandler.AddCardToLocation(new Player(1), new Card
+        {
+            SetId = "SECURITY-EFFECT",
+            CardType = CardTypes.Tamer,
+            Colour = Colour.Red,
+            CardName = 6,
+            PlayCost = 6
+        }, Location.Security);
+
+        var activated = false;
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityId = abilityService.CreateAbility(securityCardId);
+        abilityService.SetAbilityType(abilityId, AbilityType.Security);
+        abilityService.SetLocation(abilityId, Location.Security);
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => activated = true);
+        abilityService.RegisterAbility(abilityId, securityCardId);
+
+        Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnPlayer(attacker, new Player(1)));
+        var gameStateService = setup.GetRequiredService<IGameStateService>();
+        await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
+            AttackStep.Counter,
+            AttackStep.Blocker,
+            AttackStep.RevealSecurity
+        ]);
+
+        await setup.PuzzleHandler.HandleAsync();
+
+        Assert.True(activated);
+        Assert.Equal(AttackStep.RevealSecurity, gameStateService.GetAttackStep());
+        await setup.PuzzleHandler.HandleAsync();
+        Assert.Equal(AttackStep.SecurityChecksFinished, gameStateService.GetAttackStep());
+    }
+
+    [Fact]
     public async Task DeleteAttackerAfterLosingCharacterBattle()
     {
         var setup = CreateAttackSetup();

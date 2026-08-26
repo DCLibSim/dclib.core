@@ -292,10 +292,15 @@ public sealed class PuzzleHandler
                     EventReason = Reason.Rule,
                 };
                 var securityAbilities = quickActivateService.GetSecurityAbilitiesForCard(topSecurityCard.FieldId, securityProps);
-                await quickActivateService.ActivateAbilities(defendingPlayer, securityAbilities, securityProps, cancellationToken);
+                if (securityAbilities.Any())
+                {
+                    // Force the activation of all [Security] effects.
+                    await quickActivateService.ActivateAbilities(defendingPlayer, securityAbilities, securityProps, cancellationToken);
+                    
+                    // Abilities triggered by the security effect take priority over security removed effects.
+                    triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                }
                 
-                // Abilities triggered by the security effect take priority over security removed effects.
-                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.SecurityBattle:
                 if (attacker is null)
