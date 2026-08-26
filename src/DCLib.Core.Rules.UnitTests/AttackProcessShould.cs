@@ -41,6 +41,76 @@ public sealed class AttackProcessShould
     }
 
     [Fact]
+    public async Task TriggerCharacterAttackAbilitiesAtTheirAttackEvents()
+    {
+        var setup = CreateAttackSetup();
+        var attacker = CreateCharacter(setup, new Player(0), 2000);
+        var target = CreateCharacter(setup, new Player(1), 1000);
+        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.CharacterIdentifier, Position.Suspended);
+
+        var declarationTriggered = false;
+        var counterTriggered = false;
+        var battleTriggered = false;
+        var endOfAttackTriggered = false;
+        CreateTriggeredAbility(setup, attacker, TriggerEvent.AttackDeclaration, () => declarationTriggered = true);
+        CreateTriggeredAbility(setup, attacker, TriggerEvent.Counter, () => counterTriggered = true);
+        CreateTriggeredAbility(setup, attacker, TriggerEvent.EndOfBattle, () => battleTriggered = true);
+        CreateTriggeredAbility(setup, attacker, TriggerEvent.EndOfAttack, () => endOfAttackTriggered = true);
+        setup.MockGameMessageService.ChooseAbility(
+                Arg.Any<Player>(),
+                Arg.Any<IEnumerable<AbilityId>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(callInfo => Task.FromResult(callInfo.ArgAt<IEnumerable<AbilityId>>(1).First()));
+
+        Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(attacker, target));
+        for (var i = 0; i < 30 && !endOfAttackTriggered; i++)
+        {
+            await setup.PuzzleHandler.HandleAsync();
+        }
+
+        Assert.True(declarationTriggered);
+        Assert.True(counterTriggered);
+        Assert.True(battleTriggered);
+        Assert.True(endOfAttackTriggered);
+    }
+
+    [Fact]
+    public async Task TriggerSecurityRemovedAbilityDuringSecurityCheck()
+    {
+        var setup = CreateAttackSetup();
+        var attacker = CreateCharacter(setup, new Player(0), 2000);
+        setup.PuzzleHandler.AddCardToLocation(new Player(1), new Card
+        {
+            SetId = "SECURITY",
+            CardType = CardTypes.Tamer,
+            Colour = Colour.Red,
+            CardName = 3,
+            PlayCost = 3
+        }, Location.Security);
+
+        var securityRemovedTriggered = false;
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityId = abilityService.CreateAbility(new GameCardId());
+        abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
+        abilityService.SetEvent(abilityId, TriggerEvent.SecurityRemoved);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => securityRemovedTriggered = true);
+        abilityService.RegisterAbility(abilityId, new Player(1));
+        setup.MockGameMessageService.ChooseAbility(
+                Arg.Any<Player>(),
+                Arg.Any<IEnumerable<AbilityId>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(abilityId));
+
+        Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnPlayer(attacker, new Player(1)));
+        for (var i = 0; i < 30 && !securityRemovedTriggered; i++)
+        {
+            await setup.PuzzleHandler.HandleAsync();
+        }
+
+        Assert.True(securityRemovedTriggered);
+    }
+
+    [Fact]
     public async Task DeleteAttackerAfterLosingCharacterBattle()
     {
         var setup = CreateAttackSetup();
@@ -292,6 +362,21 @@ public sealed class AttackProcessShould
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.RegisterAbility(abilityId, blocker.CharacterIdentifier);
         setup.GetRequiredService<IAppliedEffectService>().UpdateAppliedEffects();
+    }
+
+    private static void CreateTriggeredAbility(
+        PuzzleHandlerMockCreation setup,
+        GameCharacter handler,
+        TriggerEvent triggerEvent,
+        Action operation)
+    {
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityId = abilityService.CreateAbility(handler.TopCard);
+        abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
+        abilityService.SetEvent(abilityId, triggerEvent);
+        abilityService.SetLocation(abilityId, Location.BattleArea);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => operation());
+        abilityService.RegisterAbility(abilityId, handler.CharacterIdentifier);
     }
 
     private static async Task AssertAttackSteps(
