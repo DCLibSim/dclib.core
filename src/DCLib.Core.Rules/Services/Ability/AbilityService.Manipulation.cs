@@ -50,6 +50,11 @@ internal sealed partial class AbilityService
         return abilityRepository.RegisterAbility(abilityId, handler);
     }
 
+    public IEnumerable<RegisteredAbility> ResetAbilities(ResetEvent resetEvent)
+    {
+        return abilityRepository.ResetAbilities(resetEvent);
+    }
+
     public void SetAbilityType(AbilityId abilityId, AbilityType abilityType)
     {
         abilityRepository.SetAbilityType(abilityId, abilityType);

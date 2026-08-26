@@ -27,6 +27,7 @@ internal interface IAbilityService
     public TargetFunc GetTarget(RegisteredAbility ability);
     public ValueFunc? GetValue(RegisteredAbility ability);
     public AbilityId RegisterAbility(AbilityId abilityId, AbilityHandler handler);
+    public IEnumerable<RegisteredAbility> ResetAbilities(ResetEvent resetEvent);
     public void SetCondition(AbilityId abilityId, ConditionFunc condition);
     public void SetActivation(AbilityId abilityId, ConditionFunc activation);
     public void SetEffect(AbilityId abilityId, AppliedEffect effect);

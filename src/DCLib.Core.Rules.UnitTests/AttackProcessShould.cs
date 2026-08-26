@@ -9,6 +9,7 @@ using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Services;
 using NSubstitute;
 using StateServices;
@@ -108,6 +109,40 @@ public sealed class AttackProcessShould
         }
 
         Assert.True(securityRemovedTriggered);
+    }
+
+    [Fact]
+    public async Task ResetAttackAbilitiesAfterAttackEnds()
+    {
+        var setup = CreateAttackSetup();
+        var attacker = CreateCharacter(setup, new Player(0), 2000);
+        var target = CreateCharacter(setup, new Player(1), 1000);
+        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.CharacterIdentifier, Position.Suspended);
+
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var abilityId = abilityService.CreateAbility(attacker.TopCard);
+        abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
+        abilityService.SetEvent(abilityId, TriggerEvent.AttackDeclaration);
+        abilityService.SetLocation(abilityId, Location.BattleArea);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => { });
+        abilityRepository.SetResetInformation(abilityId, new ResetInformation(ResetEvent.AttackEnd, 0));
+        abilityService.RegisterAbility(abilityId, attacker.CharacterIdentifier);
+        setup.MockGameMessageService.ChooseAbility(
+                Arg.Any<Player>(),
+                Arg.Any<IEnumerable<AbilityId>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(abilityId));
+
+        Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(attacker, target));
+        Assert.NotNull(abilityRepository.GetRegisteredAbilityById(abilityId));
+
+        for (var i = 0; i < 30 && setup.GetRequiredService<IGameStateService>().GetAttackStep() is not null; i++)
+        {
+            await setup.PuzzleHandler.HandleAsync();
+        }
+
+        Assert.Null(abilityRepository.GetRegisteredAbilityById(abilityId));
     }
 
     [Fact]

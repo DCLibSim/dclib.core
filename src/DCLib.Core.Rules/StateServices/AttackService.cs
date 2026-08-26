@@ -10,6 +10,7 @@ using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using Services;
 
 /// <summary>
 /// Provides the functionality to check what attacks are legal and begin attacks.
@@ -17,6 +18,7 @@ using DCLib.Core.Rules.Repositories.GameStateRepository;
 internal sealed class AttackService
 {
     private readonly IAppliedEffectService appliedEffectService;
+    private readonly IAbilityService abilityService;
     private readonly AtomicActionService atomicActionService;
     private readonly CharacterQueryService characterQueryService;
     private readonly IGameCardRepository gameCardRepository;
@@ -28,6 +30,7 @@ internal sealed class AttackService
 
     public AttackService(
         IAppliedEffectService appliedEffectService,
+        IAbilityService abilityService,
         AtomicActionService atomicActionService,
         CharacterQueryService characterQueryService,
         IGameCardRepository gameCardRepository,
@@ -38,6 +41,7 @@ internal sealed class AttackService
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.appliedEffectService = appliedEffectService;
+        this.abilityService = abilityService;
         this.atomicActionService = atomicActionService;
         this.characterQueryService = characterQueryService;
         this.gameCardRepository = gameCardRepository;
@@ -330,7 +334,7 @@ internal sealed class AttackService
 
     public bool FinishAttack()
     {
-        // TODO: Reset all abilities that reset at the end of attack.
+        abilityService.ResetAbilities(ResetEvent.AttackEnd);
         return gameStateRepository.FinishAttack();
     }
 }
