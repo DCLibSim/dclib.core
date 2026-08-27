@@ -235,8 +235,8 @@ public sealed class PuzzleHandler
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.Battle:
-                if (attacker is null || characterService.IsLocation(attacker, Location.BattleArea) 
-                    || attackTarget is null || characterService.IsLocation(attackTarget, Location.BattleArea))
+                if (attacker is null || !characterService.IsLocation(attacker, Location.BattleArea)
+                    || attackTarget is null || !characterService.IsLocation(attackTarget, Location.BattleArea))
                 {
                     attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
                     return true;

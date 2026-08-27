@@ -109,6 +109,7 @@ public sealed class AttackProcessShould
         setup.MockGameMessageService.ChooseAbility(
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<AbilityId>>(),
+                cancellable: Arg.Any<bool>(),
                 cancellationToken: Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<AbilityId?>(abilityId));
 
@@ -141,6 +142,7 @@ public sealed class AttackProcessShould
         setup.MockGameMessageService.ChooseAbility(
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<AbilityId>>(),
+                cancellable: Arg.Any<bool>(),
                 cancellationToken: Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<AbilityId?>(abilityId));
 
@@ -182,6 +184,7 @@ public sealed class AttackProcessShould
         setup.MockGameMessageService.ChooseAbility(
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<AbilityId>>(),
+                cancellable: true,
                 cancellationToken: Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<AbilityId?>(abilityId));
 
