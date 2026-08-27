@@ -51,6 +51,10 @@ internal partial class AbilityRepository
 
     public IEnumerable<RegisteredAbility> GetDigivolutionAbilities() => digivolveAbilities;
 
+    public IEnumerable<RegisteredAbility> GetSecurityAbilities() => securityAbilities;
+
+    public IEnumerable<RegisteredAbility> GetCounterAbiilities() => counterAbilities;
+
     public IEnumerable<RegisteredAbility> GetManualAbilities() => activatedAbilities;
 
     public IEnumerable<RegisteredAbility> GetTriggeredAbilitiesByEvent(TriggerEvent triggerEvent)

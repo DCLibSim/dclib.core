@@ -57,4 +57,10 @@ public enum Location
     /// All possible zones combined.
     /// </summary>
     AllZones = (1 << 10) - 1,
+    /// <summary>
+    /// A zone outside the actual field, that is used for characters
+    /// that we need to save the state of before. (e.g. Deletion, etc.)
+    /// All characters in this zone should be cleaned out before reaching open game state.
+    /// </summary>
+    Removed = (1 << 10),
 }

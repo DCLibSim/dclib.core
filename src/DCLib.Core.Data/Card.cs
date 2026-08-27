@@ -42,9 +42,14 @@ public sealed class Card
     public HashSet<int> CardAliases { get; init; } = [];
 
     /// <summary>
-    /// The play cost of the card.
+    /// The play cost of a Digimon or Tamer card.
     /// </summary>
-    public required short Cost { get; init; } = 0;
+    public short PlayCost { get; init; } = -1;
+
+    /// <summary>
+    /// The use cost of an Option card.
+    /// </summary>
+    public short UseCost { get; init; } = -1;
 
     /// <summary>
     /// The Digimon's Power.

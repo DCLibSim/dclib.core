@@ -17,9 +17,10 @@ public interface IGameMessageService
     /// </summary>
     /// <param name="player">The player that needs to make the choice.</param>
     /// <param name="abilities">The abilities that the player can choose from.</param>
+    /// <param name="cancellable"></param>
     /// <param name="cancellationToken">A cancellation token to observe for cancellation requests.</param>
     /// <returns>The player's chosen ability.</returns>
-    public Task<AbilityId> ChooseAbility(Player player, IEnumerable<AbilityId> abilities, CancellationToken cancellationToken = default);
+    public Task<AbilityId?> ChooseAbility(Player player, IEnumerable<AbilityId> abilities, bool cancellable = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Asks the player to choose an action from an open game state.
@@ -29,4 +30,15 @@ public interface IGameMessageService
     /// <param name="cancellationToken">A cancellation token to observe for cancellation requests.</param>
     /// <returns>The player's chosen game state action.</returns>
     public Task<IGameStateAction> ChooseOpenGameStateAction(Player player, IEnumerable<IGameStateAction> gameStateActions, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Asks the player to choose one of the following characters.
+    /// </summary>
+    /// <param name="player">The player that needs to make the choice.</param>
+    /// <param name="allowedBlockers">A set of characters the player can choose from.</param>
+    /// <param name="cancellable">If the player can cancel the selection without choosing a character.</param>
+    /// <param name="cancellationToken">A cancellation token to observe for cancellation requests.</param>
+    /// <returns>The player's chosen character.</returns>
+    public Task<GameCharacterId?> ChooseCharacter(Player player, IEnumerable<GameCharacterId> allowedBlockers, bool cancellable = false,
+        CancellationToken cancellationToken = default);
 }

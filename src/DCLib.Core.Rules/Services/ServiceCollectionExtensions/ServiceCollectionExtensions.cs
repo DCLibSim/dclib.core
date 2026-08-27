@@ -24,13 +24,13 @@ public static class ServiceCollectionExtensions
         serviceBuilder.RegisterAtomicActionServices();
         
         serviceBuilder.TryAddScoped<IAbilityService, AbilityService>();
-        serviceBuilder.TryAddScoped<ICardService, CardService>();
-        serviceBuilder.TryAddScoped<ICharacterService, CharacterService>();
+        serviceBuilder.TryAddScoped<ICardQueryService, CardQueryService>();
         serviceBuilder.TryAddScoped<IGameStateService, GameStateService>();
         serviceBuilder.TryAddScoped<GameplayService>();
         serviceBuilder.TryAddScoped<ITurnService, TurnService>();
         serviceBuilder.TryAddScoped<PlayerActionService>();
         serviceBuilder.TryAddScoped<IDigivolutionService, DigivolutionService>();
+        serviceBuilder.TryAddScoped<QuickActivateService>();
         return serviceBuilder;
     }
 }

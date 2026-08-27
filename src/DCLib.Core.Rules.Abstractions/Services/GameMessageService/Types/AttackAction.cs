@@ -7,7 +7,7 @@ using Models;
 /// </summary>
 /// <param name="AttackerId">The Digimon stack that the player can attack with.</param>
 /// <param name="AttackTargetId">The Digimon that is being attacked by <see cref="AttackerId"/>.</param>
-public sealed record AttackAbilityAction(GameCharacterId AttackerId, GameCharacterId? AttackTargetId) : IGameStateAction
+public sealed record AttackAction(GameCharacterId AttackerId, GameCharacterId? AttackTargetId) : IGameStateAction
 {
     /// <inheritdoc/>
     public GameStateActionType ActionType { get; init; } = GameStateActionType.Attack;

@@ -9,6 +9,7 @@ internal static class ServiceCollectionExtensions
     {
         serviceBuilder.TryAddScoped<IQueryAbilityService, QueryAbilityService>();
         serviceBuilder.TryAddScoped<QueryFieldService>();
+        serviceBuilder.TryAddScoped<CharacterQueryService>();
         return serviceBuilder;
     }
 }

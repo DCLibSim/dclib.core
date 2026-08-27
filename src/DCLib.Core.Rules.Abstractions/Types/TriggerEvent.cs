@@ -17,7 +17,7 @@ public enum TriggerEvent
     /// <summary>
     /// If an attack is declared.
     /// </summary>
-    Attack = 1 << 1,
+    AttackDeclaration = 1 << 1,
     /// <summary>
     /// If an instance is deleted from the battle area.
     /// </summary>
@@ -54,4 +54,24 @@ public enum TriggerEvent
     /// When a character digivolves. This includes variants, such as DNA Digivolution, Burst Digivolve, and App Fusion.
     /// </summary>
     Digivolved = 1 << 10,
+    /// <summary>
+    /// When an attack reaches the counter timing.
+    /// </summary>
+    Counter = 1 << 11,
+    /// <summary>
+    /// When an attack is blocked by a Blocker character.
+    /// </summary>
+    Block = 1 << 12,
+    /// <summary>
+    /// When a battle has been won.
+    /// </summary>
+    WinBattle = 1 << 13,
+    /// <summary>
+    /// When a battle has been completed.
+    /// </summary>
+    EndOfBattle = 1 << 14,
+    /// <summary>
+    /// When an attack has been completed.
+    /// </summary>
+    EndOfAttack = 1 << 15,
 }

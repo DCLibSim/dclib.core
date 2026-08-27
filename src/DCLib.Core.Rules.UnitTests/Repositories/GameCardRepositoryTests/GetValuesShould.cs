@@ -17,7 +17,7 @@ public sealed class GetValuesShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Black,
             CardName = 1,
-            Cost = 10,
+            PlayCost = 10,
             SetId = "T-001",
         };
         var card2 = new Card
@@ -25,7 +25,7 @@ public sealed class GetValuesShould
             CardType = CardTypes.Option,
             Colour = Colour.Red,
             CardName = 1,
-            Cost = 5,
+            PlayCost = 5,
             SetId = "T-002",
         };
         var owner = new Player();
@@ -60,7 +60,7 @@ public sealed class GetValuesShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Black,
             CardName = 1,
-            Cost = 10,
+            PlayCost = 10,
             SetId = "T-001",
         }, owner);
         var added2 = repo.Add(new Card
@@ -68,7 +68,7 @@ public sealed class GetValuesShould
             CardType = CardTypes.Option,
             Colour = Colour.Red,
             CardName = 1,
-            Cost = 5,
+            PlayCost = 5,
             SetId = "T-001",
         }, owner);
 
@@ -89,7 +89,7 @@ public sealed class GetValuesShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Black,
             CardName = 1,
-            Cost = 10,
+            PlayCost = 10,
             SetId = "T-001",
         }, owner);
 

@@ -17,7 +17,7 @@ public sealed class GetShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Black,
             CardName = 1,
-            Cost = 10,
+            PlayCost = 10,
             SetId = "T-001",
         };
         var owner = new Player();
@@ -49,7 +49,7 @@ public sealed class GetShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Black,
             CardName = 1,
-            Cost = 10,
+            PlayCost = 10,
             SetId = "T-001",
         };
         var owner = new Player();

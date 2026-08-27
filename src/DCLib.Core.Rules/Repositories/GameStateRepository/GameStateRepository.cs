@@ -1,11 +1,15 @@
 namespace DCLib.Core.Rules.Repositories.GameStateRepository;
 
 using Abstractions.Models;
+using Abstractions.Services.GameStateService.Types;
 using Abstractions.Types;
+using Models;
 
 internal sealed class GameStateRepository : IGameStateRepository
 {
     private readonly Dictionary<AbilityId, int> abilityActivationCount = new();
+
+    private AttackState? attackState = null;
     
     /// <summary>
     /// The memory gauge of the game, it will always be positive for player 0 (starting player), and negative for player 1 (other player).
@@ -44,7 +48,24 @@ internal sealed class GameStateRepository : IGameStateRepository
         // The maximum amount of memory is 10, and the minimum is -10.
         memory = Math.Clamp(memory, -10, 10);
     }
-    
+
+    public bool AdvanceToAttackStep(AttackStep attackStepToAdvanceTo)
+    {
+        if (attackState is null)
+        {
+            return false;
+        }
+
+        // An attack can only move forward and skip steps but cannot go backwards.
+        if (attackState.Step >= attackStepToAdvanceTo)
+        {
+            return false;
+        }
+
+        attackState.Step = attackStepToAdvanceTo;
+        return true;
+    }
+
     public void AdvanceToPhase(TurnPhase phaseToAdvanceTo)
     {
         turnPhase = phaseToAdvanceTo;
@@ -56,6 +77,33 @@ internal sealed class GameStateRepository : IGameStateRepository
         // Get the memory for a specific player.
         var modifier = GetMemoryModifier(player);
         return ((memory * modifier) - memoryCost) > -10;
+    }
+
+    public void ClearAttackSecurityCheck()
+    {
+        if (attackState is null)
+        {
+            return;
+        }
+
+        attackState.CurrentSecurityCheck = null;
+    }
+
+    public bool FinishAttack()
+    {
+        if (attackState?.Step is not AttackStep.AttackCleanup)
+        {
+            return false;
+        }
+
+        attackState = null;
+        return true;
+
+    }
+
+    public AttackState? GetAttackState()
+    {
+        return attackState;
     }
 
     public int GetMemory(Player player)
@@ -91,6 +139,17 @@ internal sealed class GameStateRepository : IGameStateRepository
         return phaseStep;
     }
 
+    public void SetAttackTarget(GameCharacterId attackTargetIdentifier)
+    {
+        if (attackState is null)
+        {
+            return;
+        }
+
+        attackState.Target = attackTargetIdentifier;
+        attackState.TargetPlayer = null;
+    }
+
     public void NewTurn()
     {
         turnCount++;
@@ -99,12 +158,34 @@ internal sealed class GameStateRepository : IGameStateRepository
         phaseStep = 0;
     }
 
+    public void SetAttackTarget(Player player)
+    {
+        if (attackState is null)
+        {
+            return;
+        }
+
+        attackState.Target = null;
+        attackState.TargetPlayer = player;
+    }
+
     public bool SetMemory(Player player, int amount)
     {
         var previousMemory = GetMemoryModifier(player) * memory;
         var modifier = GetMemoryModifier(player);
         memory = Math.Clamp(amount * modifier, -10, 10);
         return previousMemory != memory;
+    }
+
+    public int SetAttackSecurityCheck(GameCard card)
+    {
+        if (attackState is null)
+        {
+            return 0;
+        }
+
+        attackState.CurrentSecurityCheck = card.FieldId;
+        return attackState.SecurityCheckCount++;
     }
 
     public bool SetTurnEndingStep(bool isTurnEnd)
@@ -117,6 +198,28 @@ internal sealed class GameStateRepository : IGameStateRepository
         IsTurnEnding = isTurnEnd;
         return true;
 
+    }
+
+    public bool StartAttack(GameCharacterId attackerIdentifier, Player attackingPlayer, GameCharacterId targetIdentifier, Player defendingPlayer)
+    {
+        if (attackState is not null)
+        {
+            return false;
+        }
+        
+        attackState = new AttackState(attackerIdentifier,attackingPlayer, targetIdentifier, null, defendingPlayer, AttackStep.Declaration);
+        return true;
+    }
+
+    public bool StartAttack(GameCharacterId attackerIdentifier, Player attackingPlayer, Player targetPlayer)
+    {
+        if (attackState is not null)
+        {
+            return false;
+        }
+
+        attackState = new AttackState(attackerIdentifier, attackingPlayer, null, targetPlayer, targetPlayer, AttackStep.Declaration);
+        return true;
     }
 
     private int GetMemoryModifier(Player player)

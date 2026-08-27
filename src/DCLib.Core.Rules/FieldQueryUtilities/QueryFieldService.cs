@@ -24,6 +24,36 @@ internal sealed class QueryFieldService
         this.gameCharacterRepository = gameCharacterRepository;
         this.gameFieldRepository = gameFieldRepository;
     }
+
+    public int GetLocationCardCount(
+        Player referencePlayer,
+        Location locationSelf,
+        Location locationOpponent,
+        Func<GameCard, bool>? filter = null,
+        IEnumerable<GameCardId>? exclude = null)
+    {
+        return GetMatchingCards(
+            referencePlayer: referencePlayer,
+            locationSelf: locationSelf,
+            locationOpponent: locationOpponent,
+            filter: filter,
+            exclude: exclude).Count();
+    }
+    
+    public int GetLocationCharacterCount(
+        Player referencePlayer,
+        Location locationSelf,
+        Location locationOpponent,
+        Func<GameCharacter, bool>? filter = null,
+        IEnumerable<GameCharacterId>? exclude = null)
+    {
+        return GetMatchingCharacters(
+            referencePlayer: referencePlayer,
+            locationSelf: locationSelf,
+            locationOpponent: locationOpponent,
+            filter: filter,
+            exclude: exclude).Count();
+    }
     
     public IEnumerable<GameCard> GetMatchingCards(
         Player referencePlayer,
@@ -108,6 +138,92 @@ internal sealed class QueryFieldService
         return filter is not null
             ? results.Where(filter)
             : results;
+    }
+
+    public bool IsExistingCards(
+        Player referencePlayer,
+        Location locationSelf,
+        Location locationOpponent,
+        Func<GameCard, bool>? filter = null,
+        int minimumCount = 1,
+        IEnumerable<GameCardId>? exclude = null)
+    {
+        var count = 0;
+        if (locationSelf != Location.Unknown)
+        {
+            // Count the cards for the reference player.
+            var playerCards = GetCardsInLocations(referencePlayer, locationSelf)
+                .Except(exclude ?? [])
+                .Select(gameCardRepository.Get)
+                .OfType<GameCard>();
+            count += filter is not null
+                ? playerCards.Count(filter)
+                : playerCards.Count();
+            
+            // If only the player's cards fulfil the count, ignore grabbing the opponent's cards.
+            if (count >= minimumCount)
+            {
+                return true;
+            }
+        }
+        
+        if (locationOpponent != Location.Unknown)
+        {
+            // Count the cards for the opponent.
+            var oppCards = GetCardsInLocations(Player.InvertPlayer(referencePlayer), locationSelf)
+                .Except(exclude ?? [])
+                .Select(gameCardRepository.Get)
+                .OfType<GameCard>();
+            count += filter is not null
+                ? oppCards.Count(filter)
+                : oppCards.Count();
+
+        }
+
+        return count >= minimumCount;
+    }
+    
+    public bool IsExistingCharacter(
+        Player referencePlayer,
+        Location locationSelf,
+        Location locationOpponent,
+        Func<GameCharacter, bool>? filter = null,
+        int minimumCount = 1,
+        IEnumerable<GameCharacterId>? exclude = null)
+    {
+        var count = 0;
+        if (locationSelf != Location.Unknown)
+        {
+            // Count the cards for the reference player.
+            var playerCards = GetCharactersInLocations(referencePlayer, locationSelf)
+                .Except(exclude ?? [])
+                .Select(gameCharacterRepository.Get)
+                .OfType<GameCharacter>();
+            count += filter is not null
+                ? playerCards.Count(filter)
+                : playerCards.Count();
+            
+            // If only the player's cards fulfil the count, ignore grabbing the opponent's cards.
+            if (count > minimumCount)
+            {
+                return true;
+            }
+        }
+        
+        if (locationOpponent != Location.Unknown)
+        {
+            // Count the cards for the opponent.
+            var oppCards = GetCharactersInLocations(Player.InvertPlayer(referencePlayer), locationSelf)
+                .Except(exclude ?? [])
+                .Select(gameCharacterRepository.Get)
+                .OfType<GameCharacter>();
+            count += filter is not null
+                ? oppCards.Count(filter)
+                : oppCards.Count();
+
+        }
+
+        return count > minimumCount;
     }
 
     private IEnumerable<GameCardId> GetCardsInLocations(Player player, Location locations)

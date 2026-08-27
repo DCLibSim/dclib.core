@@ -1,15 +1,15 @@
 namespace DCLib.Core.Rules.UnitTests;
 
-using DCLib.Core.Rules.Services;
-using DCLib.Core.Data;
-using DCLib.Core.Data.Types;
-using DCLib.Core.Rules.Abstractions.Models;
-using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
-using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.Repositories.GameFieldRepository;
-using DCLib.Core.Rules.Repositories.GameCardRepository;
-using DCLib.Core.Rules.Repositories.GameStateRepository;
+using Abstractions.Models;
+using Abstractions.Services.GameMessageService.Types;
+using Abstractions.Types;
+using Data;
+using Data.Types;
 using NSubstitute;
+using Rules.Repositories.GameCardRepository;
+using Rules.Repositories.GameFieldRepository;
+using Rules.Repositories.GameStateRepository;
+using Services;
 using StateServices;
 using Xunit;
 
@@ -22,7 +22,6 @@ public class DigivolutionPlayerActionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
-        var cardService = setup.GetRequiredService<ICardService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
@@ -35,13 +34,13 @@ public class DigivolutionPlayerActionShould
         var initialMemory = gameStateRepository.GetMemory(player);
 
         // Create base Digimon in Battle Area
-        var baseCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 2 };
-        var baseCardId = cardService.CreateToken(player, baseCard, Location.BattleArea | Location.TopCard);
+        var baseCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create digivolution card with digivolution conditions
-        var digivolutionCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, Cost = 1 };
-        var digivolutionCardId = cardService.CreateToken(player, digivolutionCard, Location.Hand);
+        var digivolutionCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, PlayCost = 1 };
+        var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         // Register digivolution condition ability with memory cost
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
@@ -95,12 +94,12 @@ public class DigivolutionPlayerActionShould
         gameStateRepository.SetMemory(player, 10);
 
         // Create base Digimon (without digivolution ability)
-        var baseCard = new Card { SetId = "BT1-003", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 3, Cost = 2 };
+        var baseCard = new Card { SetId = "BT1-003", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 3, PlayCost = 2 };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create digivolution card (but don't register digivolution ability - this card can't digivolve)
-        var digivolutionCard = new Card { SetId = "BT1-004", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 4, Cost = 1 };
+        var digivolutionCard = new Card { SetId = "BT1-004", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 4, PlayCost = 1 };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         // Mock GameMessageService to just take first action (end turn or pass)
@@ -128,7 +127,6 @@ public class DigivolutionPlayerActionShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var playerActionService = setup.GetRequiredService<PlayerActionService>();
-        var cardService = setup.GetRequiredService<ICardService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
 
@@ -139,13 +137,13 @@ public class DigivolutionPlayerActionShould
         gameStateRepository.SetMemory(player, 10);
 
         // Create base Digimon
-        var baseCard = new Card { SetId = "BT1-008", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 8, Cost = 2 };
-        var baseCardId = cardService.CreateToken(player, baseCard, Location.BattleArea | Location.TopCard);
+        var baseCard = new Card { SetId = "BT1-008", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 8, PlayCost = 2 };
+        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create digivolution card
-        var digivolutionCard = new Card { SetId = "BT1-009", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 9, Cost = 1 };
-        var digivolutionCardId = cardService.CreateToken(player, digivolutionCard, Location.Hand);
+        var digivolutionCard = new Card { SetId = "BT1-009", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 9, PlayCost = 1 };
+        var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         // Register digivolution ability with a target condition that never matches
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
@@ -180,7 +178,6 @@ public class DigivolutionPlayerActionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
-        var cardService = setup.GetRequiredService<ICardService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
@@ -193,13 +190,13 @@ public class DigivolutionPlayerActionShould
         var initialMemory = gameStateRepository.GetMemory(player);
 
         // Create base Digimon in Battle Area
-        var baseCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 2 };
-        var baseCardId = cardService.CreateToken(player, baseCard, Location.BattleArea | Location.TopCard);
+        var baseCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create digivolution card with digivolution conditions
-        var digivolutionCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, Cost = 1 };
-        var digivolutionCardId = cardService.CreateToken(player, digivolutionCard, Location.Hand);
+        var digivolutionCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, PlayCost = 1 };
+        var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         // Register digivolution condition ability with memory cost
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
@@ -249,7 +246,6 @@ public class DigivolutionPlayerActionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
-        var cardService = setup.GetRequiredService<ICardService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
@@ -262,20 +258,20 @@ public class DigivolutionPlayerActionShould
         var initialMemory = gameStateRepository.GetMemory(player);
 
         // Create two base Digimons in Battle Area
-        var baseCard1 = new Card { SetId = "BT1-004", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 4, Cost = 2 };
-        var baseCardId1 = cardService.CreateToken(player, baseCard1, Location.BattleArea | Location.TopCard);
+        var baseCard1 = new Card { SetId = "BT1-004", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 4, PlayCost = 2 };
+        var baseCardId1 = puzzleHandler.AddCardToLocation(player, baseCard1, Location.BattleArea | Location.TopCard);
         var baseCharacterId1 = puzzleHandler.CreateCharacterOnField(player, baseCardId1, Location.BattleArea);
 
-        var baseCard2 = new Card { SetId = "BT1-005", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 5, Cost = 2 };
-        var baseCardId2 = cardService.CreateToken(player, baseCard2, Location.BattleArea | Location.TopCard);
+        var baseCard2 = new Card { SetId = "BT1-005", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 5, PlayCost = 2 };
+        var baseCardId2 = puzzleHandler.AddCardToLocation(player, baseCard2, Location.BattleArea | Location.TopCard);
         var baseCharacterId2 = puzzleHandler.CreateCharacterOnField(player, baseCardId2, Location.BattleArea);
 
         // Create two digivolution cards
-        var digivolutionCard1 = new Card { SetId = "BT1-006", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 6, Cost = 1 };
-        var digivolutionCardId1 = cardService.CreateToken(player, digivolutionCard1, Location.Hand);
+        var digivolutionCard1 = new Card { SetId = "BT1-006", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 6, PlayCost = 1 };
+        var digivolutionCardId1 = puzzleHandler.AddCardToLocation(player, digivolutionCard1, Location.Hand);
 
-        var digivolutionCard2 = new Card { SetId = "BT1-007", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 7, Cost = 1 };
-        var digivolutionCardId2 = cardService.CreateToken(player, digivolutionCard2, Location.Hand);
+        var digivolutionCard2 = new Card { SetId = "BT1-007", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 7, PlayCost = 1 };
+        var digivolutionCardId2 = puzzleHandler.AddCardToLocation(player, digivolutionCard2, Location.Hand);
 
         // Register digivolution condition abilities - each targets a specific character
         var abilityId1 = abilityService.CreateAbility(digivolutionCardId1);
@@ -335,7 +331,6 @@ public class DigivolutionPlayerActionShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var playerActionService = setup.GetRequiredService<PlayerActionService>();
-        var cardService = setup.GetRequiredService<ICardService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
 
@@ -346,13 +341,13 @@ public class DigivolutionPlayerActionShould
         gameStateRepository.SetMemory(player, -10); // Below the minimum threshold of -10
 
         // Create base Digimon
-        var baseCard = new Card { SetId = "BT1-008", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 8, Cost = 2 };
-        var baseCardId = cardService.CreateToken(player, baseCard, Location.BattleArea | Location.TopCard);
+        var baseCard = new Card { SetId = "BT1-008", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 8, PlayCost = 2 };
+        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create digivolution card that costs memory to digivolve
-        var digivolutionCard = new Card { SetId = "BT1-009", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 9, Cost = 1 };
-        var digivolutionCardId = cardService.CreateToken(player, digivolutionCard, Location.Hand);
+        var digivolutionCard = new Card { SetId = "BT1-009", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 9, PlayCost = 1 };
+        var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         // Register digivolution condition ability that requires memory
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
@@ -390,7 +385,6 @@ public class DigivolutionPlayerActionShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var cardService = setup.GetRequiredService<ICardService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
@@ -402,13 +396,13 @@ public class DigivolutionPlayerActionShould
         var initialMemory = gameStateRepository.GetMemory(player);
 
         // Create base Digimon
-        var baseCard = new Card { SetId = "BT1-010", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 10, Cost = 2 };
-        var baseCardId = cardService.CreateToken(player, baseCard, Location.BattleArea | Location.TopCard);
+        var baseCard = new Card { SetId = "BT1-010", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 10, PlayCost = 2 };
+        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create digivolution card with two digivolution conditions
-        var digivolutionCard = new Card { SetId = "BT1-011", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 11, Cost = 1 };
-        var digivolutionCardId = cardService.CreateToken(player, digivolutionCard, Location.Hand);
+        var digivolutionCard = new Card { SetId = "BT1-011", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 11, PlayCost = 1 };
+        var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         // First digivolution condition - costs 1 memory, targets baseCharacter
         var digivolveAbility1 = abilityService.CreateAbility(digivolutionCardId);
@@ -456,11 +450,11 @@ public class DigivolutionPlayerActionShould
 
         // Mock GameMessageService to return first DigivolveCardAction and first digivolution condition
         gameMessageService
-            .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>())
+            .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
             .Returns(callInfo =>
             {
                 var abilities = callInfo.ArgAt<IEnumerable<AbilityId>>(1);
-                return Task.FromResult(abilities.FirstOrDefault());
+                return Task.FromResult<AbilityId?>(abilities.FirstOrDefault());
             });
 
         gameMessageService
@@ -497,7 +491,6 @@ public class DigivolutionPlayerActionShould
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
-        var cardService = setup.GetRequiredService<ICardService>();
         var digivolutionService = setup.GetRequiredService<IDigivolutionService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
@@ -509,8 +502,8 @@ public class DigivolutionPlayerActionShould
         gameStateRepository.SetMemory(player, 10);
 
         // Create card
-        var card = new Card { SetId = "DIAG1", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 99, Cost = 1 };
-        var cardId = cardService.CreateToken(player, card, Location.Hand);
+        var card = new Card { SetId = "DIAG1", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 99, PlayCost = 1 };
+        var cardId = puzzleHandler.AddCardToLocation(player, card, Location.Hand);
 
         // Check WITHOUT ability
         var gameCard = gameCardRepository.Get(cardId)!;
@@ -540,7 +533,6 @@ public class DigivolutionPlayerActionShould
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
-        var cardService = setup.GetRequiredService<ICardService>();
         var gameStateService = setup.GetRequiredService<IGameStateService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
@@ -552,13 +544,13 @@ public class DigivolutionPlayerActionShould
         gameStateRepository.SetMemory(player, 10);
 
         // Create base Digimon in Battle Area
-        var baseCard = new Card { SetId = "DIAG-BASE", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 97, Cost = 2 };
-        var baseCardId = cardService.CreateToken(player, baseCard, Location.BattleArea | Location.TopCard);
+        var baseCard = new Card { SetId = "DIAG-BASE", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 97, PlayCost = 2 };
+        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create digivolution card with digivolution ability
-        var digivolutionCard = new Card { SetId = "DIAG-DIGI", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 98, Cost = 1 };
-        var digivolutionCardId = cardService.CreateToken(player, digivolutionCard, Location.Hand);
+        var digivolutionCard = new Card { SetId = "DIAG-DIGI", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 98, PlayCost = 1 };
+        var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         var abilityId = abilityService.CreateAbility(digivolutionCardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Digivolve);

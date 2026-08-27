@@ -130,6 +130,12 @@ internal interface IAbilityRepository
     /// </summary>
     /// <returns>An enumerable of all continuous abilities.</returns>
     public IEnumerable<RegisteredAbility> GetContinuousAbilities();
+    
+    /// <summary>
+    /// Gets all counter abilities in the repository.
+    /// </summary>
+    /// <returns>An enumerable of all counter abilities.</returns>
+    public IEnumerable<RegisteredAbility> GetCounterAbiilities();
 
     /// <summary>
     /// Gets all digivolution condition abilities in the repository.
@@ -226,6 +232,12 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The reset information.</returns>
     public ResetInformation GetResetInformation(AbilityId abilityId);
+    
+    /// <summary>
+    /// Gets all security abilities.
+    /// </summary>
+    /// <returns>An enumerable of all security abilities in the repository.</returns>
+    public IEnumerable<RegisteredAbility> GetSecurityAbilities();
 
     /// <summary>
     /// Gets the source handler for the specified ability.

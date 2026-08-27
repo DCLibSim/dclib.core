@@ -17,7 +17,7 @@ public class AbilityTypeModifierShould
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
-        var cardService = setup.GetRequiredService<ICardService>();
+        var cardService = setup.GetRequiredService<ICardQueryService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
@@ -29,13 +29,13 @@ public class AbilityTypeModifierShould
         var player = new Player(0);
 
         // Create base character
-        var baseCard = new Card { SetId = "BT1-200", CardType = CardTypes.Digimon, Colour = Colour.Yellow, CardName = 200, Cost = 2 };
-        var baseCardId = cardService.CreateToken(player, baseCard, Location.BattleArea | Location.TopCard);
+        var baseCard = new Card { SetId = "BT1-200", CardType = CardTypes.Digimon, Colour = Colour.Yellow, CardName = 200, PlayCost = 2 };
+        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var character = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create a digivolution card and add it as a top digivolution card to the character
-        var digivolutionCard = new Card { SetId = "BT1-201", CardType = CardTypes.Digimon, Colour = Colour.Yellow, CardName = 201, Cost = 1 };
-        var digivolutionCardId = cardService.CreateToken(player, digivolutionCard, Location.Hand);
+        var digivolutionCard = new Card { SetId = "BT1-201", CardType = CardTypes.Digimon, Colour = Colour.Yellow, CardName = 201, PlayCost = 1 };
+        var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
         // Simulate it being a digivolution card of the character
         var added = characterRepository.AddTopDigivolutionCard(character, digivolutionCardId);
         Assert.True(added, "Failed to add digivolution card to character");
@@ -67,7 +67,7 @@ public class AbilityTypeModifierShould
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
-        var cardService = setup.GetRequiredService<ICardService>();
+        var cardService = setup.GetRequiredService<ICardQueryService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
@@ -79,13 +79,13 @@ public class AbilityTypeModifierShould
         var player = new Player(0);
 
         // Create base character
-        var baseCard = new Card { SetId = "BT1-300", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 300, Cost = 2 };
-        var baseCardId = cardService.CreateToken(player, baseCard, Location.BattleArea | Location.TopCard);
+        var baseCard = new Card { SetId = "BT1-300", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 300, PlayCost = 2 };
+        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var character = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create a linked card and add it as a linked card to the character
-        var linkedCard = new Card { SetId = "BT1-301", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 301, Cost = 1 };
-        var linkedCardId = cardService.CreateToken(player, linkedCard, Location.Hand);
+        var linkedCard = new Card { SetId = "BT1-301", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 301, PlayCost = 1 };
+        var linkedCardId = puzzleHandler.AddCardToLocation(player, linkedCard, Location.Hand);
         var added = characterRepository.AddLinkedCard(character, linkedCardId);
         Assert.True(added, "Failed to add linked card to character");
 

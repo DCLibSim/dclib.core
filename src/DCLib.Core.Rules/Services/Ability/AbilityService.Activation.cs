@@ -17,13 +17,14 @@ internal sealed partial class AbilityService
     public bool ActivateAbility(RegisteredAbility ability, EventProperties? properties = null)
     {
         // Only activated, triggered, or immediate abilities can be activated.
-        if (ability.AbilityType is not (AbilityType.Activated or AbilityType.Triggered or AbilityType.Immediate))
+        if (ability.AbilityType is not (AbilityType.Activated or AbilityType.Triggered or AbilityType.Immediate or AbilityType.Security or AbilityType.Counter))
         {
             throw new ArgumentOutOfRangeException($"Ability type {ability.AbilityType} not supported.");
         }
 
-        // Check the ability's handler is in its correct location and that its trigger/field state condition is satisfied.
-        if (!queryAbilityService.IsHandlerInLocation(ability) || !queryAbilityService.IsSatisfyCondition(ability, properties))
+        // Check the ability's handler is in its correct location.
+        // It should not check its condition, as direct activation will skip the trigger condition check.
+        if (!queryAbilityService.IsHandlerInLocation(ability))
         {
             return false;
         }

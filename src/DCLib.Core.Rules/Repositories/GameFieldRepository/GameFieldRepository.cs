@@ -51,6 +51,28 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         }
     }
 
+    public IEnumerable<GameCharacterId> ClearRemovedCharacters()
+    {
+        List<GameCharacterId> removed = [];
+        foreach (var (player, _) in playerFields)
+        {
+            ClearRemoved(player);
+        }
+
+        return removed;
+
+        void ClearRemoved(Player player)
+        {
+            foreach (var character in playerFields[player].Removed)
+            {
+                characterLocations.Remove(character);
+            }
+        
+            removed.AddRange(playerFields[player].Removed);
+            playerFields[player].Removed.Clear();
+        }
+    }
+
     public IEnumerable<GameCardId> GetCardsInDeck(Player player) => playerFields[player].Deck;
 
     public IEnumerable<GameCardId> GetCardsInDigiEggDeck(Player player) => playerFields[player].DigiEggDeck;
@@ -224,6 +246,9 @@ internal sealed class GameFieldRepository : IGameFieldRepository
             case Location.BattleArea:
                 field.BattleArea.Add(characterId);
                 break;
+            case Location.Removed:
+                field.Removed.Add(characterId);
+                break;
             default:
                 throw new InvalidOperationException("Invalid character location.");
         }
@@ -275,6 +300,9 @@ internal sealed class GameFieldRepository : IGameFieldRepository
                 break;
             case Location.BattleArea:
                 field.BattleArea.Remove(characterId);
+                break;
+            case Location.Removed:
+                field.Removed.Remove(characterId);
                 break;
         }
 

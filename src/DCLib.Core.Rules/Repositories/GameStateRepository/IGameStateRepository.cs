@@ -1,6 +1,9 @@
 namespace DCLib.Core.Rules.Repositories.GameStateRepository;
 
+using Abstractions.Models;
+using Abstractions.Services.GameStateService.Types;
 using Abstractions.Types;
+using Models;
 
 internal interface IGameStateRepository
 {
@@ -8,6 +11,13 @@ internal interface IGameStateRepository
     /// A property for determining if the current turn is in the process of ending (has just triggered end of turn effects).
     /// </summary>
     public bool IsTurnEnding { get; }
+    
+    /// <summary>
+    /// Advances the attack state to the next attack step based on the current step.
+    /// </summary>
+    /// <param name="attackStepToAdvanceTo">The attack step to skip to.</param>
+    /// <returns>If the attack step was advanced to.</returns>
+    public bool AdvanceToAttackStep(AttackStep attackStepToAdvanceTo);
     
     /// <summary>
     /// Advances the game state to the next phase based on the current phase.
@@ -22,6 +32,18 @@ internal interface IGameStateRepository
     /// <param name="memoryCost">The memory cost the player is attempting to pay.</param>
     /// <returns>If the player is allowed to pay that amount of memory.</returns>
     public bool CanPayCost(Player player, int memoryCost);
+
+    /// <summary>
+    /// Cleans up the attack state.
+    /// </summary>
+    /// <returns>If the attack was actually cleared.</returns>
+    public bool FinishAttack();
+    
+    /// <summary>
+    /// Gets all information state-based information related to an ongoing attack.
+    /// </summary>
+    /// <returns>The attack step, the attacker, the attack target.</returns>
+    public AttackState? GetAttackState();
     
     /// <summary>
     /// Gets the information about what the turn count currently is.
@@ -71,13 +93,33 @@ internal interface IGameStateRepository
     /// </summary>
     /// <returns>The step of the phase.</returns>
     public int IncrementPhaseStep();
+    
+    /// <summary>
+    /// Sets the attack target for the current attack, which will be used for determine which character is battling.
+    /// </summary>
+    /// <param name="attackTargetIdentifier">The character that the attacker will be targeting.</param>
+    public void SetAttackTarget(GameCharacterId attackTargetIdentifier);
 
+    /// <summary>
+    /// Sets the attack target for the current attack to a player.
+    /// </summary>
+    /// <param name="player">The player that the attack is targeting.</param>
+    public void SetAttackTarget(Player player);
+    
     /// <summary>
     /// Sets the memory gauge to a specific amount.
     /// </summary>
     /// <param name="player">The player to set the memory for.</param>
     /// <param name="amount">The amount to set the memory to.</param>
     public bool SetMemory(Player player, int amount);
+
+    /// <summary>
+    /// Sets the security check currently being performed in this battle.
+    /// Only one security check can happen at a time, but multiple security checks can happen in an attack.
+    /// </summary>
+    /// <param name="card">The card in security that will be checked against.</param>
+    /// <returns>The number of security checks performed during this battle.</returns>
+    public int SetAttackSecurityCheck(GameCard card);
     
     /// <summary>
     /// Sets if the turn is in the ending step of the game, which is used to determine whether to advance to the next turn after all
@@ -86,4 +128,23 @@ internal interface IGameStateRepository
     /// <param name="isTurnEnd">If the turn ending step was changed in value.</param>
     /// <returns></returns>
     public bool SetTurnEndingStep(bool isTurnEnd);
+
+    /// <summary>
+    /// Starts the attack with the given attacker and target.
+    /// </summary>
+    /// <param name="attackerIdentifier">The character declaring the attack.</param>
+    /// <param name="attackingPlayer"></param>
+    /// <param name="targetIdentifier">The character that will be battled.</param>
+    /// <param name="defendingPlayer"></param>
+    /// <returns>If the attack was started.</returns>
+    public bool StartAttack(GameCharacterId attackerIdentifier, Player attackingPlayer, GameCharacterId targetIdentifier, Player defendingPlayer);
+
+    /// <summary>
+    /// Starts the attack with the given attacker and target player.
+    /// </summary>
+    /// <param name="attackerIdentifier">The character declaring the attack.</param>
+    /// <param name="attackingPlayer"></param>
+    /// <param name="targetPlayer">The player that is being attacked.</param>
+    /// <returns>If the attack was started.</returns>
+    public bool StartAttack(GameCharacterId attackerIdentifier, Player attackingPlayer, Player targetPlayer);
 }

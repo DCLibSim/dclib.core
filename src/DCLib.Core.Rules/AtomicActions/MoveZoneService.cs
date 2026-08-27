@@ -1,12 +1,15 @@
 namespace DCLib.Core.Rules.AtomicActions;
 
 using Abstractions.Models;
+using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using Data;
 using Data.Types;
 using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;
+using Repositories.GameStateRepository;
+using StateServices;
 
 /// <summary>
 /// A set of atomic actions related to moving cards between zones, and the rules related to that.
@@ -36,15 +39,21 @@ internal sealed class MoveZoneService
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameFieldRepository gameFieldRepository;
+    private readonly IGameStateRepository gameStateRepository;
+    private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public MoveZoneService(
         IGameCardRepository gameCardRepository,
         IGameCharacterRepository gameCharacterRepository,
-        IGameFieldRepository gameFieldRepository)
+        IGameFieldRepository gameFieldRepository,
+        IGameStateRepository gameStateRepository,
+        ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.gameCardRepository = gameCardRepository;
         this.gameCharacterRepository = gameCharacterRepository;
         this.gameFieldRepository = gameFieldRepository;
+        this.gameStateRepository = gameStateRepository;
+        this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
     
     public bool AddCardToCharacterTopCard(GameCard gameCard, GameCharacter gameCharacter)
@@ -72,9 +81,52 @@ internal sealed class MoveZoneService
         return gameFieldRepository.MoveCard(gameCard.FieldId, characterLocation | Location.TopCard);
     }
 
+    public int ClearSavedRemovedCharacters()
+    {
+        var removedCharacters = gameFieldRepository.ClearRemovedCharacters();
+        var attackState = gameStateRepository.GetAttackState();
+        
+        return removedCharacters
+            .Count(RemoveCharacter);
+
+        bool RemoveCharacter(GameCharacterId gameCharacterId)
+        {
+            var result = gameCharacterRepository.Remove(gameCharacterId);
+            if (!result || attackState is null)
+            {
+                return result;
+            }
+
+            if (attackState.Attacker == gameCharacterId)
+            {
+                attackState.Attacker = null;
+            }
+
+            if (attackState.Target == gameCharacterId)
+            {
+                attackState.Target = null;
+            }
+
+            return result;
+        }
+    }
+
+    public int DeleteCharacters(IEnumerable<GameCharacter> gameCharacters, Reason eventReason)
+    {
+        var results = gameCharacters.Select(c => (GameCharacter: c, Result: TrashCharacter(c))) 
+            .Where(r => r.Result);
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvent = TriggerEvent.Deleted,
+            TargetCharacters = results.Select(cr => cr.GameCharacter.CharacterIdentifier),
+            EventReason = eventReason
+        });
+        return results.Count();
+    }
+
     public bool DigivolveCharacter(GameCharacter gameCharacter, GameCard gameCard)
     {
-    return AddCardToCharacterTopCard(gameCard, gameCharacter);
+        return AddCardToCharacterTopCard(gameCard, gameCharacter);
     }
 
     /// <summary>
@@ -108,16 +160,20 @@ internal sealed class MoveZoneService
     public GameCharacter MergeCharacters(GameCharacter topCharacter, GameCharacter bottomCharacter, Location location)
     {
         // For DNA Digivolution only.
+        // TODO: Implement DNA Digivolution for merging characters.
         return topCharacter;
     }
 
-    public int TrashCards(IEnumerable<GameCard> cardsToTrash)
+    public int TrashCards(IEnumerable<GameCard> cardsToTrash, Reason eventReason = Reason.None)
     {
         return cardsToTrash.Select(c => MoveCardBetweenZones(c, Location.Trash))
             .Count(moved => moved is MovedStatus.Moved or MovedStatus.Token);
         
         // TODO: Trigger events fired from sending to trash.
     }
+
+    public bool TrashCharacter(GameCharacter character) =>
+        MoveCharacterOutOfField(character, Location.Trash) is MovedStatus.Moved or MovedStatus.Token;
 
     /// <summary>
     /// Creates a token card and places it at a specific location on the field.
@@ -126,7 +182,7 @@ internal sealed class MoveZoneService
     /// <param name="card">The card data to create the token from.</param>
     /// <param name="location">The location to place the token.</param>
     /// <returns>The created token's field id.</returns>
-    public GameCardId CreateToken(Player player, Card card, Location location)
+    public GameCardId CreateCard(Player player, Card card, Location location)
     {
         var gameCard = gameCardRepository.Add(card, player);
         gameFieldRepository.AddCard(player, gameCard.FieldId, location);
@@ -247,7 +303,7 @@ internal sealed class MoveZoneService
         // Move all other cards in the stack to the trash.
         var trashedCards = new List<GameCardId>();
         var leftCards = new List<GameCardId>();
-        foreach (var card in gameCharacter.AllCards)
+        foreach (var card in gameCharacter.AllCards.ToArray())
         {
             if (card == topCard.FieldId)
             {
@@ -279,8 +335,9 @@ internal sealed class MoveZoneService
             // TODO: Trigger events from sending to trash, with a reason of rule.
         }
         
-        // TODO: Don't explicitly remove, and instead move it into limbo. The handler should clean it up instead.
-        gameCharacterRepository.Remove(gameCharacter.CharacterIdentifier);
+        // Move the character to a limbo zone, so we can save the state of the character until we clean it up
+        // before reaching an open game state.
+        gameFieldRepository.MoveCharacter(gameCharacter.CharacterIdentifier, Location.Removed);
 
         // The top card is only cared about for the final result.
         return isToken ? MovedStatus.Token : MovedStatus.Moved;

@@ -17,7 +17,7 @@ internal sealed class GameMessageService : IGameMessageService
         this.stringValues = stringValues;
     }
 
-    public Task<AbilityId> ChooseAbility(Player player, IEnumerable<AbilityId> abilities, CancellationToken cancellationToken = default)
+    public Task<AbilityId?> ChooseAbility(Player player, IEnumerable<AbilityId> abilities, bool cancellable = false, CancellationToken cancellationToken = default)
     {
         Console.WriteLine("Choose one of the following abilities.");
         var index = 0;
@@ -38,7 +38,7 @@ internal sealed class GameMessageService : IGameMessageService
             index = chosenIndex;
         } while (index is -1);
 
-        return Task.FromResult(abilities.ElementAt(index));
+        return Task.FromResult<AbilityId?>(abilities.ElementAt(index));
     }
 
     public Task<IGameStateAction> ChooseOpenGameStateAction(Player player, IEnumerable<IGameStateAction> gameStateActions, CancellationToken cancellationToken = default)
@@ -74,5 +74,10 @@ internal sealed class GameMessageService : IGameMessageService
         } while (index is -1);
 
         return Task.FromResult(gameStateActions.ElementAt(index));
+    }
+
+    public Task<GameCharacterId?> ChooseCharacter(Player player, IEnumerable<GameCharacterId> allowedBlockers, bool cancellable = false, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
     }
 }

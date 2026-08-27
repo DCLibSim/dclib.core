@@ -21,4 +21,20 @@ public enum AppliedEffect
     /// A continuous effect that prevents a specified character from digivolving.
     /// </summary>
     CannotDigivolve = 3,
+    /// <summary>
+    /// A continuous effect that allows a specified character to block during an attack.
+    /// </summary>
+    Block = 4,
+    /// <summary>
+    /// A continuous effect that prevents a specified character from suspending at all.
+    /// </summary>
+    CannotSuspend = 5,
+    /// <summary>
+    /// A continuous effect that prevents a specified character from declaring an attack.
+    /// </summary>
+    CannotAttack = 6,
+    /// <summary>
+    /// A continuous effect that prevents a specified character from blocking.
+    /// </summary>
+    CannotBlock = 7,
 }

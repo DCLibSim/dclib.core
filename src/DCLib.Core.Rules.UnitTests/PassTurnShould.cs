@@ -6,6 +6,7 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using NSubstitute;
 using StateServices;
@@ -28,7 +29,7 @@ public class PassTurnShould
         puzzleHandler.InitializeDuelPuzzle();
 
         // Create a character with an end of turn ability
-        var card = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, Cost = 3 };
+        var card = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 3 };
         var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);
 
@@ -48,8 +49,8 @@ public class PassTurnShould
         gameStateRepository.IncrementPhaseStep();
 
         // Arrange chooser for triggered abilities
-        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult(abilityId));
+        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<AbilityId?>(abilityId));
 
         var turnPlayer = gameStateRepository.GetTurnPlayer();
 
@@ -78,6 +79,45 @@ public class PassTurnShould
     }
 
     [Fact]
+    public async Task PassingTurnResetsAbilitiesAtEndOfTurn()
+    {
+        var setup = PuzzleHandlerMockCreation.Create();
+        var mockGameMessageService = setup.MockGameMessageService;
+        var puzzleHandler = setup.PuzzleHandler;
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+
+        puzzleHandler.InitializeDuelPuzzle();
+
+        var card = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 3 };
+        var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
+        var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);
+        var abilityId = abilityService.CreateAbility(cardId);
+        abilityService.SetAbilityType(abilityId, AbilityType.Continuous);
+        abilityService.SetLocation(abilityId, Location.BattleArea);
+        abilityRepository.SetResetInformation(abilityId, new(ResetEvent.TurnEnd, 0));
+        abilityService.RegisterAbility(abilityId, characterId);
+
+        mockGameMessageService.ChooseOpenGameStateAction(
+                Arg.Any<Player>(),
+                Arg.Any<IEnumerable<IGameStateAction>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new PassTurnAction());
+
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.IncrementPhaseStep();
+
+        Assert.NotNull(abilityRepository.GetRegisteredAbilityById(abilityId));
+
+        await puzzleHandler.HandleAsync();
+        await puzzleHandler.HandleAsync();
+        await puzzleHandler.HandleAsync();
+
+        Assert.Null(abilityRepository.GetRegisteredAbilityById(abilityId));
+    }
+
+    [Fact]
     public async Task PassingTurnThenResolvingEndOfTurnAbilityCanCancelTurnEndIfMemoryRestored()
     {
         // Arrange
@@ -92,7 +132,7 @@ public class PassTurnShould
         puzzleHandler.InitializeDuelPuzzle();
 
         // Create a character with an end of turn ability that restores memory
-        var card = new Card { SetId = "BT1-100", CardType = CardTypes.Digimon, Colour = Colour.Green, CardName = 100, Cost = 3 };
+        var card = new Card { SetId = "BT1-100", CardType = CardTypes.Digimon, Colour = Colour.Green, CardName = 100, PlayCost = 3 };
         var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);
 
@@ -112,8 +152,8 @@ public class PassTurnShould
         // Mock chooser to pick PassTurnAction and to choose the triggered ability when required
         mockGameMessageService.ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
             .Returns(new PassTurnAction());
-        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult(abilityId));
+        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<AbilityId?>(abilityId));
 
         // Ensure we are in Main phase and ready to take an action
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);

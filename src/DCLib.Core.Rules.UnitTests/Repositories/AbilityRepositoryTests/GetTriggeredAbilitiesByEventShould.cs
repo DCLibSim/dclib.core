@@ -40,7 +40,7 @@ public sealed class GetTriggeredAbilitiesByEventShould
             AbilityType = AbilityType.Triggered,
             Source = new GameCardId(), OriginalSource = new GameCardId(),
             Handler = new GameCharacterId(),
-            Event =  TriggerEvent.Attack,
+            Event =  TriggerEvent.AttackDeclaration,
         });
 
         // Act

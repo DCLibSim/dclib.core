@@ -29,7 +29,7 @@ var gabumonCard = new Card
 {
     Archetypes = [],
     Colour = Colour.Red,
-    Cost = 0,
+    PlayCost = 0,
     SetId = GabumonSetId,
     CardType = CardTypes.Digimon,
     CardName = GabumonName
@@ -39,7 +39,7 @@ var dummyCard = new Card
 {
     Archetypes = [],
     Colour = Colour.Red,
-    Cost = 0,
+    PlayCost = 0,
     SetId = string.Empty,
     CardType = CardTypes.Digimon,
     CardName = 0

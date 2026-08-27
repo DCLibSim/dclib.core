@@ -16,7 +16,7 @@ internal static class GameFieldTestHelpers
             CardName = 1,
             SetId = "T-001",
             Colour = Colour.Purple,
-            Cost = 3,
+            PlayCost = 3,
         }, new Player());
 
     public static GameCardId NewCardId() => new();

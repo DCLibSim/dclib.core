@@ -35,4 +35,16 @@ public enum AbilityType
     /// use the Target function to check which ones it affects. 
     /// </summary>
     Digivolve = 5,
+    /// <summary>
+    /// A counter ability that a player may choose to manually activate during the [Counter] timing of the attack.
+    /// This is most similar to a <see cref="Activated"/>, but is activated in the attack and not the Main Phase,
+    /// and only 1 [Counter] ability can be activated during one attack.
+    /// </summary>
+    Counter = 6,
+    /// <summary>
+    /// An ability that activates when the card is revealed in security as a security card.
+    /// This is most similar to a <see cref="Triggered"/>, but these do not trigger themselves and activate instantly while also not interrupting processes
+    /// and creating an equal cluster priority like <see cref="Immediate"/>.
+    /// </summary>
+    Security = 7,
 }

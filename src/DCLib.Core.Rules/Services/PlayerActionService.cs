@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Abstractions.Models;
 using Abstractions.Services.GameMessageService.Types;
 using Abstractions.Types;
+using FieldQueryUtilities;
 using Models;
 using StateServices;
 
@@ -13,27 +14,27 @@ using StateServices;
 internal sealed class PlayerActionService
 {
     private readonly IAbilityService abilityService;
+    private readonly AttackService attackService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
-    private readonly ICardService cardService;
-    private readonly ICharacterService characterService;
+    private readonly ICardQueryService cardQueryService;
     private readonly IDigivolutionService digivolutionService;
     private readonly IGameStateService gameStateService;
     private readonly IManualAbilityService manualAbilityService;
     private readonly GameplayService gameplayService;
     public PlayerActionService(
         IAbilityService abilityService,
+        AttackService attackService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
-        ICardService cardService,
-        ICharacterService characterService,
+        ICardQueryService cardQueryService,
         IDigivolutionService digivolutionService,
         IGameStateService gameStateService,
         IManualAbilityService manualAbilityService,
         GameplayService gameplayService)
     {
         this.abilityService = abilityService;
+        this.attackService = attackService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
-        this.cardService = cardService;
-        this.characterService = characterService;
+        this.cardQueryService = cardQueryService;
         this.digivolutionService = digivolutionService;
         this.gameStateService = gameStateService;
         this.manualAbilityService = manualAbilityService;
@@ -67,6 +68,22 @@ internal sealed class PlayerActionService
         return result;
     }
 
+    public void DeclareAttack(Player turnPlayer, GameCharacter attacker, GameCharacter? attackTarget)
+    {
+        var result = attackTarget is not null
+            ? attackService.DeclareAttackOnCharacter(attacker, attackTarget)
+            : attackService.DeclareAttackOnPlayer(attacker, Player.InvertPlayer(turnPlayer));
+
+        // As no attack was declared we don't trigger anything.
+        if (!result)
+        {
+            return;
+        }
+
+        // Set abilities to 'pending activation' that triggered from playing the card(s).
+        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+    }
+
     public IEnumerable<RegisteredAbility> GetAbilitiesToActivate()
     {
         return triggeredAbilityStackService.GetTriggeredAbilitiesToActivate().Abilities;
@@ -76,7 +93,7 @@ internal sealed class PlayerActionService
     {
         // Get list of cards that can currently be played from hand.
         var cardsToPlay = gameStateService.GetMatchingCards(
-            filter: (c, _) => cardService.CardIsPlayable(c),
+            filter: (c, _) => cardQueryService.CardIsPlayable(c),
             referencePlayer: player,
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,

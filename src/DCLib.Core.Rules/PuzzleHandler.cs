@@ -1,7 +1,7 @@
 ﻿namespace DCLib.Core.Rules;
 
 using Abstractions.Services.AbilityService.Models;
-using DCLib.Core.Rules.Abstractions.Delegates;
+using Abstractions.Services.GameStateService.Types;
 using DCLib.Core.Data;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
@@ -9,10 +9,12 @@ using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Models;
+using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
-using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using Microsoft.Extensions.DependencyInjection;
+using AtomicActions;
+using Data.Types;
 using StateServices;
 
 /// <summary>
@@ -26,31 +28,32 @@ public sealed class PuzzleHandler
     private readonly PlayerActionService playerActionService;
     private readonly IGameMessageService gameMessageService;
     private readonly ITurnService turnService;
-    private readonly ICharacterService characterService;
-    private readonly ICardService cardService;
+    private readonly CharacterQueryService characterService;
     private readonly IDigivolutionService digivolutionService;
     private readonly IGameCardRepository gameCardRepository;
-    private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IAbilityRepository abilityRepository;
+    private readonly AttackService attackService;
+    private readonly MoveZoneService moveZoneService;
 
     /// <summary>
     /// Default constructor for creating a puzzle handler.
     /// </summary>
     /// <param name="serviceProvider"></param>
     /// <param name="gameMessageService"></param>
-    public PuzzleHandler(IServiceProvider serviceProvider,
+    public PuzzleHandler(
+        IServiceProvider serviceProvider,
         IGameMessageService gameMessageService)
     {
         this.gameMessageService = gameMessageService;
         this.gameCardRepository = serviceProvider.GetRequiredService<IGameCardRepository>();
-        this.gameCharacterRepository = serviceProvider.GetRequiredService<IGameCharacterRepository>();
         this.abilityRepository = serviceProvider.GetRequiredService<IAbilityRepository>();
         this.abilityService = serviceProvider.GetRequiredService<IAbilityService>();
+        this.attackService = serviceProvider.GetRequiredService<AttackService>();
+        this.moveZoneService = serviceProvider.GetRequiredService<MoveZoneService>();
         this.triggeredAbilityStackService = serviceProvider.GetRequiredService<ITriggeredAbilityStackService>();
         this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
-        this.cardService = serviceProvider.GetRequiredService<ICardService>();
-        this.characterService = serviceProvider.GetRequiredService<ICharacterService>();
+        this.characterService = serviceProvider.GetRequiredService<CharacterQueryService>();
         this.digivolutionService = serviceProvider.GetRequiredService<IDigivolutionService>();
         this.turnService = serviceProvider.GetRequiredService<ITurnService>();
     }
@@ -67,17 +70,27 @@ public sealed class PuzzleHandler
         var abilitiesToActivate = abilities.Select(ability => ability.AbilityIdentifier);
         if (abilitiesToActivate.Any())
         {
-            var chosenAbility = await gameMessageService.ChooseAbility(player, abilitiesToActivate, cancellationToken);
-            playerActionService.ActivateTriggeredAbility(GetRegisteredAbility(chosenAbility));
+            var chosenAbility = await gameMessageService.ChooseAbility(player, abilitiesToActivate, cancellationToken: cancellationToken);
+            playerActionService.ActivateTriggeredAbility(GetRegisteredAbility(chosenAbility!.Value));
             return;
         }
 
-        if (HandleTurnTransition())
+        moveZoneService.ClearSavedRemovedCharacters();
+        
+        // If an attack is in process and has changed something, we should return to make sure we repeat the entire handler orchestration.
+        if (await HandleAttackTransition(cancellationToken))
         {
             return;
         }
 
-        // If there are no triggered abilities proceed to next step or phase, unless we are in an Open Game State (Main Phase with no effects triggered).
+        // If the turn transition has processed something, we should return to make sure we repeat the entire handler orchestration.
+        if (HandleTurnTransition())
+        {
+            return;
+        }
+        
+        // If the Phase has transitioned in some way, return so we make sure to repeat the entire handler orchestration.
+        // The only way to proceed is to be in the Main Phase with no effects triggered, which is the only point in time where we would be in an open game state.
         if (HandlePhaseTransition())
         {
             return;
@@ -104,7 +117,7 @@ public sealed class PuzzleHandler
     /// <returns>An action that returns the GameCardId when executed during InitializeDuelPuzzle.</returns>
     public GameCardId AddCardToLocation(Player player, Card card, Location location)
     {
-        return cardService.CreateToken(player, card, location);
+        return moveZoneService.CreateCard(player, card, location);
     }
 
     /// <summary>
@@ -118,52 +131,9 @@ public sealed class PuzzleHandler
     {
         var gameCard = gameCardRepository.Get(topCard)
                        ?? throw new InvalidOperationException($"Card was not found for {topCard}.");
-        return characterService.PlayCharacter(player, gameCard, location).CharacterIdentifier;
+        return moveZoneService.CreateCharacter(gameCard, player, location)?.CharacterIdentifier
+            ?? throw new InvalidOperationException($"Failed to create character from card {topCard}.");
     }
-
-    /// <summary>
-    /// Creates an unregistered ability for a card.
-    /// </summary>
-    /// <param name="source">The source card for the ability.</param>
-    /// <returns>The identifier of the created ability.</returns>
-    public AbilityId CreateAbility(GameCardId source)
-    {
-        var card = gameCardRepository.Get(source)
-                   ?? throw new InvalidOperationException($"Card was not found for {source}.");
-        return abilityService.CreateAbility(card);
-    }
-
-    /// <summary>
-    /// Sets the type of an ability being configured.
-    /// </summary>
-    /// <param name="abilityId">The ability being configured.</param>
-    /// <param name="abilityType">The ability type to assign.</param>
-    public void SetAbilityType(AbilityId abilityId, AbilityType abilityType) =>
-        abilityService.SetAbilityType(abilityId, abilityType);
-
-    /// <summary>
-    /// Sets the trigger event of an ability being configured.
-    /// </summary>
-    /// <param name="abilityId">The ability being configured.</param>
-    /// <param name="triggerEvent">The event that triggers the ability.</param>
-    public void SetEvent(AbilityId abilityId, TriggerEvent triggerEvent) =>
-        abilityService.SetEvent(abilityId, triggerEvent);
-
-    /// <summary>
-    /// Sets the operation of an ability being configured.
-    /// </summary>
-    /// <param name="abilityId">The ability being configured.</param>
-    /// <param name="operation">The operation to execute.</param>
-    public void SetOperation(AbilityId abilityId, OperationAction? operation) =>
-        abilityService.SetOperation(abilityId, operation);
-
-    /// <summary>
-    /// Sets the display description of an ability being configured.
-    /// </summary>
-    /// <param name="abilityId">The ability being configured.</param>
-    /// <param name="description">The description identifier to assign.</param>
-    public void SetDescription(AbilityId abilityId, StringIdentifier? description) =>
-        abilityService.SetDescription(abilityId, description);
 
     /// <summary>
     /// Registers an ability to a card.
@@ -174,6 +144,163 @@ public sealed class PuzzleHandler
     public AbilityId RegisterAbility(AbilityId abilityId, GameCardId handler) =>
         abilityService.RegisterAbility(abilityId, handler);
 
+    private async Task<bool> HandleAttackTransition(CancellationToken cancellationToken)
+    {
+        // Get the step of the attack we are in.
+        var attackStep = gameStateService.GetAttackStep();
+        if (attackStep is null)
+        {
+            return false;
+        }
+        
+        // Handle the step of the attack process we are in.
+        var (attackerId, attackTargetId, _, _, attackingPlayer, defendingPlayer) = gameStateService.GetAttackState();
+        var attacker = attackerId is not null ? characterService.GetCharacter(attackerId.Value) : null;
+        var attackTarget = attackTargetId is not null ? characterService.GetCharacter(attackTargetId.Value) : null;
+        switch (attackStep)
+        {
+            case AttackStep.Declaration:
+                // As the attack's "when attack" effects should've triggered already before this by the attack declaration method.
+                // We simply need to trigger Counter effects and progress to Counter step.
+                attackService.ProceedToCounterStep(attackingPlayer);
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                return true;
+            case AttackStep.Counter:
+                // Let the defending player activate a counter effect.
+                await attackService.ActivateCounterEffect(defendingPlayer, attacker, attackingPlayer, cancellationToken);
+                attackService.ProceedToBlockerStep();
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                return true;
+            case AttackStep.Blocker:
+                if (attackerId is null)
+                {
+                    attackService.ProceedToEndOfAttack(attackerId, attackingPlayer);
+                    triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                    return true;
+                }
+                
+                // Let the opponent choose a different character with the <Blocker> effect to block with.s
+                var allowedBlockers = attackService.GetBlockerOptions(defendingPlayer).ToArray();
+                if (allowedBlockers.Length > 0)
+                {
+                    var selectedBlockerId = await gameMessageService.ChooseCharacter(
+                        player: defendingPlayer,
+                        allowedBlockers: allowedBlockers,
+                        cancellable: true,
+                        cancellationToken: cancellationToken);
+                    var selectedBlocker = selectedBlockerId is not null
+                        ? characterService.GetCharacter(selectedBlockerId.Value)
+                        : null;
+                    if (selectedBlocker is not null)
+                    {
+                        attackService.BlockWithTarget(selectedBlocker);
+                    }
+                }
+                
+                // Proceed to next step in attack process.
+                attackService.ProceedByResolvingAttackTarget(attackerId, attackingPlayer);
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                return true;
+            case AttackStep.Battle:
+                if (attacker is null || !characterService.IsLocation(attacker, Location.BattleArea)
+                    || attackTarget is null || !characterService.IsLocation(attackTarget, Location.BattleArea))
+                {
+                    attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
+                    return true;
+                }
+                
+                attackService.PerformBattle(attacker, attackTarget);
+                attackService.ProceedToPiercingCheck();
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                return true;
+            case AttackStep.PiercingCheck:
+                // A step only for checking whether we move to security or end of attack after all effects have resolved.
+                // Not a real step of the attack, and does not trigger effects.
+                // TODO: Check whether piercing has been applied to the attack state.
+                attackService.ProceedByResolvingPiercing(attackerId, attackingPlayer);
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                break;
+            case AttackStep.RevealSecurity:
+                // Check the attacker's security attack value, perform a security check.
+                // Re-check the attacker's security attack value, and continue performing security checks
+                // until the number of security checks has matched the attacker's security attack value.
+                // Afterwards, skip to the end of attack step.
+                var securityAttack = attacker is not null ? characterService.GetSecurityAttack(attacker) : 0;
+                var securityCheckCount = gameStateService.GetAttackSecurityCheckCount();
+                if (attacker is null || securityAttack <= securityCheckCount)
+                {
+                    // If the character's security attack is less than or equal to the number of security cards already checked.
+                    // Go to the next step of the attack.
+                    attackService.ProceedToSecurityConcluded();
+                    triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                    return true;
+                }
+                
+                // Activating the security effect skips the triggered ability process.
+                var topSecurityCard = await attackService.PerformSecurityCheck(attackingPlayer, defendingPlayer, cancellationToken);
+                
+                // If the Security card is a Digimon, we should perform a Battle.
+                if (topSecurityCard?.CardData.CardType.HasFlag(CardTypes.Digimon) is true)
+                {
+                    attackService.ProceedToSecurityBattle();
+                }
+                else
+                {
+                    attackService.ProceedToSecurityConcluded();
+                }
+                
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                return true;
+            case AttackStep.SecurityBattle:
+                if (attacker is null)
+                {
+                    attackService.ProceedToSecurityConcluded();
+                    return true;
+                }
+
+                var revealedSecurityCard = gameStateService.GetAttackSecurityCheck();
+                if (revealedSecurityCard is not null)
+                {
+                    // If the security card is a Digimon.
+                    // TODO: Replace with card query service.
+                    if (revealedSecurityCard.CardData.CardType.HasFlag(CardTypes.Digimon))
+                    {
+                        attackService.PerformSecurityBattle(attacker, revealedSecurityCard);
+                    }
+                    
+                    // Trash the security card after the battle has concluded.
+                    moveZoneService.TrashCards([revealedSecurityCard], Reason.Rule);
+                }
+                
+                attackService.ProceedToSecurityConcluded();
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                return true;
+            case AttackStep.SecurityChecksFinished:
+                attackService.ProceedByCheckingSecurityAttack(attacker, attackingPlayer, defendingPlayer);
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                return true;
+            case AttackStep.Player:
+                // TODO: The attacking player wins the game.
+                attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                return true;
+            case AttackStep.EndOfAttack:
+                // Trigger End of Attack abilities, proceed to attack cleanup afterwards.
+                attackService.ProceedToAttackCleanup();
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                return true;
+            case AttackStep.AttackCleanup:
+                // Clear out all attack step values, (attack target, attacker, and reset all abilities that get cleaned up at the end of an attack).
+                return attackService.FinishAttack();
+            case null:
+                break;
+            default:
+                throw new ArgumentOutOfRangeException();
+        }
+        
+        return false;
+    }
+
     private async Task<bool> HandlePlayerActionChoice(CancellationToken cancellationToken)
     {
         // Get all available gameplay actions.
@@ -182,7 +309,7 @@ public sealed class PuzzleHandler
         var chosenGameAction = await gameMessageService.ChooseOpenGameStateAction(turnPlayer, openGameActions, cancellationToken);
         switch (chosenGameAction)
         {
-            case PassTurnAction passTurnAction:
+            case PassTurnAction _:
                 playerActionService.PassTurn(turnPlayer);
                 break;
             case PlayCardAction playCardAction:
@@ -193,12 +320,21 @@ public sealed class PuzzleHandler
             case ActivateAbilityAction activateAbilityAction:
                 playerActionService.ActivateManualAbility(GetRegisteredAbility(activateAbilityAction.AbilityId));
                 break;
+            case AttackAction attackAbilityAction:
+                var attacker = characterService.GetCharacter(attackAbilityAction.AttackerId)
+                    ?? throw new InvalidOperationException($"Character was not found for {attackAbilityAction.AttackerId}.");
+                var attackTarget = attackAbilityAction.AttackTargetId is { } targetId
+                    ? characterService.GetCharacter(targetId)
+                      ?? throw new InvalidOperationException($"Character was not found for {targetId}.")
+                    : null;
+                playerActionService.DeclareAttack(turnPlayer, attacker, attackTarget);
+                break;
             case DigivolveCardAction digivolveCardAction:
                 // Get all available digivolution conditions, even special digivolution requirements.
                 var digivolveCard = gameCardRepository.Get(digivolveCardAction.GameCardId)
                     ?? throw new InvalidOperationException($"Card was not found for {digivolveCardAction.GameCardId}.");
-                var digivolveCharacter = gameCharacterRepository.Get(digivolveCardAction.GameCharacterId)
-                    ?? throw new InvalidOperationException($"Character was not found for {digivolveCardAction.GameCharacterId}.");
+                var digivolveCharacter = characterService.GetCharacter(digivolveCardAction.GameCharacterId) 
+                                         ?? throw new InvalidOperationException($"Character was not found for {digivolveCardAction.GameCharacterId}.");
                 var availableCardDigivolutions = digivolutionService.GetDigivolutionConditions(digivolveCard, Reason.None, digivolveCharacter)
                     .Where(ability => abilityService.GetTarget(ability)(
                         ability.AbilityIdentifier,
@@ -211,13 +347,13 @@ public sealed class PuzzleHandler
                 // Let the player select which digivolution condition to use if multiple are available.
                 var abilityId = availableCardDigivolutions.Count() == 1
                     ? availableCardDigivolutions.Single()
-                    : await gameMessageService.ChooseAbility(turnPlayer, availableCardDigivolutions, cancellationToken);
+                    : await gameMessageService.ChooseAbility(turnPlayer, availableCardDigivolutions, cancellationToken: cancellationToken);
                 
                 // Perform the digivolution operation.
                 playerActionService.DigivolveCard(
                     turnPlayer,
                     digivolveCard,
-                    GetRegisteredAbility(abilityId),
+                    GetRegisteredAbility(abilityId!.Value),
                     digivolveCharacter);
                 break;
         }
@@ -363,8 +499,10 @@ public sealed class PuzzleHandler
         {
             // Otherwise, progress to the next turn.
             turnService.StartNewTurn();
+            
+            // Reset abilities at the end of a turn.
+            abilityService.ResetAbilities(ResetEvent.TurnEnd);
 
-            // TODO: Double check if we need to return here, as it currently stands no issues exist instantly ending and then moving to unsuspend phase processing.
             // Noting, effects do not trigger here so there is no player decisions to be made and return back to.
             return false;
         }
