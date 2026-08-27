@@ -8,10 +8,7 @@ using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Services;
-using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.FieldQueryUtilities;
-using DCLib.Core.Rules.Repositories.AbilityRepository;
-using DCLib.Core.Rules.Repositories.GameCardRepository;
 using Microsoft.Extensions.DependencyInjection;
 using AtomicActions;
 using Data.Types;
@@ -29,9 +26,8 @@ public sealed class PuzzleHandler
     private readonly IGameMessageService gameMessageService;
     private readonly ITurnService turnService;
     private readonly CharacterQueryService characterService;
+    private readonly ICardQueryService cardQueryService;
     private readonly IDigivolutionService digivolutionService;
-    private readonly IGameCardRepository gameCardRepository;
-    private readonly IAbilityRepository abilityRepository;
     private readonly AttackService attackService;
     private readonly MoveZoneService moveZoneService;
 
@@ -45,8 +41,7 @@ public sealed class PuzzleHandler
         IGameMessageService gameMessageService)
     {
         this.gameMessageService = gameMessageService;
-        this.gameCardRepository = serviceProvider.GetRequiredService<IGameCardRepository>();
-        this.abilityRepository = serviceProvider.GetRequiredService<IAbilityRepository>();
+        this.cardQueryService = serviceProvider.GetRequiredService<ICardQueryService>();
         this.abilityService = serviceProvider.GetRequiredService<IAbilityService>();
         this.attackService = serviceProvider.GetRequiredService<AttackService>();
         this.moveZoneService = serviceProvider.GetRequiredService<MoveZoneService>();
@@ -71,7 +66,7 @@ public sealed class PuzzleHandler
         if (abilitiesToActivate.Any())
         {
             var chosenAbility = await gameMessageService.ChooseAbility(player, abilitiesToActivate, cancellationToken: cancellationToken);
-            playerActionService.ActivateTriggeredAbility(GetRegisteredAbility(chosenAbility!.Value));
+            playerActionService.ActivateTriggeredAbility(abilityService.GetRegisteredAbilityById(chosenAbility!.Value));
             return;
         }
 
@@ -129,8 +124,7 @@ public sealed class PuzzleHandler
     /// <param name="location">The location to create the character at.</param>
     public GameCharacterId CreateCharacterOnField(Player player, GameCardId topCard, Location location)
     {
-        var gameCard = gameCardRepository.Get(topCard)
-                       ?? throw new InvalidOperationException($"Card was not found for {topCard}.");
+        var gameCard = cardQueryService.GetCardById(topCard);
         return moveZoneService.CreateCharacter(gameCard, player, location)?.CharacterIdentifier
             ?? throw new InvalidOperationException($"Failed to create character from card {topCard}.");
     }
@@ -313,12 +307,11 @@ public sealed class PuzzleHandler
                 playerActionService.PassTurn(turnPlayer);
                 break;
             case PlayCardAction playCardAction:
-                var playCard = gameCardRepository.Get(playCardAction.GameCardId)
-                    ?? throw new InvalidOperationException($"Card was not found for {playCardAction.GameCardId}.");
+                var playCard = cardQueryService.GetCardById(playCardAction.GameCardId) ;
                 playerActionService.PlayCard(turnPlayer, playCard);
                 break;
             case ActivateAbilityAction activateAbilityAction:
-                playerActionService.ActivateManualAbility(GetRegisteredAbility(activateAbilityAction.AbilityId));
+                playerActionService.ActivateManualAbility(abilityService.GetRegisteredAbilityById(activateAbilityAction.AbilityId));
                 break;
             case AttackAction attackAbilityAction:
                 var attacker = characterService.GetCharacter(attackAbilityAction.AttackerId)
@@ -331,8 +324,7 @@ public sealed class PuzzleHandler
                 break;
             case DigivolveCardAction digivolveCardAction:
                 // Get all available digivolution conditions, even special digivolution requirements.
-                var digivolveCard = gameCardRepository.Get(digivolveCardAction.GameCardId)
-                    ?? throw new InvalidOperationException($"Card was not found for {digivolveCardAction.GameCardId}.");
+                var digivolveCard = cardQueryService.GetCardById(digivolveCardAction.GameCardId);
                 var digivolveCharacter = characterService.GetCharacter(digivolveCardAction.GameCharacterId) 
                                          ?? throw new InvalidOperationException($"Character was not found for {digivolveCardAction.GameCharacterId}.");
                 var availableCardDigivolutions = digivolutionService.GetDigivolutionConditions(digivolveCard, Reason.None, digivolveCharacter)
@@ -353,18 +345,12 @@ public sealed class PuzzleHandler
                 playerActionService.DigivolveCard(
                     turnPlayer,
                     digivolveCard,
-                    GetRegisteredAbility(abilityId!.Value),
+                    abilityService.GetRegisteredAbilityById(abilityId!.Value),
                     digivolveCharacter);
                 break;
         }
 
         return false;
-    }
-
-    private RegisteredAbility GetRegisteredAbility(AbilityId abilityId)
-    {
-        return abilityRepository.GetRegisteredAbilityById(abilityId)
-               ?? throw new InvalidOperationException($"Ability was not found for {abilityId}.");
     }
 
     private bool HandlePhaseTransition()

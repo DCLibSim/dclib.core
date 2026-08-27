@@ -4,18 +4,28 @@ using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using Repositories.GameCardRepository;
 
 internal sealed class CardQueryService : ICardQueryService
 {
+    private readonly IGameCardRepository gameCardRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
 
     public CardQueryService(
+        IGameCardRepository gameCardRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository)
     {
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
+        this.gameCardRepository = gameCardRepository;
+    }
+    
+    public GameCard GetCardById(GameCardId gameCardId)
+    {
+        return gameCardRepository.Get(gameCardId)
+               ?? throw new InvalidOperationException($"Card was not found for {gameCardId}.");
     }
 
     public int? GetCardPlayCost(GameCard gameCard)
