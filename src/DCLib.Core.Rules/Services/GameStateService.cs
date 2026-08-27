@@ -9,7 +9,6 @@ using FieldQueryUtilities;
 using Repositories.GameCardRepository;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
-using Repositories.GameStateRepository.Models;
 
 internal sealed class GameStateService : IGameStateService
 {
@@ -91,15 +90,6 @@ internal sealed class GameStateService : IGameStateService
     {
         return gameStateRepository.GetAttackState()?.Deconstruct()
             ?? throw new InvalidOperationException("");
-    }
-
-    public GameCard? GetTopSecurityCard(Player player)
-    {
-        var playerSecurity = gameFieldRepository.GetCardsInSecurity(player) ;
-        return playerSecurity.Any()
-            ? gameCardRepository.Get(playerSecurity.First())
-            : null;
-
     }
 
     public IEnumerable<GameCard> GetMatchingCards(

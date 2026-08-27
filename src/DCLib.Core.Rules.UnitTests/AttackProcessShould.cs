@@ -230,8 +230,6 @@ public sealed class AttackProcessShould
         await setup.PuzzleHandler.HandleAsync();
 
         Assert.True(activated);
-        Assert.Equal(AttackStep.RevealSecurity, gameStateService.GetAttackStep());
-        await setup.PuzzleHandler.HandleAsync();
         Assert.Equal(AttackStep.SecurityChecksFinished, gameStateService.GetAttackStep());
     }
 
@@ -290,7 +288,6 @@ public sealed class AttackProcessShould
         await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
             AttackStep.Counter,
             AttackStep.Blocker,
-            AttackStep.RevealSecurity,
             AttackStep.RevealSecurity,
         ]);
 

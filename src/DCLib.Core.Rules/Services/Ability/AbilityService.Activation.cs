@@ -22,8 +22,9 @@ internal sealed partial class AbilityService
             throw new ArgumentOutOfRangeException($"Ability type {ability.AbilityType} not supported.");
         }
 
-        // Check the ability's handler is in its correct location and that its trigger/field state condition is satisfied.
-        if (!queryAbilityService.IsHandlerInLocation(ability) || !queryAbilityService.IsSatisfyCondition(ability, properties))
+        // Check the ability's handler is in its correct location.
+        // It should not check its condition, as direct activation will skip the trigger condition check.
+        if (!queryAbilityService.IsHandlerInLocation(ability))
         {
             return false;
         }

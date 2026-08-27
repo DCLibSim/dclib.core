@@ -34,7 +34,6 @@ public sealed class PuzzleHandler
     private readonly IAbilityRepository abilityRepository;
     private readonly AttackService attackService;
     private readonly MoveZoneService moveZoneService;
-    private readonly QuickActivateService quickActivateService;
 
     /// <summary>
     /// Default constructor for creating a puzzle handler.
@@ -56,7 +55,6 @@ public sealed class PuzzleHandler
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.characterService = serviceProvider.GetRequiredService<CharacterQueryService>();
         this.digivolutionService = serviceProvider.GetRequiredService<IDigivolutionService>();
-        this.quickActivateService = serviceProvider.GetRequiredService<QuickActivateService>();
         this.turnService = serviceProvider.GetRequiredService<ITurnService>();
     }
 
@@ -156,7 +154,7 @@ public sealed class PuzzleHandler
         }
         
         // Handle the step of the attack process we are in.
-        var (attackerId, attackTargetId, attackedPlayer, _, attackingPlayer, defendingPlayer) = gameStateService.GetAttackState();
+        var (attackerId, attackTargetId, _, _, attackingPlayer, defendingPlayer) = gameStateService.GetAttackState();
         var attacker = attackerId is not null ? characterService.GetCharacter(attackerId.Value) : null;
         var attackTarget = attackTargetId is not null ? characterService.GetCharacter(attackTargetId.Value) : null;
         switch (attackStep)
@@ -168,37 +166,20 @@ public sealed class PuzzleHandler
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.Counter:
-                var counterProps = new EventProperties
-                {
-                    TriggerEvent = TriggerEvent.Counter,
-                    TargetCharacters = attacker is not null ? [attacker.CharacterIdentifier] : [],
-                    TargetPlayer = defendingPlayer,
-                    ReasonPlayer = attackingPlayer,
-                    EventReason = Reason.Rule,
-                };
-                    
-                // Activate [Counter] abilities directly, only 1 [Counter] can be used per attack.
-                var counterAbilities = quickActivateService.GetCounterAbilities(defendingPlayer, counterProps);
-                var chosenCounter = counterAbilities.Any()
-                    ? await gameMessageService.ChooseAbility(defendingPlayer,
-                        abilities: counterAbilities.Select(a => a.AbilityIdentifier),
-                        cancellable: true,
-                        cancellationToken: cancellationToken)
-                    : (AbilityId?) null;
-
-                if (chosenCounter.HasValue)
-                {
-                    await quickActivateService.ActivateAbilities(defendingPlayer,
-                        counterAbilities.Where(a => a.AbilityIdentifier == chosenCounter),
-                        counterProps,
-                        cancellationToken);
-                }
-                
+                // Let the defending player activate a counter effect.
+                await attackService.ActivateCounterEffect(defendingPlayer, attacker, attackingPlayer, cancellationToken);
                 attackService.ProceedToBlockerStep();
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.Blocker:
-                // Let the opponent choose a different character with the <Blocker> effect to block with.
+                if (attackerId is null)
+                {
+                    attackService.ProceedToEndOfAttack(attackerId, attackingPlayer);
+                    triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                    return true;
+                }
+                
+                // Let the opponent choose a different character with the <Blocker> effect to block with.s
                 var allowedBlockers = attackService.GetBlockerOptions(defendingPlayer).ToArray();
                 if (allowedBlockers.Length > 0)
                 {
@@ -216,22 +197,8 @@ public sealed class PuzzleHandler
                     }
                 }
                 
-                // Check that there is a character attack target character selected, if there is move to the Battle Step.
-                // If there is not, check that the attack target player has security, if there is move to Security.
-                // If there is not, move to Player which declares the attacking player has won the game.
-                if (gameStateService.GetAttackTarget() is not null)
-                {
-                    attackService.ProceedToBattle();
-                }
-                else if (attackedPlayer is not null && attackService.HasSecurity(attackedPlayer.Value))
-                {
-                    attackService.ProceedToSecurity();
-                }
-                else
-                {
-                    attackService.ProceedToPlayer();
-                }
-
+                // Proceed to next step in attack process.
+                attackService.ProceedByResolvingAttackTarget(attackerId, attackingPlayer);
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.Battle:
@@ -250,12 +217,7 @@ public sealed class PuzzleHandler
                 // A step only for checking whether we move to security or end of attack after all effects have resolved.
                 // Not a real step of the attack, and does not trigger effects.
                 // TODO: Check whether piercing has been applied to the attack state.
-                if (false)
-                {
-                    attackService.ProceedToSecurity();
-                }
-                
-                attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
+                attackService.ProceedByResolvingPiercing(attackerId, attackingPlayer);
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 break;
             case AttackStep.RevealSecurity:
@@ -265,10 +227,7 @@ public sealed class PuzzleHandler
                 // Afterwards, skip to the end of attack step.
                 var securityAttack = attacker is not null ? characterService.GetSecurityAttack(attacker) : 0;
                 var securityCheckCount = gameStateService.GetAttackSecurityCheckCount();
-                var targetSecurityPlayer = attackedPlayer
-                    ?? throw new InvalidOperationException("Security checks require a player target.");
-                var topSecurityCard = gameStateService.GetTopSecurityCard(targetSecurityPlayer);
-                if (attacker is null || topSecurityCard is null || securityAttack <= securityCheckCount)
+                if (attacker is null || securityAttack <= securityCheckCount)
                 {
                     // If the character's security attack is less than or equal to the number of security cards already checked.
                     // Go to the next step of the attack.
@@ -278,32 +237,19 @@ public sealed class PuzzleHandler
                 }
                 
                 // Activating the security effect skips the triggered ability process.
-                attackService.RemoveSecurityCard(topSecurityCard, attackingPlayer);
-                if (topSecurityCard.CardData.CardType.HasFlag(CardTypes.Digimon))
+                var topSecurityCard = await attackService.PerformSecurityCheck(attackingPlayer, defendingPlayer, cancellationToken);
+                
+                // If the Security card is a Digimon, we should perform a Battle.
+                if (topSecurityCard?.CardData.CardType.HasFlag(CardTypes.Digimon) is true)
                 {
                     attackService.ProceedToSecurityBattle();
                 }
-                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
-                
-                // Forcefully activate all [Security] effects, player chooses order.
-                var securityProps = new EventProperties
+                else
                 {
-                    TriggerEvent = TriggerEvent.None,
-                    ReasonPlayer = attackingPlayer,
-                    TargetCards = [topSecurityCard.FieldId],
-                    TargetPlayer = defendingPlayer,
-                    EventReason = Reason.Rule,
-                };
-                var securityAbilities = quickActivateService.GetSecurityAbilitiesForCard(topSecurityCard.FieldId, securityProps);
-                if (securityAbilities.Any())
-                {
-                    // Force the activation of all [Security] effects.
-                    await quickActivateService.ActivateAbilities(defendingPlayer, securityAbilities, securityProps, cancellationToken);
-                    
-                    // Abilities triggered by the security effect take priority over security removed effects.
-                    triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                    attackService.ProceedToSecurityConcluded();
                 }
                 
+                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.SecurityBattle:
                 if (attacker is null)
@@ -330,16 +276,7 @@ public sealed class PuzzleHandler
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.SecurityChecksFinished:
-                var securityAttack2 = attacker is not null ? characterService.GetSecurityAttack(attacker) : 0;
-                var securityCheckCount2 = gameStateService.GetAttackSecurityCheckCount();
-
-                if (securityAttack2 < securityCheckCount2)
-                {
-                    attackService.ProceedToSecurity();
-                    triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
-                }
-                
-                attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
+                attackService.ProceedByCheckingSecurityAttack(attacker, attackingPlayer, defendingPlayer);
                 triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 return true;
             case AttackStep.Player:

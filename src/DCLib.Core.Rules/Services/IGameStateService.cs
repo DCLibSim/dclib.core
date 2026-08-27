@@ -19,7 +19,6 @@ internal interface IGameStateService
     public int? GetAttackSecurityCheckCount();
     public GameCharacter? GetAttackTarget();
     public Player? GetAttackTargetPlayer();
-    public GameCard? GetTopSecurityCard(Player player);
     public IEnumerable<GameCard> GetMatchingCards(
         Func<GameCard, object?[], bool>? filter,
         Player referencePlayer,

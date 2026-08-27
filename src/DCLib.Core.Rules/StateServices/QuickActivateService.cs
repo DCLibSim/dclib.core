@@ -29,11 +29,11 @@ internal sealed class QuickActivateService
     }
 
     /// <summary>
-    /// 
+    /// Asks the player to activate all abilities in the list in any order.
     /// </summary>
-    /// <param name="player"></param>
+    /// <param name="player">The player choosing the order.</param>
     /// <param name="abilitiesToActivate">The abilities to try activating, the same ability may be passed in multiple times.</param>
-    /// <param name="eventProperties"></param>
+    /// <param name="eventProperties">Event properties to pass into the event.</param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
     /// <exception cref="InvalidOperationException"></exception>
@@ -65,6 +65,37 @@ internal sealed class QuickActivateService
         } while (toComplete.Count > 0);
 
         return activated;
+    }
+
+    public async Task<bool> ActivateSingleAbilityFromOptions(Player player,
+        IEnumerable<RegisteredAbility> abilitiesToActivate,
+        EventProperties? eventProperties,
+        bool cancellable = false,
+        CancellationToken cancellationToken = default)
+    {
+        if (abilitiesToActivate.Any(ability => ability.AbilityType is AbilityType.Digivolve or AbilityType.Continuous))
+        {
+            throw new InvalidOperationException("Digivolve and continuous abilities cannot be activated.");
+        }
+
+        if (!abilitiesToActivate.Any())
+        {
+            throw new InvalidOperationException("No abilities passed in to attempt activation.");
+        }
+
+        var optionsMap = abilitiesToActivate.ToDictionary(a => a.AbilityIdentifier);
+        var abilityToActivate = await gameMessageService.ChooseAbility(
+            player: player,
+            abilities: abilitiesToActivate.Select(a => a.AbilityIdentifier),
+            cancellable: cancellable,
+            cancellationToken: cancellationToken);
+        if (abilityToActivate is null)
+        {
+            return false;
+        }
+
+        abilityService.ActivateAbility(optionsMap[abilityToActivate!.Value], eventProperties);
+        return true;
     }
 
     public IEnumerable<RegisteredAbility> GetCounterAbilities(Player defendingPlayer, EventProperties eventProperties)
