@@ -47,4 +47,10 @@ public enum AbilityType
     /// and creating an equal cluster priority like <see cref="Immediate"/>.
     /// </summary>
     Security = 7,
+    /// <summary>
+    /// An ability that runs an operation instantly the moment a <see cref="TriggerEvent"/> occurs.
+    /// Its operation should not mutate game state and only Register Flags, these are all mandatory and do not take player input.
+    /// e.g. ("If a Digimon was deleted this turn,")
+    /// </summary>
+    EventHook = 8,
 }
