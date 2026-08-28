@@ -1,10 +1,10 @@
-namespace DCLib.Core.Rules.UnitTests;
+namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Repositories.ServiceCollectionExtensions;
+using DCLib.Core.Rules.Services.ServiceCollectionExtensions;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using Services.ServiceCollectionExtensions;
 
 /// <summary>
 /// Factory service for creating a PuzzleHandler with mocked game message service for unit tests.

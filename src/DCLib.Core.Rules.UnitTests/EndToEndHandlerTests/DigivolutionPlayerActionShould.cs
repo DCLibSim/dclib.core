@@ -1,16 +1,16 @@
-namespace DCLib.Core.Rules.UnitTests;
+namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
-using Abstractions.Models;
-using Abstractions.Services.GameMessageService.Types;
-using Abstractions.Types;
-using Data;
-using Data.Types;
+using DCLib.Core.Data;
+using DCLib.Core.Data.Types;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Repositories.GameCardRepository;
+using DCLib.Core.Rules.Repositories.GameFieldRepository;
+using DCLib.Core.Rules.Repositories.GameStateRepository;
+using DCLib.Core.Rules.Services;
+using DCLib.Core.Rules.StateServices;
 using NSubstitute;
-using Rules.Repositories.GameCardRepository;
-using Rules.Repositories.GameFieldRepository;
-using Rules.Repositories.GameStateRepository;
-using Services;
-using StateServices;
 using Xunit;
 
 public class DigivolutionPlayerActionShould
