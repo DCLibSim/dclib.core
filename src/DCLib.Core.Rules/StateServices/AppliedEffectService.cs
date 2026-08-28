@@ -6,6 +6,7 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
+using Repositories.GameStateChangeTracker;
 
 /// <summary>
 /// Provides services for managing the lifecycle and application of continuous abilities.
@@ -87,6 +88,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 {
     private readonly IAbilityRepository abilityRepository;
     private readonly IQueryAbilityService service;
+    private readonly IGameStateChangeTracker gameStateChangeTracker;
     private readonly QueryFieldService queryFieldService;
 
     /// <summary>
@@ -100,23 +102,29 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     private readonly Dictionary<GameCharacterId, HashSet<AbilityId>> appliedEffectsToCharacters = new();
     private readonly Dictionary<Player, HashSet<AbilityId>> appliedEffectsToPlayers = new();
 
+    private int gameStateVersionCache = 0;
+
     public AppliedEffectService(
         IAbilityRepository abilityRepository,
         IQueryAbilityService service,
+        IGameStateChangeTracker gameStateChangeTracker,
         QueryFieldService queryFieldService)
     {
         this.abilityRepository = abilityRepository;
         this.service = service;
+        this.gameStateChangeTracker = gameStateChangeTracker;
         this.queryFieldService = queryFieldService;
     }
 
     public IEnumerable<RegisteredAbility> GetActiveContinuousAbilities()
     {
+        UpdateAppliedEffects();
         return previouslyActiveAbilities;
     }
     
     public IEnumerable<RegisteredAbility> GetAppliedEffectsForCard(GameCard card, AppliedEffect appliedEffect)
     {
+        UpdateAppliedEffects();
         return appliedEffectsToCards.TryGetValue(card.FieldId, out var effects)
             ? effects.Select(abilityRepository.GetRegisteredAbilityById)
                 .OfType<RegisteredAbility>()
@@ -126,6 +134,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     
     public IEnumerable<RegisteredAbility> GetAppliedEffectsForCharacter(GameCharacter character, AppliedEffect appliedEffect)
     {
+        UpdateAppliedEffects();
         return appliedEffectsToCharacters.TryGetValue(character.CharacterIdentifier, out var effects)
             ? effects.Select(abilityRepository.GetRegisteredAbilityById)
                 .OfType<RegisteredAbility>()
@@ -135,6 +144,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     
     public IEnumerable<RegisteredAbility> GetAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect)
     {
+        UpdateAppliedEffects();
         return appliedEffectsToPlayers.TryGetValue(player, out var effects)
             ? effects.Select(abilityRepository.GetRegisteredAbilityById)
                 .OfType<RegisteredAbility>()
@@ -144,6 +154,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     
     public RegisteredAbility? GetLastAppliedEffectsForCard(GameCard card, AppliedEffect appliedEffect)
     {
+        UpdateAppliedEffects();
         return appliedEffectsToCards.TryGetValue(card.FieldId, out var effects)
             ? effects.Select(abilityRepository.GetRegisteredAbilityById)
                 .OfType<RegisteredAbility>()
@@ -153,6 +164,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     
     public RegisteredAbility? GetLastAppliedEffectsForCharacter(GameCharacter character, AppliedEffect appliedEffect)
     {
+        UpdateAppliedEffects();
         return appliedEffectsToCharacters.TryGetValue(character.CharacterIdentifier, out var effects)
             ? effects.Select(abilityRepository.GetRegisteredAbilityById)
                 .OfType<RegisteredAbility>()
@@ -162,6 +174,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     
     public RegisteredAbility? GetLastAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect)
     {
+        UpdateAppliedEffects();
         return appliedEffectsToPlayers.TryGetValue(player, out var effects)
             ? effects.Select(abilityRepository.GetRegisteredAbilityById)
                 .OfType<RegisteredAbility>()
@@ -171,11 +184,20 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     
     public bool IsActive(RegisteredAbility ability, EventProperties? eventProperties = null)
     {
+        UpdateAppliedEffects();
         return ability.AbilityType is AbilityType.Continuous && service.IsHandlerInLocation(ability) && service.IsSatisfyCondition(ability, eventProperties);
     }
 
     public void UpdateAppliedEffects(EventProperties? eventProperties = null)
     {
+        if (gameStateVersionCache >= gameStateChangeTracker.Version)
+        {
+            // As the game state has not updated, we do not need to update the applied effects.
+            return;
+        }
+        
+        gameStateVersionCache = gameStateChangeTracker.Version;
+        
         var activeContinuousAbilities = GetActiveRegisteredAbilities(eventProperties).ToHashSet();
         previouslyActiveAbilities.RemoveWhere(aId => activeContinuousAbilities.All(a => a != aId));
         activeContinuousAbilities.RemoveWhere(previouslyActiveAbilities.Contains);
@@ -233,6 +255,14 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             foreach (var character in matchingCharacters)
             {
                 AddAppliedEffectToCharacter(ability.AbilityIdentifier, character.CharacterIdentifier);
+            }
+
+            // If new continuous abilities have been activated, this can change the game state and change the conditions for other applied effects.
+            // So re-run the applied effect service.
+            if (activeContinuousAbilities.Count > 0)
+            {
+                gameStateChangeTracker.MarkChanged();
+                UpdateAppliedEffects();
             }
         }
     }

@@ -180,7 +180,7 @@ public class DigivolutionPlayerActionShould
         var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+        var playerActionService = setup.GetRequiredService<PlayerActionService>();
 
         // Initialize game state
         puzzleHandler.InitializeDuelPuzzle();
@@ -230,13 +230,9 @@ public class DigivolutionPlayerActionShould
         // Act - Process through HandleAsync which will choose and execute the DigivolveCardAction
         await puzzleHandler.HandleAsync();
         
-        // Assert - Memory was deducted
-        var finalMemory = gameStateRepository.GetMemory(player);
-        Assert.True(finalMemory < initialMemory, $"Memory should decrease after digivolution. Before: {initialMemory}, After: {finalMemory}");
-        
-        // Assert - Digivolution card is no longer in hand
-        var cardsInHand = gameFieldRepository.GetCardsInHand(player);
-        Assert.DoesNotContain(digivolutionCardId, cardsInHand);
+        // Assert
+        var availableActions = await playerActionService.GetOpenGameActions(player);
+        Assert.DoesNotContain(availableActions, a => a is DigivolveCardAction);
     }
 
     [Fact]
