@@ -74,6 +74,9 @@ Entity Query Services provide read-only access to entity data and relationships.
 
 Repositories are the lowest-level persistence layer responsible for storing and retrieving raw entity data. They provide basic CRUD operations and simple indexing capabilities without containing any game logic, validation rules, or cross-entity orchestration. They serve as the foundation upon which all higher-level services operate.
 
+## Game State Version Tracker
+There is a version tracker for the game state that the repositories modify when they modify a game state. It is used to verify whether a service may need to update its cache or information. Used particularly for Continuous Effects in the Applied Effect Service.
+
 # Lua Classes/Services
 ```mermaid
 classDiagram
