@@ -6,12 +6,14 @@ using Abstractions.Types;
 using Models;
 using Rules.Models;
 using Abstractions.Services.AbilityService.Models;
+using GameStateChangeTracker;
 
 internal interface IAbilityRepository
 {
     /// <summary>
     /// Adds an ability to the repository. If the ability has a handler, it is registered; otherwise, it is added as unregistered.
     /// </summary>
+    /// <remarks>Generally it does not mutate game state until the ability is registered or reset.</remarks>
     /// <param name="ability">The ability to add.</param>
     public void AddAbility(Ability ability);
 
@@ -130,7 +132,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <returns>An enumerable of all continuous abilities.</returns>
     public IEnumerable<RegisteredAbility> GetContinuousAbilities();
-    
+
     /// <summary>
     /// Gets all counter abilities in the repository.
     /// </summary>
@@ -232,7 +234,7 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The reset information.</returns>
     public ResetInformation GetResetInformation(AbilityId abilityId);
-    
+
     /// <summary>
     /// Gets all security abilities.
     /// </summary>
@@ -274,6 +276,7 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The ID of the ability to register.</param>
     /// <param name="handler">The handler to assign to the ability.</param>
     /// <returns>The ID of the registered ability (same as input).</returns>
+    [MutatesGameState]
     public AbilityId RegisterAbility(AbilityId abilityId, AbilityHandler handler);
 
     /// <summary>
@@ -282,6 +285,7 @@ internal interface IAbilityRepository
     /// <param name="group">The global effect group.</param>
     /// <param name="resetInformation">The reset information, or null if not applicable.</param>
     /// <returns>True if the global activation count was registered successfully; otherwise, false.</returns>
+    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public bool RegisterGlobalActivationCount(GlobalEffectGroup group, ResetInformation? resetInformation = null);
 
     /// <summary>
@@ -290,6 +294,7 @@ internal interface IAbilityRepository
     /// <param name="group">The handler effect group.</param>
     /// <param name="resetInformation">The reset information, or null if not applicable.</param>
     /// <returns>True if the handler activation count was registered successfully; otherwise, false.</returns>
+    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public bool RegisterHandlerActivationCount(HandlerEffectGroup group, ResetInformation? resetInformation = null);
 
     /// <summary>
@@ -297,6 +302,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="ability">The unique identifier of the ability.</param>
     /// <returns>True if an ability was found and removed; otherwise, false.</returns>
+    /// <remarks>It does not mutate game state unless it resets the ability, which must be registered.</remarks>
     public bool RemoveAbility(AbilityId ability);
 
     /// <summary>
@@ -304,6 +310,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="ability">The registered ability to reset.</param>
     /// <returns>True if the ability was reset successfully; otherwise, false.</returns>
+    [MutatesGameState]
     public bool ResetAbility(RegisteredAbility ability);
 
     /// <summary>
@@ -311,6 +318,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="resetEvent">The reset event occurring.</param>
     /// <returns>True if activation counts were reset; otherwise, false.</returns>
+    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public bool ResetActivationCounts(ResetEvent resetEvent);
 
     /// <summary>
@@ -318,6 +326,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="resetEvent">The reset event occurring.</param>
     /// <returns>The abilities that got reset.</returns>
+    [MutatesGameState]
     public IEnumerable<RegisteredAbility> ResetAbilities(ResetEvent resetEvent);
 
     /// <summary>
@@ -325,6 +334,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The activation function to set.</param>
+    /// <remarks>Generally, effects cannot check against the activation condition so state does not get mutated when this is updated.</remarks>
     public void SetActivation(AbilityId abilityId, Abstractions.Delegates.ConditionFunc value);
 
     /// <summary>
@@ -332,6 +342,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The activation limit to set, or null to remove.</param>
+    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public void SetActivationLimit(AbilityId abilityId, ActivationCountLimit? value);
 
     /// <summary>
@@ -339,6 +350,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The ability type to set.</param>
+    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public void SetAbilityType(AbilityId abilityId, AbilityType value);
 
     /// <summary>
@@ -346,6 +358,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The ability type modifier to set.</param>
+    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public void SetAbilityTypeModifier(AbilityId abilityId, AbilityTypeModifier value);
 
     /// <summary>
@@ -353,6 +366,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The category effect icon to set.</param>
+    [MutatesGameState]
     public void SetCategoryEffectIcon(AbilityId abilityId, uint value);
 
     /// <summary>
@@ -360,6 +374,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The category keyword ability to set.</param>
+    [MutatesGameState]
     public void SetCategoryKeywordAbility(AbilityId abilityId, uint value);
 
     /// <summary>
@@ -367,6 +382,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The category keyword effect to set.</param>
+    [MutatesGameState]
     public void SetCategoryKeywordEffect(AbilityId abilityId, uint value);
 
     /// <summary>
@@ -374,6 +390,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The category timing to set.</param>
+    [MutatesGameState]
     public void SetCategoryTiming(AbilityId abilityId, uint value);
 
     /// <summary>
@@ -381,6 +398,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The condition function to set.</param>
+    [MutatesGameState]
     public void SetCondition(AbilityId abilityId, Abstractions.Delegates.ConditionFunc value);
 
     /// <summary>
@@ -388,6 +406,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The description to set, or null to remove.</param>
+    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public void SetDescription(AbilityId abilityId, StringIdentifier? value);
 
     /// <summary>
@@ -395,6 +414,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The applied effect to set.</param>
+    [MutatesGameState]
     public void SetEffect(AbilityId abilityId, AppliedEffect value);
 
     /// <summary>
@@ -402,6 +422,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The trigger event to set.</param>
+    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public void SetEvent(AbilityId abilityId, TriggerEvent value);
 
     /// <summary>
@@ -409,6 +430,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="location">The location in which the ability is active.</param>
+    [MutatesGameState]
     public void SetLocation(AbilityId abilityId, Location location);
 
     /// <summary>
@@ -416,6 +438,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The operation function to set, or null to remove.</param>
+    /// <remarks>As effects cannot analyse the operation for checking conditions, this is generally not mutating the game state.</remarks>
     public void SetOperation(AbilityId abilityId, Abstractions.Delegates.OperationFunc? value);
 
     /// <summary>
@@ -423,6 +446,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The operational override function to set.</param>
+    /// <remarks>As effects cannot analyse the operation for checking conditions, this is generally not mutating the game state.</remarks>
     public void SetOperationalOverride(AbilityId abilityId, OptionalOverrideFunc value);
 
     /// <summary>
@@ -430,6 +454,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The properties to set.</param>
+    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public void SetProperties(AbilityId abilityId, AbilityProperty value);
 
     /// <summary>
@@ -437,11 +462,12 @@ internal interface IAbilityRepository
     /// </summary>
     /// <remarks>
     /// When the ability is registered, the existing reset-event index entries and
-    /// countdown entry are removed before applying <paramref name="value"/>, then
-    /// the index is rebuilt to reflect the new <see cref="ResetInformation"/>.
+    /// countdown entry are removed before applying <paramref name="value" />, then
+    /// the index is rebuilt to reflect the new <see cref="ResetInformation" />.
     /// </remarks>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The reset information to set.</param>
+    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public void SetResetInformation(AbilityId abilityId, ResetInformation value);
 
     /// <summary>
@@ -449,6 +475,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="target">The target function to evaluate when evaluating the continuous operation.</param>
+    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public void SetTarget(AbilityId abilityId, TargetFunc target);
 
     /// <summary>
@@ -456,5 +483,6 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The value function to set, or null to remove.</param>
+    [MutatesGameState]
     public void SetValue(AbilityId abilityId, ValueFunc? value);
 }

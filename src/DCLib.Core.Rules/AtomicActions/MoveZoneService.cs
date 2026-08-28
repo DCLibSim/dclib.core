@@ -35,7 +35,8 @@ internal sealed class MoveZoneService
         /// </summary>
         Token = 2,
     }
-    
+
+    private readonly IAppliedEffectService appliedEffectService;
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameFieldRepository gameFieldRepository;
@@ -43,12 +44,14 @@ internal sealed class MoveZoneService
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public MoveZoneService(
+        IAppliedEffectService appliedEffectService,
         IGameCardRepository gameCardRepository,
         IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
+        this.appliedEffectService = appliedEffectService;
         this.gameCardRepository = gameCardRepository;
         this.gameCharacterRepository = gameCharacterRepository;
         this.gameFieldRepository = gameFieldRepository;
@@ -121,6 +124,7 @@ internal sealed class MoveZoneService
             TargetCharacters = results.Select(cr => cr.GameCharacter.CharacterIdentifier),
             EventReason = eventReason
         });
+        appliedEffectService.UpdateAppliedEffects();
         return results.Count();
     }
 
@@ -341,5 +345,11 @@ internal sealed class MoveZoneService
 
         // The top card is only cared about for the final result.
         return isToken ? MovedStatus.Token : MovedStatus.Moved;
+    }
+
+    private void TriggerAbilitiesAndUpdateGameState(EventProperties eventProperties)
+    {
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(eventProperties);
+        appliedEffectService.UpdateAppliedEffects();
     }
 }
