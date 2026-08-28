@@ -1,16 +1,16 @@
-namespace DCLib.Core.Rules.UnitTests;
+namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
-using DCLib.Core.Rules.Services;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
-using FieldQueryUtilities;
+using DCLib.Core.Rules.Repositories.GameStateRepository;
+using DCLib.Core.Rules.Services;
+using DCLib.Core.Rules.StateServices;
 using NSubstitute;
-using Rules.Repositories.GameStateRepository;
-using StateServices;
 using Xunit;
 
 public class PlayCardPlayerActionShould
