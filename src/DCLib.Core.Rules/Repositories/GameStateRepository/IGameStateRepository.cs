@@ -3,6 +3,7 @@ namespace DCLib.Core.Rules.Repositories.GameStateRepository;
 using Abstractions.Models;
 using Abstractions.Services.GameStateService.Types;
 using Abstractions.Types;
+using GameStateChangeTracker;
 using Models;
 
 internal interface IGameStateRepository
@@ -17,12 +18,14 @@ internal interface IGameStateRepository
     /// </summary>
     /// <param name="attackStepToAdvanceTo">The attack step to skip to.</param>
     /// <returns>If the attack step was advanced to.</returns>
+    [MutatesGameState]
     public bool AdvanceToAttackStep(AttackStep attackStepToAdvanceTo);
     
     /// <summary>
     /// Advances the game state to the next phase based on the current phase.
     /// </summary>
     /// <param name="phaseToAdvanceTo">The phase we are advancing to.</param>
+    [MutatesGameState]
     public void AdvanceToPhase(TurnPhase phaseToAdvanceTo);
     
     /// <summary>
@@ -37,6 +40,7 @@ internal interface IGameStateRepository
     /// Cleans up the attack state.
     /// </summary>
     /// <returns>If the attack was actually cleared.</returns>
+    [MutatesGameState]
     public bool FinishAttack();
     
     /// <summary>
@@ -66,6 +70,7 @@ internal interface IGameStateRepository
     /// <summary>
     /// Advances the game to the next turn.
     /// </summary>
+    [MutatesGameState]
     public void NewTurn();
 
     /// <summary>
@@ -73,6 +78,7 @@ internal interface IGameStateRepository
     /// </summary>
     /// <param name="player">The player that is gaining memory.</param>
     /// <param name="updateMemory">The memory to gain (positive) or lose (negative).</param>
+    [MutatesGameState]
     public void AddMemory(Player player, int updateMemory);
     
     /// <summary>
@@ -92,18 +98,21 @@ internal interface IGameStateRepository
     /// Increments the current step of the turn phase, which is used to determine which action is to be performed next in a phase.
     /// </summary>
     /// <returns>The step of the phase.</returns>
+    [MutatesGameState]
     public int IncrementPhaseStep();
     
     /// <summary>
     /// Sets the attack target for the current attack, which will be used for determine which character is battling.
     /// </summary>
     /// <param name="attackTargetIdentifier">The character that the attacker will be targeting.</param>
+    [MutatesGameState]
     public void SetAttackTarget(GameCharacterId attackTargetIdentifier);
 
     /// <summary>
     /// Sets the attack target for the current attack to a player.
     /// </summary>
     /// <param name="player">The player that the attack is targeting.</param>
+    [MutatesGameState]
     public void SetAttackTarget(Player player);
     
     /// <summary>
@@ -111,6 +120,7 @@ internal interface IGameStateRepository
     /// </summary>
     /// <param name="player">The player to set the memory for.</param>
     /// <param name="amount">The amount to set the memory to.</param>
+    [MutatesGameState]
     public bool SetMemory(Player player, int amount);
 
     /// <summary>
@@ -119,6 +129,7 @@ internal interface IGameStateRepository
     /// </summary>
     /// <param name="card">The card in security that will be checked against.</param>
     /// <returns>The number of security checks performed during this battle.</returns>
+    [MutatesGameState]
     public int SetAttackSecurityCheck(GameCard card);
     
     /// <summary>
@@ -127,6 +138,7 @@ internal interface IGameStateRepository
     /// </summary>
     /// <param name="isTurnEnd">If the turn ending step was changed in value.</param>
     /// <returns></returns>
+    [MutatesGameState]
     public bool SetTurnEndingStep(bool isTurnEnd);
 
     /// <summary>
@@ -137,6 +149,7 @@ internal interface IGameStateRepository
     /// <param name="targetIdentifier">The character that will be battled.</param>
     /// <param name="defendingPlayer"></param>
     /// <returns>If the attack was started.</returns>
+    [MutatesGameState]
     public bool StartAttack(GameCharacterId attackerIdentifier, Player attackingPlayer, GameCharacterId targetIdentifier, Player defendingPlayer);
 
     /// <summary>
@@ -146,5 +159,6 @@ internal interface IGameStateRepository
     /// <param name="attackingPlayer"></param>
     /// <param name="targetPlayer">The player that is being attacked.</param>
     /// <returns>If the attack was started.</returns>
+    [MutatesGameState]
     public bool StartAttack(GameCharacterId attackerIdentifier, Player attackingPlayer, Player targetPlayer);
 }

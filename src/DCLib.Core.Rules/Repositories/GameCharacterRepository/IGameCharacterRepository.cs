@@ -3,6 +3,7 @@ namespace DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using System.Collections.Generic;
 using Abstractions.Models;
 using Abstractions.Types;
+using GameStateChangeTracker;
 
 /// <summary>
 /// Repository interface for managing <see cref="GameCharacter"/> objects on the field.
@@ -41,6 +42,7 @@ internal interface IGameCharacterRepository
     /// <param name="characterId">The character to add the card to.</param>
     /// <param name="cardId">The card to add to the character.</param>
     /// <returns>If adding the card to the links was successful.</returns>
+    [MutatesGameState]
     public bool AddLinkedCard(GameCharacterId characterId, GameCardId cardId);
     
     /// <summary>
@@ -48,6 +50,7 @@ internal interface IGameCharacterRepository
     /// </summary>
     /// <param name="topCardId">The card to act as the card.</param>
     /// <returns>The character that was created for the card.</returns>
+    [MutatesGameState]
     public GameCharacter Create(GameCardId topCardId);
 
     /// <summary>
@@ -56,13 +59,15 @@ internal interface IGameCharacterRepository
     /// </summary>
     /// <param name="characterId">The unique identifier of the character.</param>
     /// <returns>The character with the identifier.</returns>
+    [MutatesGameState]
     public GameCharacter? Get(GameCharacterId characterId);
     
     /// <summary>
-    /// Retrieves all game characters currently stored in the repository.
+    /// Gets all cards related to a character.
     /// </summary>
-    /// <returns>All characters that have been created during the game.</returns>
-    public IEnumerable<GameCharacter> GetAll();
+    /// <param name="characterId">The character identifier to retrieve related cards for.</param>
+    /// <returns>A list of card identifiers that are related to said character.</returns>
+    public IEnumerable<GameCardId>? GetAllCardsInCharacter(GameCharacterId characterId);
     
     /// <summary>
     /// Retrieves the specific character that a card is a part of.
@@ -70,6 +75,13 @@ internal interface IGameCharacterRepository
     /// <param name="cardId">The card's unique identifier.</param>
     /// <returns>The game character that card is a part of.</returns>
     public GameCharacter? GetCharacterFromCard(GameCardId cardId);
+    
+    /// <summary>
+    /// Gets all digivolution cards of a character.
+    /// </summary>
+    /// <param name="characterId">The character identifier to retrieve digivolution cards for.</param>
+    /// <returns>A list of card identifiers that belong to a character's digivolution cards.</returns>
+    public IEnumerable<GameCardId>? GetDigivolutionCards(GameCharacterId characterId);
     
     /// <summary>
     /// Retrieves the linked card IDs of the specified character.
@@ -98,6 +110,7 @@ internal interface IGameCharacterRepository
     /// </summary>
     /// <param name="characterId">The character to remove from the game.</param>
     /// <returns>If removing the character was successful.</returns>
+    [MutatesGameState]
     public bool Remove(GameCharacterId characterId);
     
     /// <summary>
@@ -106,6 +119,7 @@ internal interface IGameCharacterRepository
     /// <param name="characterId">The character to remove digivolution cards from.</param>
     /// <param name="count">The number of cards to remove from the digivolution cards.</param>
     /// <returns>A list of cards removed from the character.</returns>
+    [MutatesGameState]
     public IReadOnlyList<GameCardId>? RemoveTopDigivolutionCards(GameCharacterId characterId, int count);
     
     /// <summary>
@@ -114,6 +128,7 @@ internal interface IGameCharacterRepository
     /// <param name="characterId">The character to remove digivolution cards from.</param>
     /// <param name="count">The number of cards to remove from the digivolution cards.</param>
     /// <returns>A list of cards removed from the character.</returns>
+    [MutatesGameState]
     public IReadOnlyList<GameCardId>? RemoveBottomDigivolutionCards(GameCharacterId characterId, int count);
     
     /// <summary>
@@ -123,6 +138,7 @@ internal interface IGameCharacterRepository
     /// <param name="characterId">The character to remove digivolution cards from.</param>
     /// <param name="cardId">The specific card to remove from the digivolution stack.</param>
     /// <returns>If the card was removed from the character's digivolution cards.</returns>
+    [MutatesGameState]
     public bool? RemoveDigivolutionCard(GameCharacterId characterId, GameCardId cardId);
     
     /// <summary>
@@ -132,6 +148,7 @@ internal interface IGameCharacterRepository
     /// <param name="characterId">The character to remove the linked card from.</param>
     /// <param name="cardId">The specific card to remove from the link stack.</param>
     /// <returns>If the card was removed from the character's links.</returns>
+    [MutatesGameState]
     public bool? RemoveLinkedCard(GameCharacterId characterId, GameCardId cardId);
     
     /// <summary>
@@ -140,6 +157,7 @@ internal interface IGameCharacterRepository
     /// </summary>
     /// <param name="characterId">The unique identifier of the character to remove the top card from.</param>
     /// <returns>The card that was removed from the character.</returns>
+    [MutatesGameState]
     public GameCardId? RemoveTopCard(GameCharacterId characterId);
 
     /// <summary>
@@ -148,7 +166,6 @@ internal interface IGameCharacterRepository
     /// <param name="characterId">The character to change to suspended or unsuspended.</param>
     /// <param name="suspended">If the character should become the suspended position.</param>
     /// <returns>If the character's suspended state has changed.</returns>
+    [MutatesGameState]
     public bool SetSuspended(GameCharacterId characterId, Position suspended);
-    public IEnumerable<GameCardId>? GetDigivolutionCards(GameCharacterId characterId);
-    public IEnumerable<GameCardId>? GetAllCardsInCharacter(GameCharacterId characterId);
 }

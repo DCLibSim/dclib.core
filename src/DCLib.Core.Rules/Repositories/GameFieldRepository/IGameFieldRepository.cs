@@ -3,6 +3,7 @@ namespace DCLib.Core.Rules.Repositories.GameFieldRepository;
 using System.Collections.Generic;
 using Abstractions.Models;
 using Abstractions.Types;
+using GameStateChangeTracker;
 
 /// <summary>
 /// Repository for managing the structural state of cards and instances on the game field.
@@ -17,12 +18,16 @@ internal interface IGameFieldRepository
     /// <param name="player">The owner of the card.</param>
     /// <param name="cardId">The card to add.</param>
     /// <param name="location">The location to place the card in.</param>
+    [MutatesGameState]
     public void AddCard(Player player, GameCardId cardId, Location location);
 
     /// <summary>
     /// Initializes the game field for a player using their starting card pool.
     /// Cards are split into appropriate starting zones (e.g. Deck, DigiEgg Deck).
     /// </summary>
+    /// <remarks>
+    /// Should not be marked as mutating game state, as the game state has not been set up yet.
+    /// </remarks>
     /// <param name="player">The player whose field is being initialized.</param>
     /// <param name="playerCards">The cards the player starts the game with.</param>
     public void AddPlayerField(Player player, IEnumerable<GameCard> playerCards);
@@ -30,6 +35,10 @@ internal interface IGameFieldRepository
     /// <summary>
     /// A method for clearing out saved characters that have been removed from the field.
     /// </summary>
+    /// <remarks>
+    /// Does not need to be marked as mutating game state, as the removed characters should not be affecting game state.
+    /// They are only saved for retrieval until cleared.
+    /// </remarks>
     /// <returns>The characters that have been cleared out since..</returns>
     public IEnumerable<GameCharacterId> ClearRemovedCharacters();
 
@@ -39,8 +48,9 @@ internal interface IGameFieldRepository
     /// <param name="player">The owner of the character.</param>
     /// <param name="characterId">The character to add.</param>
     /// <param name="location">The location to place the character in.</param>
+    [MutatesGameState]
     public void AddCharacter(Player player, GameCharacterId characterId, Location location);
-    
+
     /// <summary>
     /// Gets the current controller of a card.
     /// </summary>
@@ -89,7 +99,7 @@ internal interface IGameFieldRepository
     /// <param name="player">The player whose trash is being queried.</param>
     /// <returns>A collection of card IDs in the trash.</returns>
     public IEnumerable<GameCardId> GetCardsInTrash(Player player);
-    
+
     /// <summary>
     /// Retrieves the current controller of a game character.
     /// </summary>
@@ -125,6 +135,7 @@ internal interface IGameFieldRepository
     /// <param name="cardId">The card to move.</param>
     /// <param name="newLocation">The destination location.</param>
     /// <returns>True if the move succeeded; otherwise false.</returns>
+    [MutatesGameState]
     public bool MoveCard(GameCardId cardId, Location newLocation);
 
     /// <summary>
@@ -133,6 +144,7 @@ internal interface IGameFieldRepository
     /// <param name="characterId">The character to move.</param>
     /// <param name="newLocation">The destination location.</param>
     /// <returns>True if the move succeeded; otherwise false.</returns>
+    [MutatesGameState]
     public bool MoveCharacter(GameCharacterId characterId, Location newLocation);
 
     /// <summary>
@@ -140,6 +152,7 @@ internal interface IGameFieldRepository
     /// Used when cards leave play permanently or tokens expire.
     /// </summary>
     /// <param name="cardId">The card to remove.</param>
+    [MutatesGameState]
     public bool RemoveCard(GameCardId cardId);
 
     /// <summary>
@@ -147,11 +160,13 @@ internal interface IGameFieldRepository
     /// Any associated cards are expected to be handled by higher-level services.
     /// </summary>
     /// <param name="characterId">The character to remove.</param>
+    [MutatesGameState]
     public bool RemoveCharacter(GameCharacterId characterId);
-    
+
     /// <summary>
     /// Shuffles the player's deck, and re-organises the cards in a random order.
     /// </summary>
+    /// <remarks>Not marked is mutating game state, as generally an effect that relies on the order of the deck would be an illegal effect.</remarks>
     /// <param name="player">The player whose deck will be shuffled.</param>
     public void ShuffleDeck(Player player);
 }

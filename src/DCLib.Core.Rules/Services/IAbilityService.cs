@@ -23,6 +23,7 @@ internal interface IAbilityService
     public Player GetHandlerPlayer(RegisteredAbility ability);
     public OperationFunc? GetOperation(RegisteredAbility ability);
     public GameCard? GetOriginalSourceCard(RegisteredAbility ability);
+    public RegisteredAbility GetRegisteredAbilityById(AbilityId abilityId);
     public GameCard? GetSourceCard(RegisteredAbility ability);
     public TargetFunc GetTarget(RegisteredAbility ability);
     public ValueFunc? GetValue(RegisteredAbility ability);

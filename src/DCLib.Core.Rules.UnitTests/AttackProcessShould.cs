@@ -483,7 +483,6 @@ public sealed class AttackProcessShould
         abilityService.SetEffect(abilityId, AppliedEffect.Block);
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.RegisterAbility(abilityId, blocker.CharacterIdentifier);
-        setup.GetRequiredService<IAppliedEffectService>().UpdateAppliedEffects();
     }
 
     private static AbilityId CreateTriggeredAbility(

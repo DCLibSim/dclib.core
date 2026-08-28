@@ -5,6 +5,7 @@ using AbilityStackRepository;
 using GameCardRepository;
 using GameCharacterRepository;
 using GameFieldRepository;
+using GameStateChangeTracker;
 using GameStateRepository;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -21,12 +22,27 @@ public static class ServiceCollectionExtensions
     /// <returns><paramref name="serviceBuilder"/>.</returns>
     public static IServiceCollection RegisterGameRepositories(this IServiceCollection serviceBuilder)
     {
-        serviceBuilder.TryAddScoped<IAbilityRepository, AbilityRepository>();
-        serviceBuilder.TryAddScoped<IAbilityStackRepository, AbilityStackRepository>();
-        serviceBuilder.TryAddScoped<IGameCardRepository, GameCardRepository>();
-        serviceBuilder.TryAddScoped<IGameFieldRepository, GameFieldRepository>();
-        serviceBuilder.TryAddScoped<IGameCharacterRepository, GameCharacterRepository>();
-        serviceBuilder.TryAddScoped<IGameStateRepository, GameStateRepository>();
+        serviceBuilder.TryAddScoped<IGameStateChangeTracker, GameStateChangeTracker>();
+        
+        // Register repositories as tracked repositories, to update game state when mutated.
+        serviceBuilder.RegisterTrackedRepository<IAbilityRepository, AbilityRepository>();
+        serviceBuilder.RegisterTrackedRepository<IAbilityStackRepository, AbilityStackRepository>();
+        serviceBuilder.RegisterTrackedRepository<IGameCardRepository, GameCardRepository>();
+        serviceBuilder.RegisterTrackedRepository<IGameFieldRepository, GameFieldRepository>();
+        serviceBuilder.RegisterTrackedRepository<IGameCharacterRepository, GameCharacterRepository>();
+        serviceBuilder.RegisterTrackedRepository<IGameStateRepository, GameStateRepository>();
+        return serviceBuilder;
+    }
+
+    private static IServiceCollection RegisterTrackedRepository<TInterface, TImplementation>(this IServiceCollection serviceBuilder)
+        where TInterface : class
+        where TImplementation : class, TInterface
+    {
+        serviceBuilder.TryAddScoped<TImplementation>();
+        serviceBuilder.TryAddScoped(sp =>
+            TrackedRepositoryProxy<TInterface>.Create(
+                sp.GetRequiredService<TImplementation>(),
+                sp.GetRequiredService<IGameStateChangeTracker>()));
         return serviceBuilder;
     }
 }

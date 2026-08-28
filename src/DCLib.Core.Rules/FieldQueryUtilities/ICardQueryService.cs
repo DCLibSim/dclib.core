@@ -16,6 +16,13 @@ internal interface ICardQueryService
     public bool CardIsPlayable(GameCard card);
     
     /// <summary>
+    /// Gets the card from the repository by the card's identifier.
+    /// </summary>
+    /// <param name="gameCardId">The card identifier to retrieve the card for.</param>
+    /// <returns>The card registered to the identifier.</returns>
+    public GameCard GetCardById(GameCardId gameCardId);
+    
+    /// <summary>
     /// Gets the memory cost value of a card.
     /// </summary>
     /// <param name="card"></param>
