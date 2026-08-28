@@ -76,12 +76,6 @@ internal interface IAppliedEffectService
     /// <param name="eventProperties">The properties of the most recent event.</param>
     /// <returns>If the registered continuous ability is active.</returns>
     public bool IsActive(RegisteredAbility ability, EventProperties? eventProperties = null);
-    
-    /// <summary>
-    /// Updates all information related to continuous abilities, regarding which ones are active and which cards, characters or players they apply to.
-    /// </summary>
-    /// <param name="eventProperties">The properties of the most recent event.</param>
-    public void UpdateAppliedEffects(EventProperties? eventProperties = null);
 }
 
 internal sealed class AppliedEffectService : IAppliedEffectService
@@ -188,7 +182,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         return ability.AbilityType is AbilityType.Continuous && service.IsHandlerInLocation(ability) && service.IsSatisfyCondition(ability, eventProperties);
     }
 
-    public void UpdateAppliedEffects(EventProperties? eventProperties = null)
+    private void UpdateAppliedEffects(EventProperties? eventProperties = null)
     {
         if (gameStateVersionCache >= gameStateChangeTracker.Version)
         {

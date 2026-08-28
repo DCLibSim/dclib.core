@@ -124,7 +124,6 @@ internal sealed class MoveZoneService
             TargetCharacters = results.Select(cr => cr.GameCharacter.CharacterIdentifier),
             EventReason = eventReason
         });
-        appliedEffectService.UpdateAppliedEffects();
         return results.Count();
     }
 
@@ -350,6 +349,5 @@ internal sealed class MoveZoneService
     private void TriggerAbilitiesAndUpdateGameState(EventProperties eventProperties)
     {
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(eventProperties);
-        appliedEffectService.UpdateAppliedEffects();
     }
 }
