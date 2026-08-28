@@ -191,14 +191,21 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         }
         
         gameStateVersionCache = gameStateChangeTracker.Version;
-        
+
+        var changes = 0;
         var activeContinuousAbilities = GetActiveRegisteredAbilities(eventProperties).ToHashSet();
-        previouslyActiveAbilities.RemoveWhere(aId => activeContinuousAbilities.All(a => a != aId));
+        
+        // Remove applied effects that no longer apply.
+        changes += previouslyActiveAbilities.RemoveWhere(aId => activeContinuousAbilities.All(a => a != aId));
+        
+        // Remove from the activeContinuousAbilities list abilities that are already applied.
         activeContinuousAbilities.RemoveWhere(previouslyActiveAbilities.Contains);
         
+        // Add the list of new applied effects to the historical list.
         foreach (var ability in activeContinuousAbilities)
         {
             previouslyActiveAbilities.Add(ability);
+            changes++;
         }
 
         foreach (var ability in previouslyActiveAbilities)
@@ -253,7 +260,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
             // If new continuous abilities have been activated, this can change the game state and change the conditions for other applied effects.
             // So re-run the applied effect service.
-            if (activeContinuousAbilities.Count > 0)
+            if (changes > 0)
             {
                 gameStateChangeTracker.MarkChanged();
                 UpdateAppliedEffects();
