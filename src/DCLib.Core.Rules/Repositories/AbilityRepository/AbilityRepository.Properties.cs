@@ -12,8 +12,6 @@ using Rules.Models;
 /// Design rules:
 ///   • Every setter accepts an <see cref="AbilityId"/> and resolves whether the ability is
 ///     currently unregistered or registered before mutating anything.
-///   • Setters for properties that are <c>init</c>-only on <see cref="Ability"/> must
-///     reconstruct the ability object entirely (see <see cref="ReplaceRegisteredAbility"/>).
 ///   • Setters for properties that drive repository index structures
 ///     (<see cref="AbilityType"/>, <see cref="TriggerEvent"/>, <see cref="ResetInformation"/>)
 ///     tear down the existing index entries and rebuild them after mutation.
@@ -38,77 +36,7 @@ internal partial class AbilityRepository
     /// <see cref="Ability"/> from the unregistered map, or <c>null</c> if absent.
     /// </summary>
     private Ability? ResolveAbility(AbilityId abilityId) => (Ability?)GetRegisteredAbilityById(abilityId) ?? GetUnregisteredAbilityById(abilityId);
-
-    /// <summary>
-    /// Replaces a <see cref="RegisteredAbility"/> in whichever typed list currently owns it
-    /// with <paramref name="replacement"/>.  Does <em>not</em> touch the reset / event indexes;
-    /// callers are responsible for rebuilding those when needed.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException"></exception>
-    private void ReplaceRegisteredAbility(RegisteredAbility current, RegisteredAbility replacement)
-    {
-        // Remove from whichever list currently holds it, then add the replacement.
-        // We switch on the *replacement* type so the ability ends up in the right list
-        // even if AbilityType was also changed before this helper is called.
-        switch (current.AbilityType)
-        {
-            case AbilityType.Continuous:
-                continuousAbilities.Remove(current);
-                break;
-            case AbilityType.Activated:
-                activatedAbilities.Remove(current);
-                break;
-            case AbilityType.Triggered:
-                triggeredAbilities.Remove(current);
-                break;
-            case AbilityType.Immediate:
-                immediateAbilities.Remove(current);
-                break;
-            case AbilityType.Digivolve:
-                digivolveAbilities.Remove(current);
-                break;
-            case AbilityType.Counter:
-                counterAbilities.Remove(current);
-                break;
-            case AbilityType.Security:
-                securityAbilities.Remove(current);
-                break;
-            case AbilityType.Unknown:
-                break;
-            default:
-                throw new ArgumentOutOfRangeException();
-        }
-
-        switch (replacement.AbilityType)
-        {
-            case AbilityType.Continuous: 
-                continuousAbilities.Add(replacement);  
-                break;
-            case AbilityType.Activated:
-                activatedAbilities.Add(replacement);
-                break;
-            case AbilityType.Triggered:
-                triggeredAbilities.Add(replacement);
-                break;
-            case AbilityType.Immediate:
-                immediateAbilities.Add(replacement);
-                break;
-            case AbilityType.Digivolve:
-                digivolveAbilities.Add(replacement);
-                break;
-            case AbilityType.Counter:
-                counterAbilities.Add(replacement);
-                break;
-            case AbilityType.Security:
-                securityAbilities.Add(replacement);
-                break;
-            case AbilityType.Unknown:
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(replacement.AbilityType), "Cannot place a registered ability without a known Ability Type.");
-        }
-    }
-
+    
     /// <summary>
     /// Rebuilds the reset index entries for <paramref name="ability"/> after a
     /// <see cref="ResetInformation"/> change.  Any existing entries are removed first.
@@ -143,7 +71,6 @@ internal partial class AbilityRepository
     // -------------------------------------------------------------------------
     // AbilityType  (mutable; moves ability between typed lists when registered)
     // -------------------------------------------------------------------------
-
     public AbilityType GetAbilityType(AbilityId abilityId)
         => ResolveAbility(abilityId)?.AbilityType
            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
@@ -178,6 +105,21 @@ internal partial class AbilityRepository
             case AbilityType.Immediate:
                 immediateAbilities.Remove(registered);  
                 break;
+            case AbilityType.Digivolve:
+                digivolveAbilities.Remove(registered);
+                break;
+            case AbilityType.Counter:
+                counterAbilities.Remove(registered);
+                break;
+            case AbilityType.Security:
+                securityAbilities.Remove(registered);
+                break;
+            case AbilityType.EventHook:
+                eventHooks.Remove(registered);
+                break;
+            case AbilityType.Unknown:
+            default:
+                throw new ArgumentOutOfRangeException(nameof(value), "Cannot move a registered ability to an unknown Ability Type.");
         }
 
         registered.AbilityType = value;
@@ -196,6 +138,19 @@ internal partial class AbilityRepository
             case AbilityType.Immediate:
                 immediateAbilities.Add(registered);   
                 break;
+            case AbilityType.Digivolve:
+                digivolveAbilities.Add(registered);
+                break;
+            case AbilityType.Counter:
+                counterAbilities.Add(registered);
+                break;
+            case AbilityType.Security:
+                securityAbilities.Add(registered);
+                break;
+            case AbilityType.EventHook:
+                eventHooks.Add(registered);
+                break;
+            case AbilityType.Unknown:
             default:
                 throw new ArgumentOutOfRangeException(nameof(value), "Cannot move a registered ability to an unknown Ability Type.");
         }
@@ -216,8 +171,6 @@ internal partial class AbilityRepository
 
         ability.AbilityTypeModifier = value;
     }
-    
-    
 
     // -------------------------------------------------------------------------
     // Applied Effect type (used by continuous abilities only to determine what should change).

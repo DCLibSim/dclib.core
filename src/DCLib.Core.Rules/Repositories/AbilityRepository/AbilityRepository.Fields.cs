@@ -24,12 +24,12 @@ internal partial class AbilityRepository
     private readonly List<RegisteredAbility> activatedAbilities = [];
 
     /// <summary>
-    /// Registered triggered non-immediate abilities, organized by event.
+    /// Registered triggered non-immediate abilities, organised by event.
     /// </summary>
     private readonly TriggeredAbilityList triggeredAbilities = [];
 
     /// <summary>
-    /// Registered immediate abilities, organized by event.
+    /// Registered immediate abilities, organised by event.
     /// </summary>
     private readonly TriggeredAbilityList immediateAbilities = [];
 
@@ -43,6 +43,11 @@ internal partial class AbilityRepository
     /// A list of abilities that may be activated during the [Counter] timing.
     /// </summary>
     private readonly List<RegisteredAbility> counterAbilities = [];
+
+    /// <summary>
+    /// Registered event hooks, organised by event.
+    /// </summary>
+    private readonly TriggeredAbilityList eventHooks = [];
 
     /// <summary>
     /// Unregistered abilities that haven't been assigned to a handler yet.

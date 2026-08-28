@@ -165,6 +165,13 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The trigger event.</returns>
     public TriggerEvent GetEvent(AbilityId abilityId);
+    
+    /// <summary>
+    /// Gets all registered event hook abilities based on the trigger event. 
+    /// </summary>
+    /// <param name="triggerEvent">The trigger event that is required.</param>
+    /// <returns>A list of event hooks that would trigger off an event.</returns>
+    public IEnumerable<RegisteredAbility> GetEventHooksByEvent(TriggerEvent triggerEvent);
 
     /// <summary>
     /// Gets the handler for the specified ability.
@@ -350,7 +357,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The ability type to set.</param>
-    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
+    [MutatesGameState]
     public void SetAbilityType(AbilityId abilityId, AbilityType value);
 
     /// <summary>

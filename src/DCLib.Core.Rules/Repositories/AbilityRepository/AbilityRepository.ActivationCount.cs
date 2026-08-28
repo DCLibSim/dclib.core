@@ -57,6 +57,11 @@ internal partial class AbilityRepository
 
     public IEnumerable<RegisteredAbility> GetManualAbilities() => activatedAbilities;
 
+    public IEnumerable<RegisteredAbility> GetEventHooksByEvent(TriggerEvent triggerEvent)
+    {
+        return eventHooks[triggerEvent];
+    }
+
     public IEnumerable<RegisteredAbility> GetTriggeredAbilitiesByEvent(TriggerEvent triggerEvent)
     {
         return triggeredAbilities[triggerEvent];

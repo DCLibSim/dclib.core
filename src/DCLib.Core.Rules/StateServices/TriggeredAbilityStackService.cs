@@ -22,6 +22,7 @@ internal interface ITriggeredAbilityStackService
 
     /// <summary>
     /// Adds triggered abilities that match the event properties to a new cluster.
+    /// Is considered 'triggering' an ability.
     /// </summary>
     /// <param name="properties">The properties of the triggering event.</param>
     /// <returns>A read-only list of ability IDs added to the cluster.</returns>
@@ -62,6 +63,20 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
 
     public IReadOnlyList<RegisteredAbility> AddTriggeredAbilitiesToCluster(EventProperties properties)
     {
+        // Fire off all event hooks, as event hooks are mandatory and are not allowed to mutate game state
+        // we can fire all of them off in any order.
+        var eventHooks = abilityRepository.GetEventHooksByEvent(properties.TriggerEvent)
+            .Where(ability => queryAbilityService.IsHandlerInLocation(ability) && queryAbilityService.IsSatisfyCondition(ability, properties))
+            .Select(ability => ability.Operation?.Invoke(
+                ability: ability.AbilityIdentifier,
+                user: queryAbilityService.GetHandlerPlayer(ability),
+                targetCards: properties.TargetCards,
+                targetCharacters: properties.TargetCharacters,
+                targetPlayer: properties.TargetPlayer,
+                reasonAbility: properties.ReasonAbility,
+                reasonPlayer: properties.ReasonPlayer));
+        
+        // Trigger main triggered abilities.
         var abilities = abilityRepository.GetTriggeredAbilitiesByEvent(properties.TriggerEvent);
         var abilitiesTriggered = new List<RegisteredAbility>();
         var triggerCluster = new TriggerCluster();
@@ -85,6 +100,7 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
             }
         }
 
+        // Merge the two trigger clusters
         abilityStackRepository.AddToNextTriggerCluster(triggerCluster);
         return abilitiesTriggered;
     }
