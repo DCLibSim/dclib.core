@@ -321,6 +321,23 @@ internal interface IAbilityRepository
     public bool ResetAbility(RegisteredAbility ability);
 
     /// <summary>
+    /// Resets all abilities for a reset event.
+    /// </summary>
+    /// <param name="resetEvent">The reset event occurring.</param>
+    /// <returns>The abilities that got reset.</returns>
+    [MutatesGameState]
+    public IEnumerable<RegisteredAbility> ResetAbilities(ResetEvent resetEvent);
+    
+    /// <summary>
+    /// Resets all the abilities for specific handlers (cards or characters).
+    /// </summary>
+    /// <param name="handlers">The handlers that we should reset the abilities for.</param>
+    /// <param name="resetEvent">The reset event occurring.</param>
+    /// <returns>The abilities that got reset.</returns>
+    [MutatesGameState]
+    public IEnumerable<RegisteredAbility> ResetAbilitiesForHandlers(IEnumerable<AbilityHandler> handlers, ResetEvent resetEvent);
+
+    /// <summary>
     /// Resets all activation counts for the specified reset event.
     /// </summary>
     /// <param name="resetEvent">The reset event occurring.</param>
@@ -329,12 +346,13 @@ internal interface IAbilityRepository
     public bool ResetActivationCounts(ResetEvent resetEvent);
 
     /// <summary>
-    /// Resets all abilities for a reset event.
+    /// Resets all activation counts attached to specific handlers for the specified reset event.
     /// </summary>
+    /// <param name="handlers">The handlers that we should reset for.</param>
     /// <param name="resetEvent">The reset event occurring.</param>
-    /// <returns>The abilities that got reset.</returns>
-    [MutatesGameState]
-    public IEnumerable<RegisteredAbility> ResetAbilities(ResetEvent resetEvent);
+    /// <returns>True if activation counts were reset; otherwise, false.</returns>
+    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
+    public bool ResetActivationCountsForHandlers(IEnumerable<AbilityHandler> handlers, ResetEvent resetEvent);
 
     /// <summary>
     /// Sets the activation function for the specified ability.

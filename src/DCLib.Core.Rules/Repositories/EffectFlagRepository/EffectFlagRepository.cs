@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.Repositories.EffectFlagRepository;
 
+using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using Models;
 
@@ -118,30 +119,52 @@ internal sealed class EffectFlagRepository : IEffectFlagRepository, IActivationC
         }
 
         return flagsWereReset;
+    }
 
-        bool ReduceResetEffectFlagCountdown(HandlerEffectGroup flag)
+    public bool ResetEffectFlagsForHandlers(IEnumerable<AbilityHandler> flagHandlers, ResetEvent resetEvent)
+    {
+        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetEvent & ev) > 0);
+        var flagsWereReset = false;
+        foreach (var singleResetEvent in resetEvents)
         {
-            var resetCountdown = effectFlagResetCountdown.GetValueOrDefault(flag, 0);
-            if (resetCountdown <= 0)
+            // Clone the sets.
+            var instanceResets = resetEffectFlags.GetValueOrDefault(singleResetEvent, [])
+                .Where(g => flagHandlers.Contains(g.AbilityHandler))
+                .Where(ReduceResetEffectFlagCountdown);
+            if (!instanceResets.Any())
             {
-                return true;
+                continue;
             }
 
-            effectFlagResetCountdown[flag] -= 1;
-            return false;
+            var successfulInstanceReset = instanceResets.Select(RemoveEffectFlag);
+            flagsWereReset = successfulInstanceReset.Any(b => b);
         }
 
-        bool ReduceResetGlobalFlagCountdown(GlobalEffectGroup flag)
+        return flagsWereReset;
+    }
+
+    private bool ReduceResetEffectFlagCountdown(HandlerEffectGroup flag)
+    {
+        var resetCountdown = effectFlagResetCountdown.GetValueOrDefault(flag, 0);
+        if (resetCountdown <= 0)
         {
-            var resetCountdown = globalFlagResetCountdown.GetValueOrDefault(flag, 0);
-            if (resetCountdown <= 0)
-            {
-                return true;
-            }
-
-            globalFlagResetCountdown[flag] -= 1;
-            return false;
+            return true;
         }
+
+        effectFlagResetCountdown[flag] -= 1;
+        return false;
+    }
+
+    private bool ReduceResetGlobalFlagCountdown(GlobalEffectGroup flag)
+    {
+        var resetCountdown = globalFlagResetCountdown.GetValueOrDefault(flag, 0);
+        if (resetCountdown <= 0)
+        {
+            return true;
+        }
+
+        globalFlagResetCountdown[flag] -= 1;
+        return false;
     }
 
     private bool RemoveEffectFlag(HandlerEffectGroup flag)

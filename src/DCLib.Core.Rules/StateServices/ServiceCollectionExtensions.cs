@@ -2,6 +2,7 @@ namespace DCLib.Core.Rules.StateServices;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Services;
 
 internal static class ServiceCollectionExtensions
 {

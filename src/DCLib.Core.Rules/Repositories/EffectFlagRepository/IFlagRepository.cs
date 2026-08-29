@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.Repositories.EffectFlagRepository;
 
+using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using Models;
 
@@ -44,4 +45,12 @@ internal interface IFlagRepository
     /// <param name="resetEvent">The reset event that has occurred.</param>
     /// <returns>If flags had been reset as part of this turn.</returns>
     public bool ResetEffectFlags(ResetEvent resetEvent);
+    
+    /// <summary>
+    /// Reset the effect flags that had been registered on this event, but only for a particular handler.
+    /// </summary>
+    /// <param name="flagHandlers">All of the handlers we want to reset for.</param>
+    /// <param name="resetEvent">The reset event that has occurred.</param>
+    /// <returns>If flags had been reset as part of this turn.</returns>
+    public bool ResetEffectFlagsForHandlers(IEnumerable<AbilityHandler> flagHandlers, ResetEvent resetEvent);
 }

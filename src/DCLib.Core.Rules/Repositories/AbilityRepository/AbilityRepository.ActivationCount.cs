@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.Repositories.AbilityRepository;
 
 using Abstractions.Models;
+using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using DCLib.Core.Rules.Models;
 using EffectFlagRepository.Models;
@@ -74,4 +75,7 @@ internal partial class AbilityRepository
 
     public bool ResetActivationCounts(ResetEvent resetEvent) =>
         activationCountRepository.ResetEffectFlags(resetEvent);
+    
+    public bool ResetActivationCountsForHandlers(IEnumerable<AbilityHandler> handlers, ResetEvent resetEvent) =>
+        activationCountRepository.ResetEffectFlagsForHandlers(handlers, resetEvent);
 }
