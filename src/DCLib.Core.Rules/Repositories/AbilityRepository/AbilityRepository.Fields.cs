@@ -2,12 +2,16 @@ namespace DCLib.Core.Rules.Repositories.AbilityRepository;
 
 using Abstractions.Models;
 using Abstractions.Types;
-using EffectFlagRepository.Models;
+using EffectFlagRepository;
 using Models;
 using Rules.Models;
 
 internal partial class AbilityRepository
 {
+    /// <summary>
+    /// A repository for handling the activation counts for abilities.
+    /// </summary>
+    private readonly IActivationCountRepository activationCountRepository = new EffectFlagRepository();
     
     /// <summary>
     /// A list of registered continuous abilities to track.
@@ -73,34 +77,4 @@ internal partial class AbilityRepository
     /// </summary>
     private readonly Dictionary<ResetEvent, List<AbilityId>> abilitiesToReset
         = Enum.GetValues<ResetEvent>().ToDictionary(v => v, _ => new List<AbilityId>());
-
-    /// <summary>
-    /// Tracks how many times an ability has activated attached to a handler.
-    /// </summary>
-    private readonly Dictionary<HandlerEffectGroup, int> abilityActivationCount = new();
-
-    /// <summary>
-    /// Tracks the handler activation counts to skip a number of resets.
-    /// </summary>
-    private readonly Dictionary<HandlerEffectGroup, int> abilityActivationResetCountdown = new();
-
-    /// <summary>
-    /// Tracks the reset timing for activation counts attached to a handler.
-    /// </summary>
-    private readonly Dictionary<ResetEvent, HashSet<HandlerEffectGroup>> abilityActivationResets = new();
-
-    /// <summary>
-    /// Tracks how many times an ability has activated across all handlers.
-    /// </summary>
-    private readonly Dictionary<GlobalEffectGroup, int> globalActivationCount = new();
-
-    /// <summary>
-    /// Tracks the global effect group activation counts to skip a number of resets.
-    /// </summary>
-    private readonly Dictionary<GlobalEffectGroup, int> globalActivationResetCountdown = new();
-
-    /// <summary>
-    /// Tracks the reset timing for activation counts attached to a global effect group.
-    /// </summary>
-    private readonly Dictionary<ResetEvent, HashSet<GlobalEffectGroup>> globalActivationResets = new();
 }
