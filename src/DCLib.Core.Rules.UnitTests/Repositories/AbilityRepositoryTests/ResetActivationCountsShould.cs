@@ -4,6 +4,7 @@ using Abstractions.Models;
 using Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using Rules.Repositories.AbilityRepository.Models;
+using Rules.Repositories.EffectFlagRepository.Models;
 
 public class ResetActivationCountsShould
 {[Fact]

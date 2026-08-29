@@ -20,7 +20,7 @@ That's it. No business logic, no complex operations, no orchestration.
 
 ```csharp
 // ✅ CORRECT - Public service is a thin adapter
-public sealed class AbilityService : IAbilityService  // public implementation
+internal sealed class AbilityService : IAbilityService  // public interface, internal implementation
 {
     private readonly IAbilityRepository abilityRepository;
     private readonly IAbilityService internalAbilityService;  // internal service

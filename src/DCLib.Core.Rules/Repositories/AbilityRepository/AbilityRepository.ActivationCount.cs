@@ -3,6 +3,7 @@ namespace DCLib.Core.Rules.Repositories.AbilityRepository;
 using Abstractions.Models;
 using Abstractions.Types;
 using DCLib.Core.Rules.Models;
+using EffectFlagRepository.Models;
 using Models;
 
 internal partial class AbilityRepository

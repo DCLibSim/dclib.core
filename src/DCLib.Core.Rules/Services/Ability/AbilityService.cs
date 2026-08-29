@@ -9,6 +9,7 @@ using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
 using FieldQueryUtilities;
 using DCLib.Core.Rules.Services;
+using Repositories.EffectFlagRepository.Models;
 
 internal sealed partial class AbilityService : IAbilityService
 {

@@ -6,6 +6,7 @@ using Abstractions.Types;
 using Models;
 using Rules.Models;
 using Abstractions.Services.AbilityService.Models;
+using EffectFlagRepository.Models;
 using GameStateChangeTracker;
 
 internal interface IAbilityRepository

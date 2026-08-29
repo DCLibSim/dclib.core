@@ -2,6 +2,7 @@ namespace DCLib.Core.Rules.UnitTests.Repositories.AbilityRepositoryTests;
 
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using Rules.Repositories.AbilityRepository.Models;
+using Rules.Repositories.EffectFlagRepository.Models;
 
 public class CheckGlobalActivationCountShould
 {
