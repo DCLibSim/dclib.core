@@ -25,10 +25,7 @@ public static class ServiceCollectionExtensions
     {
         serviceBuilder.TryAddScoped<IGameStateChangeTracker, GameStateChangeTracker>();
         
-        // Register two separate instances of the Effect Flag repository for the two different interface
-        // responsibilities.
         // Effect Flags are not considered part of the game state and do not need to be tracked.
-        serviceBuilder.TryAddScoped<IActivationCountRepository, EffectFlagRepository>();
         serviceBuilder.TryAddScoped<IEffectFlagRepository, EffectFlagRepository>();
         
         // Register repositories as tracked repositories, to update game state when mutated.

@@ -4,7 +4,6 @@ using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
-using DCLib.Core.Rules.Repositories.AbilityRepository.Models;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
 using FieldQueryUtilities;
