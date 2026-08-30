@@ -57,4 +57,4 @@ public enum ResetEvent
 /// </summary>
 /// <param name="ResetEvent">When it will reset.</param>
 /// <param name="Countdown">How many times the reset event must occur before it resets.</param>
-public sealed record ResetInformation(ResetEvent ResetEvent, int Countdown);
+public sealed record ResetInformation(ResetEvent ResetEvent, int Countdown = 1);
