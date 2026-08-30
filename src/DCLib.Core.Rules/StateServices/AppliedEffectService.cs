@@ -182,85 +182,57 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         return ability.AbilityType is AbilityType.Continuous && service.IsHandlerInLocation(ability) && service.IsSatisfyCondition(ability, eventProperties);
     }
 
-    private void UpdateAppliedEffects(EventProperties? eventProperties = null)
+    private void AddAppliedEffectsByAbility(RegisteredAbility ability)
     {
-        if (gameStateVersionCache >= gameStateChangeTracker.Version)
+        // If the ability does not have a field effect, then it will only ever apply to itself.
+        if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field))
         {
-            // As the game state has not updated, we do not need to update the applied effects.
+            service.GetHandler(ability).Match(
+                card => AddAppliedEffectToCard(ability.AbilityIdentifier, card),
+                character => AddAppliedEffectToCharacter(ability.AbilityIdentifier, character),
+                player => AddAppliedEffectToPlayer(ability.AbilityIdentifier, player));
             return;
         }
-        
-        gameStateVersionCache = gameStateChangeTracker.Version;
-        
-        var activeContinuousAbilities = GetActiveRegisteredAbilities(eventProperties).ToHashSet();
-        previouslyActiveAbilities.RemoveWhere(aId => activeContinuousAbilities.All(a => a != aId));
-        activeContinuousAbilities.RemoveWhere(previouslyActiveAbilities.Contains);
-        
-        foreach (var ability in activeContinuousAbilities)
+
+        var abilityHandlerPlayer = service.GetHandlerPlayer(ability);
+        if (ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Player))
         {
-            previouslyActiveAbilities.Add(ability);
+            // If the ability affects a player, we check that the target location is not 0 (which would indicate it doesn't target said player at all),
+            // and if so we add the effect to the appropriate player(s) based on the target location flags.
+            if (ability.TargetLocation.Owner > Location.Unknown)
+            {
+                AddAppliedEffectToPlayer(ability.AbilityIdentifier, abilityHandlerPlayer);
+            }
+
+            if (ability.TargetLocation.Opponent > Location.Unknown)
+            {
+                AddAppliedEffectToPlayer(ability.AbilityIdentifier, Player.InvertPlayer(abilityHandlerPlayer));
+            }
         }
 
-        foreach (var ability in previouslyActiveAbilities)
+        // If the ability does not affect a player, get all matching cards and characters to its targeting condition.
+        // Then add the effect to all of those cards or characters.
+        var matchingCards = queryFieldService.GetMatchingCards(
+            referencePlayer: abilityHandlerPlayer,
+            locationSelf: ability.TargetLocation.Owner,
+            locationOpponent: ability.TargetLocation.Opponent,
+            filter: card => ability.Target(ability.AbilityIdentifier, card.FieldId, null, null, null));
+        foreach (var card in matchingCards)
         {
-            // If the ability does not have a field effect, then it will only ever apply to itself.
-            if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field))
-            {
-                service.GetHandler(ability).Match(
-                    card => AddAppliedEffectToCard(ability.AbilityIdentifier, card),
-                    character => AddAppliedEffectToCharacter(ability.AbilityIdentifier, character),
-                    player => AddAppliedEffectToPlayer(ability.AbilityIdentifier, player));
-                return;
-            }
-            
-            var abilityHandlerPlayer = service.GetHandlerPlayer(ability);
-            if (ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Player))
-            {
-                // If the ability affects a player, we check that the target location is not 0 (which would indicate it doesn't target said player at all),
-                // and if so we add the effect to the appropriate player(s) based on the target location flags.
-                if (ability.TargetLocation.Owner > Location.Unknown)
-                {
-                    AddAppliedEffectToPlayer(ability.AbilityIdentifier, abilityHandlerPlayer);
-                }
-                
-                if (ability.TargetLocation.Opponent > Location.Unknown)
-                {
-                    AddAppliedEffectToPlayer(ability.AbilityIdentifier, Player.InvertPlayer(abilityHandlerPlayer));
-                }
-            }
-            
-            // If the ability does not affect a player, get all matching cards and characters to its targeting condition.
-            // Then add the effect to all of those cards or characters.
-            var matchingCards = queryFieldService.GetMatchingCards(
-                referencePlayer: abilityHandlerPlayer,
-                locationSelf: ability.TargetLocation.Owner,
-                locationOpponent: ability.TargetLocation.Opponent,
-                filter: card => ability.Target(ability.AbilityIdentifier, card.FieldId, null, null, null));
-            foreach (var card in matchingCards)
-            {
-                AddAppliedEffectToCard(ability.AbilityIdentifier, card.FieldId);
-            }
+            AddAppliedEffectToCard(ability.AbilityIdentifier, card.FieldId);
+        }
 
-            var matchingCharacters = queryFieldService.GetMatchingCharacters(
-                referencePlayer: abilityHandlerPlayer,
-                locationSelf: ability.TargetLocation.Owner,
-                locationOpponent: ability.TargetLocation.Opponent,
-                filter: character => ability.Target(ability.AbilityIdentifier, null, character.CharacterIdentifier, null, null));
-            foreach (var character in matchingCharacters)
-            {
-                AddAppliedEffectToCharacter(ability.AbilityIdentifier, character.CharacterIdentifier);
-            }
-
-            // If new continuous abilities have been activated, this can change the game state and change the conditions for other applied effects.
-            // So re-run the applied effect service.
-            if (activeContinuousAbilities.Count > 0)
-            {
-                gameStateChangeTracker.MarkChanged();
-                UpdateAppliedEffects();
-            }
+        var matchingCharacters = queryFieldService.GetMatchingCharacters(
+            referencePlayer: abilityHandlerPlayer,
+            locationSelf: ability.TargetLocation.Owner,
+            locationOpponent: ability.TargetLocation.Opponent,
+            filter: character => ability.Target(ability.AbilityIdentifier, null, character.CharacterIdentifier, null, null));
+        foreach (var character in matchingCharacters)
+        {
+            AddAppliedEffectToCharacter(ability.AbilityIdentifier, character.CharacterIdentifier);
         }
     }
-    
+
     private bool AddAppliedEffectToCard(AbilityId abilityId, GameCardId cardId)
     {
         if (appliedEffectsToCards.TryGetValue(cardId, out var appliedEffects))
@@ -300,10 +272,133 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         return appliedEffects.Add(abilityId);
     }
 
-    private IList<RegisteredAbility> GetActiveRegisteredAbilities(EventProperties? eventProperties = null)
+    private List<RegisteredAbility> GetActiveRegisteredAbilities(EventProperties? eventProperties = null)
     {
         return abilityRepository.GetContinuousAbilities()
             .Where(ability => IsActive(ability, eventProperties))
             .ToList();
+    }
+
+    private void RemoveAppliedEffectsByAbility(RegisteredAbility ability)
+    {
+        // If the ability does not have a field effect, then it will only ever apply to itself.
+        if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field))
+        {
+            service.GetHandler(ability).Match(
+                card => RemoveAppliedEffectFromCard(ability.AbilityIdentifier, card),
+                character => RemoveAppliedEffectFromCharacter(ability.AbilityIdentifier, character),
+                player => RemoveAppliedEffectFromPlayer(ability.AbilityIdentifier, player));
+            return;
+        }
+
+        var abilityHandlerPlayer = service.GetHandlerPlayer(ability);
+        if (ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Player))
+        {
+            // If the ability affects a player, we check that the target location is not 0 (which would indicate it doesn't target said player at all),
+            // and if so we add the effect to the appropriate player(s) based on the target location flags.
+            if (ability.TargetLocation.Owner > Location.Unknown)
+            {
+                RemoveAppliedEffectFromPlayer(ability.AbilityIdentifier, abilityHandlerPlayer);
+            }
+
+            if (ability.TargetLocation.Opponent > Location.Unknown)
+            {
+                RemoveAppliedEffectFromPlayer(ability.AbilityIdentifier, Player.InvertPlayer(abilityHandlerPlayer));
+            }
+        }
+
+        // If the ability does not affect a player, get all matching cards and characters to its targeting condition.
+        // Then add the effect to all of those cards or characters.
+        var matchingCards = queryFieldService.GetMatchingCards(
+            referencePlayer: abilityHandlerPlayer,
+            locationSelf: ability.TargetLocation.Owner,
+            locationOpponent: ability.TargetLocation.Opponent,
+            filter: card => ability.Target(ability.AbilityIdentifier, card.FieldId, null, null, null));
+        foreach (var card in matchingCards)
+        {
+            RemoveAppliedEffectFromCard(ability.AbilityIdentifier, card.FieldId);
+        }
+
+        var matchingCharacters = queryFieldService.GetMatchingCharacters(
+            referencePlayer: abilityHandlerPlayer,
+            locationSelf: ability.TargetLocation.Owner,
+            locationOpponent: ability.TargetLocation.Opponent,
+            filter: character => ability.Target(ability.AbilityIdentifier, null, character.CharacterIdentifier, null, null));
+        foreach (var character in matchingCharacters)
+        {
+            RemoveAppliedEffectFromCharacter(ability.AbilityIdentifier, character.CharacterIdentifier);
+        }
+    }
+
+    private bool RemoveAppliedEffectFromCard(AbilityId abilityId, GameCardId cardId)
+    {
+        if (!appliedEffectsToCards.TryGetValue(cardId, out var appliedEffects))
+        {
+            return false;
+        }
+
+        return appliedEffects.Remove(abilityId);
+    }
+
+    private bool RemoveAppliedEffectFromCharacter(AbilityId abilityId, GameCharacterId characterId)
+    {
+        if (!appliedEffectsToCharacters.TryGetValue(characterId, out var appliedEffects))
+        {
+            return false;
+        }
+
+        return appliedEffects.Remove(abilityId);
+    }
+
+    private bool RemoveAppliedEffectFromPlayer(AbilityId abilityId, Player player)
+    {
+        if (!appliedEffectsToPlayers.TryGetValue(player, out var appliedEffects))
+        {
+            return false;
+        }
+
+        return appliedEffects.Remove(abilityId);
+    }
+
+    private void UpdateAppliedEffects(EventProperties? eventProperties = null)
+    {
+        if (gameStateVersionCache >= gameStateChangeTracker.Version)
+        {
+            // As the game state has not updated, we do not need to update the applied effects.
+            return;
+        }
+        
+        gameStateVersionCache = gameStateChangeTracker.Version;
+
+        var changes = 0;
+        var activeContinuousAbilities = GetActiveRegisteredAbilities(eventProperties).ToHashSet();
+        
+        // Remove applied effects that no longer apply.
+        var removedAbilities = previouslyActiveAbilities.Where(aId => activeContinuousAbilities.All(a => a != aId));
+        foreach (var ability in removedAbilities)
+        {
+            previouslyActiveAbilities.Remove(ability);
+            RemoveAppliedEffectsByAbility(ability);
+            changes++;
+        }
+        
+        // Remove from the activeContinuousAbilities list abilities that are already applied.
+        activeContinuousAbilities.RemoveWhere(previouslyActiveAbilities.Contains);
+        
+        // Handle applying all new applied effects from the list of new abilities that weren't meeting their condition before.
+        foreach (var ability in activeContinuousAbilities)
+        {
+            previouslyActiveAbilities.Add(ability);
+            AddAppliedEffectsByAbility(ability);
+            changes++;
+        }
+        
+        // If new continuous abilities have been activated, this can change the game state and change the conditions for other applied effects.
+        // So re-run the applied effect service.
+        if (changes > 0)
+        {
+            gameStateChangeTracker.MarkChanged();
+            UpdateAppliedEffects();
+        }
     }
 }

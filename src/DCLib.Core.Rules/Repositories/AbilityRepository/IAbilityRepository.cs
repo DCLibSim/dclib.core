@@ -283,7 +283,6 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The ID of the ability to register.</param>
     /// <param name="handler">The handler to assign to the ability.</param>
     /// <returns>The ID of the registered ability (same as input).</returns>
-    [MutatesGameState]
     public AbilityId RegisterAbility(AbilityId abilityId, AbilityHandler handler);
 
     /// <summary>
@@ -292,7 +291,6 @@ internal interface IAbilityRepository
     /// <param name="group">The global effect group.</param>
     /// <param name="resetInformation">The reset information, or null if not applicable.</param>
     /// <returns>True if the global activation count was registered successfully; otherwise, false.</returns>
-    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public bool RegisterGlobalActivationCount(GlobalEffectGroup group, ResetInformation? resetInformation = null);
 
     /// <summary>
@@ -301,7 +299,6 @@ internal interface IAbilityRepository
     /// <param name="group">The handler effect group.</param>
     /// <param name="resetInformation">The reset information, or null if not applicable.</param>
     /// <returns>True if the handler activation count was registered successfully; otherwise, false.</returns>
-    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public bool RegisterHandlerActivationCount(HandlerEffectGroup group, ResetInformation? resetInformation = null);
 
     /// <summary>
@@ -319,6 +316,7 @@ internal interface IAbilityRepository
     /// <returns>True if the ability was reset successfully; otherwise, false.</returns>
     [MutatesGameState]
     public bool ResetAbility(RegisteredAbility ability);
+
 
     /// <summary>
     /// Resets all abilities for a reset event.
@@ -375,6 +373,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The ability type to set.</param>
+    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     [MutatesGameState]
     public void SetAbilityType(AbilityId abilityId, AbilityType value);
 

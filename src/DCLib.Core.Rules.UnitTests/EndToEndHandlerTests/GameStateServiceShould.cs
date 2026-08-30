@@ -1,9 +1,9 @@
-namespace DCLib.Core.Rules.UnitTests;
+namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
-using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Services;
 using NSubstitute;
 
 public class GameStateServiceShould

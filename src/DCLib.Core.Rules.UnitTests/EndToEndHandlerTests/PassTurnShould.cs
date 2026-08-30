@@ -1,15 +1,15 @@
-namespace DCLib.Core.Rules.UnitTests;
+namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
-using Abstractions.Models;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Rules.Services;
+using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using DCLib.Core.Rules.Services;
+using DCLib.Core.Rules.StateServices;
 using NSubstitute;
-using StateServices;
 using Xunit;
 
 public class PassTurnShould
