@@ -37,7 +37,7 @@ public class PassTurnShould
         abilityService.SetEvent(abilityId, TriggerEvent.TurnEnd);
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
-        abilityService.SetOperation(abilityId, ((_, _, _, _, _, _, _) => { }));
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => { });
         abilityService.RegisterAbility(abilityId, characterId);
 
         // Mock choice to pass the turn
@@ -126,7 +126,7 @@ public class PassTurnShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var abilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
+        setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
@@ -141,12 +141,12 @@ public class PassTurnShould
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         // Operation restores memory by 3 (turn was passed -> memory -3, add 3 -> 0)
-        abilityService.SetOperation(abilityId, ((id, player, targetCards, targetChars, targetPlayer, triggerEvent, reasonAbility) => {
+        abilityService.SetOperation(abilityId, (id, player, targetCards, targetChars, targetPlayer, triggerEvent, reasonAbility) => {
             // Add memory back to the player
             var repo = setup.GetRequiredService<IGameStateRepository>();
             repo.AddMemory(new Player(0), 3);
             return 0;
-        }));
+        });
         abilityService.RegisterAbility(abilityId, characterId);
 
         // Mock chooser to pick PassTurnAction and to choose the triggered ability when required

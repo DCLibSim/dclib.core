@@ -304,7 +304,7 @@ public class TurnAndPhaseTransitionShould
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.RegisterAbility(abilityId, characterId);
-        abilityService.SetOperation(abilityId, ((_, _, _, _, _, _, _) => gameStateRepository.AddMemory(new Player(0), 3)));
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => gameStateRepository.AddMemory(new Player(0), 3));
         mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult<AbilityId?>(abilityId));
         
