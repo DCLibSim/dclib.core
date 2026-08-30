@@ -63,7 +63,7 @@ internal sealed partial class AbilityService : IAbilityService
             HandlerGroup: new HandlerEffectGroup(ability.Handler, ability.ActivationLimit.Group),
             GlobalGroup: null,
             Count: (int) ability.ActivationLimit.Count,
-            ResetEvent: GetResetEvent(resetType: ability.ActivationLimit.ResetType));
+            ResetEvent: GetResetEvent(resetType: ability.ActivationLimit.ResetType) | ResetEvent.LeaveZone);
 
         static ResetEvent GetResetEvent(AbilityCountResetType resetType)
         {
