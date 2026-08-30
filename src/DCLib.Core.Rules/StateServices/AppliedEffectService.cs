@@ -272,7 +272,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         return appliedEffects.Add(abilityId);
     }
 
-    private IList<RegisteredAbility> GetActiveRegisteredAbilities(EventProperties? eventProperties = null)
+    private List<RegisteredAbility> GetActiveRegisteredAbilities(EventProperties? eventProperties = null)
     {
         return abilityRepository.GetContinuousAbilities()
             .Where(ability => IsActive(ability, eventProperties))

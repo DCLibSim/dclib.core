@@ -3,9 +3,9 @@ namespace DCLib.Core.Rules.Repositories.AbilityRepository;
 using Abstractions.Delegates;
 using Abstractions.Models;
 using Abstractions.Types;
-using Models;
 using Rules.Models;
 using Abstractions.Services.AbilityService.Models;
+using EffectFlagRepository.Models;
 using GameStateChangeTracker;
 
 internal interface IAbilityRepository
@@ -165,6 +165,13 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The trigger event.</returns>
     public TriggerEvent GetEvent(AbilityId abilityId);
+    
+    /// <summary>
+    /// Gets all registered event hook abilities based on the trigger event. 
+    /// </summary>
+    /// <param name="triggerEvent">The trigger event that is required.</param>
+    /// <returns>A list of event hooks that would trigger off an event.</returns>
+    public IEnumerable<RegisteredAbility> GetEventHooksByEvent(TriggerEvent triggerEvent);
 
     /// <summary>
     /// Gets the handler for the specified ability.
@@ -276,7 +283,6 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The ID of the ability to register.</param>
     /// <param name="handler">The handler to assign to the ability.</param>
     /// <returns>The ID of the registered ability (same as input).</returns>
-    [MutatesGameState]
     public AbilityId RegisterAbility(AbilityId abilityId, AbilityHandler handler);
 
     /// <summary>
@@ -285,7 +291,6 @@ internal interface IAbilityRepository
     /// <param name="group">The global effect group.</param>
     /// <param name="resetInformation">The reset information, or null if not applicable.</param>
     /// <returns>True if the global activation count was registered successfully; otherwise, false.</returns>
-    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public bool RegisterGlobalActivationCount(GlobalEffectGroup group, ResetInformation? resetInformation = null);
 
     /// <summary>
@@ -294,7 +299,6 @@ internal interface IAbilityRepository
     /// <param name="group">The handler effect group.</param>
     /// <param name="resetInformation">The reset information, or null if not applicable.</param>
     /// <returns>True if the handler activation count was registered successfully; otherwise, false.</returns>
-    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public bool RegisterHandlerActivationCount(HandlerEffectGroup group, ResetInformation? resetInformation = null);
 
     /// <summary>
@@ -313,6 +317,24 @@ internal interface IAbilityRepository
     [MutatesGameState]
     public bool ResetAbility(RegisteredAbility ability);
 
+
+    /// <summary>
+    /// Resets all abilities for a reset event.
+    /// </summary>
+    /// <param name="resetEvent">The reset event occurring.</param>
+    /// <returns>The abilities that got reset.</returns>
+    [MutatesGameState]
+    public IEnumerable<RegisteredAbility> ResetAbilities(ResetEvent resetEvent);
+    
+    /// <summary>
+    /// Resets all the abilities for specific handlers (cards or characters).
+    /// </summary>
+    /// <param name="handlers">The handlers that we should reset the abilities for.</param>
+    /// <param name="resetEvent">The reset event occurring.</param>
+    /// <returns>The abilities that got reset.</returns>
+    [MutatesGameState]
+    public IEnumerable<RegisteredAbility> ResetAbilitiesForHandlers(IEnumerable<AbilityHandler> handlers, ResetEvent resetEvent);
+
     /// <summary>
     /// Resets all activation counts for the specified reset event.
     /// </summary>
@@ -322,12 +344,13 @@ internal interface IAbilityRepository
     public bool ResetActivationCounts(ResetEvent resetEvent);
 
     /// <summary>
-    /// Resets all abilities for a reset event.
+    /// Resets all activation counts attached to specific handlers for the specified reset event.
     /// </summary>
+    /// <param name="handlers">The handlers that we should reset for.</param>
     /// <param name="resetEvent">The reset event occurring.</param>
-    /// <returns>The abilities that got reset.</returns>
-    [MutatesGameState]
-    public IEnumerable<RegisteredAbility> ResetAbilities(ResetEvent resetEvent);
+    /// <returns>True if activation counts were reset; otherwise, false.</returns>
+    /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
+    public bool ResetActivationCountsForHandlers(IEnumerable<AbilityHandler> handlers, ResetEvent resetEvent);
 
     /// <summary>
     /// Sets the activation function for the specified ability.
@@ -351,6 +374,7 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The ability type to set.</param>
     /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
+    [MutatesGameState]
     public void SetAbilityType(AbilityId abilityId, AbilityType value);
 
     /// <summary>

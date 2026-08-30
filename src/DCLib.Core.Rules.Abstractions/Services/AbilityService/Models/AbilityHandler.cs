@@ -4,10 +4,10 @@ using Abstractions.Models;
 using Types;
 
 /// <summary>
-/// A discriminated union between either a <see cref="GameCard"/> or a <see cref="GameCharacter"/>.
+/// A discriminated union between either a <see cref="GameCard"/> or a <see cref="GameCharacter"/> or <see cref="Player"/>.
 /// It is used for determining the handler of an ability.
 /// </summary>
-public readonly struct AbilityHandler
+public readonly record struct AbilityHandler
 {
     private readonly GameCardId? card;
 

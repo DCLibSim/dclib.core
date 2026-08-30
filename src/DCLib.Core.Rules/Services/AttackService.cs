@@ -1,15 +1,14 @@
-namespace DCLib.Core.Rules.StateServices;
+namespace DCLib.Core.Rules.Services;
 
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Types;
-using Abstractions.Services.GameStateService.Types;
-using AtomicActions;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Services.GameStateService.Types;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.AtomicActions;
 using DCLib.Core.Rules.FieldQueryUtilities;
-using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using Services;
+using StateServices;
 
 /// <summary>
 /// Provides the functionality to check what attacks are legal and begin attacks.
@@ -17,41 +16,41 @@ using Services;
 internal sealed class AttackService
 {
     private readonly IAppliedEffectService appliedEffectService;
-    private readonly IAbilityService abilityService;
     private readonly AtomicActionService atomicActionService;
     private readonly CharacterQueryService characterQueryService;
-    private readonly IGameCardRepository gameCardRepository;
+    private readonly ICardQueryService cardQueryService;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
     private readonly MoveZoneService moveZoneService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly QueryFieldService queryFieldService;
     private QuickActivateService quickActivateService;
+    private readonly ResetService resetService;
 
     public AttackService(
         IAppliedEffectService appliedEffectService,
-        IAbilityService abilityService,
         AtomicActionService atomicActionService,
         CharacterQueryService characterQueryService,
-        IGameCardRepository gameCardRepository,
+        ICardQueryService cardQueryService,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
         MoveZoneService moveZoneService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
         QueryFieldService queryFieldService,
-        QuickActivateService quickActivateService)
+        QuickActivateService quickActivateService,
+        ResetService resetService)
     {
         this.appliedEffectService = appliedEffectService;
-        this.abilityService = abilityService;
         this.atomicActionService = atomicActionService;
         this.characterQueryService = characterQueryService;
-        this.gameCardRepository = gameCardRepository;
+        this.cardQueryService = cardQueryService;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
         this.moveZoneService = moveZoneService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
         this.queryFieldService = queryFieldService;
         this.quickActivateService = quickActivateService;
+        this.resetService = resetService;
     }
 
     public Task ActivateCounterEffect(Player defendingPlayer, GameCharacter? attacker,  Player attackingPlayer, CancellationToken cancellationToken = default)
@@ -213,7 +212,8 @@ internal sealed class AttackService
             TargetCharacters = [attacker.CharacterIdentifier, attackTarget.CharacterIdentifier],
             EventReason = Reason.Battle,
         });
-
+        
+        resetService.ResetAllForEvent(ResetEvent.BattleEnd);
         return true;
     }
 
@@ -245,6 +245,14 @@ internal sealed class AttackService
             moveZoneService.DeleteCharacters([attacker], Reason.Battle);
         }
         
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvent = TriggerEvent.EndOfBattle,
+            TargetCharacters = [attacker.CharacterIdentifier],
+            EventReason = Reason.Battle
+        });
+        
+        resetService.ResetAllForEvent(ResetEvent.BattleEnd);
         return true;
     }
 
@@ -256,8 +264,7 @@ internal sealed class AttackService
             return null;
         }
         
-        var topSecurityCard = gameCardRepository.Get(securityCards.First())
-            ?? throw new InvalidOperationException("Could not find top security card despite card being in security.");
+        var topSecurityCard = cardQueryService.GetCardById(securityCards.First());
         RemoveSecurityCard(topSecurityCard, attackingPlayer);
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
@@ -293,8 +300,7 @@ internal sealed class AttackService
     private int GetCharacterPower(GameCharacter character)
     {
         // TODO: Change this to get DP directly from the Character, rather than the Card. The DP can be impacted by applied effects as well.
-        var card = gameCardRepository.Get(character.TopCard)
-            ?? throw new InvalidOperationException($"Top card {character.TopCard} was not found.");
+        var card = cardQueryService.GetCardById(character.TopCard);
         return card.CardData.DP;
     }
 
@@ -371,17 +377,13 @@ internal sealed class AttackService
         }
         else if (attackState?.TargetPlayer is not null)
         {
-            if (HasSecurity(attackState.TargetPlayer.Value))
-            {
-                // Proceed to performing securities.
-                gameStateRepository.AdvanceToAttackStep(AttackStep.RevealSecurity);
-            }
-            else
-            {
-                // If there is no security, 
-                // Proceed to registering the victory condition.
-                gameStateRepository.AdvanceToAttackStep(AttackStep.Player);
-            }
+            // If there is no security, 
+            // Proceed to registering the victory condition.
+            // Proceed to performing securities.
+            var nextAttackStep = HasSecurity(attackState.TargetPlayer.Value)
+                ? AttackStep.RevealSecurity
+                : AttackStep.Player;
+            gameStateRepository.AdvanceToAttackStep(nextAttackStep);
         }
         else
         {
@@ -439,7 +441,6 @@ internal sealed class AttackService
 
     public bool FinishAttack()
     {
-        abilityService.ResetAbilities(ResetEvent.AttackEnd);
         return gameStateRepository.FinishAttack();
     }
 

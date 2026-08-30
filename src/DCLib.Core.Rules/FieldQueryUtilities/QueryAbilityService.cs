@@ -108,7 +108,18 @@ internal sealed class QueryAbilityService : IQueryAbilityService
 
         bool CharacterMatchesLocation(GameCharacterId gameCharacterId)
         {
-            return (gameFieldRepository.GetCharacterLocation(gameCharacterId) & ability.Location & Location.Field) > 0;
+            var characterLocation = gameFieldRepository.GetCharacterLocation(gameCharacterId);
+            if ((characterLocation & Location.Field) > 0)
+            {
+                return (ability.Location & Location.Field) > 0;
+            }
+            else if (characterLocation.HasFlag(Location.Removed))
+            {
+                // TODO: Check that the top card is in the same location it was when this ability was triggered.
+                return true;
+            }
+
+            return false;
         }
     }
 

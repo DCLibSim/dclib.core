@@ -1,4 +1,4 @@
-namespace DCLib.Core.Rules.Repositories.AbilityRepository.Models;
+namespace DCLib.Core.Rules.Repositories.EffectFlagRepository.Models;
 
 /// <summary>
 /// A global group to assign a flag or count limit to, used as a key. 

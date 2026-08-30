@@ -30,6 +30,7 @@ public sealed class PuzzleHandler
     private readonly IDigivolutionService digivolutionService;
     private readonly AttackService attackService;
     private readonly MoveZoneService moveZoneService;
+    private readonly ResetService resetService;
 
     /// <summary>
     /// Default constructor for creating a puzzle handler.
@@ -50,6 +51,7 @@ public sealed class PuzzleHandler
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.characterService = serviceProvider.GetRequiredService<CharacterQueryService>();
         this.digivolutionService = serviceProvider.GetRequiredService<IDigivolutionService>();
+        this.resetService = serviceProvider.GetRequiredService<ResetService>();
         this.turnService = serviceProvider.GetRequiredService<ITurnService>();
     }
 
@@ -70,6 +72,7 @@ public sealed class PuzzleHandler
             return;
         }
 
+        resetService.ResetAllForEvent(ResetEvent.StackResolved);
         moveZoneService.ClearSavedRemovedCharacters();
         
         // If an attack is in process and has changed something, we should return to make sure we repeat the entire handler orchestration.
@@ -285,6 +288,7 @@ public sealed class PuzzleHandler
                 return true;
             case AttackStep.AttackCleanup:
                 // Clear out all attack step values, (attack target, attacker, and reset all abilities that get cleaned up at the end of an attack).
+                resetService.ResetAllForEvent(ResetEvent.AttackEnd);
                 return attackService.FinishAttack();
             case null:
                 break;
@@ -487,7 +491,7 @@ public sealed class PuzzleHandler
             turnService.StartNewTurn();
             
             // Reset abilities at the end of a turn.
-            abilityService.ResetAbilities(ResetEvent.TurnEnd);
+            resetService.ResetAllForEvent(ResetEvent.TurnEnd);
 
             // Noting, effects do not trigger here so there is no player decisions to be made and return back to.
             return false;

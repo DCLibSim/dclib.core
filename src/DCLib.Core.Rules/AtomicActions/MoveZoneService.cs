@@ -41,7 +41,10 @@ internal sealed class MoveZoneService
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
+    private readonly ResetService resetService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
+
+    private readonly List<GameCardId> cardsMovedSinceLastStackResolved = new();
 
     public MoveZoneService(
         IAppliedEffectService appliedEffectService,
@@ -49,6 +52,7 @@ internal sealed class MoveZoneService
         IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
+        ResetService resetService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.appliedEffectService = appliedEffectService;
@@ -56,6 +60,7 @@ internal sealed class MoveZoneService
         this.gameCharacterRepository = gameCharacterRepository;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
+        this.resetService = resetService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
     
@@ -68,6 +73,14 @@ internal sealed class MoveZoneService
         if ((topCard.CardData.CardType | gameCard.CardData.CardType).HasFlag(CardTypes.Token))
         {
             return false;
+        }
+
+        // If the card is not moving between the same character, then we need to fire off all LeaveZone reset events.
+        var existingCharacter = gameCharacterRepository.GetCharacterFromCard(gameCard.FieldId)?.CharacterIdentifier;
+        if (existingCharacter is null || existingCharacter.Value != gameCharacter.CharacterIdentifier)
+        {
+            resetService.ResetEventForCards([gameCard.FieldId], ResetEvent.LeaveZone);
+            cardsMovedSinceLastStackResolved.Add(gameCard.FieldId);
         }
 
         // Attempt to add the card to the character's top card stack. If this fails, then the card should not be moved, and the character should not be updated.
@@ -86,11 +99,14 @@ internal sealed class MoveZoneService
 
     public int ClearSavedRemovedCharacters()
     {
-        var removedCharacters = gameFieldRepository.ClearRemovedCharacters();
         var attackState = gameStateRepository.GetAttackState();
+        var removedCharacters = gameFieldRepository.ClearRemovedCharacters()
+            .Where(RemoveCharacter);
         
-        return removedCharacters
-            .Count(RemoveCharacter);
+        resetService.ResetEventForCharacters(removedCharacters, ResetEvent.LeaveZoneStackResolved);
+        resetService.ResetEventForCards(cardsMovedSinceLastStackResolved, ResetEvent.LeaveZoneStackResolved);
+        
+        return removedCharacters.Count();
 
         bool RemoveCharacter(GameCharacterId gameCharacterId)
         {
@@ -118,6 +134,7 @@ internal sealed class MoveZoneService
     {
         var results = gameCharacters.Select(c => (GameCharacter: c, Result: TrashCharacter(c))) 
             .Where(r => r.Result);
+        resetService.ResetEventForCharacters(results.Select(r => r.GameCharacter.CharacterIdentifier), ResetEvent.LeaveZone);
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Deleted,
@@ -145,6 +162,8 @@ internal sealed class MoveZoneService
         var character = gameCharacterRepository.Create(gameCard.FieldId);
         gameFieldRepository.AddCharacter(toField, character.CharacterIdentifier, location);
         gameFieldRepository.MoveCard(gameCard.FieldId, location | Location.TopCard);
+        cardsMovedSinceLastStackResolved.Add(gameCard.FieldId);
+        resetService.ResetEventForCards([gameCard.FieldId], ResetEvent.LeaveZone);
         return character;
     }
     
@@ -154,8 +173,14 @@ internal sealed class MoveZoneService
 
         // Draw any number of cards from the top of the deck up to number.
         var topCards = gameFieldRepository.GetCardsInDeck(player).Take(number);
-        var moved = topCards.Select(c => gameFieldRepository.MoveCard(c, Location.Hand));
-        return moved.Count(s => s);
+        var moved = topCards.Select(c => (GameCardId: c, Result: gameFieldRepository.MoveCard(c, Location.Hand)));
+
+        var successfullyMovedCards = moved
+            .Where(cr => cr.Result)
+            .Select(cr => cr.GameCardId);
+        cardsMovedSinceLastStackResolved.AddRange(successfullyMovedCards);
+        resetService.ResetEventForCards(successfullyMovedCards, ResetEvent.LeaveZone);
+        return successfullyMovedCards.Count();
         
         // TODO: Trigger events fired from drawing cards.
     }
@@ -169,10 +194,17 @@ internal sealed class MoveZoneService
 
     public int TrashCards(IEnumerable<GameCard> cardsToTrash, Reason eventReason = Reason.None)
     {
-        return cardsToTrash.Select(c => MoveCardBetweenZones(c, Location.Trash))
-            .Count(moved => moved is MovedStatus.Moved or MovedStatus.Token);
-        
+        var successfullyMoved = cardsToTrash.Select(c => (GameCard: c, MovedResult: MoveCardBetweenZones(c, Location.Trash)))
+            .Where(mr => mr.MovedResult is MovedStatus.Moved or MovedStatus.Token);
+
+        var movedCards = successfullyMoved.Select(mr => mr.GameCard.FieldId);
+        resetService.ResetEventForCards(movedCards, ResetEvent.LeaveZone);
+        cardsMovedSinceLastStackResolved.AddRange(movedCards);
+
+        return successfullyMoved.Count();
+
         // TODO: Trigger events fired from sending to trash.
+        // TODO: Reset with ResetEvent.LeaveZone for all cards trashed. This must be done *after* triggering effects.
     }
 
     public bool TrashCharacter(GameCharacter character) =>

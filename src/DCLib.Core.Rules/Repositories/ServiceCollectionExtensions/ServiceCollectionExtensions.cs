@@ -2,6 +2,7 @@
 
 using AbilityRepository;
 using AbilityStackRepository;
+using EffectFlagRepository;
 using GameCardRepository;
 using GameCharacterRepository;
 using GameFieldRepository;
@@ -23,6 +24,9 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection RegisterGameRepositories(this IServiceCollection serviceBuilder)
     {
         serviceBuilder.TryAddScoped<IGameStateChangeTracker, GameStateChangeTracker>();
+        
+        // Effect Flags are not considered part of the game state and do not need to be tracked.
+        serviceBuilder.TryAddScoped<IEffectFlagRepository, EffectFlagRepository>();
         
         // Register repositories as tracked repositories, to update game state when mutated.
         serviceBuilder.RegisterTrackedRepository<IAbilityRepository, AbilityRepository>();

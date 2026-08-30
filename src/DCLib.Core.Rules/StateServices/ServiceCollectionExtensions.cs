@@ -2,6 +2,7 @@ namespace DCLib.Core.Rules.StateServices;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Services;
 
 internal static class ServiceCollectionExtensions
 {
@@ -11,6 +12,7 @@ internal static class ServiceCollectionExtensions
         serviceBuilder.TryAddScoped<IManualAbilityService, ManualAbilityService>();
         serviceBuilder.TryAddScoped<ITriggeredAbilityStackService, TriggeredAbilityStackService>();
         serviceBuilder.TryAddScoped<AttackService>();
+        serviceBuilder.TryAddScoped<ResetService>();
         return serviceBuilder;
     }
 }

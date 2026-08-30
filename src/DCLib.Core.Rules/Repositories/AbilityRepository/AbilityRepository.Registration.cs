@@ -105,6 +105,9 @@ internal partial class AbilityRepository
             case AbilityType.Security:
                 securityAbilities.Add(registeredAbility);
                 break;
+            case AbilityType.EventHook:
+                eventHooks.Add(registeredAbility);
+                break;
             case AbilityType.Unknown:
             default:
                 throw new ArgumentOutOfRangeException(nameof(ability.AbilityType), "Cannot register an ability without an Ability Type.");
@@ -183,17 +186,36 @@ internal partial class AbilityRepository
         }
 
         return resetList;
+    }
 
-        bool ReduceResetCountdown(AbilityId abilityId)
+    public IEnumerable<RegisteredAbility> ResetAbilitiesForHandlers(IEnumerable<AbilityHandler> handlers, ResetEvent resetEvent)
+    {
+        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetEvent & ev) > 0);
+        var resetList = new List<RegisteredAbility>();
+        foreach (var singleResetEvent in resetEvents)
         {
-            var resetCountdown = abilityResetCountdown.GetValueOrDefault(abilityId, 0);
-            if (resetCountdown <= 0)
+            // Clone the list.
+            var resetListIds = abilitiesToReset[singleResetEvent]
+                .Where(IsHandlerToReset)
+                .Where(ReduceResetCountdown)
+                .ToList();
+            if (resetListIds.Count == 0)
             {
-                return true;
+                continue;
             }
 
-            abilityResetCountdown[abilityId] -= 1;
-            return false;
+            var resetAbilityList = resetListIds.Select(GetRegisteredAbilityById).OfType<RegisteredAbility>();
+            var successfulResets = resetAbilityList.Where(ResetAbility);
+            resetList.AddRange(successfulResets);
+        }
+
+        return resetList;
+
+        bool IsHandlerToReset(AbilityId abilityId)
+        {
+            // Make sure that the ability's handler belongs to the handler list.
+            var ability = GetRegisteredAbilityById(abilityId);
+            return ability is not null && handlers.Contains(ability.Handler);
         }
     }
 
@@ -223,5 +245,17 @@ internal partial class AbilityRepository
             AbilityType.Counter => counterAbilities.Remove(ability),
             _ => false,
         };
+    }
+    
+    private bool ReduceResetCountdown(AbilityId abilityId)
+    {
+        var resetCountdown = abilityResetCountdown.GetValueOrDefault(abilityId, 0);
+        if (resetCountdown <= 0)
+        {
+            return true;
+        }
+
+        abilityResetCountdown[abilityId] -= 1;
+        return false;
     }
 }

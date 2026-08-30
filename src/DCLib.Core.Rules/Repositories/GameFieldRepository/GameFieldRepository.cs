@@ -143,7 +143,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         }
 
         var owner = playerFields.Values
-            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId)) ?
+            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId) || f.Removed.Contains(characterId)) ?
             .Player;
         if (!owner.HasValue)
         {

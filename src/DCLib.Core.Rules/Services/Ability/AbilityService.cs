@@ -4,11 +4,11 @@ using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
-using DCLib.Core.Rules.Repositories.AbilityRepository.Models;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
 using FieldQueryUtilities;
 using DCLib.Core.Rules.Services;
+using Repositories.EffectFlagRepository.Models;
 
 internal sealed partial class AbilityService : IAbilityService
 {
@@ -43,7 +43,6 @@ internal sealed partial class AbilityService : IAbilityService
         {
             return ability.AbilityType switch
             {
-                AbilityType.Immediate => throw new InvalidOperationException("All immediate abilities should have a corresponding activation limit."),
                 _ => (HandlerGroup: null, GlobalGroup: null, Count: 0, ResetEvent: ResetEvent.None)
             };
         }
@@ -63,7 +62,7 @@ internal sealed partial class AbilityService : IAbilityService
             HandlerGroup: new HandlerEffectGroup(ability.Handler, ability.ActivationLimit.Group),
             GlobalGroup: null,
             Count: (int) ability.ActivationLimit.Count,
-            ResetEvent: GetResetEvent(resetType: ability.ActivationLimit.ResetType));
+            ResetEvent: GetResetEvent(resetType: ability.ActivationLimit.ResetType) | ResetEvent.LeaveZone);
 
         static ResetEvent GetResetEvent(AbilityCountResetType resetType)
         {
