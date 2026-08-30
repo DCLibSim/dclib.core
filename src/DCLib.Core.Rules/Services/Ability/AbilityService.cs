@@ -43,7 +43,6 @@ internal sealed partial class AbilityService : IAbilityService
         {
             return ability.AbilityType switch
             {
-                AbilityType.Immediate => throw new InvalidOperationException("All immediate abilities should have a corresponding activation limit."),
                 _ => (HandlerGroup: null, GlobalGroup: null, Count: 0, ResetEvent: ResetEvent.None)
             };
         }
