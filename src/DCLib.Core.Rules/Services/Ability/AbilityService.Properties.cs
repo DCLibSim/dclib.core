@@ -32,6 +32,11 @@ internal partial class AbilityService
         abilityRepository.SetActivation(abilityId, activation);
     }
 
+    public void SetActivationLimit(AbilityId abilityId, ActivationCountLimit? value)
+    {
+        abilityRepository.SetActivationLimit(abilityId, value);
+    }
+
     public void SetCondition(AbilityId abilityId, ConditionFunc condition)
     {
         abilityRepository.SetCondition(abilityId, condition);

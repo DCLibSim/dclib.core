@@ -30,6 +30,7 @@ internal interface IAbilityService
     public AbilityId RegisterAbility(AbilityId abilityId, AbilityHandler handler);
     public void SetCondition(AbilityId abilityId, ConditionFunc condition);
     public void SetActivation(AbilityId abilityId, ConditionFunc activation);
+    public void SetActivationLimit(AbilityId abilityId, ActivationCountLimit? value);
     public void SetEffect(AbilityId abilityId, AppliedEffect effect);
     public void SetOperation(AbilityId abilityId, OperationAction? operation);
     public void SetOperation(AbilityId abilityId, OperationFunc? operation);
