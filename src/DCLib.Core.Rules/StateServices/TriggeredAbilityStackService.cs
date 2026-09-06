@@ -66,7 +66,9 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
         // Fire off all event hooks, as event hooks are mandatory and are not allowed to mutate game state
         // we can fire all of them off in any order.
         var eventHooks = abilityRepository.GetEventHooksByEvent(properties.TriggerEvent)
-            .Where(ability => queryAbilityService.IsHandlerInLocation(ability) && queryAbilityService.IsSatisfyCondition(ability, properties))
+            .Where(ability => queryAbilityService.IsHandlerInLocation(ability)
+                              && queryAbilityService.IsSatisfyCondition(ability, properties)
+                              && IsFieldOrSatisfySingle(ability, properties))
             .Select(ability => ability.Operation?.Invoke(
                 ability: ability.AbilityIdentifier,
                 user: queryAbilityService.GetHandlerPlayer(ability),
@@ -83,7 +85,9 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
         foreach (var ability in abilities)
         {
             // Check ability's handler is in the correct location and its trigger condition is satisfied.
-            if (!queryAbilityService.IsHandlerInLocation(ability) || !queryAbilityService.IsSatisfyCondition(ability, properties))
+            if (!queryAbilityService.IsHandlerInLocation(ability)
+                || !queryAbilityService.IsSatisfyCondition(ability, properties)
+                || !IsFieldOrSatisfySingle(ability, properties))
             {
                 continue;
             }
@@ -135,5 +139,15 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
         // Regardless of whether the activation was successful, the ability was successfully popped
         // from the stack.
         return true;
+    }
+
+    private bool IsFieldOrSatisfySingle(RegisteredAbility ability, EventProperties properties)
+    {
+        var handler = queryAbilityService.GetHandler(ability);
+        return ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field)
+            || handler.Match(
+                crd => properties.TargetCards.Contains(crd),
+                chr =>  properties.TargetCharacters.Contains(chr),
+                _ => false);
     }
 }

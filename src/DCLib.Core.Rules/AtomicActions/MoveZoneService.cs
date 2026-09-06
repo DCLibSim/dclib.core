@@ -97,6 +97,21 @@ internal sealed class MoveZoneService
         return gameFieldRepository.MoveCard(gameCard.FieldId, characterLocation | Location.TopCard);
     }
 
+    public int AddToHand(IEnumerable<GameCard> cardsToReturn, Reason eventReason = Reason.None)
+    {
+        var successfullyMoved = cardsToReturn.Select(c => (GameCard: c, MovedResult: MoveCardBetweenZones(c, Location.Hand)))
+            .Where(mr => mr.MovedResult is MovedStatus.Moved or MovedStatus.Token);
+        
+        var movedCards = successfullyMoved.Select(mr => mr.GameCard.FieldId);
+        resetService.ResetEventForCards(movedCards, ResetEvent.LeaveZone);
+        cardsMovedSinceLastStackResolved.AddRange(movedCards);
+
+        return successfullyMoved.Count();
+
+        // TODO: Trigger events fired from adding to hand.
+        // TODO: Reset with ResetEvent.LeaveZone for all cards trashed. This must be done *after* triggering effects.
+    }
+
     public int ClearSavedRemovedCharacters()
     {
         var attackState = gameStateRepository.GetAttackState();
@@ -262,7 +277,9 @@ internal sealed class MoveZoneService
         {
             if (character.TopCard == gameCard.FieldId)
             {
-                gameCharacterRepository.RemoveTopCard(character.CharacterIdentifier);
+                // As the MoveCharacterOutOfField method does not call this method, it is safe to simply remove the character
+                // from the game. As if a character is already removed, this is a repeated call to move the card again.
+                gameCharacterRepository.Remove(character.CharacterIdentifier);
             }
             else if (character.DigivolutionCards.Contains(gameCard.FieldId))
             {

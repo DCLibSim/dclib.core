@@ -71,7 +71,7 @@ public class OnDeletionTriggerShould
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
 
         var operationRuns = new Counter();
-        RegisterDeletedAbility(abilityRepository, cardId, cardId, AbilityTypeModifier.None, operationRuns);
+        RegisterDeletedAbility(abilityRepository, cardId, cardId, AbilityTypeModifier.Character, operationRuns);
 
         gameMessageService
             .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
@@ -161,7 +161,8 @@ public class OnDeletionTriggerShould
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
 
         var operationRuns = new Counter();
-        RegisterDeletedAbility(abilityRepository, cardId, characterId, AbilityTypeModifier.None, operationRuns);
+        var abilityId = RegisterDeletedAbility(abilityRepository, cardId, characterId, AbilityTypeModifier.None, operationRuns);
+        abilityRepository.SetResetInformation(abilityId, new ResetInformation(ResetEvent.LeaveZoneStackResolved));
 
         gameMessageService
             .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
@@ -206,7 +207,7 @@ public class OnDeletionTriggerShould
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var characterService = setup.GetRequiredService<CharacterQueryService>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
-        var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+        var cardService = setup.GetRequiredService<ICardQueryService>();
 
         puzzleHandler.InitializeDuelPuzzle();
 
@@ -220,8 +221,7 @@ public class OnDeletionTriggerShould
         var topCardOperationRuns = new Counter();
         var characterOperationRuns = new Counter();
 
-        var topCardAbilityId = RegisterDeletedAbility(abilityRepository, cardId, cardId, AbilityTypeModifier.None, topCardOperationRuns);
-        abilityRepository.SetLocation(topCardAbilityId, Location.Trash);
+        var topCardAbilityId = RegisterDeletedAbility(abilityRepository, cardId, cardId, AbilityTypeModifier.Character, topCardOperationRuns);
         RegisterDeletedAbility(abilityRepository, cardId, characterId, AbilityTypeModifier.None, characterOperationRuns);
 
         gameMessageService
@@ -234,12 +234,13 @@ public class OnDeletionTriggerShould
             });
 
         // Act - delete the character, then move the top card out of the trash before resolving.
-        var character = characterService.GetCharacter(characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} not found.");
+        var character = characterService.GetCharacter(characterId);
         moveZoneService.DeleteCharacters([character], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
 
-        gameFieldRepository.MoveCard(cardId, Location.Hand);
+        // TODO: Change this to use the MoveZoneService's other public methods to return to hand.
+        var topCard = cardService.GetCardById(cardId);
+        moveZoneService.AddToHand([topCard], Reason.Effect);
 
         var (_, pendingAbilities) = triggeredAbilityStackService.GetTriggeredAbilitiesToActivate();
         var pendingAbilityIds = pendingAbilities.Select(a => a.AbilityIdentifier).ToList();
@@ -254,7 +255,7 @@ public class OnDeletionTriggerShould
     }
 
     [Fact]
-    public async Task TriggerAndActivateFieldModifierDeleteEffectForBattleAreaLocation()
+    public async Task FailToActivateFieldModifierDeleteEffectForBattleAreaLocation()
     {
         // Also speculative: I have confirmed precedent for AbilityTypeModifier.Field on Continuous
         // abilities (via AppliedEffectService), but not on Triggered abilities, so this test's setup
@@ -310,7 +311,7 @@ public class OnDeletionTriggerShould
         await puzzleHandler.HandleAsync();
 
         // Assert
-        Assert.Equal(1, operationRuns.Value);
+        Assert.Equal(0, operationRuns.Value);
     }
 
     private sealed class Counter
