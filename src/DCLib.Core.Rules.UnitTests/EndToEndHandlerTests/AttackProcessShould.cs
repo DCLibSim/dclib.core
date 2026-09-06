@@ -102,6 +102,7 @@ public sealed class AttackProcessShould
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityId = abilityService.CreateAbility(new GameCardId());
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
+        abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetEvent(abilityId, TriggerEvent.SecurityRemoved);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => securityRemovedTriggered = true);
         abilityService.RegisterAbility(abilityId, new Player(1));

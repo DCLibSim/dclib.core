@@ -25,6 +25,7 @@ public class GameStateServiceShould
         // Register an ability that triggers on TurnStart
         var abilityId = abilityService.CreateAbility(new GameCardId()); // dummy source
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
+        abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetEvent(abilityId, TriggerEvent.TurnStart);
         // Set a condition that always returns true
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);

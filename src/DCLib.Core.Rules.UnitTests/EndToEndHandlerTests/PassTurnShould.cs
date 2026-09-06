@@ -37,6 +37,7 @@ public class PassTurnShould
         abilityService.SetEvent(abilityId, TriggerEvent.TurnEnd);
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
+        abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => { });
         abilityService.RegisterAbility(abilityId, characterId);
 
@@ -140,6 +141,7 @@ public class PassTurnShould
         abilityService.SetEvent(abilityId, TriggerEvent.TurnEnd);
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
+        abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         // Operation restores memory by 3 (turn was passed -> memory -3, add 3 -> 0)
         abilityService.SetOperation(abilityId, (id, player, targetCards, targetChars, targetPlayer, triggerEvent, reasonAbility) => {
             // Add memory back to the player

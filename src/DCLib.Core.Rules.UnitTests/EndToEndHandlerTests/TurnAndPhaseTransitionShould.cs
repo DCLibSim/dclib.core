@@ -174,6 +174,7 @@ public class TurnAndPhaseTransitionShould
         // Create a TurnStart ability
         var abilityId = abilityService.CreateAbility(new GameCardId());
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
+        abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetEvent(abilityId, TriggerEvent.TurnStart);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => { });
@@ -209,6 +210,7 @@ public class TurnAndPhaseTransitionShould
         // Create a DrawStart ability
         var abilityId = abilityService.CreateAbility(new GameCardId());
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
+        abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetEvent(abilityId, TriggerEvent.DrawStart);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => { });
@@ -257,6 +259,7 @@ public class TurnAndPhaseTransitionShould
         // Create a MainStart ability
         var abilityId = abilityService.CreateAbility(new GameCardId());
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
+        abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetEvent(abilityId, TriggerEvent.MainStart);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => { });
@@ -303,6 +306,7 @@ public class TurnAndPhaseTransitionShould
         abilityService.SetEvent(abilityId, TriggerEvent.TurnEnd);
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
+        abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.RegisterAbility(abilityId, characterId);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => gameStateRepository.AddMemory(new Player(0), 3));
         mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
