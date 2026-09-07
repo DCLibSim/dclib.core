@@ -115,7 +115,8 @@ internal sealed class QueryAbilityService : IQueryAbilityService
             }
             else if (characterLocation.HasFlag(Location.Removed))
             {
-                // TODO: Check that the top card is in the same location it was when this ability was triggered.
+                // Current rules state that the only card that matters for inherited and linked effects is the top card of the character.
+                // The source cards for these effects do not matter, so simply check that the top card has not been moved out of the location.
                 var nonCharacterLocation = characterLocation & ~(Location.Removed | Location.Field);
                 if (nonCharacterLocation == 0)
                 {
