@@ -97,6 +97,21 @@ internal sealed class MoveZoneService
         return gameFieldRepository.MoveCard(gameCard.FieldId, characterLocation | Location.TopCard);
     }
 
+    public int AddToHand(IEnumerable<GameCard> cardsToReturn, Reason eventReason = Reason.None)
+    {
+        var successfullyMoved = cardsToReturn.Select(c => (GameCard: c, MovedResult: MoveCardBetweenZones(c, Location.Hand)))
+            .Where(mr => mr.MovedResult is MovedStatus.Moved or MovedStatus.Token);
+        
+        var movedCards = successfullyMoved.Select(mr => mr.GameCard.FieldId);
+        resetService.ResetEventForCards(movedCards, ResetEvent.LeaveZone);
+        cardsMovedSinceLastStackResolved.AddRange(movedCards);
+
+        return successfullyMoved.Count();
+
+        // TODO: Trigger events fired from adding to hand.
+        // TODO: Reset with ResetEvent.LeaveZone for all cards trashed. This must be done *after* triggering effects.
+    }
+
     public int ClearSavedRemovedCharacters()
     {
         var attackState = gameStateRepository.GetAttackState();
@@ -243,7 +258,11 @@ internal sealed class MoveZoneService
         
         // If the card is the top card of its stack with no digivolution cards, it cannot be moved.
         var character = gameCharacterRepository.GetCharacterFromCard(gameCard.FieldId);
-        if (character?.TopCard == gameCard.FieldId && character.DigivolutionCards.Count == 0)
+        var characterLocation = character is not null
+            // If the character is already removed, the card can be moved and we can ignore any character-specific interactions in this process.
+            ? gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier) & Location.Field
+            : (Location?) null;
+        if (character?.TopCard == gameCard.FieldId && character.DigivolutionCards.Count == 0 && characterLocation is not Location.Unknown)
         {
             return MovedStatus.NotMoved;
         }
@@ -258,17 +277,22 @@ internal sealed class MoveZoneService
         }
 
         // If the card currently belongs to a character, we need to remove it from the character.
-        if (character.TopCard == gameCard.FieldId)
+        if (characterLocation is not Location.Unknown)
         {
-            gameCharacterRepository.RemoveTopCard(character.CharacterIdentifier);
-        }
-        else if (character.DigivolutionCards.Contains(gameCard.FieldId))
-        {
-            gameCharacterRepository.RemoveDigivolutionCard(character.CharacterIdentifier, gameCard.FieldId);
-        }
-        else if (character.LinkedCards.Contains(gameCard.FieldId))
-        {
-            gameCharacterRepository.RemoveLinkedCard(character.CharacterIdentifier, gameCard.FieldId);
+            if (character.TopCard == gameCard.FieldId)
+            {
+                // As the MoveCharacterOutOfField method does not call this method, it is safe to simply remove the character
+                // from the game. As if a character is already removed, this is a repeated call to move the card again.
+                gameCharacterRepository.Remove(character.CharacterIdentifier);
+            }
+            else if (character.DigivolutionCards.Contains(gameCard.FieldId))
+            {
+                gameCharacterRepository.RemoveDigivolutionCard(character.CharacterIdentifier, gameCard.FieldId);
+            }
+            else if (character.LinkedCards.Contains(gameCard.FieldId))
+            {
+                gameCharacterRepository.RemoveLinkedCard(character.CharacterIdentifier, gameCard.FieldId);
+            }
         }
 
         return result;
@@ -334,6 +358,11 @@ internal sealed class MoveZoneService
         {
             return MovedStatus.NotMoved;
         }
+        
+        // Move the character to a limbo zone, so we can save the state of the character until we clean it up
+        // before reaching an open game state.
+        var newCharacterLocation = isToken ? Location.Removed : Location.Removed | newLocation;
+        gameFieldRepository.MoveCharacter(gameCharacter.CharacterIdentifier, newCharacterLocation);
 
         // Move all other cards in the stack to the trash.
         var trashedCards = new List<GameCardId>();
@@ -369,10 +398,6 @@ internal sealed class MoveZoneService
         {
             // TODO: Trigger events from sending to trash, with a reason of rule.
         }
-        
-        // Move the character to a limbo zone, so we can save the state of the character until we clean it up
-        // before reaching an open game state.
-        gameFieldRepository.MoveCharacter(gameCharacter.CharacterIdentifier, Location.Removed);
 
         // The top card is only cared about for the final result.
         return isToken ? MovedStatus.Token : MovedStatus.Moved;
