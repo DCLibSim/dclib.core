@@ -7,7 +7,7 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
-using DCLib.Core.Rules.Repositories.GameFieldRepository;
+using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using FieldQueryUtilities;
 using NSubstitute;
 using Rules.Repositories.GameStateRepository;
@@ -17,8 +17,7 @@ using Xunit;
 /// <summary>
 /// Coverage for [On Deletion] (TriggerEvent.Deleted) triggered abilities, across different
 /// registration targets (top card / inherited digivolution card / character directly) and the
-/// Field-modifier variant. Written before the underlying fixes, per plan - some of these are
-/// expected to fail against the current implementation.
+/// Field-modifier variant, including source cards moving before trigger resolution.
 /// </summary>
 public class OnDeletionTriggerShould
 {
@@ -136,6 +135,228 @@ public class OnDeletionTriggerShould
 
         // Assert
         Assert.Equal(1, operationRuns.Value);
+    }
+
+    [Fact]
+    public async Task TriggerAndActivateAsInheritedEffectWhenSourceCardLeavesTrashBeforeResolution()
+    {
+        // Arrange
+        var setup = PuzzleHandlerMockCreation.Create();
+        var puzzleHandler = setup.PuzzleHandler;
+        var gameMessageService = setup.MockGameMessageService;
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var moveZoneService = setup.GetRequiredService<MoveZoneService>();
+        var characterService = setup.GetRequiredService<CharacterQueryService>();
+        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
+
+        puzzleHandler.InitializeDuelPuzzle();
+
+        var player = new Player(0);
+        gameStateRepository.SetMemory(player, 10);
+
+        var baseCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
+        var characterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
+
+        var topCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, PlayCost = 1 };
+        var topCardId = puzzleHandler.AddCardToLocation(player, topCard, Location.Hand);
+        var character = characterService.GetCharacter(characterId)
+            ?? throw new InvalidOperationException($"Character {characterId} not found.");
+        moveZoneService.DigivolveCharacter(character, cardQueryService.GetCardById(topCardId));
+
+        var operationRuns = new Counter();
+        var abilityId = RegisterDeletedAbility(
+            abilityRepository,
+            baseCardId,
+            baseCardId,
+            AbilityTypeModifier.Inherited,
+            operationRuns);
+
+        gameMessageService
+            .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(callInfo => Task.FromResult<AbilityId?>(callInfo.ArgAt<IEnumerable<AbilityId>>(1).FirstOrDefault()));
+
+        // Act
+        var digivolvedCharacter = characterService.GetCharacter(characterId)
+            ?? throw new InvalidOperationException($"Character {characterId} not found after digivolving.");
+        moveZoneService.DeleteCharacters([digivolvedCharacter], Reason.None);
+        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+        moveZoneService.AddToHand([cardQueryService.GetCardById(baseCardId)], Reason.Effect);
+
+        var (_, pendingAbilities) = triggeredAbilityStackService.GetTriggeredAbilitiesToActivate();
+
+        // Assert - the inherited source may leave the trash before the ability resolves.
+        Assert.Contains(abilityId, pendingAbilities.Select(ability => ability.AbilityIdentifier));
+        await puzzleHandler.HandleAsync();
+        Assert.Equal(1, operationRuns.Value);
+    }
+
+    [Fact]
+    public async Task TriggerAndActivateAsLinkEffectWhenSourceCardLeavesTrashBeforeResolution()
+    {
+        // Arrange
+        var setup = PuzzleHandlerMockCreation.Create();
+        var puzzleHandler = setup.PuzzleHandler;
+        var gameMessageService = setup.MockGameMessageService;
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var moveZoneService = setup.GetRequiredService<MoveZoneService>();
+        var characterService = setup.GetRequiredService<CharacterQueryService>();
+        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
+        var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
+
+        puzzleHandler.InitializeDuelPuzzle();
+
+        var player = new Player(0);
+        gameStateRepository.SetMemory(player, 10);
+
+        var topCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var topCardId = puzzleHandler.AddCardToLocation(player, topCard, Location.BattleArea | Location.TopCard);
+        var characterId = puzzleHandler.CreateCharacterOnField(player, topCardId, Location.BattleArea);
+
+        var linkedCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, PlayCost = 1 };
+        var linkedCardId = puzzleHandler.AddCardToLocation(player, linkedCard, Location.Hand);
+        Assert.True(characterRepository.AddLinkedCard(characterId, linkedCardId));
+
+        var operationRuns = new Counter();
+        var abilityId = RegisterDeletedAbility(
+            abilityRepository,
+            linkedCardId,
+            linkedCardId,
+            AbilityTypeModifier.Link,
+            operationRuns);
+
+        gameMessageService
+            .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(callInfo => Task.FromResult<AbilityId?>(callInfo.ArgAt<IEnumerable<AbilityId>>(1).FirstOrDefault()));
+
+        // Act
+        var character = characterService.GetCharacter(characterId)
+            ?? throw new InvalidOperationException($"Character {characterId} not found.");
+        moveZoneService.DeleteCharacters([character], Reason.None);
+        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+        moveZoneService.AddToHand([cardQueryService.GetCardById(linkedCardId)], Reason.Effect);
+
+        var (_, pendingAbilities) = triggeredAbilityStackService.GetTriggeredAbilitiesToActivate();
+
+        // Assert - the linked source may leave the trash before the ability resolves.
+        Assert.Contains(abilityId, pendingAbilities.Select(ability => ability.AbilityIdentifier));
+        await puzzleHandler.HandleAsync();
+        Assert.Equal(1, operationRuns.Value);
+    }
+
+    [Fact]
+    public async Task FailToActivateInheritedEffectWhenTopCardLeavesTrashBeforeResolution()
+    {
+        // Arrange
+        var setup = PuzzleHandlerMockCreation.Create();
+        var puzzleHandler = setup.PuzzleHandler;
+        var gameMessageService = setup.MockGameMessageService;
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var moveZoneService = setup.GetRequiredService<MoveZoneService>();
+        var characterService = setup.GetRequiredService<CharacterQueryService>();
+        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
+
+        puzzleHandler.InitializeDuelPuzzle();
+
+        var player = new Player(0);
+        gameStateRepository.SetMemory(player, 10);
+
+        var baseCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
+        var characterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
+
+        var topCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, PlayCost = 1 };
+        var topCardId = puzzleHandler.AddCardToLocation(player, topCard, Location.Hand);
+        var character = characterService.GetCharacter(characterId)
+            ?? throw new InvalidOperationException($"Character {characterId} not found.");
+        moveZoneService.DigivolveCharacter(character, cardQueryService.GetCardById(topCardId));
+
+        var operationRuns = new Counter();
+        var abilityId = RegisterDeletedAbility(
+            abilityRepository,
+            baseCardId,
+            baseCardId,
+            AbilityTypeModifier.Inherited,
+            operationRuns);
+
+        gameMessageService
+            .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(callInfo => Task.FromResult<AbilityId?>(callInfo.ArgAt<IEnumerable<AbilityId>>(1).FirstOrDefault()));
+
+        // Act
+        var digivolvedCharacter = characterService.GetCharacter(characterId)
+            ?? throw new InvalidOperationException($"Character {characterId} not found after digivolving.");
+        moveZoneService.DeleteCharacters([digivolvedCharacter], Reason.None);
+        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+        moveZoneService.AddToHand([cardQueryService.GetCardById(topCardId)], Reason.Effect);
+
+        var (_, pendingAbilities) = triggeredAbilityStackService.GetTriggeredAbilitiesToActivate();
+
+        // Assert - the trigger remains selectable, but cannot activate without its top card.
+        Assert.Contains(abilityId, pendingAbilities.Select(ability => ability.AbilityIdentifier));
+        await puzzleHandler.HandleAsync();
+        Assert.Equal(0, operationRuns.Value);
+    }
+
+    [Fact]
+    public async Task FailToActivateLinkEffectWhenTopCardLeavesTrashBeforeResolution()
+    {
+        // Arrange
+        var setup = PuzzleHandlerMockCreation.Create();
+        var puzzleHandler = setup.PuzzleHandler;
+        var gameMessageService = setup.MockGameMessageService;
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var moveZoneService = setup.GetRequiredService<MoveZoneService>();
+        var characterService = setup.GetRequiredService<CharacterQueryService>();
+        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
+        var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
+
+        puzzleHandler.InitializeDuelPuzzle();
+
+        var player = new Player(0);
+        gameStateRepository.SetMemory(player, 10);
+
+        var topCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var topCardId = puzzleHandler.AddCardToLocation(player, topCard, Location.BattleArea | Location.TopCard);
+        var characterId = puzzleHandler.CreateCharacterOnField(player, topCardId, Location.BattleArea);
+
+        var linkedCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, PlayCost = 1 };
+        var linkedCardId = puzzleHandler.AddCardToLocation(player, linkedCard, Location.Hand);
+        Assert.True(characterRepository.AddLinkedCard(characterId, linkedCardId));
+
+        var operationRuns = new Counter();
+        var abilityId = RegisterDeletedAbility(
+            abilityRepository,
+            linkedCardId,
+            linkedCardId,
+            AbilityTypeModifier.Link,
+            operationRuns);
+
+        gameMessageService
+            .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(callInfo => Task.FromResult<AbilityId?>(callInfo.ArgAt<IEnumerable<AbilityId>>(1).FirstOrDefault()));
+
+        // Act
+        var character = characterService.GetCharacter(characterId)
+            ?? throw new InvalidOperationException($"Character {characterId} not found.");
+        moveZoneService.DeleteCharacters([character], Reason.None);
+        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+        moveZoneService.AddToHand([cardQueryService.GetCardById(topCardId)], Reason.Effect);
+
+        var (_, pendingAbilities) = triggeredAbilityStackService.GetTriggeredAbilitiesToActivate();
+
+        // Assert - the trigger remains selectable, but cannot activate without its top card.
+        Assert.Contains(abilityId, pendingAbilities.Select(ability => ability.AbilityIdentifier));
+        await puzzleHandler.HandleAsync();
+        Assert.Equal(0, operationRuns.Value);
     }
 
     [Fact]
