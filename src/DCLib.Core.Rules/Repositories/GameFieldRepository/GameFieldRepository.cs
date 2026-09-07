@@ -233,7 +233,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
 
     private void AddCharacterInternal(GameField field, Player controller, GameCharacterId characterId, Location location)
     {
-        switch (location)
+        switch (location & (Location.Field | Location.Removed))
         {
             case Location.BreedingArea:
                 if (field.BreedingArea.HasValue)
@@ -293,7 +293,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
 
     private void RemoveCharacterInternal(GameField field, GameCharacterId characterId, Location location)
     {
-        switch (location)
+        switch (location & (Location.Field | Location.Removed))
         {
             case Location.BreedingArea:
                 field.BreedingArea = null;
