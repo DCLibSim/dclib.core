@@ -37,4 +37,12 @@ public enum AppliedEffect
     /// A continuous effect that prevents a specified character from blocking.
     /// </summary>
     CannotBlock = 7,
+    /// <summary>
+    /// Copies the abilities of card(s) from the field, to the character that is handling this ability.
+    /// </summary>
+    CopyAbilities = 8,
+    /// <summary>
+    /// Grants the ability set as its Label Object to a set of characters on the field.
+    /// </summary>
+    GrantAbilities = 9,
 }

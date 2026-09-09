@@ -81,6 +81,7 @@ internal interface IAppliedEffectService
 internal sealed class AppliedEffectService : IAppliedEffectService
 {
     private readonly IAbilityRepository abilityRepository;
+    private readonly CharacterQueryService characterQueryService;
     private readonly IQueryAbilityService service;
     private readonly IGameStateChangeTracker gameStateChangeTracker;
     private readonly QueryFieldService queryFieldService;
@@ -95,16 +96,23 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     private readonly Dictionary<GameCardId, HashSet<AbilityId>> appliedEffectsToCards = new();
     private readonly Dictionary<GameCharacterId, HashSet<AbilityId>> appliedEffectsToCharacters = new();
     private readonly Dictionary<Player, HashSet<AbilityId>> appliedEffectsToPlayers = new();
+    
+    // All of the dictionaries for storing data regarding the copied/granted abilities, so we can reset or delete or de-active abilities as needed.
+    private record struct GrantedAbilityKey(GameCharacterId CharacterRegisteredTo, AbilityId CopyingAbility, AbilityId SourceAbility);
+    private readonly Dictionary<GrantedAbilityKey, AbilityId> grantedAbilities = new();
 
+    // The version cache so we can track the version number of the game state, in case we have an issue.
     private int gameStateVersionCache = 0;
 
     public AppliedEffectService(
         IAbilityRepository abilityRepository,
+        CharacterQueryService characterQueryService,
         IQueryAbilityService service,
         IGameStateChangeTracker gameStateChangeTracker,
         QueryFieldService queryFieldService)
     {
         this.abilityRepository = abilityRepository;
+        this.characterQueryService = characterQueryService;
         this.service = service;
         this.gameStateChangeTracker = gameStateChangeTracker;
         this.queryFieldService = queryFieldService;
@@ -272,6 +280,69 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         return appliedEffects.Add(abilityId);
     }
 
+    private void AddGrantedAbilityByAbility(RegisteredAbility ability)
+    {
+        if (ability.Effect is AppliedEffect.CopyAbilities)
+        {
+            var handler = service.GetHandler(ability).AsCharacter;
+            var cardsToCopyFrom = queryFieldService.GetMatchingCards(
+                referencePlayer: service.GetHandlerPlayer(ability),
+                locationSelf: ability.TargetLocation.Owner,
+                locationOpponent: ability.TargetLocation.Opponent,
+                filter: card => ability.Target(ability.AbilityIdentifier, card.FieldId, null, null, null));
+            
+            // Get all abilities from the target cards with the 'Character' modifier and registered to those cards.
+            // These abilities should be changed to have no modifier, and be registered to the character.
+            // TODO: Get all abilities from the ability repository based on the conditions.
+            var abilitiesToCopy = cardsToCopyFrom
+                .SelectMany(card => abilityRepository.GetAbilitiesRegisteredToHandler(card.FieldId))
+                .Where(a => (a.Location & ability.Location & Location.Field) > 0)
+                .Where(a => a.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Character));
+            foreach (var abilityToCopy in abilitiesToCopy)
+            {
+                var prevTypeModifier = abilityToCopy.AbilityTypeModifier;
+                
+                // Remove the Character type modifier, but keep all other modifiers.
+                var newTypeModifier = prevTypeModifier & ~AbilityTypeModifier.Character;
+                RegisterOrReactiveAbility(handler, abilityToCopy.AbilityIdentifier, newTypeModifier);
+            }
+        }
+        else
+        {
+            var characters = queryFieldService.GetMatchingCharacters(
+                referencePlayer: service.GetHandlerPlayer(ability),
+                locationSelf: ability.TargetLocation.Owner,
+                locationOpponent: ability.TargetLocation.Opponent,
+                filter: character => ability.Target(ability.AbilityIdentifier, null, character.CharacterIdentifier, null, null));
+            
+            // TODO: Replace this placeholder, by using the Ability's Label Object instead.
+            var abilityToCopy = new AbilityId();
+            foreach (var character in characters)
+            {
+                RegisterOrReactiveAbility(character.CharacterIdentifier, abilityToCopy);
+            }
+        }
+
+        bool RegisterOrReactiveAbility(GameCharacterId character, AbilityId copiedAbility, AbilityTypeModifier? newTypeModifier = null)
+        {
+            var key = new GrantedAbilityKey(character, ability.AbilityIdentifier, copiedAbility);
+            if (grantedAbilities.TryGetValue(key, out var grantedAbility))
+            {
+                // TODO: Re-activate the ability instead of creating a new one. 
+                return true;
+            }
+
+            var newAbility = abilityRepository.CloneAbility(copiedAbility);
+            if (newTypeModifier is not null)
+            {
+                abilityRepository.SetAbilityTypeModifier(newAbility, newTypeModifier.Value);
+            }
+            
+            abilityRepository.RegisterAbility(newAbility, character);
+            return true;
+        }
+    }
+
     private List<RegisteredAbility> GetActiveRegisteredAbilities(EventProperties? eventProperties = null)
     {
         return abilityRepository.GetContinuousAbilities()
@@ -360,6 +431,13 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         return appliedEffects.Remove(abilityId);
     }
 
+    private void RemoveAbilitiesGrantedBy(RegisteredAbility ability)
+    {
+        // If the character it is assigned to is no longer existing, we can delete it as it can never be re-activated.
+        
+        // If the character exists, but the copying ability is not active, de-activate the copied abilities without resetting them.
+    }
+
     private void UpdateAppliedEffects(EventProperties? eventProperties = null)
     {
         if (gameStateVersionCache >= gameStateChangeTracker.Version)
@@ -371,14 +449,24 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         gameStateVersionCache = gameStateChangeTracker.Version;
 
         var changes = 0;
-        var activeContinuousAbilities = GetActiveRegisteredAbilities(eventProperties).ToHashSet();
+        var activeContinuousAbilities = GetActiveRegisteredAbilities(eventProperties)
+            .OrderByDescending(a => a.Effect is AppliedEffect.GrantAbilities or AppliedEffect.CopyAbilities)
+            .ToHashSet();
         
         // Remove applied effects that no longer apply.
         var removedAbilities = previouslyActiveAbilities.Where(aId => activeContinuousAbilities.All(a => a != aId));
         foreach (var ability in removedAbilities)
         {
             previouslyActiveAbilities.Remove(ability);
-            RemoveAppliedEffectsByAbility(ability);
+            if (ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.CopyAbilities)
+            {
+                RemoveAbilitiesGrantedBy(ability);
+            }
+            else
+            {
+                RemoveAppliedEffectsByAbility(ability);
+            }
+            
             changes++;
         }
         
@@ -389,7 +477,15 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         foreach (var ability in activeContinuousAbilities)
         {
             previouslyActiveAbilities.Add(ability);
-            AddAppliedEffectsByAbility(ability);
+            if (ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.CopyAbilities)
+            {
+                AddGrantedAbilityByAbility(ability);
+            }
+            else
+            {
+                AddAppliedEffectsByAbility(ability);
+            }
+
             changes++;
         }
         

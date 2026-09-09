@@ -58,6 +58,13 @@ internal interface IAbilityRepository
     public AbilityId CreateAbility(GameCardId source);
 
     /// <summary>
+    /// Gets all abilities registered to a specific handler.
+    /// </summary>
+    /// <param name="handler">The handler to retrieve the abilities.</param>
+    /// <returns>A list of abilities that have been registered to a handler.</returns>
+    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler);
+
+    /// <summary>
     /// Gets the ability by ID, whether registered or unregistered.
     /// </summary>
     /// <param name="abilityId">The ID of the ability.</param>

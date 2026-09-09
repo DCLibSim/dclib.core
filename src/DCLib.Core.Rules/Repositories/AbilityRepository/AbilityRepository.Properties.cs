@@ -447,10 +447,20 @@ internal partial class AbilityRepository
     public GameCardId GetOriginalSource(AbilityId abilityId)
         => ResolveAbility(abilityId)?.OriginalSource ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
     
-    /// <summary>
-    /// Gets the ability by ID, whether registered or unregistered.
-    /// </summary>
-    /// <param name="abilityId">The ID of the ability.</param>
-    /// <returns>The ability or null if not found.</returns>
     public Ability? GetAbilityById(AbilityId abilityId) => ResolveAbility(abilityId);
+    
+    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler)
+    {
+        return
+        [
+            .. continuousAbilities.Where(ability => ability.Handler == handler),
+            .. activatedAbilities.Where(ability => ability.Handler == handler),
+            .. triggeredAbilities.Where(ability => ability.Handler == handler),
+            .. immediateAbilities.Where(ability => ability.Handler == handler),
+            .. securityAbilities.Where(ability => ability.Handler == handler),
+            .. counterAbilities.Where(ability => ability.Handler == handler),
+            .. digivolveAbilities.Where(ability => ability.Handler == handler),
+            .. eventHooks.Where(ability => ability.Handler == handler)
+        ];
+    }
 }
