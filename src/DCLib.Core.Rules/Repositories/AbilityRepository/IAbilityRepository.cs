@@ -128,6 +128,20 @@ internal interface IAbilityRepository
     public uint GetCategoryTiming(AbilityId abilityId);
 
     /// <summary>
+    /// Gets the integer label for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The ability label.</returns>
+    public int GetLabel(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the related object label for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The related object identifier.</returns>
+    public Guid GetLabelObject(AbilityId abilityId);
+
+    /// <summary>
     /// Gets the condition function for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
@@ -423,6 +437,20 @@ internal interface IAbilityRepository
     /// <param name="value">The category timing to set.</param>
     [MutatesGameState]
     public void SetCategoryTiming(AbilityId abilityId, uint value);
+
+    /// <summary>
+    /// Sets the integer label for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The ability label.</param>
+    public void SetLabel(AbilityId abilityId, int value);
+
+    /// <summary>
+    /// Sets the related object label for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The related object identifier.</param>
+    public void SetLabelObject(AbilityId abilityId, Guid value);
 
     /// <summary>
     /// Sets the condition function for the specified ability.

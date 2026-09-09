@@ -62,7 +62,10 @@ internal partial class AbilityRepository
             Activation = originalAbility.Activation,
             Operation = originalAbility.Operation,
             Effect = originalAbility.Effect,
-            Value = originalAbility.Value
+            Value = originalAbility.Value,
+            ReasonModifier = originalAbility.ReasonModifier,
+            Label = originalAbility.Label,
+            LabelObject = originalAbility.LabelObject
         };
 
         unregisteredAbilities[clonedAbility.AbilityIdentifier] = clonedAbility;

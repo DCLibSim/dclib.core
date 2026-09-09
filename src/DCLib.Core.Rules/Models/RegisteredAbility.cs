@@ -40,6 +40,8 @@ internal sealed class RegisteredAbility : Ability
         this.TargetLocation = originalAbility.TargetLocation;
         this.OptionalOverride = originalAbility.OptionalOverride;
         this.ReasonModifier = originalAbility.ReasonModifier;
+        this.Label = originalAbility.Label;
+        this.LabelObject = originalAbility.LabelObject;
     }
     
     /// <summary>

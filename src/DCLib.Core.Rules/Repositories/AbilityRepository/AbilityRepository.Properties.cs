@@ -263,6 +263,34 @@ internal partial class AbilityRepository
     }
 
     // -------------------------------------------------------------------------
+    // Labels  (simple mutable properties; no index side-effects)
+    // -------------------------------------------------------------------------
+
+    public int GetLabel(AbilityId abilityId)
+        => ResolveAbility(abilityId)?.Label
+           ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+
+    public void SetLabel(AbilityId abilityId, int value)
+    {
+        var ability = ResolveAbility(abilityId)
+            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+
+        ability.Label = value;
+    }
+
+    public Guid GetLabelObject(AbilityId abilityId)
+        => ResolveAbility(abilityId)?.LabelObject
+           ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+
+    public void SetLabelObject(AbilityId abilityId, Guid value)
+    {
+        var ability = ResolveAbility(abilityId)
+            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+
+        ability.LabelObject = value;
+    }
+
+    // -------------------------------------------------------------------------
     // Description  (simple mutable; no index side-effects)
     // -------------------------------------------------------------------------
 

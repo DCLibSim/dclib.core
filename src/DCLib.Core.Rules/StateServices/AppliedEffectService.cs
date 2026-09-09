@@ -81,7 +81,6 @@ internal interface IAppliedEffectService
 internal sealed class AppliedEffectService : IAppliedEffectService
 {
     private readonly IAbilityRepository abilityRepository;
-    private readonly CharacterQueryService characterQueryService;
     private readonly IQueryAbilityService service;
     private readonly IGameStateChangeTracker gameStateChangeTracker;
     private readonly QueryFieldService queryFieldService;
@@ -106,13 +105,11 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
     public AppliedEffectService(
         IAbilityRepository abilityRepository,
-        CharacterQueryService characterQueryService,
         IQueryAbilityService service,
         IGameStateChangeTracker gameStateChangeTracker,
         QueryFieldService queryFieldService)
     {
         this.abilityRepository = abilityRepository;
-        this.characterQueryService = characterQueryService;
         this.service = service;
         this.gameStateChangeTracker = gameStateChangeTracker;
         this.queryFieldService = queryFieldService;
