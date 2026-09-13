@@ -6,6 +6,8 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
+using Repositories.GameCharacterRepository;
+using Repositories.GameFieldRepository;
 using Repositories.GameStateChangeTracker;
 
 /// <summary>
@@ -82,6 +84,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 {
     private readonly IAbilityRepository abilityRepository;
     private readonly IQueryAbilityService service;
+    private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameStateChangeTracker gameStateChangeTracker;
     private readonly QueryFieldService queryFieldService;
 
@@ -106,11 +109,13 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     public AppliedEffectService(
         IAbilityRepository abilityRepository,
         IQueryAbilityService service,
+        IGameCharacterRepository gameCharacterRepository,
         IGameStateChangeTracker gameStateChangeTracker,
         QueryFieldService queryFieldService)
     {
         this.abilityRepository = abilityRepository;
         this.service = service;
+        this.gameCharacterRepository = gameCharacterRepository;
         this.gameStateChangeTracker = gameStateChangeTracker;
         this.queryFieldService = queryFieldService;
     }
@@ -325,7 +330,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             var key = new GrantedAbilityKey(character, ability.AbilityIdentifier, copiedAbility);
             if (grantedAbilities.TryGetValue(key, out var grantedAbility))
             {
-                // TODO: Re-activate the ability instead of creating a new one. 
+                abilityRepository.RegisterAbility(grantedAbility, character);
                 return true;
             }
 
@@ -430,9 +435,24 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
     private void RemoveAbilitiesGrantedBy(RegisteredAbility ability)
     {
-        // If the character it is assigned to is no longer existing, we can delete it as it can never be re-activated.
+        var keysForAbility = grantedAbilities.Keys
+            .Where(key => key.CopyingAbility == ability.AbilityIdentifier)
+            .ToList();
         
+        // If the character it is assigned to is no longer existing, we can delete (reset) it as it can never be re-activated.
         // If the character exists, but the copying ability is not active, de-activate the copied abilities without resetting them.
+        var reset = gameCharacterRepository.Get(ability.Handler.AsCharacter) is null;
+        foreach (var key in keysForAbility)
+        {
+            if (reset)
+            {
+                abilityRepository.RemoveAbility(grantedAbilities[key]);
+            }
+            else
+            {
+                abilityRepository.UnregisterAbility(grantedAbilities[key]);
+            }
+        }
     }
 
     private void UpdateAppliedEffects(EventProperties? eventProperties = null)

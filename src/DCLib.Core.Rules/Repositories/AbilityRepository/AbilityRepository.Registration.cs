@@ -249,6 +249,18 @@ internal partial class AbilityRepository
             _ => false,
         };
     }
+
+    public bool UnregisterAbility(AbilityId abilityId)
+    {
+        var ability = GetRegisteredAbilityById(abilityId);
+        if (ability is null || !ResetAbility(ability))
+        {
+            return false;
+        }
+
+        unregisteredAbilities[abilityId] = ability;
+        return true;
+    }
     
     private bool ReduceResetCountdown(AbilityId abilityId)
     {

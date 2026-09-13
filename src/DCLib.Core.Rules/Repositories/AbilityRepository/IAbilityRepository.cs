@@ -544,4 +544,13 @@ internal interface IAbilityRepository
     /// <param name="value">The value function to set, or null to remove.</param>
     [MutatesGameState]
     public void SetValue(AbilityId abilityId, ValueFunc? value);
+
+    /// <summary>
+    /// Resets an ability but keeps it tracked, so it can be re-registered again later.
+    /// Should typically only be used for removing and re-activating abilities gained via a continuous applied effect.
+    /// </summary>
+    /// <param name="abilityId">The ability identifier to unregister.</param>
+    /// <returns>If the ability was successfully unregistered.</returns>
+    [MutatesGameState]
+    public bool UnregisterAbility(AbilityId abilityId);
 }
