@@ -507,6 +507,10 @@ public class AppliedEffectsShould
         abilityService.SetValue(copiedAbilityId, (_, _, _, _, _) => 1);
         abilityService.RegisterAbility(copiedAbilityId, copiedSourceCardId);
 
+        var registeredCopiedAbility = abilityRepository.GetRegisteredAbilityById(copiedAbilityId)!;
+        Assert.Equal(copiedSourceCardId, registeredCopiedAbility.Handler.Value);
+        Assert.True(registeredCopiedAbility.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Character));
+
         var copySourceCard = new Card
         {
             SetId = "BT1-201",
@@ -559,6 +563,14 @@ public class AppliedEffectsShould
 
         var actionsWhileBlocked = await playerActionService.GetOpenGameActions(player);
         Assert.DoesNotContain(actionsWhileBlocked, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
+
+        var copiedAbilities = abilityRepository
+            .GetAbilitiesRegisteredToHandler(copySourceCharacterId)
+            .Where(ability => ability.Effect == AppliedEffect.CannotDigivolve)
+            .ToList();
+        var copiedAbility = Assert.Single(copiedAbilities);
+        Assert.False(copiedAbility.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Character));
+        Assert.Equal(copySourceCharacterId, copiedAbility.Handler.Value);
 
         gameFieldRepository.MoveCharacter(copySourceCharacterId, Location.BreedingArea);
         gameStateRepository.IncrementPhaseStep();
