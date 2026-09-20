@@ -190,6 +190,7 @@ public class CopiedAbilitiesShould
                 copyEffectCondition: (_, _, _, _, _, _, _, _) => copyEffectActive.IsActive);
         var triggerService = setup.GetRequiredService<ITriggeredAbilityStackService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
         var gameMessageService = setup.MockGameMessageService;
 
         gameMessageService

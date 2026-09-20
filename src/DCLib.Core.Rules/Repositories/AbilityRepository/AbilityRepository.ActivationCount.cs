@@ -14,32 +14,13 @@ internal partial class AbilityRepository
 
     public RegisteredAbility? GetRegisteredAbilityById(AbilityId abilityId)
     {
-        var activatedAbility = activatedAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId);
-        if (activatedAbility is not null)
-        {
-            return activatedAbility;
-        }
-
-        var continuousAbility = continuousAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId);
-        if (continuousAbility is not null)
-        {
-            return continuousAbility;
-        }
-
-        var triggeredAbility = triggeredAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId);
-        if (triggeredAbility is not null)
-        {
-            return triggeredAbility;
-        }
-
-        var immediateAbility = immediateAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId);
-        if (immediateAbility is not null)
-        {
-            return immediateAbility;
-        }
-        
-        var digivolveAbility = digivolveAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId);
-        return digivolveAbility;
+        return activatedAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
+               ?? continuousAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
+               ?? triggeredAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
+               ?? immediateAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
+               ?? digivolveAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
+               ?? securityAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
+               ?? counterAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId);
     }
 
     public IEnumerable<RegisteredAbility> GetContinuousAbilities() => continuousAbilities;
