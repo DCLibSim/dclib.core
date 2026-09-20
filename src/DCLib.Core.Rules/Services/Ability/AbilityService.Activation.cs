@@ -21,6 +21,12 @@ internal sealed partial class AbilityService
         {
             throw new ArgumentOutOfRangeException($"Ability type {ability.AbilityType} not supported.");
         }
+        
+        // Check that the ability is still registered, and has not been unregistered by the copying ability.
+        if (abilityRepository.GetRegisteredAbilityById(ability.AbilityIdentifier) is null)
+        {
+            return false;
+        }
 
         // Check the ability's handler is in its correct location.
         // It should not check its condition, as direct activation will skip the trigger condition check.

@@ -5,6 +5,7 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
@@ -18,6 +19,93 @@ using Xunit;
 
 public class CopiedAbilitiesShould
 {
+    [Fact]
+    public async Task PreserveOncePerTurnCountWhenCopyAbilityDeactivatesAndReactivates()
+    {
+        var setup = PuzzleHandlerMockCreation.Create();
+        var puzzleHandler = setup.PuzzleHandler;
+        var gameMessageService = setup.MockGameMessageService;
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var playerActionService = setup.GetRequiredService<PlayerActionService>();
+        var player = new Player(0);
+        var copyEffectActive = new ConditionToggle();
+        var operationRuns = 0;
+
+        puzzleHandler.InitializeDuelPuzzle();
+        gameStateRepository.SetMemory(player, 10);
+
+        var copiedFromCardId = puzzleHandler.AddCardToLocation(
+            player,
+            new Card { SetId = "COPY-OPT", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 10, PlayCost = 2 },
+            Location.BattleArea | Location.TopCard);
+        puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
+
+        var copiedAbilityId = abilityService.CreateAbility(copiedFromCardId);
+        abilityService.SetAbilityType(copiedAbilityId, AbilityType.Activated);
+        abilityService.SetAbilityTypeModifier(copiedAbilityId, AbilityTypeModifier.Character);
+        abilityService.SetLocation(copiedAbilityId, Location.BattleArea);
+        abilityService.SetCondition(copiedAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetActivation(copiedAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(copiedAbilityId, (_, _, _, _, _, _, _) =>
+        {
+            operationRuns++;
+            return 0;
+        });
+        abilityRepository.SetActivationLimit(
+            copiedAbilityId,
+            new ActivationCountLimit(1, 1, AbilityCountResetType.Turn, null));
+        abilityService.RegisterAbility(copiedAbilityId, copiedFromCardId);
+
+        var copySourceCardId = puzzleHandler.AddCardToLocation(
+            player,
+            new Card { SetId = "COPY-OPT-EFFECT", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 11, PlayCost = 2 },
+            Location.BattleArea | Location.TopCard);
+        var copySourceCharacterId = puzzleHandler.CreateCharacterOnField(player, copySourceCardId, Location.BattleArea);
+
+        var copyAbilityId = abilityService.CreateAbility(copySourceCardId);
+        abilityService.SetAbilityType(copyAbilityId, AbilityType.Continuous);
+        abilityService.SetAbilityTypeModifier(copyAbilityId, AbilityTypeModifier.Field);
+        abilityService.SetLocation(copyAbilityId, Location.BattleArea);
+        abilityService.SetTargetLocation(copyAbilityId, Location.BattleArea, Location.Unknown);
+        abilityService.SetEffect(copyAbilityId, AppliedEffect.CopyAbilities);
+        abilityService.SetCondition(copyAbilityId, (_, _, _, _, _, _, _, _) => copyEffectActive.IsActive);
+        abilityService.SetTarget(copyAbilityId, (_, card, _, _, _) => card == copiedFromCardId);
+        abilityService.RegisterAbility(copyAbilityId, copySourceCharacterId);
+
+        gameMessageService
+            .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
+                return actions.OfType<ActivateAbilityAction>()
+                    .FirstOrDefault(action => action.AbilityId != copyAbilityId)
+                    ?? actions.First();
+            });
+
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.IncrementPhaseStep();
+
+        await puzzleHandler.HandleAsync();
+        Assert.Equal(1, operationRuns);
+
+        copyEffectActive.IsActive = false;
+        gameStateRepository.IncrementPhaseStep();
+        Assert.DoesNotContain(
+            await playerActionService.GetOpenGameActions(player),
+            action => action is ActivateAbilityAction activate && activate.AbilityId != copyAbilityId);
+
+        copyEffectActive.IsActive = true;
+        gameStateRepository.IncrementPhaseStep();
+
+        var actionsAfterReactivation = await playerActionService.GetOpenGameActions(player);
+        Assert.DoesNotContain(
+            actionsAfterReactivation,
+            action => action is ActivateAbilityAction activate && activate.AbilityId != copyAbilityId);
+        Assert.Equal(1, operationRuns);
+    }
+
     [Fact]
     public void DoesNotTriggerCopiedAbilityWhenItsConditionIsFalse()
     {
@@ -85,6 +173,47 @@ public class CopiedAbilitiesShould
         });
         triggerService.AddTriggerClusterToAbilityStack();
         gameFieldRepository.MoveCharacter(copySourceCharacterId, Location.BreedingArea);
+
+        await setup.PuzzleHandler.HandleAsync();
+
+        Assert.Equal(0, operationRuns.Value);
+    }
+
+    [Fact]
+    public async Task DoesNotActivateCopiedTriggerWhenCopyEffectStopsApplyingBeforeResolution()
+    {
+        var copyEffectActive = new ConditionToggle();
+        var (setup, _, destinationCharacterId, _, operationRuns) =
+            CreateCopiedTriggeredAbilityScenario(
+                condition: (_, _, _, _, _, _, _, _) => true,
+                triggerEvent: TriggerEvent.Digivolved,
+                copyEffectCondition: (_, _, _, _, _, _, _, _) => copyEffectActive.IsActive);
+        var triggerService = setup.GetRequiredService<ITriggeredAbilityStackService>();
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var gameMessageService = setup.MockGameMessageService;
+
+        gameMessageService
+            .ChooseAbility(
+                Arg.Any<Player>(),
+                Arg.Any<IEnumerable<AbilityId>>(),
+                Arg.Any<bool>(),
+                Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                var abilities = callInfo.ArgAt<IEnumerable<AbilityId>>(1);
+                return Task.FromResult<AbilityId?>(abilities.FirstOrDefault());
+            });
+
+        triggerService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvent = TriggerEvent.Digivolved,
+            TargetCharacters = [destinationCharacterId],
+            EventReason = Reason.None
+        });
+        triggerService.AddTriggerClusterToAbilityStack();
+
+        copyEffectActive.IsActive = false;
+        gameStateRepository.IncrementPhaseStep();
 
         await setup.PuzzleHandler.HandleAsync();
 
@@ -213,7 +342,8 @@ public class CopiedAbilitiesShould
     private static (PuzzleHandlerMockCreation Setup, GameCharacterId CopySourceCharacterId, GameCharacterId DestinationCharacterId, AbilityId CopiedAbilityId, Counter OperationRuns)
         CreateCopiedTriggeredAbilityScenario(
             ConditionFunc condition,
-            TriggerEvent triggerEvent)
+            TriggerEvent triggerEvent,
+            ConditionFunc? copyEffectCondition = null)
     {
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
@@ -255,7 +385,7 @@ public class CopiedAbilitiesShould
         abilityService.SetLocation(copyAbilityId, Location.BattleArea);
         abilityService.SetTargetLocation(copyAbilityId, Location.BattleArea, Location.Unknown);
         abilityService.SetEffect(copyAbilityId, AppliedEffect.CopyAbilities);
-        abilityService.SetCondition(copyAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(copyAbilityId, copyEffectCondition ?? ((_, _, _, _, _, _, _, _) => true));
         abilityService.SetTarget(copyAbilityId, (_, card, _, _, _) => card == copiedFromCardId);
         abilityService.RegisterAbility(copyAbilityId, copySourceCharacterId);
 
@@ -267,5 +397,10 @@ public class CopiedAbilitiesShould
     private sealed class Counter
     {
         public int Value { get; set; }
+    }
+
+    private sealed class ConditionToggle
+    {
+        public bool IsActive { get; set; } = true;
     }
 }
