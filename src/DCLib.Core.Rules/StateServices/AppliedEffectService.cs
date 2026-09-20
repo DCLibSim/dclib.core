@@ -329,6 +329,11 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             var key = new GrantedAbilityKey(character, ability.AbilityIdentifier, copiedAbility);
             if (grantedAbilities.TryGetValue(key, out var grantedAbility))
             {
+                if (abilityRepository.GetRegisteredAbilityById(grantedAbility) is not null)
+                {
+                    return false;
+                }
+                
                 abilityRepository.RegisterAbility(grantedAbility, character);
                 return true;
             }
@@ -491,8 +496,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         {
             if (ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.CopyAbilities)
             {
-                RemoveAbilitiesGrantedBy(ability);
-                AddAppliedEffectsByAbility(ability);
+                AddGrantedAbilityByAbility(ability);
             }
             else
             {

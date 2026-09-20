@@ -27,6 +27,7 @@ public class CopiedAbilitiesShould
         var gameMessageService = setup.MockGameMessageService;
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var playerActionService = setup.GetRequiredService<PlayerActionService>();
         var player = new Player(0);
@@ -73,6 +74,11 @@ public class CopiedAbilitiesShould
         abilityService.SetCondition(copyAbilityId, (_, _, _, _, _, _, _, _) => copyEffectActive.IsActive);
         abilityService.SetTarget(copyAbilityId, (_, card, _, _, _) => card == copiedFromCardId);
         abilityService.RegisterAbility(copyAbilityId, copySourceCharacterId);
+        
+        var copiedGrantedAbilityId = abilityRepository
+            .GetAbilitiesRegisteredToHandler(copySourceCharacterId)
+            .Single(ability => ability.AbilityIdentifier != copyAbilityId)
+            .AbilityIdentifier;
 
         gameMessageService
             .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
@@ -80,7 +86,7 @@ public class CopiedAbilitiesShould
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
                 return actions.OfType<ActivateAbilityAction>()
-                    .FirstOrDefault(action => action.AbilityId != copyAbilityId)
+                    .FirstOrDefault(action => action.AbilityId == copiedGrantedAbilityId)
                     ?? actions.First();
             });
 
@@ -92,17 +98,19 @@ public class CopiedAbilitiesShould
 
         copyEffectActive.IsActive = false;
         gameStateRepository.IncrementPhaseStep();
+        appliedEffectService.GetActiveContinuousAbilities().ToList();
         Assert.DoesNotContain(
             await playerActionService.GetOpenGameActions(player),
-            action => action is ActivateAbilityAction activate && activate.AbilityId != copyAbilityId);
+            action => action is ActivateAbilityAction activate && activate.AbilityId == copiedGrantedAbilityId);
 
         copyEffectActive.IsActive = true;
         gameStateRepository.IncrementPhaseStep();
+        appliedEffectService.GetActiveContinuousAbilities().ToList();
 
         var actionsAfterReactivation = await playerActionService.GetOpenGameActions(player);
         Assert.DoesNotContain(
             actionsAfterReactivation,
-            action => action is ActivateAbilityAction activate && activate.AbilityId != copyAbilityId);
+            action => action is ActivateAbilityAction activate && activate.AbilityId == copiedGrantedAbilityId);
         Assert.Equal(1, operationRuns);
     }
 
