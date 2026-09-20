@@ -435,7 +435,9 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         
         // If the character it is assigned to is no longer existing, we can delete (reset) it as it can never be re-activated.
         // If the character exists, but the copying ability is not active, de-activate the copied abilities without resetting them.
-        var reset = gameCharacterRepository.Get(ability.Handler.AsCharacter) is null;
+        var resolvedHandler = service.GetHandler(ability);
+        var reset = !resolvedHandler.IsCharacter
+            || gameCharacterRepository.Get(resolvedHandler.AsCharacter) is null;
         foreach (var key in keysForAbility)
         {
             if (reset)

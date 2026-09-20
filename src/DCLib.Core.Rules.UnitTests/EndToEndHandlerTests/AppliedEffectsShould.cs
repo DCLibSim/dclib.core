@@ -405,7 +405,6 @@ public class AppliedEffectsShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var playerActionService = setup.GetRequiredService<PlayerActionService>();
 
         puzzleHandler.InitializeDuelPuzzle();
@@ -538,14 +537,14 @@ public class AppliedEffectsShould
 
         var copyAbilitiesId = abilityService.CreateAbility(copySourceCardId);
         abilityService.SetAbilityType(copyAbilitiesId, AbilityType.Continuous);
-        abilityService.SetAbilityTypeModifier(copyAbilitiesId, AbilityTypeModifier.Character | AbilityTypeModifier.Field);
+        abilityService.SetAbilityTypeModifier(copyAbilitiesId, AbilityTypeModifier.Field);
+        abilityService.SetTargetLocation(copyAbilitiesId, Location.BattleArea, Location.Unknown);
         abilityService.SetLocation(copyAbilitiesId, Location.BattleArea);
         abilityService.SetEffect(copyAbilitiesId, AppliedEffect.CopyAbilities);
         abilityService.SetCondition(copyAbilitiesId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(copyAbilitiesId, (_, card, _, _, _) => card == copiedSourceCardId);
         abilityService.SetValue(copyAbilitiesId, (_, _, _, _, _) => 1);
         abilityService.RegisterAbility(copyAbilitiesId, copySourceCharacterId);
-        abilityRepository.GetRegisteredAbilityById(copyAbilitiesId)!.TargetLocation = (Location.BattleArea, Location.Unknown);
 
         gameMessageService
             .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
