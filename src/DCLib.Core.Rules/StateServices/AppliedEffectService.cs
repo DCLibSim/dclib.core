@@ -29,7 +29,7 @@ internal interface IAppliedEffectService
     /// <param name="card">The card to query applied effects for.</param>
     /// <param name="appliedEffect">The type of applied effect to filter on.</param>
     /// <returns>An enumeration of ability identifiers that apply the specified effect to the card (ordered oldest to newest).</returns>
-    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCard(GameCard card, AppliedEffect appliedEffect);
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCard(GameCardId card, AppliedEffect appliedEffect);
 
     /// <summary>
     /// Gets all continuous abilities applying a specific effect to the specified character.
@@ -37,7 +37,7 @@ internal interface IAppliedEffectService
     /// <param name="character">The character to query applied effects for.</param>
     /// <param name="appliedEffect">The type of applied effect to filter on.</param>
     /// <returns>An enumeration of ability identifiers that apply the specified effect to the character (ordered oldest to newest).</returns>
-    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCharacter(GameCharacter character, AppliedEffect appliedEffect);
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCharacter(GameCharacterId character, AppliedEffect appliedEffect);
 
     /// <summary>
     /// Gets all continuous abilities applying a specific effect to the specified player.
@@ -126,20 +126,20 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         return previouslyActiveAbilities;
     }
     
-    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCard(GameCard card, AppliedEffect appliedEffect)
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCard(GameCardId card, AppliedEffect appliedEffect)
     {
         UpdateAppliedEffects();
-        return appliedEffectsToCards.TryGetValue(card.FieldId, out var effects)
+        return appliedEffectsToCards.TryGetValue(card, out var effects)
             ? effects.Select(abilityRepository.GetRegisteredAbilityById)
                 .OfType<RegisteredAbility>()
                 .Where(ability => ability.Effect == appliedEffect)
             : [];
     }
     
-    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCharacter(GameCharacter character, AppliedEffect appliedEffect)
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCharacter(GameCharacterId character, AppliedEffect appliedEffect)
     {
         UpdateAppliedEffects();
-        return appliedEffectsToCharacters.TryGetValue(character.CharacterIdentifier, out var effects)
+        return appliedEffectsToCharacters.TryGetValue(character, out var effects)
             ? effects.Select(abilityRepository.GetRegisteredAbilityById)
                 .OfType<RegisteredAbility>()
                 .Where(ability => ability.Effect == appliedEffect)
@@ -339,6 +339,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 abilityRepository.SetAbilityTypeModifier(newAbility, newTypeModifier.Value);
             }
             
+            grantedAbilities[key] = newAbility;
             abilityRepository.RegisterAbility(newAbility, character);
             return true;
         }

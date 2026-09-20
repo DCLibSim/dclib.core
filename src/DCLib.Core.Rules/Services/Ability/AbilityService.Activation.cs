@@ -22,6 +22,18 @@ internal sealed partial class AbilityService
             throw new ArgumentOutOfRangeException($"Ability type {ability.AbilityType} not supported.");
         }
         
+        // Check that the handler is allowed to activate the ability, and there is no applied effect that prevents activation.
+        var appliedEffectsForHandler = ability.Handler
+            .Match(
+                onCharacter: character => appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.CannotActivate),
+                onPlayer: player => appliedEffectService.GetAppliedEffectsForPlayer(player, AppliedEffect.CannotActivate),
+                onCard: card => appliedEffectService.GetAppliedEffectsForCard(card, AppliedEffect.CannotActivate));
+        if (appliedEffectsForHandler.Any(effect => effect.Value is null
+            || effect.Value(effect.AbilityIdentifier, null, null, null, ability.AbilityIdentifier) != 0))
+        {
+            return false;
+        }
+        
         // Check that the ability is still registered, and has not been unregistered by the copying ability.
         if (abilityRepository.GetRegisteredAbilityById(ability.AbilityIdentifier) is null)
         {

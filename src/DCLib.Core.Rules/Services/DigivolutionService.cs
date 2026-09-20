@@ -49,7 +49,7 @@ internal sealed class DigivolutionService : IDigivolutionService
         }
         
         // Check that there are no continuous abilities applied to the character that prevent it from digivolving.
-        return !appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.CannotDigivolve)
+        return !appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.CannotDigivolve)
             .Any(CannotDigivolve);
         
         static bool CannotDigivolve(RegisteredAbility ignoreAbility)
@@ -101,14 +101,14 @@ internal sealed class DigivolutionService : IDigivolutionService
         
         // Check that the character can digivolve at all, and does not have an effect applied that prevents it from digivolving.
         // This is done by removing the card from the parameters.
-        if (appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.CannotDigivolve)
+        if (appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.CannotDigivolve)
             .Any(CannotDigivolve))
         {
             return false;
         }
         
         // Check if the card is affected by a continuous ability that allows it to ignore conditions.
-        if (appliedEffectService.GetAppliedEffectsForCard(card, AppliedEffect.DigivolveRequirementIgnore)
+        if (appliedEffectService.GetAppliedEffectsForCard(card.FieldId, AppliedEffect.DigivolveRequirementIgnore)
             .Any(CanIgnoreDigivolutionCondition))
         {
             return true;

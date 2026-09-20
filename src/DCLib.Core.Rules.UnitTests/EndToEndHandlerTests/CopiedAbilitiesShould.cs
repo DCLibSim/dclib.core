@@ -324,7 +324,7 @@ public class CopiedAbilitiesShould
                 return Task.FromResult<AbilityId?>(abilities.FirstOrDefault());
             });
 
-        appliedEffectService.GetActiveContinuousAbilities().ToList();
+        appliedEffectService.GetActiveContinuousAbilities();
 
         var copiedCharacter = characterRepository.Get(copySourceCharacterId)
             ?? throw new InvalidOperationException("Copy destination character was not found.");
