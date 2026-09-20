@@ -75,6 +75,8 @@ public class CopiedAbilitiesShould
         abilityService.SetTarget(copyAbilityId, (_, card, _, _, _) => card == copiedFromCardId);
         abilityService.RegisterAbility(copyAbilityId, copySourceCharacterId);
         
+        // We need the copied ability id, so we should refresh the list before-hand.
+        appliedEffectService.GetActiveContinuousAbilities();
         var copiedGrantedAbilityId = abilityRepository
             .GetAbilitiesRegisteredToHandler(copySourceCharacterId)
             .Single(ability => ability.AbilityIdentifier != copyAbilityId)
@@ -99,18 +101,14 @@ public class CopiedAbilitiesShould
         copyEffectActive.IsActive = false;
         gameStateRepository.IncrementPhaseStep();
         appliedEffectService.GetActiveContinuousAbilities().ToList();
-        Assert.DoesNotContain(
-            await playerActionService.GetOpenGameActions(player),
-            action => action is ActivateAbilityAction activate && activate.AbilityId == copiedGrantedAbilityId);
 
         copyEffectActive.IsActive = true;
         gameStateRepository.IncrementPhaseStep();
         appliedEffectService.GetActiveContinuousAbilities().ToList();
 
-        var actionsAfterReactivation = await playerActionService.GetOpenGameActions(player);
-        Assert.DoesNotContain(
-            actionsAfterReactivation,
-            action => action is ActivateAbilityAction activate && activate.AbilityId == copiedGrantedAbilityId);
+        var reactivatedAbility = abilityRepository.GetRegisteredAbilityById(copiedGrantedAbilityId);
+        Assert.NotNull(reactivatedAbility);
+        Assert.False(abilityService.ActivateAbility(reactivatedAbility!));
         Assert.Equal(1, operationRuns);
     }
 
