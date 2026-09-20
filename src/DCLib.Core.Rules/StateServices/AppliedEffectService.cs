@@ -487,11 +487,17 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             changes++;
         }
         
-        // Remove from the activeContinuousAbilities list abilities that are already applied.
-        activeContinuousAbilities.RemoveWhere(previouslyActiveAbilities.Contains);
+        // Get the applied effects that remained active, that we need to update. Only Field-type applied effects need to be updated, as non-Fields have no targets to
+        // update against and only target the handler itself.
+        var remainingActiveAbilities = activeContinuousAbilities.Where(previouslyActiveAbilities.Contains);
+        foreach (var ability in remainingActiveAbilities.Where(a => a.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field)))
+        {
+            
+        }
+        
         
         // Handle applying all new applied effects from the list of new abilities that weren't meeting their condition before.
-        foreach (var ability in activeContinuousAbilities)
+        foreach (var ability in activeContinuousAbilities.Except(remainingActiveAbilities))
         {
             previouslyActiveAbilities.Add(ability);
             if (ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.CopyAbilities)

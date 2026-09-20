@@ -4,6 +4,8 @@ using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Repositories.AbilityRepository;
+using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
 using NSubstitute;
@@ -391,6 +393,275 @@ public class AppliedEffectsShould
         // without needing a separate action or phase step first.
         var availableActions = await playerActionService.GetOpenGameActions(player);
         Assert.DoesNotContain(availableActions, a => a is DigivolveCardAction);
+    }
+
+    [Fact]
+    public async Task AppliedEffectShouldRefreshWhenTargetCharacterLeavesTheBattleArea()
+    {
+        var setup = PuzzleHandlerMockCreation.Create();
+        var puzzleHandler = setup.PuzzleHandler;
+        var gameMessageService = setup.MockGameMessageService;
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var playerActionService = setup.GetRequiredService<PlayerActionService>();
+
+        puzzleHandler.InitializeDuelPuzzle();
+
+        var player = new Player(0);
+        gameStateRepository.SetMemory(player, 15);
+
+        var targetCard = new Card
+        {
+            SetId = "BT1-100",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 100,
+            PlayCost = 2
+        };
+        var targetCardId = puzzleHandler.AddCardToLocation(player, targetCard, Location.BattleArea | Location.TopCard);
+        var targetCharacterId = puzzleHandler.CreateCharacterOnField(player, targetCardId, Location.BattleArea);
+
+        var digivolutionCard = new Card
+        {
+            SetId = "BT1-150",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Blue,
+            CardName = 150,
+            PlayCost = 1
+        };
+        var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
+        var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
+        abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
+        abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetTarget(digivolveAbilityId, (_, _, character, _, _) => character == targetCharacterId);
+        abilityService.SetValue(digivolveAbilityId, (_, _, _, _, _) => 1);
+        abilityService.RegisterAbility(digivolveAbilityId, digivolutionCardId);
+
+        var cannotDigivolveId = abilityService.CreateAbility(targetCardId);
+        abilityService.SetAbilityType(cannotDigivolveId, AbilityType.Continuous);
+        abilityService.SetAbilityTypeModifier(cannotDigivolveId, AbilityTypeModifier.Character);
+        abilityService.SetEffect(cannotDigivolveId, AppliedEffect.CannotDigivolve);
+        abilityService.SetCondition(cannotDigivolveId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetValue(cannotDigivolveId, (_, _, _, _, _) => 1);
+        abilityService.RegisterAbility(cannotDigivolveId, targetCharacterId);
+
+        gameMessageService
+            .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
+                return actions.First();
+            });
+
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.IncrementPhaseStep();
+
+        var actionsWhileBlocked = await playerActionService.GetOpenGameActions(player);
+        Assert.DoesNotContain(actionsWhileBlocked, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
+
+        gameFieldRepository.MoveCharacter(targetCharacterId, Location.BreedingArea);
+        gameStateRepository.IncrementPhaseStep();
+
+        var actionsAfterTargetMoves = await playerActionService.GetOpenGameActions(player);
+        Assert.Contains(actionsAfterTargetMoves, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
+    }
+
+    [Fact]
+    public async Task CopyAbilitiesShouldActuallyGrantCannotDigivolveToCopiedCharacterAndRefreshWhenTargetMoves()
+    {
+        var setup = PuzzleHandlerMockCreation.Create();
+        var puzzleHandler = setup.PuzzleHandler;
+        var gameMessageService = setup.MockGameMessageService;
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var playerActionService = setup.GetRequiredService<PlayerActionService>();
+
+        puzzleHandler.InitializeDuelPuzzle();
+
+        var player = new Player(0);
+        gameStateRepository.SetMemory(player, 20);
+
+        var copiedSourceCard = new Card
+        {
+            SetId = "BT1-200",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 200,
+            PlayCost = 2
+        };
+        var copiedSourceCardId = puzzleHandler.AddCardToLocation(player, copiedSourceCard, Location.BattleArea | Location.TopCard);
+        var copiedSourceCharacterId = puzzleHandler.CreateCharacterOnField(player, copiedSourceCardId, Location.BattleArea);
+
+        var copiedAbilityId = abilityService.CreateAbility(copiedSourceCardId);
+        abilityService.SetAbilityType(copiedAbilityId, AbilityType.Continuous);
+        abilityService.SetAbilityTypeModifier(copiedAbilityId, AbilityTypeModifier.Character);
+        abilityService.SetLocation(copiedAbilityId, Location.BattleArea);
+        abilityService.SetEffect(copiedAbilityId, AppliedEffect.CannotDigivolve);
+        abilityService.SetCondition(copiedAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetValue(copiedAbilityId, (_, _, _, _, _) => 1);
+        abilityService.RegisterAbility(copiedAbilityId, copiedSourceCardId);
+
+        var copySourceCard = new Card
+        {
+            SetId = "BT1-201",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Blue,
+            CardName = 201,
+            PlayCost = 2
+        };
+        var copySourceCardId = puzzleHandler.AddCardToLocation(player, copySourceCard, Location.BattleArea | Location.TopCard);
+        var copySourceCharacterId = puzzleHandler.CreateCharacterOnField(player, copySourceCardId, Location.BattleArea);
+
+        var digivolutionCard = new Card
+        {
+            SetId = "BT1-202",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Green,
+            CardName = 202,
+            PlayCost = 1
+        };
+        var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
+        var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
+        abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
+        abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetTarget(digivolveAbilityId, (_, _, character, _, _) => character == copySourceCharacterId);
+        abilityService.SetValue(digivolveAbilityId, (_, _, _, _, _) => 1);
+        abilityService.RegisterAbility(digivolveAbilityId, digivolutionCardId);
+
+        var copyAbilitiesId = abilityService.CreateAbility(copySourceCardId);
+        abilityService.SetAbilityType(copyAbilitiesId, AbilityType.Continuous);
+        abilityService.SetAbilityTypeModifier(copyAbilitiesId, AbilityTypeModifier.Character | AbilityTypeModifier.Field);
+        abilityService.SetLocation(copyAbilitiesId, Location.BattleArea);
+        abilityService.SetEffect(copyAbilitiesId, AppliedEffect.CopyAbilities);
+        abilityService.SetCondition(copyAbilitiesId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetTarget(copyAbilitiesId, (_, card, _, _, _) => card == copiedSourceCardId);
+        abilityRepository.GetRegisteredAbilityById(copyAbilitiesId).TargetLocation = (Location.BattleArea, Location.Unknown);
+        abilityService.SetValue(copyAbilitiesId, (_, _, _, _, _) => 1);
+        abilityService.RegisterAbility(copyAbilitiesId, copySourceCharacterId);
+
+        gameMessageService
+            .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
+                return actions.First();
+            });
+
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.IncrementPhaseStep();
+
+        var actionsWhileBlocked = await playerActionService.GetOpenGameActions(player);
+        Assert.DoesNotContain(actionsWhileBlocked, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
+
+        gameFieldRepository.MoveCharacter(copySourceCharacterId, Location.BreedingArea);
+        gameStateRepository.IncrementPhaseStep();
+
+        var actionsAfterMove = await playerActionService.GetOpenGameActions(player);
+        Assert.Contains(actionsAfterMove, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
+    }
+
+    [Fact]
+    public async Task GrantAbilitiesShouldActuallyGrantCannotDigivolveToTargetCharacterAndRefreshWhenTargetMoves()
+    {
+        var setup = PuzzleHandlerMockCreation.Create();
+        var puzzleHandler = setup.PuzzleHandler;
+        var gameMessageService = setup.MockGameMessageService;
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var playerActionService = setup.GetRequiredService<PlayerActionService>();
+
+        puzzleHandler.InitializeDuelPuzzle();
+
+        var player = new Player(0);
+        gameStateRepository.SetMemory(player, 20);
+
+        var targetCard = new Card
+        {
+            SetId = "BT1-300",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 300,
+            PlayCost = 2
+        };
+        var targetCardId = puzzleHandler.AddCardToLocation(player, targetCard, Location.BattleArea | Location.TopCard);
+        var targetCharacterId = puzzleHandler.CreateCharacterOnField(player, targetCardId, Location.BattleArea);
+
+        var grantedAbilityId = abilityService.CreateAbility(targetCardId);
+        abilityService.SetAbilityType(grantedAbilityId, AbilityType.Continuous);
+        abilityService.SetAbilityTypeModifier(grantedAbilityId, AbilityTypeModifier.Character);
+        abilityService.SetLocation(grantedAbilityId, Location.BattleArea);
+        abilityService.SetEffect(grantedAbilityId, AppliedEffect.CannotDigivolve);
+        abilityService.SetCondition(grantedAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetValue(grantedAbilityId, (_, _, _, _, _) => 1);
+        abilityService.RegisterAbility(grantedAbilityId, targetCardId);
+
+        var grantSourceCard = new Card
+        {
+            SetId = "BT1-301",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Blue,
+            CardName = 301,
+            PlayCost = 2
+        };
+        var grantSourceCardId = puzzleHandler.AddCardToLocation(player, grantSourceCard, Location.BattleArea | Location.TopCard);
+        var grantSourceCharacterId = puzzleHandler.CreateCharacterOnField(player, grantSourceCardId, Location.BattleArea);
+
+        var digivolutionCard = new Card
+        {
+            SetId = "BT1-302",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Green,
+            CardName = 302,
+            PlayCost = 1
+        };
+        var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
+        var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
+        abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
+        abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetTarget(digivolveAbilityId, (_, _, character, _, _) => character == targetCharacterId);
+        abilityService.SetValue(digivolveAbilityId, (_, _, _, _, _) => 1);
+        abilityService.RegisterAbility(digivolveAbilityId, digivolutionCardId);
+
+        var grantAbilityId = abilityService.CreateAbility(grantSourceCardId);
+        abilityService.SetAbilityType(grantAbilityId, AbilityType.Continuous);
+        abilityService.SetAbilityTypeModifier(grantAbilityId, AbilityTypeModifier.Character | AbilityTypeModifier.Field);
+        abilityService.SetLocation(grantAbilityId, Location.BattleArea);
+        abilityService.SetEffect(grantAbilityId, AppliedEffect.GrantAbilities);
+        abilityService.SetCondition(grantAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetTarget(grantAbilityId, (_, _, character, _, _) => character == targetCharacterId);
+        abilityRepository.GetRegisteredAbilityById(grantAbilityId).TargetLocation = (Location.BattleArea, Location.Unknown);
+        abilityService.SetValue(grantAbilityId, (_, _, _, _, _) => 1);
+        abilityRepository.SetLabelObject(grantAbilityId, grantedAbilityId.ToGuid());
+        abilityService.RegisterAbility(grantAbilityId, grantSourceCharacterId);
+
+        gameMessageService
+            .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
+                return actions.First();
+            });
+
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.IncrementPhaseStep();
+
+        var actionsWhileBlocked = await playerActionService.GetOpenGameActions(player);
+        Assert.DoesNotContain(actionsWhileBlocked, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
+
+        gameFieldRepository.MoveCharacter(targetCharacterId, Location.BreedingArea);
+        gameStateRepository.IncrementPhaseStep();
+
+        var actionsAfterTargetMoves = await playerActionService.GetOpenGameActions(player);
+        Assert.Contains(actionsAfterTargetMoves, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
     }
 
     /// <summary>
