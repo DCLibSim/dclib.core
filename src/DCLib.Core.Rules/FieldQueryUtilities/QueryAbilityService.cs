@@ -111,7 +111,7 @@ internal sealed class QueryAbilityService : IQueryAbilityService
             var characterLocation = gameFieldRepository.GetCharacterLocation(gameCharacterId);
             if ((characterLocation & Location.Field) > 0)
             {
-                return (ability.Location & Location.Field) > 0;
+                return (characterLocation & ability.Location & Location.Field) > 0;
             }
             else if (characterLocation.HasFlag(Location.Removed))
             {

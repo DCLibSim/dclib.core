@@ -282,6 +282,13 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The target function, or null if not set.</returns>
     public TargetFunc? GetTarget(AbilityId abilityId);
+    
+    /// <summary>
+    /// Gets the locations that it affects for the owner of the effect and the opponent.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The zones that it affects for the owner, and the zones that it affects for the opponent.</returns>
+    public (Location Owner, Location Opponent)? GetTargetLocation(AbilityId abilityId);
 
     /// <summary>
     /// Gets all triggered abilities for the specified trigger event.
@@ -536,6 +543,15 @@ internal interface IAbilityRepository
     /// <param name="target">The target function to evaluate when evaluating the continuous operation.</param>
     /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public void SetTarget(AbilityId abilityId, TargetFunc target);
+    
+    /// <summary>
+    /// Sets the target location for a specified continuous ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="ownerLocation">The locations that it affects of the owner.</param>
+    /// <param name="opponentLocation">The locations that it affects of the owner's opponent.</param>
+    [MutatesGameState]
+    public void SetTargetLocation(AbilityId abilityId, Location ownerLocation, Location opponentLocation);
 
     /// <summary>
     /// Sets the value function for the specified ability.

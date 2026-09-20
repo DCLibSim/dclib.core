@@ -460,9 +460,9 @@ internal partial class AbilityRepository
     public (Location Owner, Location Opponent)? GetTargetLocation(AbilityId abilityId)
         => ResolveAbility(abilityId)?.TargetLocation;
 
-    public void SetTargetLocation(AbilityId abilityId, Location owner, Location opponent)
+    public void SetTargetLocation(AbilityId abilityId, Location ownerLocation, Location opponent)
     {
-        ResolveAbility(abilityId)?.TargetLocation = (owner, opponent);
+        ResolveAbility(abilityId)?.TargetLocation = (ownerLocation, opponent);
     }
 
     // -------------------------------------------------------------------------

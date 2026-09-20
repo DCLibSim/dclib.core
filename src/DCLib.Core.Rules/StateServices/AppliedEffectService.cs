@@ -188,7 +188,6 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     
     public bool IsActive(RegisteredAbility ability, EventProperties? eventProperties = null)
     {
-        UpdateAppliedEffects();
         return ability.AbilityType is AbilityType.Continuous && service.IsHandlerInLocation(ability) && service.IsSatisfyCondition(ability, eventProperties);
     }
 
@@ -380,26 +379,21 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             }
         }
 
-        // If the ability does not affect a player, get all matching cards and characters to its targeting condition.
-        // Then add the effect to all of those cards or characters.
-        var matchingCards = queryFieldService.GetMatchingCards(
-            referencePlayer: abilityHandlerPlayer,
-            locationSelf: ability.TargetLocation.Owner,
-            locationOpponent: ability.TargetLocation.Opponent,
-            filter: card => ability.Target(ability.AbilityIdentifier, card.FieldId, null, null, null));
-        foreach (var card in matchingCards)
+        // If the ability does not affect a player, find all instances where the ability was applied to a card or character, and remove the ability.
+        foreach (var cards in appliedEffectsToCards)
         {
-            RemoveAppliedEffectFromCard(ability.AbilityIdentifier, card.FieldId);
+            if (cards.Value.Remove(ability.AbilityIdentifier) && cards.Value.Count is 0)
+            {
+                appliedEffectsToCards.Remove(cards.Key);
+            }
         }
-
-        var matchingCharacters = queryFieldService.GetMatchingCharacters(
-            referencePlayer: abilityHandlerPlayer,
-            locationSelf: ability.TargetLocation.Owner,
-            locationOpponent: ability.TargetLocation.Opponent,
-            filter: character => ability.Target(ability.AbilityIdentifier, null, character.CharacterIdentifier, null, null));
-        foreach (var character in matchingCharacters)
+        
+        foreach (var characters in appliedEffectsToCharacters)
         {
-            RemoveAppliedEffectFromCharacter(ability.AbilityIdentifier, character.CharacterIdentifier);
+            if (characters.Value.Remove(ability.AbilityIdentifier) && characters.Value.Count is 0)
+            {
+                appliedEffectsToCharacters.Remove(characters.Key);
+            }
         }
     }
 
@@ -492,7 +486,16 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         var remainingActiveAbilities = activeContinuousAbilities.Where(previouslyActiveAbilities.Contains);
         foreach (var ability in remainingActiveAbilities.Where(a => a.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field)))
         {
-            
+            if (ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.CopyAbilities)
+            {
+                RemoveAbilitiesGrantedBy(ability);
+                AddAppliedEffectsByAbility(ability);
+            }
+            else
+            {
+                RemoveAppliedEffectsByAbility(ability);
+                AddAppliedEffectsByAbility(ability);
+            }
         }
         
         

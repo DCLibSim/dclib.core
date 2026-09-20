@@ -83,6 +83,11 @@ internal partial class AbilityService
         abilityRepository.SetTarget(abilityId, target);
     }
 
+    public void SetTargetLocation(AbilityId abilityId, Location playerLocation, Location opponentLocation)
+    {
+        abilityRepository.SetTargetLocation(abilityId,  playerLocation, opponentLocation);
+    }
+
     public void SetValue(AbilityId abilityId, ValueFunc? value)
     {
         abilityRepository.SetValue(abilityId, value);

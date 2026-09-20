@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
+using AtomicActions;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
@@ -442,7 +443,9 @@ public class AppliedEffectsShould
 
         var cannotDigivolveId = abilityService.CreateAbility(targetCardId);
         abilityService.SetAbilityType(cannotDigivolveId, AbilityType.Continuous);
-        abilityService.SetAbilityTypeModifier(cannotDigivolveId, AbilityTypeModifier.Character);
+        abilityService.SetLocation(cannotDigivolveId, Location.BattleArea);
+        abilityService.SetTargetLocation(cannotDigivolveId, Location.BattleArea, Location.Unknown);
+        abilityService.SetAbilityTypeModifier(cannotDigivolveId, AbilityTypeModifier.Field);
         abilityService.SetEffect(cannotDigivolveId, AppliedEffect.CannotDigivolve);
         abilityService.SetCondition(cannotDigivolveId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetValue(cannotDigivolveId, (_, _, _, _, _) => 1);
@@ -463,7 +466,6 @@ public class AppliedEffectsShould
         Assert.DoesNotContain(actionsWhileBlocked, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
 
         gameFieldRepository.MoveCharacter(targetCharacterId, Location.BreedingArea);
-        gameStateRepository.IncrementPhaseStep();
 
         var actionsAfterTargetMoves = await playerActionService.GetOpenGameActions(player);
         Assert.Contains(actionsAfterTargetMoves, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
@@ -541,9 +543,9 @@ public class AppliedEffectsShould
         abilityService.SetEffect(copyAbilitiesId, AppliedEffect.CopyAbilities);
         abilityService.SetCondition(copyAbilitiesId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(copyAbilitiesId, (_, card, _, _, _) => card == copiedSourceCardId);
-        abilityRepository.GetRegisteredAbilityById(copyAbilitiesId).TargetLocation = (Location.BattleArea, Location.Unknown);
         abilityService.SetValue(copyAbilitiesId, (_, _, _, _, _) => 1);
         abilityService.RegisterAbility(copyAbilitiesId, copySourceCharacterId);
+        abilityRepository.GetRegisteredAbilityById(copyAbilitiesId)!.TargetLocation = (Location.BattleArea, Location.Unknown);
 
         gameMessageService
             .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
@@ -638,10 +640,10 @@ public class AppliedEffectsShould
         abilityService.SetEffect(grantAbilityId, AppliedEffect.GrantAbilities);
         abilityService.SetCondition(grantAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(grantAbilityId, (_, _, character, _, _) => character == targetCharacterId);
-        abilityRepository.GetRegisteredAbilityById(grantAbilityId).TargetLocation = (Location.BattleArea, Location.Unknown);
         abilityService.SetValue(grantAbilityId, (_, _, _, _, _) => 1);
         abilityRepository.SetLabelObject(grantAbilityId, grantedAbilityId.ToGuid());
         abilityService.RegisterAbility(grantAbilityId, grantSourceCharacterId);
+        abilityRepository.GetRegisteredAbilityById(grantAbilityId)!.TargetLocation = (Location.BattleArea, Location.Unknown);
 
         gameMessageService
             .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())

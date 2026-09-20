@@ -40,5 +40,6 @@ internal interface IAbilityService
     public void SetDescription(AbilityId abilityId, StringIdentifier? description);
     public void SetLocation(AbilityId abilityId, Location location);
     public void SetTarget(AbilityId abilityId, TargetFunc target);
+    public void SetTargetLocation(AbilityId abilityId, Location playerLocation, Location opponentLocation);
     public void SetValue(AbilityId abilityId, ValueFunc? value);
 }
