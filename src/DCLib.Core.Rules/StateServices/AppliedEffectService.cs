@@ -327,7 +327,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                     abilityRepository.UnregisterAbility(grantedAbilities[existingCopy]);
                 }
             }
-
+            
             foreach (var (fieldId, abilityToCopy) in abilitiesToCopy)
             {
                 var prevTypeModifier = abilityToCopy.AbilityTypeModifier;
@@ -508,6 +508,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             if (reset || (fieldIds.Count > 0 && gameCardRepository.CheckActiveFieldIds(fieldIds).Count() != fieldIds.Count))
             {
                 abilityRepository.RemoveAbility(grantedAbilities[key]);
+                grantedAbilities.Remove(key);
                 attachedFieldIds.Remove(key);
             }
             else

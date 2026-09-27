@@ -229,7 +229,7 @@ internal partial class AbilityRepository
             // Remove the ability's reset countdown even if it hasn't met the reset countdown requirement.
             abilityResetCountdown.Remove(ability.AbilityIdentifier);
 
-            // Remove the ability  from all of its registered reset events.
+            // Remove the ability from all of its registered reset events.
             foreach (var resetEvent in ability.GetResetEventsForAbility())
             {
                 abilitiesToReset[resetEvent].Remove(ability.AbilityIdentifier);
