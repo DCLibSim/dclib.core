@@ -495,7 +495,7 @@ public class AppliedEffectsShould
             PlayCost = 2
         };
         var copiedSourceCardId = puzzleHandler.AddCardToLocation(player, copiedSourceCard, Location.BattleArea | Location.TopCard);
-        var copiedSourceCharacterId = puzzleHandler.CreateCharacterOnField(player, copiedSourceCardId, Location.BattleArea);
+        puzzleHandler.CreateCharacterOnField(player, copiedSourceCardId, Location.BattleArea);
 
         var copiedAbilityId = abilityService.CreateAbility(copiedSourceCardId);
         abilityService.SetAbilityType(copiedAbilityId, AbilityType.Continuous);

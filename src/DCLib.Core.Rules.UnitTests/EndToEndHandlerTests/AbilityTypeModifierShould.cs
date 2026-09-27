@@ -66,7 +66,7 @@ public class AbilityTypeModifierShould
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
-        var cardService = setup.GetRequiredService<ICardQueryService>();
+        setup.GetRequiredService<ICardQueryService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();

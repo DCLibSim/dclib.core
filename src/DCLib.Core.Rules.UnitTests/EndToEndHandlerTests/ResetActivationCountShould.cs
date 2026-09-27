@@ -296,7 +296,7 @@ public class ActivationCountResetShould
         await puzzleHandler.HandleAsync();
  
         var refetchedCard = cardQueryService.GetCardById(cardId);
-        var newCharacter = moveZoneService.CreateCharacter(refetchedCard, player, Location.BattleArea)
+        _ = moveZoneService.CreateCharacter(refetchedCard, player, Location.BattleArea)
             ?? throw new InvalidOperationException($"Failed to create a new character from card {cardId}.");
  
         // Assert - the card-scoped, Character-modifier activation count reset when the card got a

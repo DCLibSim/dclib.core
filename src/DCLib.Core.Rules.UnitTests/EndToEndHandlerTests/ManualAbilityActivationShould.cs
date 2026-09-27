@@ -163,7 +163,7 @@ public class ManualAbilityActivationShould
         var mockGameMessageService = setup.MockGameMessageService;
 
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        setup.GetRequiredService<IGameStateRepository>();
 
         puzzleHandler.InitializeDuelPuzzle();
         var topCard = puzzleHandler.AddCardToLocation(new Player(0), new Card { SetId = "C1", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 0 }, Location.BattleArea | Location.TopCard);

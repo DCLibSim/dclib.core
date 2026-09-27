@@ -100,7 +100,7 @@ public class DigivolutionPlayerActionShould
 
         // Create digivolution card (but don't register digivolution ability - this card can't digivolve)
         var digivolutionCard = new Card { SetId = "BT1-004", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 4, PlayCost = 1 };
-        var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
+        puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         // Mock GameMessageService to just take first action (end turn or pass)
         gameMessageService
@@ -187,7 +187,7 @@ public class DigivolutionPlayerActionShould
         
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
-        var initialMemory = gameStateRepository.GetMemory(player);
+        gameStateRepository.GetMemory(player);
 
         // Create base Digimon in Battle Area
         var baseCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };

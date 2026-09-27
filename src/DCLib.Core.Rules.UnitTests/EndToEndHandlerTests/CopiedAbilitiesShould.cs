@@ -30,7 +30,7 @@ public class CopiedAbilitiesShould
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var playerActionService = setup.GetRequiredService<PlayerActionService>();
+        setup.GetRequiredService<PlayerActionService>();
         var player = new Player(0);
         var copyEffectActive = new ConditionToggle();
         var operationRuns = 0;
@@ -101,15 +101,15 @@ public class CopiedAbilitiesShould
 
         copyEffectActive.IsActive = false;
         gameStateRepository.IncrementPhaseStep();
-        appliedEffectService.GetActiveContinuousAbilities().ToList();
+        appliedEffectService.GetActiveContinuousAbilities();
 
         copyEffectActive.IsActive = true;
         gameStateRepository.IncrementPhaseStep();
-        appliedEffectService.GetActiveContinuousAbilities().ToList();
+        appliedEffectService.GetActiveContinuousAbilities();
 
         var reactivatedAbility = abilityRepository.GetRegisteredAbilityById(copiedGrantedAbilityId);
         Assert.NotNull(reactivatedAbility);
-        Assert.False(abilityService.ActivateAbility(reactivatedAbility!));
+        Assert.False(abilityService.ActivateAbility(reactivatedAbility));
         Assert.Equal(1, operationRuns);
     }
 
@@ -149,13 +149,13 @@ public class CopiedAbilitiesShould
         abilityService.SetTarget(copyAbilityId, (_, card, _, _, _) => card == copiedCardId);
         abilityService.RegisterAbility(copyAbilityId, sourceCardId);
 
-        appliedEffectService.GetActiveContinuousAbilities().ToList();
+        appliedEffectService.GetActiveContinuousAbilities();
         var copiedGrantId = abilityRepository.GetAbilitiesRegisteredToHandler(sourceCharacterId)
             .Single(a => a.AbilityIdentifier != copyAbilityId)
             .AbilityIdentifier;
         var copiedGrant = abilityRepository.GetRegisteredAbilityById(copiedGrantId);
         Assert.NotNull(copiedGrant);
-        Assert.True(abilityService.ActivateAbility(copiedGrant!));
+        Assert.True(abilityService.ActivateAbility(copiedGrant));
 
         var newTopCardId = puzzleHandler.AddCardToLocation(
             player,
@@ -165,15 +165,15 @@ public class CopiedAbilitiesShould
         Assert.True(setup.GetRequiredService<MoveZoneService>().DigivolveCharacter(
             sourceCharacter,
             setup.GetRequiredService<ICardQueryService>().GetCardById(newTopCardId)));
-        appliedEffectService.GetActiveContinuousAbilities().ToList();
+        appliedEffectService.GetActiveContinuousAbilities();
         Assert.Null(abilityRepository.GetRegisteredAbilityById(copiedGrantId));
 
         Assert.NotNull(characterRepository.RemoveTopCard(sourceCharacterId));
-        appliedEffectService.GetActiveContinuousAbilities().ToList();
+        appliedEffectService.GetActiveContinuousAbilities();
 
         var reactivatedGrant = abilityRepository.GetRegisteredAbilityById(copiedGrantId);
         Assert.NotNull(reactivatedGrant);
-        Assert.False(abilityService.ActivateAbility(reactivatedGrant!));
+        Assert.False(abilityService.ActivateAbility(reactivatedGrant));
         Assert.Equal(1, operationRuns);
         _ = copiedAbilityId;
     }
@@ -228,7 +228,7 @@ public class CopiedAbilitiesShould
         });
         abilityService.RegisterAbility(copyAbilityId, characterId);
 
-        appliedEffectService.GetActiveContinuousAbilities().ToList();
+        appliedEffectService.GetActiveContinuousAbilities();
         var character = characterRepository.Get(characterId)
             ?? throw new InvalidOperationException($"Character {characterId} was not found.");
         var nthDigivolutionCard = character.DigivolutionCards[nthDigivolutionCardIndex];
@@ -243,7 +243,7 @@ public class CopiedAbilitiesShould
         gameFieldRepository.MoveCard(nthDigivolutionCard, Location.Hand);
         Assert.True(characterRepository.AddBottomDigivolutionCard(characterId, replacementCardId));
         Assert.True(gameFieldRepository.MoveCard(replacementCardId, Location.BattleArea | Location.DigivolutionCard));
-        appliedEffectService.GetActiveContinuousAbilities().ToList();
+        appliedEffectService.GetActiveContinuousAbilities();
 
         var replacementGrantId = abilityRepository.GetAbilitiesRegisteredToHandler(characterId)
             .Single(a => a.OriginalSource == replacementCardId)
@@ -254,7 +254,7 @@ public class CopiedAbilitiesShould
         gameFieldRepository.MoveCard(replacementCardId, Location.Hand);
         Assert.True(characterRepository.AddBottomDigivolutionCard(characterId, nthDigivolutionCard));
         Assert.True(gameFieldRepository.MoveCard(nthDigivolutionCard, Location.BattleArea | Location.DigivolutionCard));
-        appliedEffectService.GetActiveContinuousAbilities().ToList();
+        appliedEffectService.GetActiveContinuousAbilities();
 
         var reactivatedGrant = abilityRepository.GetAbilitiesRegisteredToHandler(characterId)
             .Single(a => a.OriginalSource == nthDigivolutionCard);
@@ -302,7 +302,7 @@ public class CopiedAbilitiesShould
     [Fact]
     public async Task DoesNotActivateCopiedTriggerWhenCopySourceLeavesBeforeResolution()
     {
-        var (setup, copySourceCharacterId, destinationCharacterId, copiedAbilityId, operationRuns) =
+        var (setup, copySourceCharacterId, destinationCharacterId, _, operationRuns) =
             CreateCopiedTriggeredAbilityScenario(
                 condition: (_, _, _, _, _, _, _, _) => true,
                 triggerEvent: TriggerEvent.Digivolved);
@@ -347,7 +347,7 @@ public class CopiedAbilitiesShould
                 copyEffectCondition: (_, _, _, _, _, _, _, _) => copyEffectActive.IsActive);
         var triggerService = setup.GetRequiredService<ITriggeredAbilityStackService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
+        setup.GetRequiredService<IAppliedEffectService>();
         var gameMessageService = setup.MockGameMessageService;
 
         gameMessageService
@@ -406,7 +406,7 @@ public class CopiedAbilitiesShould
                 PlayCost = 2
             },
             Location.BattleArea | Location.TopCard);
-        var copiedFromCharacterId = puzzleHandler.CreateCharacterOnField(
+        puzzleHandler.CreateCharacterOnField(
             player,
             copiedFromCardId,
             Location.BattleArea);
@@ -547,7 +547,7 @@ public class CopiedAbilitiesShould
         abilityService.SetTarget(copyAbilityId, (_, card, _, _, _) => card == copiedFromCardId);
         abilityService.RegisterAbility(copyAbilityId, copySourceCharacterId);
 
-        appliedEffectService.GetActiveContinuousAbilities().ToList();
+        appliedEffectService.GetActiveContinuousAbilities();
 
         return (setup, copySourceCharacterId, copySourceCharacterId, copiedAbilityId, operationRuns);
     }
