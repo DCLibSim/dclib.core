@@ -11,12 +11,6 @@ using NSubstitute;
 /// </summary>
 internal sealed class PuzzleHandlerMockCreation
 {
-    private IServiceProvider ServiceProvider { get; }
-    
-    public IGameMessageService MockGameMessageService { get; }
-    
-    public PuzzleHandler PuzzleHandler { get; }
-
     private PuzzleHandlerMockCreation(
         IServiceProvider serviceProvider,
         IGameMessageService mockGameMessageService,
@@ -26,6 +20,12 @@ internal sealed class PuzzleHandlerMockCreation
         MockGameMessageService = mockGameMessageService;
         PuzzleHandler = puzzleHandler;
     }
+
+    private IServiceProvider ServiceProvider { get; }
+
+    public IGameMessageService MockGameMessageService { get; }
+
+    public PuzzleHandler PuzzleHandler { get; }
 
     public T GetRequiredService<T>() where T : notnull
     {

@@ -8,7 +8,7 @@ using FieldQueryUtilities;
 using Models;
 using Repositories.AbilityRepository;
 using Services;
-using Services.Ability;
+using DCLib.Core.Rules.Services.Ability;
 
 internal sealed class QuickActivateService
 {

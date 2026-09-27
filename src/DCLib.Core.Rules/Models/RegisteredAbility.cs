@@ -3,7 +3,7 @@ namespace DCLib.Core.Rules.Models;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Repositories.AbilityRepository;
-using Services.Ability;
+using DCLib.Core.Rules.Services.Ability;
 
 /// <summary>
 /// Represents an ability that has been registered and assigned to a handler.

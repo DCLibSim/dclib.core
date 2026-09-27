@@ -7,9 +7,9 @@ using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
+using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.StateServices;
 using NSubstitute;
-using Services.Ability;
 
 public class TurnAndPhaseTransitionShould
 {
@@ -27,9 +27,9 @@ public class TurnAndPhaseTransitionShould
 
         // Mock ability and action choices
         mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
-            .Returns(x => Task.FromResult<AbilityId?>(((IEnumerable<AbilityId>)x[1]).FirstOrDefault()));
+            .Returns(x => Task.FromResult<AbilityId?>(((IEnumerable<AbilityId>) x[1]).FirstOrDefault()));
         mockGameMessageService.ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
-            .Returns(x => Task.FromResult(((IEnumerable<IGameStateAction>)x[1]).FirstOrDefault() ?? new PlayCardAction(new GameCardId())));
+            .Returns(x => Task.FromResult(((IEnumerable<IGameStateAction>) x[1]).FirstOrDefault() ?? new PlayCardAction(new GameCardId())));
 
         // Act & Assert - Phase Transitions
         var (phase, step) = gameStateService.GetTurnPhase();
@@ -73,7 +73,7 @@ public class TurnAndPhaseTransitionShould
         (phase, step) = gameStateService.GetTurnPhase();
         Assert.Equal(TurnPhase.Breeding, phase);
         Assert.Equal(1, step);
-        
+
         await puzzleHandler.HandleAsync();
         (phase, step) = gameStateService.GetTurnPhase();
         Assert.Equal(TurnPhase.Breeding, phase);
@@ -101,7 +101,7 @@ public class TurnAndPhaseTransitionShould
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
-        
+
         // Assume that player has already activated effects or played cards setting them to -1 memory during main phase.
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
@@ -111,19 +111,19 @@ public class TurnAndPhaseTransitionShould
         await puzzleHandler.HandleAsync();
         Assert.Equal(TurnPhase.Main, gameStateRepository.GetTurnPhase());
         Assert.True(gameStateRepository.IsTurnEnding);
-        
+
         // Assume that some ability or effect has put the player back to 0.
         gameStateRepository.SetMemory(gameStateRepository.GetTurnPlayer(), 0);
         await puzzleHandler.HandleAsync();
         Assert.Equal(TurnPhase.Main, gameStateRepository.GetTurnPhase());
         Assert.False(gameStateRepository.IsTurnEnding);
-        
+
         // Assume that player has performed another action to set the player back to -2.
         gameStateRepository.SetMemory(gameStateRepository.GetTurnPlayer(), -2);
         await puzzleHandler.HandleAsync();
         Assert.Equal(TurnPhase.Main, gameStateRepository.GetTurnPhase());
         Assert.True(gameStateRepository.IsTurnEnding);
-        
+
         // Check that turn has ended as there are no effects pending activation.
         await puzzleHandler.HandleAsync();
         Assert.Equal(TurnPhase.Unsuspend, gameStateRepository.GetTurnPhase());
@@ -137,21 +137,21 @@ public class TurnAndPhaseTransitionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        
+
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
-        
+
         // Assume that player has finished effects putting them back to -1 memory during unsuspend phase.
         gameStateRepository.IncrementPhaseStep();
         gameStateRepository.SetMemory(gameStateRepository.GetTurnPlayer(), -1);
-        
+
         // Act
         await puzzleHandler.HandleAsync();
         Assert.Equal(TurnPhase.Unsuspend, gameStateRepository.GetTurnPhase());
         Assert.Equal(2, gameStateRepository.GetTurnPhaseStep());
         Assert.True(gameStateRepository.IsTurnEnding);
         Assert.Equal(new Player(0), gameStateRepository.GetTurnPlayer());
-        
+
         // Act again, as no other effects are sending us back.
         await puzzleHandler.HandleAsync();
         Assert.Equal(TurnPhase.Unsuspend, gameStateRepository.GetTurnPhase());
@@ -238,7 +238,7 @@ public class TurnAndPhaseTransitionShould
         // Verify that DrawStart ability is in the triggered abilities
         var (_, abilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
         Assert.Contains(abilityId, abilities.Select(ability => ability.AbilityIdentifier));
-        
+
         await puzzleHandler.HandleAsync();
     }
 
@@ -295,12 +295,19 @@ public class TurnAndPhaseTransitionShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
-        
+
         // Initialise Duel
         puzzleHandler.InitializeDuelPuzzle();
-        
+
         // Set up character ability to trigger.
-        var card = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 3 };
+        var card = new Card
+        {
+            SetId = "BT1-029",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 3
+        };
         var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);
         var abilityId = abilityService.CreateAbility(cardId);
@@ -312,11 +319,11 @@ public class TurnAndPhaseTransitionShould
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => gameStateRepository.AddMemory(new Player(0), 3));
         mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult<AbilityId?>(abilityId));
-        
+
         // Set up memory state. 
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.SetMemory(new Player(0), -1);
-        
+
         // Act: Start End of Turn
         await puzzleHandler.HandleAsync();
         var (player, abilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
@@ -324,12 +331,12 @@ public class TurnAndPhaseTransitionShould
         Assert.True(gameStateRepository.IsTurnEnding);
         Assert.Equal(new Player(0), player);
         Assert.Contains(abilityId, abilities.Select(ability => ability.AbilityIdentifier));
-        
+
         // Act: Choose ability to activate and resolve
         await puzzleHandler.HandleAsync();
         await mockGameMessageService.Received(1).ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>());
         Assert.Equal(2, gameStateRepository.GetMemory(new Player(0)));
-        
+
         // Act: After ability has resolved check state.
         await puzzleHandler.HandleAsync();
         Assert.Equal(new Player(0), gameStateRepository.GetTurnPlayer());

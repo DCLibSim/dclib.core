@@ -6,7 +6,7 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
-using Services.Ability;
+using DCLib.Core.Rules.Services.Ability;
 using Xunit;
 
 public class AbilityTypeModifierShould
@@ -28,12 +28,26 @@ public class AbilityTypeModifierShould
         var player = new Player(0);
 
         // Create base character
-        var baseCard = new Card { SetId = "BT1-200", CardType = CardTypes.Digimon, Colour = Colour.Yellow, CardName = 200, PlayCost = 2 };
+        var baseCard = new Card
+        {
+            SetId = "BT1-200",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Yellow,
+            CardName = 200,
+            PlayCost = 2
+        };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var character = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create a digivolution card and add it as a top digivolution card to the character
-        var digivolutionCard = new Card { SetId = "BT1-201", CardType = CardTypes.Digimon, Colour = Colour.Yellow, CardName = 201, PlayCost = 1 };
+        var digivolutionCard = new Card
+        {
+            SetId = "BT1-201",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Yellow,
+            CardName = 201,
+            PlayCost = 1
+        };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
         // Simulate it being a digivolution card of the character
         var added = characterRepository.AddTopDigivolutionCard(character, digivolutionCardId);
@@ -78,12 +92,26 @@ public class AbilityTypeModifierShould
         var player = new Player(0);
 
         // Create base character
-        var baseCard = new Card { SetId = "BT1-300", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 300, PlayCost = 2 };
+        var baseCard = new Card
+        {
+            SetId = "BT1-300",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Blue,
+            CardName = 300,
+            PlayCost = 2
+        };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var character = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create a linked card and add it as a linked card to the character
-        var linkedCard = new Card { SetId = "BT1-301", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 301, PlayCost = 1 };
+        var linkedCard = new Card
+        {
+            SetId = "BT1-301",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Blue,
+            CardName = 301,
+            PlayCost = 1
+        };
         var linkedCardId = puzzleHandler.AddCardToLocation(player, linkedCard, Location.Hand);
         var added = characterRepository.AddLinkedCard(character, linkedCardId);
         Assert.True(added, "Failed to add linked card to character");

@@ -12,7 +12,7 @@ using DCLib.Core.Rules.FieldQueryUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using AtomicActions;
 using Data.Types;
-using Services.Ability;
+using DCLib.Core.Rules.Services.Ability;
 using StateServices;
 
 /// <summary>

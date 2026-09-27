@@ -21,7 +21,7 @@ using Xunit;
 /// </summary>
 public class OnDeletionTriggerShould
 {
-    /// <summary>Registers a minimal TriggerEvent.Deleted ability whose operation increments <paramref name="operationRuns"/>.</summary>
+    /// <summary>Registers a minimal TriggerEvent.Deleted ability whose operation increments <paramref name="operationRuns" />.</summary>
     private static AbilityId RegisterDeletedAbility(
         IAbilityRepository abilityRepository,
         GameCardId source,
@@ -65,7 +65,14 @@ public class OnDeletionTriggerShould
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
 
-        var card = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var card = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2
+        };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
 
@@ -78,7 +85,7 @@ public class OnDeletionTriggerShould
 
         // Act
         var character = characterService.GetCharacter(characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} not found.");
+                        ?? throw new InvalidOperationException($"Character {characterId} not found.");
         moveZoneService.DeleteCharacters([character], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         await puzzleHandler.HandleAsync();
@@ -106,16 +113,30 @@ public class OnDeletionTriggerShould
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
 
-        var baseCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var baseCard = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2
+        };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Digivolve directly via MoveZoneService, bypassing the full player-action flow, so
         // baseCardId becomes a digivolution (lower stack) card and topCardId becomes the new top.
-        var topCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, PlayCost = 1 };
+        var topCard = new Card
+        {
+            SetId = "BT1-002",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 2,
+            PlayCost = 1
+        };
         var topCardId = puzzleHandler.AddCardToLocation(player, topCard, Location.Hand);
         var character = characterService.GetCharacter(characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} not found.");
+                        ?? throw new InvalidOperationException($"Character {characterId} not found.");
         var topGameCard = cardQueryService.GetCardById(topCardId);
         moveZoneService.DigivolveCharacter(character, topGameCard);
 
@@ -128,7 +149,7 @@ public class OnDeletionTriggerShould
 
         // Act - re-fetch the character, since digivolving may have changed its state.
         var digivolvedCharacter = characterService.GetCharacter(characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} not found after digivolving.");
+                                  ?? throw new InvalidOperationException($"Character {characterId} not found after digivolving.");
         moveZoneService.DeleteCharacters([digivolvedCharacter], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         await puzzleHandler.HandleAsync();
@@ -156,14 +177,28 @@ public class OnDeletionTriggerShould
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
 
-        var baseCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var baseCard = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2
+        };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
-        var topCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, PlayCost = 1 };
+        var topCard = new Card
+        {
+            SetId = "BT1-002",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 2,
+            PlayCost = 1
+        };
         var topCardId = puzzleHandler.AddCardToLocation(player, topCard, Location.Hand);
         var character = characterService.GetCharacter(characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} not found.");
+                        ?? throw new InvalidOperationException($"Character {characterId} not found.");
         moveZoneService.DigivolveCharacter(character, cardQueryService.GetCardById(topCardId));
 
         var operationRuns = new Counter();
@@ -180,7 +215,7 @@ public class OnDeletionTriggerShould
 
         // Act
         var digivolvedCharacter = characterService.GetCharacter(characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} not found after digivolving.");
+                                  ?? throw new InvalidOperationException($"Character {characterId} not found after digivolving.");
         moveZoneService.DeleteCharacters([digivolvedCharacter], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         moveZoneService.AddToHand([cardQueryService.GetCardById(baseCardId)], Reason.Effect);
@@ -213,11 +248,25 @@ public class OnDeletionTriggerShould
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
 
-        var topCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var topCard = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2
+        };
         var topCardId = puzzleHandler.AddCardToLocation(player, topCard, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, topCardId, Location.BattleArea);
 
-        var linkedCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, PlayCost = 1 };
+        var linkedCard = new Card
+        {
+            SetId = "BT1-002",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 2,
+            PlayCost = 1
+        };
         var linkedCardId = puzzleHandler.AddCardToLocation(player, linkedCard, Location.Hand);
         Assert.True(characterRepository.AddLinkedCard(characterId, linkedCardId));
 
@@ -235,7 +284,7 @@ public class OnDeletionTriggerShould
 
         // Act
         var character = characterService.GetCharacter(characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} not found.");
+                        ?? throw new InvalidOperationException($"Character {characterId} not found.");
         moveZoneService.DeleteCharacters([character], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         moveZoneService.AddToHand([cardQueryService.GetCardById(linkedCardId)], Reason.Effect);
@@ -267,14 +316,28 @@ public class OnDeletionTriggerShould
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
 
-        var baseCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var baseCard = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2
+        };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
-        var topCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, PlayCost = 1 };
+        var topCard = new Card
+        {
+            SetId = "BT1-002",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 2,
+            PlayCost = 1
+        };
         var topCardId = puzzleHandler.AddCardToLocation(player, topCard, Location.Hand);
         var character = characterService.GetCharacter(characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} not found.");
+                        ?? throw new InvalidOperationException($"Character {characterId} not found.");
         moveZoneService.DigivolveCharacter(character, cardQueryService.GetCardById(topCardId));
 
         var operationRuns = new Counter();
@@ -291,7 +354,7 @@ public class OnDeletionTriggerShould
 
         // Act
         var digivolvedCharacter = characterService.GetCharacter(characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} not found after digivolving.");
+                                  ?? throw new InvalidOperationException($"Character {characterId} not found after digivolving.");
         moveZoneService.DeleteCharacters([digivolvedCharacter], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         moveZoneService.AddToHand([cardQueryService.GetCardById(topCardId)], Reason.Effect);
@@ -324,11 +387,25 @@ public class OnDeletionTriggerShould
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
 
-        var topCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var topCard = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2
+        };
         var topCardId = puzzleHandler.AddCardToLocation(player, topCard, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, topCardId, Location.BattleArea);
 
-        var linkedCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, PlayCost = 1 };
+        var linkedCard = new Card
+        {
+            SetId = "BT1-002",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 2,
+            PlayCost = 1
+        };
         var linkedCardId = puzzleHandler.AddCardToLocation(player, linkedCard, Location.Hand);
         Assert.True(characterRepository.AddLinkedCard(characterId, linkedCardId));
 
@@ -346,7 +423,7 @@ public class OnDeletionTriggerShould
 
         // Act
         var character = characterService.GetCharacter(characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} not found.");
+                        ?? throw new InvalidOperationException($"Character {characterId} not found.");
         moveZoneService.DeleteCharacters([character], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         moveZoneService.AddToHand([cardQueryService.GetCardById(topCardId)], Reason.Effect);
@@ -377,7 +454,14 @@ public class OnDeletionTriggerShould
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
 
-        var card = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var card = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2
+        };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
 
@@ -391,7 +475,7 @@ public class OnDeletionTriggerShould
 
         // Act
         var character = characterService.GetCharacter(characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} not found.");
+                        ?? throw new InvalidOperationException($"Character {characterId} not found.");
         moveZoneService.DeleteCharacters([character], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         await puzzleHandler.HandleAsync();
@@ -435,7 +519,14 @@ public class OnDeletionTriggerShould
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
 
-        var card = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var card = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2
+        };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
 
@@ -498,10 +589,24 @@ public class OnDeletionTriggerShould
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
 
-        var sourceCard = new Card { SetId = "BT1-999", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 99, PlayCost = 1 };
+        var sourceCard = new Card
+        {
+            SetId = "BT1-999",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 99,
+            PlayCost = 1
+        };
         var sourceCardId = puzzleHandler.AddCardToLocation(player, sourceCard, Location.Hand);
 
-        var card = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var card = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2
+        };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
 
@@ -526,7 +631,7 @@ public class OnDeletionTriggerShould
 
         // Act
         var character = characterService.GetCharacter(characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} not found.");
+                        ?? throw new InvalidOperationException($"Character {characterId} not found.");
         moveZoneService.DeleteCharacters([character], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         await puzzleHandler.HandleAsync();
