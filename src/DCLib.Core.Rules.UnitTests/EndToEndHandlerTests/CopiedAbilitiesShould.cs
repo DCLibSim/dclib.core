@@ -189,7 +189,7 @@ public class CopiedAbilitiesShould
     }
 
     [Fact]
-    public async Task PreserveOncePerTurnCountWhenTopCardCopyAbilityReturnsAfterDigivolution()
+    public async Task PreserveOncePerTurnCountWhenTopCardCopyAbilityReturnsAfterDeDigivolution()
     {
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
@@ -199,6 +199,7 @@ public class CopiedAbilitiesShould
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var manualAbilityService = setup.GetRequiredService<IManualAbilityService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
         var player = new Player(0);
@@ -206,40 +207,41 @@ public class CopiedAbilitiesShould
         puzzleHandler.InitializeDuelPuzzle();
         gameStateRepository.SetMemory(player, 10);
 
-        // 1. Set up a once-per-turn ability in the stack and its copier on the top card.
-        var copiedCardId = puzzleHandler.AddCardToLocation(
+        // 1. Set up the copier on the top card and a once-per-turn ability on the last digivolution card.
+        var copiedFromCardId = puzzleHandler.AddCardToLocation(
             player,
             new Card { SetId = "COPY-TOP-SOURCE", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 21, PlayCost = 2 },
             Location.BattleArea | Location.TopCard);
-        var sourceCharacterId = puzzleHandler.CreateCharacterOnField(player, copiedCardId, Location.BattleArea);
-
-        var sourceCardId = puzzleHandler.AddCardToLocation(
+        var characterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
+        var copierCardId = puzzleHandler.AddCardToLocation(
             player,
-            new Card { SetId = "COPY-TOP", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 20, PlayCost = 2 },
+            new Card { SetId = "COPY-TOP-COPIER", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 20, PlayCost = 2 },
             Location.Hand);
-        Assert.True(setup.GetRequiredService<MoveZoneService>().DigivolveCharacter(
-            characterRepository.Get(sourceCharacterId)!,
-            setup.GetRequiredService<ICardQueryService>().GetCardById(sourceCardId)));
-        Assert.Equal(sourceCardId, characterRepository.Get(sourceCharacterId)!.TopCard);
-        Assert.Equal(copiedCardId, Assert.Single(characterRepository.Get(sourceCharacterId)!.DigivolutionCards));
+        Assert.True(moveZoneService.DigivolveCharacter(
+            characterRepository.Get(characterId)!,
+            cardQueryService.GetCardById(copierCardId)));
+        Assert.Equal(copierCardId, characterRepository.Get(characterId)!.TopCard);
+        Assert.Equal(copiedFromCardId, Assert.Single(characterRepository.Get(characterId)!.DigivolutionCards));
         var operationRuns = 0;
-        var copiedAbilityId = CreateOncePerTurnAbility(abilityService, abilityRepository, copiedCardId, () => operationRuns++);
+        var copiedAbilityId = CreateOncePerTurnAbility(abilityService, abilityRepository, copiedFromCardId, () => operationRuns++);
 
-        var copyAbilityId = abilityService.CreateAbility(sourceCardId);
+        var copyAbilityId = abilityService.CreateAbility(copierCardId);
         abilityService.SetAbilityType(copyAbilityId, AbilityType.Continuous);
-        abilityService.SetAbilityTypeModifier(copyAbilityId, AbilityTypeModifier.Character | AbilityTypeModifier.Field);
-        abilityService.SetLocation(copyAbilityId, Location.BattleArea);
+        abilityService.SetAbilityTypeModifier(copyAbilityId, AbilityTypeModifier.Character);
+        abilityService.SetLocation(copyAbilityId, Location.BattleArea | Location.TopCard);
         abilityService.SetTargetLocation(copyAbilityId, Location.DigivolutionCard, Location.Unknown);
         abilityService.SetEffect(copyAbilityId, AppliedEffect.DuplicateAsStackAbility);
         abilityService.SetValue(copyAbilityId, (_, _, _, _, _) => (int)AbilityTypeModifier.Inherited);
         abilityService.SetCondition(copyAbilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetTarget(copyAbilityId, (_, card, _, _, _) => card == copiedCardId);
-        abilityService.RegisterAbility(copyAbilityId, sourceCardId);
+        abilityService.SetTarget(copyAbilityId, (_, card, _, _, _) => card == copiedFromCardId);
+        abilityService.RegisterAbility(copyAbilityId, copierCardId);
 
         appliedEffectService.GetActiveContinuousAbilities();
-        var copiedGrantId = abilityService.GetAbilitiesRegisteredToHandler(sourceCharacterId)
-            .Single(a => a.OriginalSource == copiedCardId && a.AbilityIdentifier != copiedAbilityId)
+        Assert.True(appliedEffectService.IsActive(abilityRepository.GetRegisteredAbilityById(copyAbilityId)!));
+        var copiedGrantId = abilityService.GetAbilitiesRegisteredToHandler(characterId)
+            .Single(a => a.OriginalSource == copiedFromCardId && a.AbilityIdentifier != copiedAbilityId)
             .AbilityIdentifier;
+        var selectedGrantId = copiedGrantId;
         IEnumerable<IGameStateAction> offeredActions = [];
         gameMessageService
             .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
@@ -248,11 +250,11 @@ public class CopiedAbilitiesShould
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
                 offeredActions = actions.ToArray();
                 return actions.OfType<ActivateAbilityAction>()
-                    .FirstOrDefault(action => action.AbilityId == copiedGrantId) as IGameStateAction
+                    .FirstOrDefault(action => action.AbilityId == selectedGrantId) as IGameStateAction
                     ?? new PassTurnAction();
             });
 
-        // 2. Activate the copied ability once through PuzzleHandler.
+        // 2. Activate the copied ability once so its once-per-turn limit is spent.
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
         await puzzleHandler.HandleAsync();
@@ -260,36 +262,44 @@ public class CopiedAbilitiesShould
             && activateAction.AbilityId == copiedGrantId);
         Assert.Equal(1, operationRuns);
 
-        // 3. Digivolve over the copier, then return that copier from the stack to hand.
-        var newTopCardId = puzzleHandler.AddCardToLocation(
+        var copiedFromFieldId = cardQueryService.GetCardById(copiedFromCardId).FieldId;
+
+        // 3. Digivolve a new card over the copier, leaving the copied-from card in its original stack position.
+        var replacementTopCardId = puzzleHandler.AddCardToLocation(
             player,
-            new Card { SetId = "COPY-TOP-NEW", CardType = CardTypes.Digimon, Colour = Colour.Green, CardName = 22, PlayCost = 2 },
+            new Card { SetId = "COPY-TOP-REPLACEMENT", CardType = CardTypes.Digimon, Colour = Colour.Green, CardName = 22, PlayCost = 2 },
             Location.Hand);
-        var sourceCharacter = characterRepository.Get(sourceCharacterId)!;
         Assert.True(moveZoneService.DigivolveCharacter(
-            sourceCharacter,
-            cardQueryService.GetCardById(newTopCardId)));
+            characterRepository.Get(characterId)!,
+            cardQueryService.GetCardById(replacementTopCardId)));
         appliedEffectService.GetActiveContinuousAbilities();
+        Assert.Equal(replacementTopCardId, characterRepository.Get(characterId)!.TopCard);
+        Assert.Equal(copiedFromCardId, characterRepository.Get(characterId)!.DigivolutionCards[^1]);
+        Assert.Equal(copiedFromFieldId, cardQueryService.GetCardById(copiedFromCardId).FieldId);
+        Assert.False(appliedEffectService.IsActive(abilityRepository.GetRegisteredAbilityById(copyAbilityId)!));
         Assert.Null(abilityRepository.GetRegisteredAbilityById(copiedGrantId));
 
-        var copyAbilityCard = cardQueryService.GetCardById(sourceCardId);
-        Assert.Equal(1, moveZoneService.AddToHand([copyAbilityCard]));
+        // 4. De-digivolve by trashing only the replacement top card; the copier and source card stay in the stack.
+        Assert.Equal(replacementTopCardId, characterRepository.RemoveTopCard(characterId));
+        Assert.Equal(1, moveZoneService.TrashCards([cardQueryService.GetCardById(replacementTopCardId)!]));
         appliedEffectService.GetActiveContinuousAbilities();
-        Assert.True(moveZoneService.DigivolveCharacter(
-            characterRepository.Get(sourceCharacterId)!,
-            copyAbilityCard));
-        appliedEffectService.GetActiveContinuousAbilities();
+        Assert.Equal(copierCardId, characterRepository.Get(characterId)!.TopCard);
+        Assert.Equal(copiedFromCardId, Assert.Single(characterRepository.Get(characterId)!.DigivolutionCards));
+        Assert.Equal(copiedFromFieldId, cardQueryService.GetCardById(copiedFromCardId).FieldId);
 
-        // 4. Verify the same copied ability is restored but its once-per-turn count remains spent.
+        Assert.True(appliedEffectService.IsActive(abilityRepository.GetRegisteredAbilityById(copyAbilityId)!));
         var reactivatedGrant = abilityRepository.GetRegisteredAbilityById(copiedGrantId);
         Assert.NotNull(reactivatedGrant);
+        Assert.True(manualAbilityService.IsActive(reactivatedGrant));
+
+        // 5. The copied ability is active again, but PuzzleHandler must not offer it because its limit remains spent.
+        selectedGrantId = copiedGrantId;
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
         await puzzleHandler.HandleAsync();
-        Assert.Contains(offeredActions, action => action is ActivateAbilityAction activateAction
+        Assert.DoesNotContain(offeredActions, action => action is ActivateAbilityAction activateAction
             && activateAction.AbilityId == copiedGrantId);
         Assert.Equal(1, operationRuns);
-        _ = copiedAbilityId;
     }
 
     [Fact]
@@ -552,10 +562,7 @@ public class CopiedAbilitiesShould
             Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
         var operationRuns = 0;
-        var copiedAbilityId = CreateOncePerTurnAbility(abilityService, abilityRepository, copiedFromCardId, () =>
-        {
-            operationRuns++;
-        });
+        var copiedAbilityId = CreateOncePerTurnAbility(abilityService, abilityRepository, copiedFromCardId, () => operationRuns++);
 
         var destinationCardId = puzzleHandler.AddCardToLocation(
             player,
