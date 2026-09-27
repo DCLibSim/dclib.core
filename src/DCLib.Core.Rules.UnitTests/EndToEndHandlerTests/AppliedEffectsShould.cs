@@ -7,11 +7,11 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.AtomicActions;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
-using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Services;
 using NSubstitute;
+using Services.Ability;
 using StateServices;
 using Xunit;
 
@@ -405,7 +405,8 @@ public class AppliedEffectsShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+        var gameCharacterRepository = setup.GetRequiredService<IGameCharacterRepository>();
+        var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var playerActionService = setup.GetRequiredService<PlayerActionService>();
 
@@ -466,7 +467,9 @@ public class AppliedEffectsShould
         var actionsWhileBlocked = await playerActionService.GetOpenGameActions(player);
         Assert.DoesNotContain(actionsWhileBlocked, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
 
-        gameFieldRepository.MoveCharacter(targetCharacterId, Location.BreedingArea);
+        Assert.True(moveZoneService.MoveCharacterBetweenField(
+            gameCharacterRepository.Get(targetCharacterId)!,
+            Location.BreedingArea));
 
         var actionsAfterTargetMoves = await playerActionService.GetOpenGameActions(player);
         Assert.Contains(actionsAfterTargetMoves, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
@@ -479,7 +482,6 @@ public class AppliedEffectsShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var playerActionService = setup.GetRequiredService<PlayerActionService>();
@@ -587,7 +589,9 @@ public class AppliedEffectsShould
         var actionsWhileBlocked = await playerActionService.GetOpenGameActions(player);
         Assert.DoesNotContain(actionsWhileBlocked, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
 
-        gameFieldRepository.MoveCharacter(copySourceCharacterId, Location.BreedingArea);
+        Assert.True(moveZoneService.MoveCharacterBetweenField(
+            characterRepository.Get(copySourceCharacterId)!,
+            Location.BreedingArea));
         gameStateRepository.IncrementPhaseStep();
 
         var actionsAfterMove = await playerActionService.GetOpenGameActions(player);
@@ -601,7 +605,8 @@ public class AppliedEffectsShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+        var gameCharacterRepository = setup.GetRequiredService<IGameCharacterRepository>();
+        var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var playerActionService = setup.GetRequiredService<PlayerActionService>();
@@ -663,13 +668,13 @@ public class AppliedEffectsShould
         abilityService.SetAbilityType(grantAbilityId, AbilityType.Continuous);
         abilityService.SetAbilityTypeModifier(grantAbilityId, AbilityTypeModifier.Character | AbilityTypeModifier.Field);
         abilityService.SetLocation(grantAbilityId, Location.BattleArea);
+        abilityService.SetTargetLocation(grantAbilityId, Location.BattleArea, Location.Unknown);
         abilityService.SetEffect(grantAbilityId, AppliedEffect.GrantAbilities);
         abilityService.SetCondition(grantAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(grantAbilityId, (_, _, character, _, _) => character == targetCharacterId);
         abilityService.SetValue(grantAbilityId, (_, _, _, _, _) => 1);
         abilityRepository.SetLabelObject(grantAbilityId, grantedAbilityId.ToGuid());
         abilityService.RegisterAbility(grantAbilityId, grantSourceCharacterId);
-        abilityRepository.GetRegisteredAbilityById(grantAbilityId)!.TargetLocation = (Location.BattleArea, Location.Unknown);
 
         gameMessageService
             .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
@@ -685,7 +690,9 @@ public class AppliedEffectsShould
         var actionsWhileBlocked = await playerActionService.GetOpenGameActions(player);
         Assert.DoesNotContain(actionsWhileBlocked, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
 
-        gameFieldRepository.MoveCharacter(targetCharacterId, Location.BreedingArea);
+        Assert.True(moveZoneService.MoveCharacterBetweenField(
+            gameCharacterRepository.Get(targetCharacterId)!,
+            Location.BreedingArea));
         gameStateRepository.IncrementPhaseStep();
 
         var actionsAfterTargetMoves = await playerActionService.GetOpenGameActions(player);

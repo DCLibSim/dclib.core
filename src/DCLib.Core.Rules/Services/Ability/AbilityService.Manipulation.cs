@@ -90,6 +90,13 @@ internal sealed partial class AbilityService
     {
         return gameCardRepository.Get(ability.OriginalSource);
     }
+    
+    public Ability GetAbilityById(AbilityId abilityId)
+    {
+        return abilityRepository.GetRegisteredAbilityById(abilityId)
+            ?? abilityRepository.GetAbilityById(abilityId)
+            ?? throw new InvalidOperationException($"Could not find an ability for {abilityId}");
+    }
 
     public RegisteredAbility GetRegisteredAbilityById(AbilityId abilityId)
     {

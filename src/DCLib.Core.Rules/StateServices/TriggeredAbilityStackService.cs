@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.StateServices;
 
+using Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.FieldQueryUtilities;
@@ -39,7 +40,7 @@ internal interface ITriggeredAbilityStackService
     /// </summary>
     /// <param name="ability">The triggered ability to activate.</param>
     /// <returns>True if activation succeeded, false otherwise.</returns>
-    public bool RemoveTriggeredAbilityFromStack(RegisteredAbility ability);
+    public bool RemoveTriggeredAbilityFromStack(Ability ability);
 }
 
 internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackService
@@ -123,7 +124,7 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
             Abilities: abilities);
     }
     
-    public bool RemoveTriggeredAbilityFromStack(RegisteredAbility ability)
+    public bool RemoveTriggeredAbilityFromStack(Ability ability)
     {
         if (ability.AbilityType is not AbilityType.Triggered)
         {

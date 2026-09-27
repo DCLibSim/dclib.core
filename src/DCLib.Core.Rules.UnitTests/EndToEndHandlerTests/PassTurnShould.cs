@@ -10,6 +10,7 @@ using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.StateServices;
 using NSubstitute;
+using Services.Ability;
 using Xunit;
 
 public class PassTurnShould

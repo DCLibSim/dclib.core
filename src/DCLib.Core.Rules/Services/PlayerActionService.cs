@@ -1,6 +1,7 @@
 ﻿namespace DCLib.Core.Rules.Services;
 
 using System.Threading.Tasks;
+using Ability;
 using Abstractions.Models;
 using Abstractions.Services.GameMessageService.Types;
 using Abstractions.Types;
@@ -52,13 +53,14 @@ internal sealed class PlayerActionService
         return result;
     }
 
-    public bool ActivateTriggeredAbility(RegisteredAbility ability)
+    public bool ActivateTriggeredAbility(AbilityId abilityId)
     {
         // If an ability was successfully removed from the triggered ability stack, activate the ability.
+        var ability = abilityService.GetAbilityById(abilityId);
         var result = triggeredAbilityStackService.RemoveTriggeredAbilityFromStack(ability);
-        if (result)
+        if (result && ability is RegisteredAbility registeredAbility)
         {
-            abilityService.ActivateAbility(ability);
+            abilityService.ActivateAbility(registeredAbility);
         }
         
         // TODO: Add Rules processing check step here, for 0 DP deletion, extra link removal, and etc.

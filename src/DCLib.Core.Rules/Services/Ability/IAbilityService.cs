@@ -1,10 +1,10 @@
-namespace DCLib.Core.Rules.Services;
+namespace DCLib.Core.Rules.Services.Ability;
 
-using Abstractions.Delegates;
-using Abstractions.Models;
-using Abstractions.Types;
-using Abstractions.Services.AbilityService.Models;
-using Models;
+using DCLib.Core.Rules.Abstractions.Delegates;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Models;
 
 /// <summary>
 /// Provides the rules engine's internal ability operations.
@@ -16,6 +16,7 @@ internal interface IAbilityService
     public AbilityId CreateAbility(GameCard source);
     public AbilityId CreateAbility(GameCardId source);
     public bool ActivateAbility(RegisteredAbility ability, EventProperties? properties = null);
+    public Ability GetAbilityById(AbilityId abilityId);
     public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler);
     public StringIdentifier? GetAbilityDescription(RegisteredAbility ability);
     public AbilityTypeModifier GetAbilityTypeModifier(RegisteredAbility ability);

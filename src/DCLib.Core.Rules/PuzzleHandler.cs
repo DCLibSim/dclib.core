@@ -12,6 +12,7 @@ using DCLib.Core.Rules.FieldQueryUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using AtomicActions;
 using Data.Types;
+using Services.Ability;
 using StateServices;
 
 /// <summary>
@@ -68,7 +69,7 @@ public sealed class PuzzleHandler
         if (abilitiesToActivate.Any())
         {
             var chosenAbility = await gameMessageService.ChooseAbility(player, abilitiesToActivate, cancellationToken: cancellationToken);
-            playerActionService.ActivateTriggeredAbility(abilityService.GetRegisteredAbilityById(chosenAbility!.Value));
+            playerActionService.ActivateTriggeredAbility(chosenAbility!.Value);
             return;
         }
 

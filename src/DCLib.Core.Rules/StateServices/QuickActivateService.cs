@@ -8,6 +8,7 @@ using FieldQueryUtilities;
 using Models;
 using Repositories.AbilityRepository;
 using Services;
+using Services.Ability;
 
 internal sealed class QuickActivateService
 {

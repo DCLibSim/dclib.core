@@ -319,12 +319,12 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             // TODO: Get all abilities from the ability repository based on the conditions.
             var abilitiesToCopy = cardsToCopyFrom
                 .SelectMany(card => abilityRepository.GetAbilitiesRegisteredToOriginalHandler(card.GlobalId)
-                    // .Where(a  => ability.Value is null || ability.Value(
-                    //     ability.AbilityIdentifier,
-                    //     card.GlobalId,
-                    //     handler,
-                    //     null,
-                    //     a.AbilityIdentifier) > 0)
+                    .Where(a  => ability.Value is null || ability.Value(
+                        ability.AbilityIdentifier,
+                        card.GlobalId,
+                        handler,
+                        null,
+                        a.AbilityIdentifier) > 0)
                     .Select(a => (Card: card, Ability: a)))
                 .Where(a => (a.Ability.Location & ability.Location & Location.Field) > 0)
                 .Where(a => a.Ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Character))
@@ -338,12 +338,10 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 .ToList();
             foreach (var existingCopy in existingCopies.Where(key => !copiedAbilityIds.Contains(key.SourceAbility)))
             {
-                var fieldIds = attachedFieldIds.GetValueOrDefault(existingCopy,
-                [
-                ]);
-                if (fieldIds.Count > 0
-                    && gameCardRepository.CheckActiveFieldIds(fieldIds).Count() != fieldIds.Count)
+                var fieldIds = attachedFieldIds.GetValueOrDefault(existingCopy, [ ]);
+                if (fieldIds.Count > 0 && gameCardRepository.CheckActiveFieldIds(fieldIds).Count() != fieldIds.Count)
                 {
+                    // If one of the card(s) have moved zone(s), remove the ability from the start.
                     abilityRepository.RemoveAbility(grantedAbilities[existingCopy]);
                     grantedAbilities.Remove(existingCopy);
                     attachedFieldIds.Remove(existingCopy);
@@ -427,28 +425,12 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             var key = new GrantedAbilityKey(character,
                 ability.AbilityIdentifier,
                 copiedAbility);
-            if (grantedAbilities.TryGetValue(key,
-                    out var grantedAbility))
+            if (grantedAbilities.TryGetValue(key, out var grantedAbility))
             {
-                if (abilityRepository.GetRegisteredAbilityById(grantedAbility) is not null)
+                if (abilityRepository.GetRegisteredAbilityById(grantedAbility) is { } registeredGrantedAbility)
                 {
-                    if (ability.Effect is AppliedEffect.DuplicateAsStackAbility
-                        && newTypeModifier is not null
-                        && abilityRepository.GetAbilityTypeModifier(grantedAbility) != newTypeModifier.Value)
-                    {
-                        if (!abilityRepository.UnregisterAbility(grantedAbility))
-                        {
-                            throw new InvalidOperationException($"Could not unregister duplicated ability '{grantedAbility}' before updating its type modifier.");
-                        }
-
-                        abilityRepository.SetAbilityTypeModifier(grantedAbility,
-                            newTypeModifier.Value);
-                        abilityRepository.RegisterAbility(grantedAbility,
-                            handler ?? character);
-                        return true;
-                    }
-
-                    return false;
+                    // Reactivate the ability if there exists an ability already.
+                    return ReactivateRegisteredAbility(character, registeredGrantedAbility, newTypeModifier, handler);
                 }
                 
                 abilityRepository.RegisterAbility(grantedAbility, handler ?? character);
@@ -471,6 +453,25 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             }
             
             return true;
+        }
+        
+        bool ReactivateRegisteredAbility(GameCharacterId character, RegisteredAbility grantedAbility, AbilityTypeModifier? newTypeModifier = null, AbilityHandler? handler = null)
+        {
+            if (ability.Effect is not AppliedEffect.DuplicateAsStackAbility || newTypeModifier is null || newTypeModifier == grantedAbility.AbilityTypeModifier)
+            {
+                // If nothing will change, return to prevent marking a change.
+                return false;
+            }
+
+            if (!abilityRepository.UnregisterAbility(grantedAbility.AbilityIdentifier))
+            {
+                throw new InvalidOperationException($"Could not unregister duplicated ability '{grantedAbility}' before updating its type modifier.");
+            }
+
+            abilityRepository.SetAbilityTypeModifier(grantedAbility.AbilityIdentifier, newTypeModifier.Value);
+            abilityRepository.RegisterAbility(grantedAbility.AbilityIdentifier, handler ?? character);
+            return true;
+
         }
     }
 
@@ -588,10 +589,25 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
     private void UpdateAppliedEffects(EventProperties? eventProperties = null)
     {
+        int changes;
+        do
+        {
+            changes = UpdateAppliedEffectsSingle(eventProperties);
+            if (changes > 0)
+            {
+                // If new continuous abilities have been activated, this can change the game state and change the conditions for other applied effects.
+                // So re-run the applied effect service.
+                gameStateChangeTracker.MarkChanged();
+            }
+        } while (changes > 0);
+    }
+
+    private int UpdateAppliedEffectsSingle(EventProperties? eventProperties = null)
+    {
         if (gameStateVersionCache >= gameStateChangeTracker.Version)
         {
             // As the game state has not updated, we do not need to update the applied effects.
-            return;
+            return 0;
         }
         
         gameStateVersionCache = gameStateChangeTracker.Version;
@@ -650,13 +666,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
             changes++;
         }
-        
-        // If new continuous abilities have been activated, this can change the game state and change the conditions for other applied effects.
-        // So re-run the applied effect service.
-        if (changes > 0)
-        {
-            gameStateChangeTracker.MarkChanged();
-            UpdateAppliedEffects();
-        }
+
+        return changes;
     }
 }

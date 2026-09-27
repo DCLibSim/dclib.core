@@ -100,6 +100,41 @@ internal sealed class MoveZoneService
         return moved;
     }
 
+    /// <summary>
+    /// Moves a card underneath a character's existing digivolution stack and refreshes applied effects.
+    /// </summary>
+    /// <param name="gameCard">The card to add to the character's stack.</param>
+    /// <param name="gameCharacter">The character receiving the card.</param>
+    /// <returns>Whether the card was successfully added.</returns>
+    public bool AddCardToCharacterBottomDigivolutionCard(GameCard gameCard, GameCharacter gameCharacter)
+    {
+        var topCard = gameCardRepository.Get(gameCharacter.TopCard)
+            ?? throw new NullReferenceException($"Top card {gameCharacter.TopCard} not found for character {gameCharacter.CharacterIdentifier}. Character was invalid.");
+
+        if ((topCard.CardData.CardType | gameCard.CardData.CardType).HasFlag(CardTypes.Token))
+        {
+            return false;
+        }
+
+        var existingCharacter = gameCharacterRepository.GetCharacterFromCard(gameCard.GlobalId)?.CharacterIdentifier;
+        if (existingCharacter is null || existingCharacter.Value != gameCharacter.CharacterIdentifier)
+        {
+            resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
+            gameCardRepository.ResetFieldId(gameCard.GlobalId);
+            cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
+        }
+
+        if (!gameCharacterRepository.AddBottomDigivolutionCard(gameCharacter.CharacterIdentifier, gameCard.GlobalId))
+        {
+            return false;
+        }
+
+        var characterLocation = gameFieldRepository.GetCharacterLocation(gameCharacter.CharacterIdentifier);
+        var moved = MoveCard(gameCard.GlobalId, characterLocation | Location.DigivolutionCard);
+        RefreshAppliedEffects();
+        return moved;
+    }
+
     public int AddToHand(IEnumerable<GameCard> cardsToReturn, Reason eventReason = Reason.None)
     {
         var successfullyMoved = cardsToReturn.Select(c => (GameCard: c, MovedResult: MoveCardBetweenZones(c, Location.Hand)))
@@ -309,12 +344,12 @@ internal sealed class MoveZoneService
     }
 
     /// <summary>
-    /// Moves a character between the Battle Area and the Breeding Area.
+    /// Moves a character between the battle area and breeding area, including its stack, and refreshes applied effects.
     /// </summary>
-    /// <param name="gameCharacter">The game character to move between the field.</param>
-    /// <param name="newLocation">Whether the character should go to the battle area or breeding area.</param>
-    /// <returns>If the character was successfully moved.</returns>
-    private bool MoveCharacterBetweenField(GameCharacter gameCharacter, Location newLocation)
+    /// <param name="gameCharacter">The character to move.</param>
+    /// <param name="newLocation">The destination field location.</param>
+    /// <returns>Whether the character was successfully moved.</returns>
+    public bool MoveCharacterBetweenField(GameCharacter gameCharacter, Location newLocation)
     {
         // Make sure that newLocation is either the battle area or breeding area, as those are the only two valid locations for this method.
         newLocation &= Location.Field;

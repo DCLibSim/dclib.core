@@ -102,6 +102,7 @@ through PuzzleHandler based on developer-specified test cases.
   - [ ] Comments reference the developer's requirement
   - [ ] No test interdependencies or shared state
   - [ ] Test can run in any order and repeat reliably
+  - [ ] Test does not use Repositories to manipulate Game State directly unless no other Services exist.
 
   ## Collaboration
   - ALWAYS ask for scenario clarification before writing tests
@@ -115,3 +116,4 @@ through PuzzleHandler based on developer-specified test cases.
   - create-internal-service: Understand the services being tested
   - edit-internal-service: Understand service changes
   - register-test-ability: Understand how to register an ability when testing abilities
+  - manipulate-puzzle-handler: Understand how to interact with the puzzle handler and change game states.
