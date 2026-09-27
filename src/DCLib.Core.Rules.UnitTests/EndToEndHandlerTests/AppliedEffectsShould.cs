@@ -543,7 +543,7 @@ public class AppliedEffectsShould
         abilityService.SetAbilityTypeModifier(copyAbilitiesId, AbilityTypeModifier.Field);
         abilityService.SetTargetLocation(copyAbilitiesId, Location.BattleArea, Location.Unknown);
         abilityService.SetLocation(copyAbilitiesId, Location.BattleArea);
-        abilityService.SetEffect(copyAbilitiesId, AppliedEffect.CopyAbilities);
+        abilityService.SetEffect(copyAbilitiesId, AppliedEffect.DuplicateAsStackAbility);
         abilityService.SetCondition(copyAbilitiesId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(copyAbilitiesId, (_, card, _, _, _) => card == copiedSourceCardId);
         abilityService.SetValue(copyAbilitiesId, (_, _, _, _, _) => 1);
@@ -564,7 +564,7 @@ public class AppliedEffectsShould
         Assert.DoesNotContain(actionsWhileBlocked, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
 
         var copiedAbilities = abilityRepository
-            .GetAbilitiesRegisteredToHandler(copySourceCharacterId)
+            .GetAbilitiesRegisteredToOriginalHandler(copySourceCharacterId)
             .Where(ability => ability.Effect == AppliedEffect.CannotDigivolve)
             .ToList();
         var copiedAbility = Assert.Single(copiedAbilities);

@@ -29,6 +29,23 @@ internal sealed class QueryAbilityService : IQueryAbilityService
         this.gameFieldRepository = gameFieldRepository;
     }
 
+    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler)
+    {
+        if (!handler.IsCharacter)
+        {
+            return abilityRepository.GetAbilitiesRegisteredToOriginalHandler(handler);
+        }
+
+        var character = characterRepository.Get(handler.AsCharacter);
+        var additionalAbilities = character?.AllCards
+            .SelectMany(c => abilityRepository.GetAbilitiesRegisteredToOriginalHandler(c))
+            .Where(a => GetHandler(a) == handler)
+                ?? [];
+            
+        return [..additionalAbilities, ..abilityRepository.GetAbilitiesRegisteredToOriginalHandler(handler)];
+
+    }
+
     public AbilityHandler GetHandler(RegisteredAbility ability)
     {
         // If the ability has an instance, inherited, or link modifier, we need to get the character that is handling the ability instead of the card.

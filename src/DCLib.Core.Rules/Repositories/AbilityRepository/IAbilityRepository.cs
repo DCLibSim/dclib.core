@@ -62,7 +62,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="handler">The handler to retrieve the abilities.</param>
     /// <returns>A list of abilities that have been registered to a handler.</returns>
-    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler);
+    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToOriginalHandler(AbilityHandler handler);
 
     /// <summary>
     /// Gets the ability by ID, whether registered or unregistered.

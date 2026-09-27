@@ -477,7 +477,7 @@ internal partial class AbilityRepository
     
     public Ability? GetAbilityById(AbilityId abilityId) => ResolveAbility(abilityId);
     
-    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler)
+    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToOriginalHandler(AbilityHandler handler)
     {
         return
         [

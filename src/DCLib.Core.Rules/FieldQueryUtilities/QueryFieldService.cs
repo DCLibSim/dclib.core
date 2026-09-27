@@ -25,6 +25,52 @@ internal sealed class QueryFieldService
         this.gameFieldRepository = gameFieldRepository;
     }
 
+    public IEnumerable<GameCard> GetCardsFromStack(
+        GameCharacterId gameCharacterId,
+        Location stackLocation,
+        Func<GameCard, bool>? filter = null,
+        IEnumerable<GameCardId>? exclude = null)
+    {
+        var character = gameCharacterRepository.Get(gameCharacterId);
+        if (character is null)
+        {
+            return [];
+        }
+
+        // Get all cards from the specified locations.
+        var cardIds = new HashSet<GameCardId>();
+        if (stackLocation.HasFlag(Location.TopCard))
+        {
+            cardIds.Add(character.TopCard);
+        }
+        
+        if (stackLocation.HasFlag(Location.DigivolutionCard))
+        {
+            cardIds.UnionWith(character.DigivolutionCards);
+        }
+        
+        if (stackLocation.HasFlag(Location.LinkedCard))
+        {
+            cardIds.UnionWith(character.LinkedCards);
+        }
+
+        
+        if (exclude is not null)
+        {
+            // Remove cards whose Ids were asked to be excluded.
+            cardIds.ExceptWith(exclude);
+        }
+
+        // Get all the Game Cards and remove null values.
+        var result = cardIds.Select(gameCardRepository.Get)
+            .OfType<GameCard>();
+
+        // If a filter is applied, filter down the results.
+        return filter is not null
+            ? result.Where(filter)
+            : result;
+    }
+
     public int GetLocationCardCount(
         Player referencePlayer,
         Location locationSelf,

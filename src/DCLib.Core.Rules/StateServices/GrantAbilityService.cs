@@ -45,7 +45,7 @@ internal sealed class GrantAbilityService
 
         var activeContinuousAbilities = GetActiveRegisteredAbilities();
         var activeCopyAbilities = activeContinuousAbilities
-            .Where(ability => ability.Effect is AppliedEffect.CopyAbilities);
+            .Where(ability => ability.Effect is AppliedEffect.DuplicateAsStackAbility);
         var activeGrantAbilities = activeContinuousAbilities
             .Where(ability => ability.Effect is AppliedEffect.GrantAbilities);
         

@@ -38,9 +38,9 @@ public enum AppliedEffect
     /// </summary>
     CannotBlock = 7,
     /// <summary>
-    /// Copies the abilities of card(s) from the field, to the character that is handling this ability.
+    /// Creates a new instance of all a card's <see cref="AbilityTypeModifier.Character"/> abilities as either a inherited or link ability.
     /// </summary>
-    CopyAbilities = 8,
+    DuplicateAsStackAbility = 8,
     /// <summary>
     /// Grants the ability set as its Label Object to a set of characters on the field.
     /// </summary>

@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.StateServices;
 
+using Data;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -8,6 +9,7 @@ using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
+using Repositories.GameFieldRepository;
 using Repositories.GameStateChangeTracker;
 
 /// <summary>
@@ -86,6 +88,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     private readonly IQueryAbilityService service;
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameCharacterRepository gameCharacterRepository;
+    private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateChangeTracker gameStateChangeTracker;
     private readonly QueryFieldService queryFieldService;
 
@@ -113,6 +116,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         IQueryAbilityService service,
         IGameCardRepository gameCardRepository,
         IGameCharacterRepository gameCharacterRepository,
+        IGameFieldRepository gameFieldRepository,
         IGameStateChangeTracker gameStateChangeTracker,
         QueryFieldService queryFieldService)
     {
@@ -120,6 +124,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         this.service = service;
         this.gameCardRepository = gameCardRepository;
         this.gameCharacterRepository = gameCharacterRepository;
+        this.gameFieldRepository = gameFieldRepository;
         this.gameStateChangeTracker = gameStateChangeTracker;
         this.queryFieldService = queryFieldService;
     }
@@ -287,21 +292,26 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
     private void AddGrantedAbilityByAbility(RegisteredAbility ability)
     {
-        if (ability.Effect is AppliedEffect.CopyAbilities)
+        if (ability.Effect is AppliedEffect.DuplicateAsStackAbility)
         {
             var handler = service.GetHandler(ability).AsCharacter;
-            var cardsToCopyFrom = queryFieldService.GetMatchingCards(
-                referencePlayer: service.GetHandlerPlayer(ability),
-                locationSelf: ability.TargetLocation.Owner,
-                locationOpponent: ability.TargetLocation.Opponent,
-                filter: card => ability.Target(ability.AbilityIdentifier, card.GlobalId, null, null, null));
+            var cardsToCopyFrom = ability.AbilityTypeModifier is AbilityTypeModifier.Field
+                ? queryFieldService.GetMatchingCards(
+                    referencePlayer: service.GetHandlerPlayer(ability),
+                    locationSelf: ability.TargetLocation.Owner,
+                    locationOpponent: ability.TargetLocation.Opponent,
+                    filter: card => ability.Target(ability.AbilityIdentifier, card.GlobalId, null, null, null))
+                : queryFieldService.GetCardsFromStack(
+                    gameCharacterId: handler,
+                    stackLocation: ability.TargetLocation.Owner,
+                    filter: card => ability.Target(ability.AbilityIdentifier, card.GlobalId, null, null, null));
             
             // Get all abilities from the target cards with the 'Character' modifier and registered to those cards.
             // These abilities should be changed to have no modifier, and be registered to the character.
             // TODO: Get all abilities from the ability repository based on the conditions.
             var abilitiesToCopy = cardsToCopyFrom
-                .SelectMany(card => abilityRepository.GetAbilitiesRegisteredToHandler(card.GlobalId)
-                    .Select(a => (CardFieldId: card.FieldId, Ability: a)))
+                .SelectMany(card => abilityRepository.GetAbilitiesRegisteredToOriginalHandler(card.GlobalId)
+                    .Select(a => (Card: card, Ability: a)))
                 .Where(a => (a.Ability.Location & ability.Location & Location.Field) > 0)
                 .Where(a => a.Ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Character))
                 .ToList();
@@ -328,12 +338,12 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 }
             }
             
-            foreach (var (fieldId, abilityToCopy) in abilitiesToCopy)
+            foreach (var (card, abilityToCopy) in abilitiesToCopy)
             {
                 var prevTypeModifier = abilityToCopy.AbilityTypeModifier;
                 
                 // For copied abilities, if the source ability is from a card (direct source, not queried from ability service handler).
-                List<CardFieldId> copiedAbilityFieldIds = [fieldId];
+                List<CardFieldId> copiedAbilityFieldIds = [card.FieldId];
                 CardFieldId? copiedCardFieldId = null;
                 if (ability.Handler.IsCard && (copiedCardFieldId = gameCardRepository.Get(ability.Handler.AsCard)?.FieldId) is not null)
                 {
@@ -350,8 +360,14 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 }
 
                 // Remove the Character type modifier, but keep all other modifiers.
-                var newTypeModifier = prevTypeModifier & ~AbilityTypeModifier.Character;
-                RegisterOrReactiveAbility(handler, abilityToCopy.AbilityIdentifier, newTypeModifier, copiedAbilityFieldIds);
+                var newCharacterTypeModifier = ability.Value?.Invoke(
+                    ability.AbilityIdentifier,
+                    card.GlobalId,
+                    handler,
+                    null,
+                    abilityToCopy.AbilityIdentifier) ?? (int) AbilityTypeModifier.None;
+                var newTypeModifier = (prevTypeModifier & ~AbilityTypeModifier.Character) | (AbilityTypeModifier) newCharacterTypeModifier;
+                RegisterOrReactiveAbility(handler, abilityToCopy.AbilityIdentifier, newTypeModifier, ability.Handler, copiedAbilityFieldIds);
             }
         }
         else
@@ -374,6 +390,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             GameCharacterId character,
             AbilityId copiedAbility,
             AbilityTypeModifier? newTypeModifier = null,
+            AbilityHandler? handler = null,
             List<CardFieldId>? copiedAbilityFieldIds = null)
         {
             var key = new GrantedAbilityKey(character, ability.AbilityIdentifier, copiedAbility);
@@ -381,10 +398,24 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             {
                 if (abilityRepository.GetRegisteredAbilityById(grantedAbility) is not null)
                 {
+                    if (ability.Effect is AppliedEffect.DuplicateAsStackAbility
+                        && newTypeModifier is not null
+                        && abilityRepository.GetAbilityTypeModifier(grantedAbility) != newTypeModifier.Value)
+                    {
+                        if (!abilityRepository.UnregisterAbility(grantedAbility))
+                        {
+                            throw new InvalidOperationException($"Could not unregister duplicated ability '{grantedAbility}' before updating its type modifier.");
+                        }
+
+                        abilityRepository.SetAbilityTypeModifier(grantedAbility, newTypeModifier.Value);
+                        abilityRepository.RegisterAbility(grantedAbility, character);
+                        return true;
+                    }
+
                     return false;
                 }
                 
-                abilityRepository.RegisterAbility(grantedAbility, character);
+                abilityRepository.RegisterAbility(grantedAbility, handler ?? character);
                 return true;
             }
 
@@ -530,7 +561,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
         var changes = 0;
         var activeContinuousAbilities = GetActiveRegisteredAbilities(eventProperties)
-            .OrderByDescending(a => a.Effect is AppliedEffect.GrantAbilities or AppliedEffect.CopyAbilities)
+            .OrderByDescending(a => a.Effect is AppliedEffect.GrantAbilities or AppliedEffect.DuplicateAsStackAbility)
             .ToHashSet();
         
         // Remove applied effects that no longer apply.
@@ -538,7 +569,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         foreach (var ability in removedAbilities)
         {
             previouslyActiveAbilities.Remove(ability);
-            if (ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.CopyAbilities)
+            if (ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.DuplicateAsStackAbility)
             {
                 RemoveAbilitiesGrantedBy(ability);
             }
@@ -553,9 +584,9 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         // Get the applied effects that remained active, that we need to update. Only Field-type applied effects need to be updated, as non-Fields have no targets to
         // update against and only target the handler itself.
         var remainingActiveAbilities = activeContinuousAbilities.Where(previouslyActiveAbilities.Contains);
-        foreach (var ability in remainingActiveAbilities.Where(a => a.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field)))
+        foreach (var ability in remainingActiveAbilities)
         {
-            if (ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.CopyAbilities)
+            if (ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.DuplicateAsStackAbility)
             {
                 AddGrantedAbilityByAbility(ability);
             }
@@ -571,7 +602,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         foreach (var ability in activeContinuousAbilities.Except(remainingActiveAbilities))
         {
             previouslyActiveAbilities.Add(ability);
-            if (ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.CopyAbilities)
+            if (ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.DuplicateAsStackAbility)
             {
                 AddGrantedAbilityByAbility(ability);
             }
