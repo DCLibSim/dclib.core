@@ -2,8 +2,8 @@
 
 using System.Collections.Generic;
 using Abstractions.Models;
-using Models;
 using DCLib.Core.Rules.Models;
+using Models;
 
 /// <summary>
 /// A repository for keeping track of the abilities triggered.

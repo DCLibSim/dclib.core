@@ -2,8 +2,8 @@
 
 using System.Collections.Generic;
 using Abstractions.Models;
-using Models;
 using DCLib.Core.Rules.Models;
+using Models;
 
 internal sealed class AbilityStackRepository : IAbilityStackRepository
 {
