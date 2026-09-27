@@ -47,7 +47,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
                 ? Location.DigiEggDeck
                 : Location.Deck;
 
-            AddCardInternal(field, player, card.FieldId, location);
+            AddCardInternal(field, player, card.GlobalId, location);
         }
     }
 

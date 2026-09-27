@@ -1,6 +1,7 @@
 ﻿namespace DCLib.Core.Rules.Services;
 
 using System.Threading.Tasks;
+using Ability;
 using Abstractions.Models;
 using Abstractions.Services.GameMessageService.Types;
 using Abstractions.Types;
@@ -52,13 +53,14 @@ internal sealed class PlayerActionService
         return result;
     }
 
-    public bool ActivateTriggeredAbility(RegisteredAbility ability)
+    public bool ActivateTriggeredAbility(AbilityId abilityId)
     {
         // If an ability was successfully removed from the triggered ability stack, activate the ability.
+        var ability = abilityService.GetAbilityById(abilityId);
         var result = triggeredAbilityStackService.RemoveTriggeredAbilityFromStack(ability);
-        if (result)
+        if (result && ability is RegisteredAbility registeredAbility)
         {
-            abilityService.ActivateAbility(ability);
+            abilityService.ActivateAbility(registeredAbility);
         }
         
         // TODO: Add Rules processing check step here, for 0 DP deletion, extra link removal, and etc.
@@ -98,7 +100,7 @@ internal sealed class PlayerActionService
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,
             exclude: null);
-        var playableCards = cardsToPlay.Select(c => new PlayCardAction(c.FieldId));
+        var playableCards = cardsToPlay.Select(c => new PlayCardAction(c.GlobalId));
 
         // Get list of cards that can currently be digivolved into based on the existing field.
         var charactersCanDigivolve = gameStateService.GetMatchingCharacters(
@@ -117,7 +119,7 @@ internal sealed class PlayerActionService
                 .Where(ch => gameplayService.CanDigivolveAnyCondition(c, ch, null))
                 .Select(ch => (Card: c, Character: ch)));
         var digivolveableCards = cardsCanDigivolve.Select(cch => new DigivolveCardAction(
-            cch.Card.FieldId,
+            cch.Card.GlobalId,
             cch.Character.CharacterIdentifier));
         
         // Get list of abilities that can be activated in the main phase.

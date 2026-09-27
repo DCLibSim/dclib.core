@@ -12,13 +12,23 @@ internal sealed class GameCardRepository : IGameCardRepository
     public GameCard Add(Card card, Player owner)
     {
         var gameCard = new GameCard(card, owner);
-        cards.Add(gameCard.FieldId, gameCard);
+        cards.Add(gameCard.GlobalId, gameCard);
         return gameCard;
+    }
+    
+    public IEnumerable<CardFieldId> CheckActiveFieldIds(IEnumerable<CardFieldId> fieldIds)
+    {
+        return fieldIds.Where(x => cards.Values.Any(y => y.FieldId == x));
     }
 
     public GameCard? Get(GameCardId cardId)
     {
         return cards.GetValueOrDefault(cardId);
+    }
+
+    public GameCard? GetFromFieldId(CardFieldId fieldId)
+    {
+        return cards.Values.FirstOrDefault(x => x.FieldId == fieldId);
     }
 
     public IEnumerable<GameCard> GetValues(params GameCardId[] cardIds)
@@ -37,5 +47,12 @@ internal sealed class GameCardRepository : IGameCardRepository
     public bool Remove(GameCardId cardId)
     {
         return cards.Remove(cardId);
+    }
+
+    public bool ResetFieldId(GameCardId cardId)
+    {
+        var card = cards.GetValueOrDefault(cardId);
+        card?.FieldId = new CardFieldId();
+        return card is not null;
     }
 }

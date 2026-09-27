@@ -4,6 +4,7 @@ using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Services;
+using DCLib.Core.Rules.Services.Ability;
 using NSubstitute;
 
 public class GameStateServiceShould
@@ -37,12 +38,13 @@ public class GameStateServiceShould
         abilityService.RegisterAbility(abilityId, new Player(0));
 
         // Mock ability choice to return the abilityId
-        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Is<IEnumerable<AbilityId>>(ids => ids.Contains(abilityId)), cancellationToken: Arg.Any<CancellationToken>())
+        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Is<IEnumerable<AbilityId>>(ids => ids.Contains(abilityId)),
+                cancellationToken: Arg.Any<CancellationToken>())
             .Returns(x => Task.FromResult<AbilityId?>(abilityId));
 
         // Mock player actions to return the first available action
         mockGameMessageService.ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
-            .Returns(x => Task.FromResult(((IEnumerable<IGameStateAction>)x[1]).FirstOrDefault() ?? new PlayCardAction(new GameCardId()))) ;
+            .Returns(x => Task.FromResult(((IEnumerable<IGameStateAction>) x[1]).FirstOrDefault() ?? new PlayCardAction(new GameCardId())));
 
         // Act & Assert
         // Initial phase should be Unsuspend, step 0

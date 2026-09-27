@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.Services;
 
 using System;
+using Ability;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
@@ -61,7 +62,7 @@ internal sealed class GameplayService
                     return false;
                 }
                 
-                var cost = valueFunc(ability.AbilityIdentifier, card.FieldId, character.CharacterIdentifier, cardController, null);
+                var cost = valueFunc(ability.AbilityIdentifier, card.GlobalId, character.CharacterIdentifier, cardController, null);
                 return gameStateService.CanPayCost(cardController, cost);
             });
 
@@ -79,7 +80,7 @@ internal sealed class GameplayService
         
         var baseMemoryCost = digivolveMemoryFunc(
             digivolveCondition.AbilityIdentifier,
-            card.FieldId,
+            card.GlobalId,
             character.CharacterIdentifier,
             null,
             null);
@@ -97,7 +98,7 @@ internal sealed class GameplayService
         // If the digivolution requires extra operations to complete, perform those now. Examples, include App Fusion and Burst Digivolution.
         var operation = abilityService.GetOperation(digivolveCondition);
         if (operation is not null
-            && operation(digivolveCondition.AbilityIdentifier, reasonPlayer, [card.FieldId], [character.CharacterIdentifier], null, null, null) == 0)
+            && operation(digivolveCondition.AbilityIdentifier, reasonPlayer, [card.GlobalId], [character.CharacterIdentifier], null, null, null) == 0)
         {
             // If the operation resolved to 0, then the operation has determined that the digivolution needs to be cancelled prematurely.
             return false;
@@ -119,7 +120,7 @@ internal sealed class GameplayService
             ReasonAbility = digivolveCondition.AbilityIdentifier,
             ReasonPlayer = reasonAbility is null ? reasonPlayer : null, // If the reason ability is populated let the ability service determine the reason player.
             TargetPlayer = characterQueryService.GetController(character),
-            TargetCards = [card.FieldId],
+            TargetCards = [card.GlobalId],
             TargetCharacters = [character.CharacterIdentifier],
             EventReason = digivolveEventReason
         });
@@ -155,7 +156,7 @@ internal sealed class GameplayService
             
             // Play the card to a location.
             var character = moveZoneService.CreateCharacter(gameCard, reasonPlayer, location ?? Location.BattleArea)
-                ?? throw new InvalidOperationException($"Failed to create character from card {gameCard.FieldId}.");
+                ?? throw new InvalidOperationException($"Failed to create character from card {gameCard.GlobalId}.");
 
             // Increment the cards played by this action.
             targets.Add(character.CharacterIdentifier);
@@ -169,7 +170,7 @@ internal sealed class GameplayService
             ReasonAbility = reasonAbility?.AbilityIdentifier,
             ReasonPlayer = reasonAbility is null ? reasonPlayer : null, // If the reason ability is populated let the ability service determine the reason player.
             TargetPlayer = playToField,
-            TargetCards = gameCards.Select(c => c.FieldId),
+            TargetCards = gameCards.Select(c => c.GlobalId),
             TargetCharacters = targets,
             EventReason = GetEventReasonForAbility(reasonAbility)
         });

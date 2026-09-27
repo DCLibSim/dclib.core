@@ -4,6 +4,7 @@ using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService;
 using Abstractions.Types;
+using DCLib.Core.Rules.Services.Ability;
 using FieldQueryUtilities;
 using Models;
 using Repositories.AbilityRepository;

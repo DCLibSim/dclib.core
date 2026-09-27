@@ -7,7 +7,7 @@ using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using DCLib.Core.Rules.Services;
+using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.StateServices;
 using NSubstitute;
 using Xunit;
@@ -29,7 +29,14 @@ public class PassTurnShould
         puzzleHandler.InitializeDuelPuzzle();
 
         // Create a character with an end of turn ability
-        var card = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 3 };
+        var card = new Card
+        {
+            SetId = "BT1-029",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 3
+        };
         var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);
 
@@ -91,7 +98,14 @@ public class PassTurnShould
 
         puzzleHandler.InitializeDuelPuzzle();
 
-        var card = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 3 };
+        var card = new Card
+        {
+            SetId = "BT1-029",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 3
+        };
         var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);
         var abilityId = abilityService.CreateAbility(cardId);
@@ -133,7 +147,14 @@ public class PassTurnShould
         puzzleHandler.InitializeDuelPuzzle();
 
         // Create a character with an end of turn ability that restores memory
-        var card = new Card { SetId = "BT1-100", CardType = CardTypes.Digimon, Colour = Colour.Green, CardName = 100, PlayCost = 3 };
+        var card = new Card
+        {
+            SetId = "BT1-100",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Green,
+            CardName = 100,
+            PlayCost = 3
+        };
         var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);
 
@@ -143,7 +164,8 @@ public class PassTurnShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         // Operation restores memory by 3 (turn was passed -> memory -3, add 3 -> 0)
-        abilityService.SetOperation(abilityId, (id, player, targetCards, targetChars, targetPlayer, triggerEvent, reasonAbility) => {
+        abilityService.SetOperation(abilityId, (id, player, targetCards, targetChars, targetPlayer, triggerEvent, reasonAbility) =>
+        {
             // Add memory back to the player
             var repo = setup.GetRequiredService<IGameStateRepository>();
             repo.AddMemory(new Player(0), 3);
@@ -160,7 +182,7 @@ public class PassTurnShould
         // Ensure we are in Main phase and ready to take an action
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
-        
+
         var turnPlayer = gameStateRepository.GetTurnPlayer();
 
         // Act - pass the turn

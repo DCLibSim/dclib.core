@@ -9,6 +9,7 @@ using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
+using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.StateServices;
 using NSubstitute;
 using Xunit;
@@ -28,18 +29,32 @@ public class DigivolutionPlayerActionShould
 
         // Initialize game state
         puzzleHandler.InitializeDuelPuzzle();
-        
+
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
         var initialMemory = gameStateRepository.GetMemory(player);
 
         // Create base Digimon in Battle Area
-        var baseCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var baseCard = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2
+        };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create digivolution card with digivolution conditions
-        var digivolutionCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, PlayCost = 1 };
+        var digivolutionCard = new Card
+        {
+            SetId = "BT1-002",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 2,
+            PlayCost = 1
+        };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         // Register digivolution condition ability with memory cost
@@ -67,11 +82,11 @@ public class DigivolutionPlayerActionShould
 
         // Act - Process through HandleAsync which will choose and execute the DigivolveCardAction
         await puzzleHandler.HandleAsync();
-        
+
         // Assert - Memory was deducted
         var finalMemory = gameStateRepository.GetMemory(player);
         Assert.True(finalMemory < initialMemory, $"Memory should decrease after digivolution. Before: {initialMemory}, After: {finalMemory}");
-        
+
         // Assert - Digivolution card is no longer in hand
         var cardsInHand = gameFieldRepository.GetCardsInHand(player);
         Assert.DoesNotContain(digivolutionCardId, cardsInHand);
@@ -89,18 +104,32 @@ public class DigivolutionPlayerActionShould
 
         // Initialize game state
         puzzleHandler.InitializeDuelPuzzle();
-        
+
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
 
         // Create base Digimon (without digivolution ability)
-        var baseCard = new Card { SetId = "BT1-003", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 3, PlayCost = 2 };
+        var baseCard = new Card
+        {
+            SetId = "BT1-003",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 3,
+            PlayCost = 2
+        };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create digivolution card (but don't register digivolution ability - this card can't digivolve)
-        var digivolutionCard = new Card { SetId = "BT1-004", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 4, PlayCost = 1 };
-        var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
+        var digivolutionCard = new Card
+        {
+            SetId = "BT1-004",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 4,
+            PlayCost = 1
+        };
+        puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         // Mock GameMessageService to just take first action (end turn or pass)
         gameMessageService
@@ -113,7 +142,7 @@ public class DigivolutionPlayerActionShould
 
         // Act - Process through HandleAsync
         await puzzleHandler.HandleAsync();
-        
+
         // Assert
         var availableActions = await playerActionService.GetOpenGameActions(player);
         Assert.DoesNotContain(availableActions, a => a is DigivolveCardAction);
@@ -132,17 +161,31 @@ public class DigivolutionPlayerActionShould
 
         // Initialize game state
         puzzleHandler.InitializeDuelPuzzle();
-        
+
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
 
         // Create base Digimon
-        var baseCard = new Card { SetId = "BT1-008", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 8, PlayCost = 2 };
+        var baseCard = new Card
+        {
+            SetId = "BT1-008",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 8,
+            PlayCost = 2
+        };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create digivolution card
-        var digivolutionCard = new Card { SetId = "BT1-009", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 9, PlayCost = 1 };
+        var digivolutionCard = new Card
+        {
+            SetId = "BT1-009",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Blue,
+            CardName = 9,
+            PlayCost = 1
+        };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         // Register digivolution ability with a target condition that never matches
@@ -165,12 +208,12 @@ public class DigivolutionPlayerActionShould
 
         // Act - Process through HandleAsync
         await puzzleHandler.HandleAsync();
-        
+
         // Assert
         var availableActions = await playerActionService.GetOpenGameActions(player);
         Assert.DoesNotContain(availableActions, a => a is DigivolveCardAction);
     }
-    
+
     [Fact]
     public async Task NotIncludeDigivolveActionWhenCharacterHasCannotDigivolveEffect()
     {
@@ -184,18 +227,32 @@ public class DigivolutionPlayerActionShould
 
         // Initialize game state
         puzzleHandler.InitializeDuelPuzzle();
-        
+
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
-        var initialMemory = gameStateRepository.GetMemory(player);
+        gameStateRepository.GetMemory(player);
 
         // Create base Digimon in Battle Area
-        var baseCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var baseCard = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2
+        };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create digivolution card with digivolution conditions
-        var digivolutionCard = new Card { SetId = "BT1-002", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, PlayCost = 1 };
+        var digivolutionCard = new Card
+        {
+            SetId = "BT1-002",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 2,
+            PlayCost = 1
+        };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         // Register digivolution condition ability with memory cost
@@ -229,7 +286,7 @@ public class DigivolutionPlayerActionShould
 
         // Act - Process through HandleAsync which will choose and execute the DigivolveCardAction
         await puzzleHandler.HandleAsync();
-        
+
         // Assert
         var availableActions = await playerActionService.GetOpenGameActions(player);
         Assert.DoesNotContain(availableActions, a => a is DigivolveCardAction);
@@ -248,25 +305,53 @@ public class DigivolutionPlayerActionShould
 
         // Initialize game state
         puzzleHandler.InitializeDuelPuzzle();
-        
+
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 20);
         var initialMemory = gameStateRepository.GetMemory(player);
 
         // Create two base Digimons in Battle Area
-        var baseCard1 = new Card { SetId = "BT1-004", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 4, PlayCost = 2 };
+        var baseCard1 = new Card
+        {
+            SetId = "BT1-004",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 4,
+            PlayCost = 2
+        };
         var baseCardId1 = puzzleHandler.AddCardToLocation(player, baseCard1, Location.BattleArea | Location.TopCard);
         var baseCharacterId1 = puzzleHandler.CreateCharacterOnField(player, baseCardId1, Location.BattleArea);
 
-        var baseCard2 = new Card { SetId = "BT1-005", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 5, PlayCost = 2 };
+        var baseCard2 = new Card
+        {
+            SetId = "BT1-005",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Blue,
+            CardName = 5,
+            PlayCost = 2
+        };
         var baseCardId2 = puzzleHandler.AddCardToLocation(player, baseCard2, Location.BattleArea | Location.TopCard);
         var baseCharacterId2 = puzzleHandler.CreateCharacterOnField(player, baseCardId2, Location.BattleArea);
 
         // Create two digivolution cards
-        var digivolutionCard1 = new Card { SetId = "BT1-006", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 6, PlayCost = 1 };
+        var digivolutionCard1 = new Card
+        {
+            SetId = "BT1-006",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 6,
+            PlayCost = 1
+        };
         var digivolutionCardId1 = puzzleHandler.AddCardToLocation(player, digivolutionCard1, Location.Hand);
 
-        var digivolutionCard2 = new Card { SetId = "BT1-007", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 7, PlayCost = 1 };
+        var digivolutionCard2 = new Card
+        {
+            SetId = "BT1-007",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Blue,
+            CardName = 7,
+            PlayCost = 1
+        };
         var digivolutionCardId2 = puzzleHandler.AddCardToLocation(player, digivolutionCard2, Location.Hand);
 
         // Register digivolution condition abilities - each targets a specific character
@@ -302,18 +387,18 @@ public class DigivolutionPlayerActionShould
 
         // Act - Process through HandleAsync to execute first digivolution
         await puzzleHandler.HandleAsync();
-        
+
         // Assert - First digivolution succeeded, card removed from hand
         var cardsInHandAfterFirst = gameFieldRepository.GetCardsInHand(player);
         Assert.DoesNotContain(digivolutionCardId1, cardsInHandAfterFirst);
-        
+
         // Act - Process through HandleAsync to execute second digivolution
         await puzzleHandler.HandleAsync();
-        
+
         // Assert - Second digivolution succeeded, card removed from hand
         var cardsInHandAfterSecond = gameFieldRepository.GetCardsInHand(player);
         Assert.DoesNotContain(digivolutionCardId2, cardsInHandAfterSecond);
-        
+
         // Assert - Memory was deducted for both digivolutions
         var finalMemory = gameStateRepository.GetMemory(player);
         Assert.True(finalMemory < initialMemory, $"Memory should decrease after digivolutions. Before: {initialMemory}, After: {finalMemory}");
@@ -332,17 +417,31 @@ public class DigivolutionPlayerActionShould
 
         // Initialize duel with insufficient memory
         puzzleHandler.InitializeDuelPuzzle();
-        
+
         var player = new Player(0);
         gameStateRepository.SetMemory(player, -10); // Below the minimum threshold of -10
 
         // Create base Digimon
-        var baseCard = new Card { SetId = "BT1-008", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 8, PlayCost = 2 };
+        var baseCard = new Card
+        {
+            SetId = "BT1-008",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 8,
+            PlayCost = 2
+        };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create digivolution card that costs memory to digivolve
-        var digivolutionCard = new Card { SetId = "BT1-009", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 9, PlayCost = 1 };
+        var digivolutionCard = new Card
+        {
+            SetId = "BT1-009",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 9,
+            PlayCost = 1
+        };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         // Register digivolution condition ability that requires memory
@@ -365,7 +464,7 @@ public class DigivolutionPlayerActionShould
 
         // Act - Process through HandleAsync
         await puzzleHandler.HandleAsync();
-        
+
         // Act - Check available actions to verify DigivolveCardAction is not present
         var availableActions = await playerActionService.GetOpenGameActions(player);
 
@@ -386,18 +485,32 @@ public class DigivolutionPlayerActionShould
 
         // Initialize game state
         puzzleHandler.InitializeDuelPuzzle();
-        
+
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
         var initialMemory = gameStateRepository.GetMemory(player);
 
         // Create base Digimon
-        var baseCard = new Card { SetId = "BT1-010", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 10, PlayCost = 2 };
+        var baseCard = new Card
+        {
+            SetId = "BT1-010",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 10,
+            PlayCost = 2
+        };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create digivolution card with two digivolution conditions
-        var digivolutionCard = new Card { SetId = "BT1-011", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 11, PlayCost = 1 };
+        var digivolutionCard = new Card
+        {
+            SetId = "BT1-011",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 11,
+            PlayCost = 1
+        };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         // First digivolution condition - costs 1 memory, targets baseCharacter
@@ -426,7 +539,7 @@ public class DigivolutionPlayerActionShould
         abilityService.SetCondition(whenDigivolvingAbility, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetOperation(whenDigivolvingAbility, (_, _, _, _, _, _, _) => { });
         abilityService.RegisterAbility(whenDigivolvingAbility, digivolutionCardId);
-        
+
         var inheritedWhenDigivolvingAbility = abilityService.CreateAbility(digivolutionCardId);
         abilityService.SetAbilityType(inheritedWhenDigivolvingAbility, AbilityType.Triggered);
         abilityService.SetEvent(inheritedWhenDigivolvingAbility, TriggerEvent.Digivolved);
@@ -434,8 +547,8 @@ public class DigivolutionPlayerActionShould
         abilityService.SetCondition(inheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetOperation(inheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _) => { });
         abilityService.RegisterAbility(inheritedWhenDigivolvingAbility, baseCardId);
-        
-        
+
+
         var untriggeredInheritedWhenDigivolvingAbility = abilityService.CreateAbility(digivolutionCardId);
         abilityService.SetAbilityType(untriggeredInheritedWhenDigivolvingAbility, AbilityType.Triggered);
         abilityService.SetEvent(untriggeredInheritedWhenDigivolvingAbility, TriggerEvent.Digivolved);
@@ -468,12 +581,12 @@ public class DigivolutionPlayerActionShould
 
         // Act - Process through HandleAsync to execute the digivolution with the first condition
         await puzzleHandler.HandleAsync();
-        
+
         // Assert - First digivolution condition was selected and used
         var finalMemory = gameStateRepository.GetMemory(player);
         var expectedMemory = initialMemory - 1;
         Assert.Equal(expectedMemory, finalMemory);
-        
+
         // Assert - "When Digivolving" ability was triggered and added to the ability stack
         var (_, triggeredAbilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
         Assert.Contains(whenDigivolvingAbility, triggeredAbilities.Select(ability => ability.AbilityIdentifier));
@@ -498,7 +611,14 @@ public class DigivolutionPlayerActionShould
         gameStateRepository.SetMemory(player, 10);
 
         // Create card
-        var card = new Card { SetId = "DIAG1", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 99, PlayCost = 1 };
+        var card = new Card
+        {
+            SetId = "DIAG1",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 99,
+            PlayCost = 1
+        };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.Hand);
 
         // Check WITHOUT ability
@@ -540,12 +660,26 @@ public class DigivolutionPlayerActionShould
         gameStateRepository.SetMemory(player, 10);
 
         // Create base Digimon in Battle Area
-        var baseCard = new Card { SetId = "DIAG-BASE", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 97, PlayCost = 2 };
+        var baseCard = new Card
+        {
+            SetId = "DIAG-BASE",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 97,
+            PlayCost = 2
+        };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create digivolution card with digivolution ability
-        var digivolutionCard = new Card { SetId = "DIAG-DIGI", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 98, PlayCost = 1 };
+        var digivolutionCard = new Card
+        {
+            SetId = "DIAG-DIGI",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 98,
+            PlayCost = 1
+        };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         var abilityId = abilityService.CreateAbility(digivolutionCardId);

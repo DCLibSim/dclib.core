@@ -37,4 +37,16 @@ public enum AppliedEffect
     /// A continuous effect that prevents a specified character from blocking.
     /// </summary>
     CannotBlock = 7,
+    /// <summary>
+    /// Creates a new instance of all a card's <see cref="AbilityTypeModifier.Character"/> abilities as either a inherited or link ability.
+    /// </summary>
+    DuplicateAsStackAbility = 8,
+    /// <summary>
+    /// Grants the ability set as its Label Object to a set of characters on the field.
+    /// </summary>
+    GrantAbilities = 9,
+    /// <summary>
+    /// An applied effect that prevents handlers from activating abilities.
+    /// </summary>
+    CannotActivate = 10,
 }

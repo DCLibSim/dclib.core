@@ -2,6 +2,7 @@ namespace DCLib.Core.Rules.Services.Ability;
 
 using Abstractions.Delegates;
 using Abstractions.Models;
+using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using DCLib.Core.Rules.Models;
 
@@ -20,6 +21,13 @@ internal partial class AbilityService
     public ValueFunc? GetValue(RegisteredAbility ability)
     {
         return ability.Value;
+    }
+
+    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler)
+    {
+        // Call this to force a refresh of the continuous abilities.
+        appliedEffectService.GetActiveContinuousAbilities();
+        return queryAbilityService.GetAbilitiesRegisteredToHandler(handler);
     }
 
     public AbilityTypeModifier GetAbilityTypeModifier(RegisteredAbility ability)
@@ -81,6 +89,11 @@ internal partial class AbilityService
     public void SetTarget(AbilityId abilityId, TargetFunc target)
     {
         abilityRepository.SetTarget(abilityId, target);
+    }
+
+    public void SetTargetLocation(AbilityId abilityId, Location playerLocation, Location opponentLocation)
+    {
+        abilityRepository.SetTargetLocation(abilityId,  playerLocation, opponentLocation);
     }
 
     public void SetValue(AbilityId abilityId, ValueFunc? value)

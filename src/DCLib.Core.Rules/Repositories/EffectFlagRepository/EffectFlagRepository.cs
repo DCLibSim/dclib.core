@@ -143,6 +143,11 @@ internal sealed class EffectFlagRepository : IEffectFlagRepository, IActivationC
         return flagsWereReset;
     }
 
+    public bool ResetHandlerEffectGroup(HandlerEffectGroup group)
+    {
+        return RemoveEffectFlag(group);
+    }
+
     private bool ReduceResetEffectFlagCountdown(HandlerEffectGroup flag)
     {
         var resetCountdown = effectFlagResetCountdown.GetValueOrDefault(flag, 0);

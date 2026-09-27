@@ -8,7 +8,7 @@ using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using DCLib.Core.Rules.Services;
+using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.StateServices;
 using NSubstitute;
 using Xunit;
@@ -22,7 +22,7 @@ public class PlayCardPlayerActionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var mockGameMessageService = setup.MockGameMessageService;
         var puzzleHandler = setup.PuzzleHandler;
-        
+
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
@@ -31,7 +31,14 @@ public class PlayCardPlayerActionShould
         puzzleHandler.InitializeDuelPuzzle();
 
         // Add card to hand
-        var gabumonCard = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 3 };
+        var gabumonCard = new Card
+        {
+            SetId = "BT1-029",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 3
+        };
         var gameCardId = puzzleHandler.AddCardToLocation(new Player(0), gabumonCard, Location.Hand);
 
         // Register the effect manually for the test
@@ -52,7 +59,7 @@ public class PlayCardPlayerActionShould
         // Mock the choice to play the card
         mockGameMessageService.ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
             .Returns(new PlayCardAction(gameCardId));
-        
+
         // Mock being in the Main Phase, after [Start of Main] already activated.
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
@@ -65,7 +72,7 @@ public class PlayCardPlayerActionShould
         var (_, abilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
         Assert.Contains(abilityId, abilities.Select(ability => ability.AbilityIdentifier));
     }
-    
+
     [Fact]
     public async Task NotTriggerOnPlayInheritedEffectWhenPlayed()
     {
@@ -73,7 +80,7 @@ public class PlayCardPlayerActionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var mockGameMessageService = setup.MockGameMessageService;
         var puzzleHandler = setup.PuzzleHandler;
-        
+
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
@@ -82,7 +89,14 @@ public class PlayCardPlayerActionShould
         puzzleHandler.InitializeDuelPuzzle();
 
         // Add card to hand
-        var gabumonCard = new Card { SetId = "BT1-029", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 3 };
+        var gabumonCard = new Card
+        {
+            SetId = "BT1-029",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 3
+        };
         var gameCardId = puzzleHandler.AddCardToLocation(new Player(0), gabumonCard, Location.Hand);
 
         // Register the effect manually for the test
@@ -103,7 +117,7 @@ public class PlayCardPlayerActionShould
         // Mock the choice to play the card
         mockGameMessageService.ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
             .Returns(new PlayCardAction(gameCardId));
-        
+
         // Mock being in the Main Phase, after [Start of Main] already activated.
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
@@ -116,7 +130,7 @@ public class PlayCardPlayerActionShould
         var (_, abilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
         Assert.DoesNotContain(abilityId, abilities.Select(ability => ability.AbilityIdentifier));
     }
-    
+
     [Fact]
     public async Task InstanceAbilityHandlerIsCharacterAfterPlayingCard()
     {
@@ -124,7 +138,7 @@ public class PlayCardPlayerActionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var mockGameMessageService = setup.MockGameMessageService;
         var puzzleHandler = setup.PuzzleHandler;
-        
+
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var abilityContextService = setup.GetRequiredService<IQueryAbilityService>();
@@ -135,7 +149,14 @@ public class PlayCardPlayerActionShould
         puzzleHandler.InitializeDuelPuzzle();
 
         // Create a card in hand
-        var card = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 3 };
+        var card = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 3
+        };
         var gameCardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.Hand);
 
         // Create an ability that is an "instance" (Character) ability registered to the card

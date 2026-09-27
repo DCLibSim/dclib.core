@@ -11,6 +11,7 @@ using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
+using DCLib.Core.Rules.Services.Ability;
 using NSubstitute;
 
 public sealed class AttackProcessShould
@@ -164,14 +165,15 @@ public sealed class AttackProcessShould
         var attacker = CreateCharacter(setup, new Player(0), 2000);
         var target = CreateCharacter(setup, new Player(1), 1000);
         setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.CharacterIdentifier, Position.Suspended);
-        var counterCardId = setup.PuzzleHandler.AddCardToLocation(new Player(1), new Card
-        {
-            SetId = "COUNTER",
-            CardType = CardTypes.Tamer,
-            Colour = Colour.Red,
-            CardName = 5,
-            PlayCost = 5
-        }, Location.Hand);
+        var counterCardId = setup.PuzzleHandler.AddCardToLocation(new Player(1),
+            new Card
+            {
+                SetId = "COUNTER",
+                CardType = CardTypes.Tamer,
+                Colour = Colour.Red,
+                CardName = 5,
+                PlayCost = 5
+            }, Location.Hand);
 
         var activated = false;
         var abilityService = setup.GetRequiredService<IAbilityService>();
@@ -201,14 +203,15 @@ public sealed class AttackProcessShould
     {
         var setup = CreateAttackSetup();
         var attacker = CreateCharacter(setup, new Player(0), 2000);
-        var securityCardId = setup.PuzzleHandler.AddCardToLocation(new Player(1), new Card
-        {
-            SetId = "SECURITY-EFFECT",
-            CardType = CardTypes.Tamer,
-            Colour = Colour.Red,
-            CardName = 6,
-            PlayCost = 6
-        }, Location.Security);
+        var securityCardId = setup.PuzzleHandler.AddCardToLocation(new Player(1),
+            new Card
+            {
+                SetId = "SECURITY-EFFECT",
+                CardType = CardTypes.Tamer,
+                Colour = Colour.Red,
+                CardName = 6,
+                PlayCost = 6
+            }, Location.Security);
 
         var activated = false;
         var abilityService = setup.GetRequiredService<IAbilityService>();
@@ -306,15 +309,16 @@ public sealed class AttackProcessShould
     {
         var setup = CreateAttackSetup();
         var attacker = CreateCharacter(setup, new Player(0), 2000);
-        var securityCardId = setup.PuzzleHandler.AddCardToLocation(new Player(1), new Card
-        {
-            SetId = "SECURITY-DIGIMON",
-            CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
-            CardName = 3,
-            PlayCost = 3,
-            DP = 1000
-        }, Location.Security);
+        var securityCardId = setup.PuzzleHandler.AddCardToLocation(new Player(1),
+            new Card
+            {
+                SetId = "SECURITY-DIGIMON",
+                CardType = CardTypes.Digimon,
+                Colour = Colour.Red,
+                CardName = 3,
+                PlayCost = 3,
+                DP = 1000
+            }, Location.Security);
 
         var attackService = setup.GetRequiredService<AttackService>();
         Assert.True(attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
@@ -462,15 +466,16 @@ public sealed class AttackProcessShould
 
     private static GameCharacter CreateCharacter(PuzzleHandlerMockCreation setup, Player player, int power)
     {
-        var cardId = setup.PuzzleHandler.AddCardToLocation(player, new Card
-        {
-            SetId = $"TEST-{power}",
-            CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
-            CardName = power,
-            PlayCost = 0,
-            DP = power
-        }, Location.BattleArea | Location.TopCard);
+        var cardId = setup.PuzzleHandler.AddCardToLocation(player,
+            new Card
+            {
+                SetId = $"TEST-{power}",
+                CardType = CardTypes.Digimon,
+                Colour = Colour.Red,
+                CardName = power,
+                PlayCost = 0,
+                DP = power
+            }, Location.BattleArea | Location.TopCard);
         var characterId = setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
         return setup.GetRequiredService<CharacterQueryService>().GetCharacter(characterId);
     }

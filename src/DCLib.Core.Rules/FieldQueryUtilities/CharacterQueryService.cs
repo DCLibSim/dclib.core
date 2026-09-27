@@ -56,8 +56,8 @@ internal sealed class CharacterQueryService
 
     public bool IsCanBlock(GameCharacter character)
     {
-        if (!appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.Block).Any()
-            || appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.CannotBlock).Any())
+        if (!appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.Block).Any()
+            || appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.CannotBlock).Any())
         {
             return false;
         }
@@ -69,7 +69,7 @@ internal sealed class CharacterQueryService
     {
         // Make sure character is either unsuspended and has no effects that prevent it from suspending.
         return character.Suspended is Position.Unsuspended
-            && !appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.CannotSuspend).Any();
+            && !appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.CannotSuspend).Any();
     }
 
     public bool IsDigimon(GameCharacter character)

@@ -46,8 +46,8 @@ internal sealed class CardQueryService : ICardQueryService
 
     public Player GetController(GameCard gameCard)
     {
-        return gameFieldRepository.GetCardController(gameCard.FieldId)
-               ?? throw new InvalidOperationException($"Card {gameCard.FieldId} does not have a controller.");
+        return gameFieldRepository.GetCardController(gameCard.GlobalId)
+               ?? throw new InvalidOperationException($"Card {gameCard.GlobalId} does not have a controller.");
     }
 
     public bool CardIsPlayable(GameCard gameCard)
@@ -59,8 +59,8 @@ internal sealed class CardQueryService : ICardQueryService
             return false;
         }
         
-        var player = gameFieldRepository.GetCardController(gameCard.FieldId)
-                     ?? throw new InvalidOperationException($"Card {gameCard.FieldId} does not have a controller.");
+        var player = gameFieldRepository.GetCardController(gameCard.GlobalId)
+                     ?? throw new InvalidOperationException($"Card {gameCard.GlobalId} does not have a controller.");
         return gameStateRepository.CanPayCost(player, memoryCost);
     }
 }

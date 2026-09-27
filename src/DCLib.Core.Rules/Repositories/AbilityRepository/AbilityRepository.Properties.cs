@@ -263,6 +263,34 @@ internal partial class AbilityRepository
     }
 
     // -------------------------------------------------------------------------
+    // Labels  (simple mutable properties; no index side-effects)
+    // -------------------------------------------------------------------------
+
+    public int GetLabel(AbilityId abilityId)
+        => ResolveAbility(abilityId)?.Label
+           ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+
+    public void SetLabel(AbilityId abilityId, int value)
+    {
+        var ability = ResolveAbility(abilityId)
+            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+
+        ability.Label = value;
+    }
+
+    public Guid GetLabelObject(AbilityId abilityId)
+        => ResolveAbility(abilityId)?.LabelObject
+           ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+
+    public void SetLabelObject(AbilityId abilityId, Guid value)
+    {
+        var ability = ResolveAbility(abilityId)
+            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+
+        ability.LabelObject = value;
+    }
+
+    // -------------------------------------------------------------------------
     // Description  (simple mutable; no index side-effects)
     // -------------------------------------------------------------------------
 
@@ -432,9 +460,9 @@ internal partial class AbilityRepository
     public (Location Owner, Location Opponent)? GetTargetLocation(AbilityId abilityId)
         => ResolveAbility(abilityId)?.TargetLocation;
 
-    public void SetTargetLocation(AbilityId abilityId, Location owner, Location opponent)
+    public void SetTargetLocation(AbilityId abilityId, Location ownerLocation, Location opponent)
     {
-        ResolveAbility(abilityId)?.TargetLocation = (owner, opponent);
+        ResolveAbility(abilityId)?.TargetLocation = (ownerLocation, opponent);
     }
 
     // -------------------------------------------------------------------------
@@ -447,10 +475,20 @@ internal partial class AbilityRepository
     public GameCardId GetOriginalSource(AbilityId abilityId)
         => ResolveAbility(abilityId)?.OriginalSource ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
     
-    /// <summary>
-    /// Gets the ability by ID, whether registered or unregistered.
-    /// </summary>
-    /// <param name="abilityId">The ID of the ability.</param>
-    /// <returns>The ability or null if not found.</returns>
     public Ability? GetAbilityById(AbilityId abilityId) => ResolveAbility(abilityId);
+    
+    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToOriginalHandler(AbilityHandler handler)
+    {
+        return
+        [
+            .. continuousAbilities.Where(ability => ability.Handler == handler),
+            .. activatedAbilities.Where(ability => ability.Handler == handler),
+            .. triggeredAbilities.Where(ability => ability.Handler == handler),
+            .. immediateAbilities.Where(ability => ability.Handler == handler),
+            .. securityAbilities.Where(ability => ability.Handler == handler),
+            .. counterAbilities.Where(ability => ability.Handler == handler),
+            .. digivolveAbilities.Where(ability => ability.Handler == handler),
+            .. eventHooks.Where(ability => ability.Handler == handler)
+        ];
+    }
 }

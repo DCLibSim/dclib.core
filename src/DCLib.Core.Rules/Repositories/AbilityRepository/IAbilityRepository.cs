@@ -2,11 +2,11 @@ namespace DCLib.Core.Rules.Repositories.AbilityRepository;
 
 using Abstractions.Delegates;
 using Abstractions.Models;
-using Abstractions.Types;
-using Rules.Models;
 using Abstractions.Services.AbilityService.Models;
+using Abstractions.Types;
 using EffectFlagRepository.Models;
 using GameStateChangeTracker;
+using Rules.Models;
 
 internal interface IAbilityRepository
 {
@@ -56,6 +56,13 @@ internal interface IAbilityRepository
     /// <param name="source">The source card of the ability.</param>
     /// <returns>The ID of the newly created unregistered ability.</returns>
     public AbilityId CreateAbility(GameCardId source);
+
+    /// <summary>
+    /// Gets all abilities registered to a specific handler.
+    /// </summary>
+    /// <param name="handler">The handler to retrieve the abilities.</param>
+    /// <returns>A list of abilities that have been registered to a handler.</returns>
+    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToOriginalHandler(AbilityHandler handler);
 
     /// <summary>
     /// Gets the ability by ID, whether registered or unregistered.
@@ -119,6 +126,20 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The category timing value.</returns>
     public uint GetCategoryTiming(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the integer label for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The ability label.</returns>
+    public int GetLabel(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the related object label for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The related object identifier.</returns>
+    public Guid GetLabelObject(AbilityId abilityId);
 
     /// <summary>
     /// Gets the condition function for the specified ability.
@@ -261,6 +282,13 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The target function, or null if not set.</returns>
     public TargetFunc? GetTarget(AbilityId abilityId);
+    
+    /// <summary>
+    /// Gets the locations that it affects for the owner of the effect and the opponent.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The zones that it affects for the owner, and the zones that it affects for the opponent.</returns>
+    public (Location Owner, Location Opponent)? GetTargetLocation(AbilityId abilityId);
 
     /// <summary>
     /// Gets all triggered abilities for the specified trigger event.
@@ -298,8 +326,9 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="group">The handler effect group.</param>
     /// <param name="resetInformation">The reset information, or null if not applicable.</param>
+    /// <param name="attachedCharacter">A character that the activation count is attached to in addition to a card.</param>
     /// <returns>True if the handler activation count was registered successfully; otherwise, false.</returns>
-    public bool RegisterHandlerActivationCount(HandlerEffectGroup group, ResetInformation? resetInformation = null);
+    public bool RegisterHandlerActivationCount(HandlerEffectGroup group, ResetInformation? resetInformation = null, GameCharacterId? attachedCharacter = null);
 
     /// <summary>
     /// Removes an ability from the ability repository.
@@ -342,6 +371,13 @@ internal interface IAbilityRepository
     /// <returns>True if activation counts were reset; otherwise, false.</returns>
     /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public bool ResetActivationCounts(ResetEvent resetEvent);
+
+    /// <summary>
+    /// Resets the activation count for a specific handler group.
+    /// </summary>
+    /// <param name="handlerEffectGroup">The handler effect group to reset.</param>
+    /// <returns>If the activation count was reset.</returns>
+    public bool ResetActivationCountForHandlerGroup(HandlerEffectGroup handlerEffectGroup);
 
     /// <summary>
     /// Resets all activation counts attached to specific handlers for the specified reset event.
@@ -416,6 +452,20 @@ internal interface IAbilityRepository
     /// <param name="value">The category timing to set.</param>
     [MutatesGameState]
     public void SetCategoryTiming(AbilityId abilityId, uint value);
+
+    /// <summary>
+    /// Sets the integer label for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The ability label.</param>
+    public void SetLabel(AbilityId abilityId, int value);
+
+    /// <summary>
+    /// Sets the related object label for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The related object identifier.</param>
+    public void SetLabelObject(AbilityId abilityId, Guid value);
 
     /// <summary>
     /// Sets the condition function for the specified ability.
@@ -501,6 +551,15 @@ internal interface IAbilityRepository
     /// <param name="target">The target function to evaluate when evaluating the continuous operation.</param>
     /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public void SetTarget(AbilityId abilityId, TargetFunc target);
+    
+    /// <summary>
+    /// Sets the target location for a specified continuous ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="ownerLocation">The locations that it affects of the owner.</param>
+    /// <param name="opponentLocation">The locations that it affects of the owner's opponent.</param>
+    [MutatesGameState]
+    public void SetTargetLocation(AbilityId abilityId, Location ownerLocation, Location opponentLocation);
 
     /// <summary>
     /// Sets the value function for the specified ability.
@@ -509,4 +568,13 @@ internal interface IAbilityRepository
     /// <param name="value">The value function to set, or null to remove.</param>
     [MutatesGameState]
     public void SetValue(AbilityId abilityId, ValueFunc? value);
+
+    /// <summary>
+    /// Resets an ability but keeps it tracked, so it can be re-registered again later.
+    /// Should typically only be used for removing and re-activating abilities gained via a continuous applied effect.
+    /// </summary>
+    /// <param name="abilityId">The ability identifier to unregister.</param>
+    /// <returns>If the ability was successfully unregistered.</returns>
+    [MutatesGameState]
+    public bool UnregisterAbility(AbilityId abilityId);
 }

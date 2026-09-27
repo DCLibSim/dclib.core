@@ -33,10 +33,10 @@ public sealed class GetValuesShould
         var added1 = repo.Add(card1, owner);
         _ = repo.Add(card2, owner);
 
-        var result = repo.GetValues(added1.FieldId, new GameCardId()).ToList();
+        var result = repo.GetValues(added1.GlobalId, new GameCardId()).ToList();
 
         Assert.Single(result);
-        Assert.Equal(added1.FieldId, result[0].FieldId);
+        Assert.Equal(added1.GlobalId, result[0].GlobalId);
     }
 
     [Fact]
@@ -72,10 +72,10 @@ public sealed class GetValuesShould
             SetId = "T-001",
         }, owner);
 
-        var result = repo.GetValues(added1.FieldId, added2.FieldId).ToList();
+        var result = repo.GetValues(added1.GlobalId, added2.GlobalId).ToList();
 
-        Assert.Equal(added1.FieldId, result[0].FieldId);
-        Assert.Equal(added2.FieldId, result[1].FieldId);
+        Assert.Equal(added1.GlobalId, result[0].GlobalId);
+        Assert.Equal(added2.GlobalId, result[1].GlobalId);
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class GetValuesShould
             SetId = "T-001",
         }, owner);
 
-        var result = repo.GetValues(added.FieldId, added.FieldId).ToList();
+        var result = repo.GetValues(added.GlobalId, added.GlobalId).ToList();
 
         Assert.Equal(2, result.Count);
     }

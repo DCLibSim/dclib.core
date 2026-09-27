@@ -62,7 +62,10 @@ internal partial class AbilityRepository
             Activation = originalAbility.Activation,
             Operation = originalAbility.Operation,
             Effect = originalAbility.Effect,
-            Value = originalAbility.Value
+            Value = originalAbility.Value,
+            ReasonModifier = originalAbility.ReasonModifier,
+            Label = originalAbility.Label,
+            LabelObject = originalAbility.LabelObject
         };
 
         unregisteredAbilities[clonedAbility.AbilityIdentifier] = clonedAbility;
@@ -226,7 +229,7 @@ internal partial class AbilityRepository
             // Remove the ability's reset countdown even if it hasn't met the reset countdown requirement.
             abilityResetCountdown.Remove(ability.AbilityIdentifier);
 
-            // Remove the ability  from all of its registered reset events.
+            // Remove the ability from all of its registered reset events.
             foreach (var resetEvent in ability.GetResetEventsForAbility())
             {
                 abilitiesToReset[resetEvent].Remove(ability.AbilityIdentifier);
@@ -245,6 +248,18 @@ internal partial class AbilityRepository
             AbilityType.Counter => counterAbilities.Remove(ability),
             _ => false,
         };
+    }
+
+    public bool UnregisterAbility(AbilityId abilityId)
+    {
+        var ability = GetRegisteredAbilityById(abilityId);
+        if (ability is null || !ResetAbility(ability))
+        {
+            return false;
+        }
+
+        unregisteredAbilities[abilityId] = ability;
+        return true;
     }
     
     private bool ReduceResetCountdown(AbilityId abilityId)

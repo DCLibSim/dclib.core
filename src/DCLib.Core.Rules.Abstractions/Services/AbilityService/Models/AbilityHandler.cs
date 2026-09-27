@@ -51,6 +51,18 @@ public readonly record struct AbilityHandler
     public object Value => (card as object) ?? (character as object) ?? (player as object) ?? throw new InvalidOperationException("AbilityHandler has no value.");
 
     /// <summary>
+    /// Grabs the value as a character, will throw an exception otherwise.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Throws an exception if the ability handler is not a character.</exception>
+    public GameCharacterId AsCharacter => IsCharacter ? character!.Value : throw new InvalidOperationException("AbilityHandler is not a character.");
+
+    /// <summary>
+    /// Grabs the value as a card, will throw an exception otherwise.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Throws an exception if the ability handler is not a card.</exception>
+    public GameCardId AsCard => IsCard ? card!.Value : throw new InvalidOperationException("AbilityHandler is not a card.");
+
+    /// <summary>
     /// Matches the handler type and executes the appropriate function.
     /// </summary>
     /// <typeparam name="T">The return type of the match functions.</typeparam>

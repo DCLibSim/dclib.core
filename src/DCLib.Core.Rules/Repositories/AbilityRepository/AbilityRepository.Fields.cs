@@ -3,6 +3,7 @@ namespace DCLib.Core.Rules.Repositories.AbilityRepository;
 using Abstractions.Models;
 using Abstractions.Types;
 using EffectFlagRepository;
+using EffectFlagRepository.Models;
 using Models;
 using Rules.Models;
 
@@ -77,4 +78,6 @@ internal partial class AbilityRepository
     /// </summary>
     private readonly Dictionary<ResetEvent, List<AbilityId>> abilitiesToReset
         = Enum.GetValues<ResetEvent>().ToDictionary(v => v, _ => new List<AbilityId>());
+    
+    private readonly Dictionary<GameCharacterId, List<HandlerEffectGroup>> additionalActivationCountResetsByCharacter = new();
 }

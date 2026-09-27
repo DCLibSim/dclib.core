@@ -171,6 +171,16 @@ public class Ability
     public ulong ReasonModifier { get; set; } = (ulong) Reason.None;
 
     /// <summary>
+    /// A label used to keep track of a value related to the ability.
+    /// </summary>
+    public int Label { get; set; }
+
+    /// <summary>
+    /// A label used to keep track of another object related to the ability (possibly, a card, a character, or another ability).
+    /// </summary>
+    public Guid LabelObject { get; set; }
+
+    /// <summary>
     /// Separates the trigger events individually from flags into explicit values.
     /// </summary>
     /// <returns>A list of trigger events that this ability's trigger event comprises.</returns>

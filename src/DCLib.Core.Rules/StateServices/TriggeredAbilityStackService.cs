@@ -1,13 +1,14 @@
 namespace DCLib.Core.Rules.StateServices;
 
+using Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.FieldQueryUtilities;
+using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.AbilityStackRepository;
 using DCLib.Core.Rules.Repositories.AbilityStackRepository.Models;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using DCLib.Core.Rules.Models;
 
 /// <summary>
 /// Manages the stack of triggered abilities, handling activation order and clustering for game events.
@@ -39,7 +40,7 @@ internal interface ITriggeredAbilityStackService
     /// </summary>
     /// <param name="ability">The triggered ability to activate.</param>
     /// <returns>True if activation succeeded, false otherwise.</returns>
-    public bool RemoveTriggeredAbilityFromStack(RegisteredAbility ability);
+    public bool RemoveTriggeredAbilityFromStack(Ability ability);
 }
 
 internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackService
@@ -123,7 +124,7 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
             Abilities: abilities);
     }
     
-    public bool RemoveTriggeredAbilityFromStack(RegisteredAbility ability)
+    public bool RemoveTriggeredAbilityFromStack(Ability ability)
     {
         if (ability.AbilityType is not AbilityType.Triggered)
         {

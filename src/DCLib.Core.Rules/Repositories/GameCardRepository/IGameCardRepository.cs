@@ -15,6 +15,13 @@ internal interface IGameCardRepository
     /// <returns>The <see cref="GameCard"/> that was created from the Card.</returns>
     [MutatesGameState]
     public GameCard Add(Card card, Player owner);
+    
+    /// <summary>
+    /// Gets the field identifiers that are still active out of a list of field identifiers.
+    /// </summary>
+    /// <param name="fieldIds">A list of field identifiers to check for activity.</param>
+    /// <returns>A list of the field identifiers that were parsed in and still active.</returns>
+    public IEnumerable<CardFieldId> CheckActiveFieldIds(IEnumerable<CardFieldId> fieldIds);
 
     /// <summary>
     /// Gets a card by its unique field identifier.
@@ -22,6 +29,13 @@ internal interface IGameCardRepository
     /// <param name="cardId">The unique identifier of the card.</param>
     /// <returns>A nullable game card if the unique identifier is found.</returns>
     public GameCard? Get(GameCardId cardId);
+    
+    /// <summary>
+    /// Gets the card from the card's field identifier instead of the global identifier.
+    /// </summary>
+    /// <param name="fieldId">The field identifier for a card.</param>
+    /// <returns>A nullable game card if the unique identifier is found.</returns>
+    public GameCard? GetFromFieldId(CardFieldId fieldId);
 
     /// <summary>
     /// Gets multiple cards by their unique field identifiers.
@@ -37,4 +51,13 @@ internal interface IGameCardRepository
     /// <param name="cardId">The unique identifier of the card to remove.</param>
     [MutatesGameState]
     public bool Remove(GameCardId cardId);
+
+    /// <summary>
+    /// Resets the field identifier of the card.
+    /// This is used when the card is moved between zones.
+    /// </summary>
+    /// <param name="cardId"></param>
+    /// <returns></returns>
+    [MutatesGameState]
+    public bool ResetFieldId(GameCardId cardId);
 }

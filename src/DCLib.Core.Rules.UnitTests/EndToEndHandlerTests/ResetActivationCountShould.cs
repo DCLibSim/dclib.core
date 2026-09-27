@@ -44,7 +44,14 @@ public class ActivationCountResetShould
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
 
-        var baseCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var baseCard = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2
+        };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
@@ -96,7 +103,8 @@ public class ActivationCountResetShould
         // Assert - the activation count has been reset back to zero after the turn ended.
         Assert.Equal(0, abilityRepository.CheckHandlerActivationCount(activationGroup));
     }
-        [Fact]
+
+    [Fact]
     public void ClearActivationCountForCharacterOnLeaveZoneAndAllowFreshCountAfterResummon()
     {
         // Arrange
@@ -106,45 +114,59 @@ public class ActivationCountResetShould
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var characterService = setup.GetRequiredService<CharacterQueryService>();
- 
+
         puzzleHandler.InitializeDuelPuzzle();
- 
+
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
- 
-        var card = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+
+        var card = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2
+        };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
- 
+
         var group = new HandlerEffectGroup(characterId, 1);
         abilityRepository.RegisterHandlerActivationCount(group, new ResetInformation(ResetEvent.LeaveZone));
- 
+
         Assert.Equal(1, abilityRepository.CheckHandlerActivationCount(group));
- 
+
         // Act - delete (trash) the character.
         var character = characterService.GetCharacter(characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} not found.");
+                        ?? throw new InvalidOperationException($"Character {characterId} not found.");
         moveZoneService.DeleteCharacters([character], Reason.None);
- 
+
         // Assert - the old character's activation count was cleared as part of leaving the field,
         // rather than being silently orphaned against a character id that no longer exists.
         Assert.Equal(1, abilityRepository.CheckHandlerActivationCount(group));
- 
+
         // Act - "summon it back": a brand new character from a fresh card.
-        var newCard = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+        var newCard = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2
+        };
         var newCardId = puzzleHandler.AddCardToLocation(player, newCard, Location.BattleArea | Location.TopCard);
         var newCharacterId = puzzleHandler.CreateCharacterOnField(player, newCardId, Location.BattleArea);
         var newGroup = new HandlerEffectGroup(newCharacterId, 1);
- 
+
         // Assert - the new character starts with a clean slate...
         Assert.Equal(0, abilityRepository.CheckHandlerActivationCount(newGroup));
         abilityRepository.RegisterHandlerActivationCount(newGroup, new ResetInformation(ResetEvent.LeaveZone));
         Assert.Equal(1, abilityRepository.CheckHandlerActivationCount(newGroup));
- 
+
         // ...and the old (now-deleted) character's group is unaffected by the new registration.
         Assert.Equal(1, abilityRepository.CheckHandlerActivationCount(group));
     }
- 
+
     [Fact]
     public async Task ResolveDeletedTriggeredAbilityBeforeLeaveZoneStackResolvedFires()
     {
@@ -157,16 +179,23 @@ public class ActivationCountResetShould
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var characterService = setup.GetRequiredService<CharacterQueryService>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
- 
+
         puzzleHandler.InitializeDuelPuzzle();
- 
+
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
- 
-        var card = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+
+        var card = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2
+        };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
- 
+
         var operationRuns = new Counter();
         var deletedAbilityId = abilityRepository.CreateAbility(cardId);
         abilityRepository.SetAbilityType(deletedAbilityId, AbilityType.Triggered);
@@ -178,13 +207,13 @@ public class ActivationCountResetShould
             return 0;
         });
         abilityRepository.RegisterAbility(deletedAbilityId, characterId);
- 
+
         // A second, independent marker (unrelated to the ability above) purely to observe the
         // LeaveZoneStackResolved timing: it should survive the delete itself (only LeaveZone has
         // fired at that point) and only clear once the ability stack is fully resolved afterward.
         var stackResolvedGroup = new HandlerEffectGroup(characterId, 2);
         abilityRepository.RegisterHandlerActivationCount(stackResolvedGroup, new ResetInformation(ResetEvent.LeaveZoneStackResolved));
- 
+
         gameMessageService
             .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
             .Returns(callInfo =>
@@ -192,35 +221,34 @@ public class ActivationCountResetShould
                 var abilities = callInfo.ArgAt<IEnumerable<AbilityId>>(1);
                 return Task.FromResult<AbilityId?>(abilities.FirstOrDefault());
             });
- 
+
         // Act - delete the character. This trashes it (still present in the repository, just
         // Location.Removed) and queues the Deleted trigger, but does not resolve the stack yet.
         var character = characterService.GetCharacter(characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} not found.");
+                        ?? throw new InvalidOperationException($"Character {characterId} not found.");
         moveZoneService.DeleteCharacters([character], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
- 
+
         // Assert - LeaveZone already fired (synchronously, inside DeleteCharacters), but
         // LeaveZoneStackResolved has not, since our Deleted trigger is still pending on the stack.
         Assert.Equal(1, abilityRepository.CheckHandlerActivationCount(stackResolvedGroup));
- 
+
         // Act - resolve the Deleted-triggered ability through the normal game loop. The character
         // is still resolvable here even though it's on its way out.
         await puzzleHandler.HandleAsync();
- 
+
         // Assert - the ability's operation actually ran.
         Assert.Equal(1, operationRuns.Value);
- 
+
         // Act - the stack is now empty, so the next HandleAsync() call reaches
         // ClearSavedRemovedCharacters() and finally fires LeaveZoneStackResolved.
         await puzzleHandler.HandleAsync();
- 
+
         // Assert - now cleared.
         Assert.Equal(1, abilityRepository.CheckHandlerActivationCount(stackResolvedGroup));
     }
-    
-    
- 
+
+
     [Fact]
     public async Task ResetActivationCountForCardScopedCharacterAbilityWhenCardGetsANewCharacter()
     {
@@ -232,7 +260,7 @@ public class ActivationCountResetShould
         // AbilityTypeModifier.Character signalling it's meant to be scoped per character instance.
         // If that combination doesn't actually route through the activation-count reset path, the
         // final assertion below is wrong and should become Assert.Equal(1, ...) instead of 0.
- 
+
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
@@ -242,16 +270,23 @@ public class ActivationCountResetShould
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var cardQueryService = setup.GetRequiredService<ICardQueryService>();
         var characterService = setup.GetRequiredService<CharacterQueryService>();
- 
+
         puzzleHandler.InitializeDuelPuzzle();
- 
+
         var player = new Player(0);
         gameStateRepository.SetMemory(player, 10);
- 
-        var card = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 2 };
+
+        var card = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2
+        };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
- 
+
         // Registered to the card, not the character, with the Character ability type modifier.
         var abilityId = abilityRepository.CreateAbility(cardId);
         abilityRepository.SetAbilityType(abilityId, AbilityType.Activated);
@@ -265,9 +300,9 @@ public class ActivationCountResetShould
             abilityId,
             new ActivationCountLimit(Count: 1, Group: 1, ResetType: AbilityCountResetType.Turn, SetId: null));
         abilityRepository.RegisterAbility(abilityId, cardId);
- 
+
         var activationGroup = new HandlerEffectGroup(cardId, 1);
- 
+
         gameMessageService
             .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
             .Returns(callInfo =>
@@ -276,34 +311,34 @@ public class ActivationCountResetShould
                 var activateAction = actions.OfType<ActivateAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId);
                 return activateAction ?? actions.First();
             });
- 
+
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
- 
+
         // Act - activate the ability once, while character A is on the field.
         await puzzleHandler.HandleAsync();
- 
+
         Assert.True(
             abilityRepository.CheckHandlerActivationCount(activationGroup) >= 1,
             "Expected activating the ability to register at least one handler activation count.");
- 
+
         // Act - delete character A, then create a brand new character from the *same* card.
         var character = characterService.GetCharacter(characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} not found.");
+                        ?? throw new InvalidOperationException($"Character {characterId} not found.");
         moveZoneService.DeleteCharacters([character], Reason.None);
-        
+
         // Clear out the character information after deleting the character.
         await puzzleHandler.HandleAsync();
- 
+
         var refetchedCard = cardQueryService.GetCardById(cardId);
-        var newCharacter = moveZoneService.CreateCharacter(refetchedCard, player, Location.BattleArea)
+        _ = moveZoneService.CreateCharacter(refetchedCard, player, Location.BattleArea)
             ?? throw new InvalidOperationException($"Failed to create a new character from card {cardId}.");
- 
+
         // Assert - the card-scoped, Character-modifier activation count reset when the card got a
         // new character. See the GUESS note above if this doesn't match actual behavior.
         Assert.Equal(0, abilityRepository.CheckHandlerActivationCount(activationGroup));
     }
- 
+
     private sealed class Counter
     {
         public int Value;
