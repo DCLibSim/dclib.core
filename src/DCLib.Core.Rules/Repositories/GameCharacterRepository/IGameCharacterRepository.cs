@@ -17,6 +17,7 @@ internal interface IGameCharacterRepository
     /// <param name="gameCharacterId">The character to add the card to.</param>
     /// <param name="cardId">The card to add to the character.</param>
     /// <returns>If adding the card was successful.</returns>
+    [MutatesGameState]
     public bool AddBottomDigivolutionCard(GameCharacterId gameCharacterId, GameCardId cardId);
 
     /// <summary>
@@ -25,6 +26,7 @@ internal interface IGameCharacterRepository
     /// <param name="gameCharacterId">The character to add the card to.</param>
     /// <param name="newTop">The new card to act as the character itself.</param>
     /// <returns>If adding the card was successful.</returns>
+    [MutatesGameState]
     public bool AddTopCard(GameCharacterId gameCharacterId, GameCardId newTop);
     
     /// <summary>
@@ -33,6 +35,7 @@ internal interface IGameCharacterRepository
     /// <param name="gameCharacterId">The character to add the card to.</param>
     /// <param name="cardId">The card to add to the character.</param>
     /// <returns>If adding the card was successful.</returns>
+    [MutatesGameState]
     public bool AddTopDigivolutionCard(GameCharacterId gameCharacterId, GameCardId cardId);
 
     /// <summary>
@@ -59,7 +62,6 @@ internal interface IGameCharacterRepository
     /// </summary>
     /// <param name="characterId">The unique identifier of the character.</param>
     /// <returns>The character with the identifier.</returns>
-    [MutatesGameState]
     public GameCharacter? Get(GameCharacterId characterId);
     
     /// <summary>

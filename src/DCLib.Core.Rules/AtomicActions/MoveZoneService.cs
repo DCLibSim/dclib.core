@@ -80,6 +80,7 @@ internal sealed class MoveZoneService
         if (existingCharacter is null || existingCharacter.Value != gameCharacter.CharacterIdentifier)
         {
             resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
+            gameCardRepository.ResetFieldId(gameCard.GlobalId);
             cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
         }
 
@@ -93,8 +94,10 @@ internal sealed class MoveZoneService
         // Update the card locations to be the same as the character's location, with the appropriate flags for top card and digivolution card.
         // Don't use the private helper methods, as there are no special rules that would prevent this action.
         var characterLocation = gameFieldRepository.GetCharacterLocation(gameCharacter.CharacterIdentifier);
-        gameFieldRepository.MoveCard(topCard.GlobalId, characterLocation | Location.DigivolutionCard);
-        return gameFieldRepository.MoveCard(gameCard.GlobalId, characterLocation | Location.TopCard);
+        MoveCard(topCard.GlobalId, characterLocation | Location.DigivolutionCard);
+        var moved = MoveCard(gameCard.GlobalId, characterLocation | Location.TopCard);
+        RefreshAppliedEffects();
+        return moved;
     }
 
     public int AddToHand(IEnumerable<GameCard> cardsToReturn, Reason eventReason = Reason.None)
@@ -103,8 +106,8 @@ internal sealed class MoveZoneService
             .Where(mr => mr.MovedResult is MovedStatus.Moved or MovedStatus.Token);
         
         var movedCards = successfullyMoved.Select(mr => mr.GameCard.GlobalId);
-        resetService.ResetEventForCards(movedCards, ResetEvent.LeaveZone);
         cardsMovedSinceLastStackResolved.AddRange(movedCards);
+        RefreshAppliedEffects();
 
         return successfullyMoved.Count();
 
@@ -176,9 +179,12 @@ internal sealed class MoveZoneService
     {
         var character = gameCharacterRepository.Create(gameCard.GlobalId);
         gameFieldRepository.AddCharacter(toField, character.CharacterIdentifier, location);
-        gameFieldRepository.MoveCard(gameCard.GlobalId, location | Location.TopCard);
+        var card = gameCardRepository.Get(gameCard.GlobalId)
+            ?? throw new InvalidOperationException($"Card with id {gameCard.GlobalId} not found when creating character {character.CharacterIdentifier}.");
+        MoveCardBetweenZones(card, location | Location.TopCard);
         cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
         resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
+        RefreshAppliedEffects();
         return character;
     }
     
@@ -188,13 +194,13 @@ internal sealed class MoveZoneService
 
         // Draw any number of cards from the top of the deck up to number.
         var topCards = gameFieldRepository.GetCardsInDeck(player).Take(number);
-        var moved = topCards.Select(c => (GameCardId: c, Result: gameFieldRepository.MoveCard(c, Location.Hand)));
+        var moved = topCards.Select(c => (GameCardId: c, Result: MoveCard(c, Location.Hand)));
 
         var successfullyMovedCards = moved
             .Where(cr => cr.Result)
             .Select(cr => cr.GameCardId);
         cardsMovedSinceLastStackResolved.AddRange(successfullyMovedCards);
-        resetService.ResetEventForCards(successfullyMovedCards, ResetEvent.LeaveZone);
+        RefreshAppliedEffects();
         return successfullyMovedCards.Count();
         
         // TODO: Trigger events fired from drawing cards.
@@ -213,8 +219,8 @@ internal sealed class MoveZoneService
             .Where(mr => mr.MovedResult is MovedStatus.Moved or MovedStatus.Token);
 
         var movedCards = successfullyMoved.Select(mr => mr.GameCard.GlobalId);
-        resetService.ResetEventForCards(movedCards, ResetEvent.LeaveZone);
         cardsMovedSinceLastStackResolved.AddRange(movedCards);
+        RefreshAppliedEffects();
 
         return successfullyMoved.Count();
 
@@ -251,7 +257,7 @@ internal sealed class MoveZoneService
         // It is still treated as having moved to that zone.
         if (gameCard.CardData.CardType.HasFlag(CardTypes.Token))
         {
-            return gameFieldRepository.RemoveCard(gameCard.GlobalId)
+            return RemoveCardFromField(gameCard.GlobalId)
                 ? MovedStatus.Token
                 : MovedStatus.NotMoved;
         }
@@ -268,7 +274,7 @@ internal sealed class MoveZoneService
         }
 
         // Check that the card was moved, if it wasn't then we couldn't do anything.
-        var result = gameFieldRepository.MoveCard(gameCard.GlobalId, newLocation)
+        var result = MoveCard(gameCard.GlobalId, newLocation)
             ? MovedStatus.Moved
             : MovedStatus.NotMoved;
         if (result is MovedStatus.NotMoved || character is null)
@@ -294,6 +300,10 @@ internal sealed class MoveZoneService
                 gameCharacterRepository.RemoveLinkedCard(character.CharacterIdentifier, gameCard.GlobalId);
             }
         }
+        
+        // Reset the field identifier and trigger reset events.
+        resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
+        gameCardRepository.ResetFieldId(gameCard.GlobalId);
 
         return result;
     }
@@ -318,20 +328,21 @@ internal sealed class MoveZoneService
 
         // Update all cards as part of the Game Character's stack as well, as they are considered to be moving with the character.
         // Update the location of the top card.
-        gameFieldRepository.MoveCard(gameCharacter.TopCard, newLocation | Location.TopCard);
+        MoveCard(gameCharacter.TopCard, newLocation | Location.TopCard);
             
         // Update the location of the digivolution cards.
         foreach (var card in gameCharacter.DigivolutionCards)
         {
-            gameFieldRepository.MoveCard(card, newLocation | Location.DigivolutionCard);
+            MoveCard(card, newLocation | Location.DigivolutionCard);
         }
             
         // Update the location of the linked cards.
         foreach (var card in gameCharacter.LinkedCards)
         {
-            gameFieldRepository.MoveCard(card, newLocation | Location.LinkedCard);
+            MoveCard(card, newLocation | Location.LinkedCard);
         }
 
+        RefreshAppliedEffects();
         return result;
     }
 
@@ -350,8 +361,8 @@ internal sealed class MoveZoneService
         // If the top card is a token, then we should remove it from the game instead of moving it to the new location.
         var isToken = topCard.CardData.CardType.HasFlag(CardTypes.Token);
         var result = isToken
-            ? gameFieldRepository.RemoveCard(topCard.GlobalId)
-            : gameFieldRepository.MoveCard(topCard.GlobalId, newLocation);
+            ? RemoveCardFromField(topCard.GlobalId)
+            : MoveCard(topCard.GlobalId, newLocation);
 
         // If it wasn't removed or moved, then the character is still considered to not have moved, and the rest of the cards in the stack should not be moved either.
         if (!result)
@@ -399,8 +410,57 @@ internal sealed class MoveZoneService
             // TODO: Trigger events from sending to trash, with a reason of rule.
         }
 
+        RefreshAppliedEffects();
+
         // The top card is only cared about for the final result.
         return isToken ? MovedStatus.Token : MovedStatus.Moved;
+    }
+
+    private bool MoveCard(GameCardId cardId, Location newLocation)
+    {
+        var oldLocation = gameFieldRepository.GetCardLocation(cardId);
+        if (!gameFieldRepository.MoveCard(cardId, newLocation))
+        {
+            return false;
+        }
+
+        if (GetZone(oldLocation) != GetZone(newLocation)
+            && !gameCardRepository.ResetFieldId(cardId))
+        {
+            throw new InvalidOperationException($"Could not reset the field identifier for card {cardId} after moving it.");
+        }
+
+        return true;
+    }
+
+    private bool RemoveCardFromField(GameCardId cardId)
+    {
+        if (!gameFieldRepository.RemoveCard(cardId))
+        {
+            return false;
+        }
+
+        if (!gameCardRepository.ResetFieldId(cardId))
+        {
+            throw new InvalidOperationException($"Could not reset the field identifier for card {cardId} after removing it.");
+        }
+
+        return true;
+    }
+
+    private void RefreshAppliedEffects()
+    {
+        appliedEffectService.GetActiveContinuousAbilities();
+    }
+
+    private static Location GetZone(Location location)
+    {
+        if ((location & Location.Field) > Location.Unknown)
+        {
+            return Location.Field;
+        }
+
+        return location & ~(Location.Character | Location.Field);
     }
 
     private void TriggerAbilitiesAndUpdateGameState(EventProperties eventProperties)

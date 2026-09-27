@@ -362,6 +362,8 @@ public class CopiedAbilitiesShould
         appliedEffectService.GetActiveContinuousAbilities();
         var copiedGrant = abilityRepository.GetAbilitiesRegisteredToHandler(destinationCharacterId)
             .Single(ability => ability.OriginalSource == copiedFromCardId);
+        var copiedFromCard = cardQueryService.GetCardById(copiedFromCardId);
+        var originalFieldId = copiedFromCard.FieldId;
         IEnumerable<IGameStateAction> offeredActions = [];
         gameMessageService
             .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
@@ -381,19 +383,22 @@ public class CopiedAbilitiesShould
             && activateAction.AbilityId == copiedGrant.AbilityIdentifier);
         Assert.Equal(1, operationRuns);
 
-        var copiedFromCard = cardQueryService.GetCardById(copiedFromCardId);
         Assert.Equal(1, moveZoneService.TrashCards([copiedFromCard]));
+        Assert.NotEqual(originalFieldId, copiedFromCard.FieldId);
         appliedEffectService.GetActiveContinuousAbilities();
 
         Assert.Equal(1, moveZoneService.AddToHand([copiedFromCard]));
+        var handFieldId = copiedFromCard.FieldId;
+        Assert.NotEqual(originalFieldId, handFieldId);
         Assert.True(moveZoneService.DigivolveCharacter(
             characterRepository.Get(copiedFromCharacterId)!,
             copiedFromCard));
+        Assert.NotEqual(handFieldId, copiedFromCard.FieldId);
         appliedEffectService.GetActiveContinuousAbilities();
 
         var returnedGrant = abilityRepository.GetAbilitiesRegisteredToHandler(destinationCharacterId)
             .Single(ability => ability.OriginalSource == copiedFromCardId);
-        Assert.Equal(copiedGrant.AbilityIdentifier, returnedGrant.AbilityIdentifier);
+        Assert.NotEqual(copiedGrant.AbilityIdentifier, returnedGrant.AbilityIdentifier);
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
         await puzzleHandler.HandleAsync();
@@ -433,6 +438,7 @@ public class CopiedAbilitiesShould
         Assert.True(moveZoneService.DigivolveCharacter(
             characterRepository.Get(sourceCharacterId)!,
             cardQueryService.GetCardById(copiedFromCardId)));
+        var originalFieldId = cardQueryService.GetCardById(copiedFromCardId).FieldId;
 
         var destinationCardId = puzzleHandler.AddCardToLocation(
             player,
@@ -473,17 +479,22 @@ public class CopiedAbilitiesShould
 
         Assert.Equal(copiedFromCardId, characterRepository.RemoveTopCard(sourceCharacterId));
         Assert.Equal(1, moveZoneService.TrashCards([cardQueryService.GetCardById(copiedFromCardId)]));
+        var trashFieldId = cardQueryService.GetCardById(copiedFromCardId).FieldId;
+        Assert.NotEqual(originalFieldId, trashFieldId);
         appliedEffectService.GetActiveContinuousAbilities();
 
         Assert.Equal(1, moveZoneService.AddToHand([cardQueryService.GetCardById(copiedFromCardId)]));
+        var handFieldId = cardQueryService.GetCardById(copiedFromCardId).FieldId;
+        Assert.NotEqual(trashFieldId, handFieldId);
         Assert.True(moveZoneService.DigivolveCharacter(
             characterRepository.Get(sourceCharacterId)!,
             cardQueryService.GetCardById(copiedFromCardId)));
+        Assert.NotEqual(handFieldId, cardQueryService.GetCardById(copiedFromCardId).FieldId);
         appliedEffectService.GetActiveContinuousAbilities();
 
         var returnedGrant = abilityRepository.GetAbilitiesRegisteredToHandler(destinationCharacterId)
             .Single(ability => ability.OriginalSource == copiedFromCardId);
-        Assert.Equal(copiedGrant.AbilityIdentifier, returnedGrant.AbilityIdentifier);
+        Assert.NotEqual(copiedGrant.AbilityIdentifier, returnedGrant.AbilityIdentifier);
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
         await puzzleHandler.HandleAsync();

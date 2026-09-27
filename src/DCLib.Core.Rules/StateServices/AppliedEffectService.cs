@@ -303,7 +303,31 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 .SelectMany(card => abilityRepository.GetAbilitiesRegisteredToHandler(card.GlobalId)
                     .Select(a => (CardFieldId: card.FieldId, Ability: a)))
                 .Where(a => (a.Ability.Location & ability.Location & Location.Field) > 0)
-                .Where(a => a.Ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Character));
+                .Where(a => a.Ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Character))
+                .ToList();
+            var copiedAbilityIds = abilitiesToCopy
+                .Select(a => a.Ability.AbilityIdentifier)
+                .ToHashSet();
+
+            var existingCopies = grantedAbilities.Keys
+                .Where(key => key.CharacterRegisteredTo == handler && key.CopyingAbility == ability.AbilityIdentifier)
+                .ToList();
+            foreach (var existingCopy in existingCopies.Where(key => !copiedAbilityIds.Contains(key.SourceAbility)))
+            {
+                var fieldIds = attachedFieldIds.GetValueOrDefault(existingCopy, []);
+                if (fieldIds.Count > 0
+                    && gameCardRepository.CheckActiveFieldIds(fieldIds).Count() != fieldIds.Count)
+                {
+                    abilityRepository.RemoveAbility(grantedAbilities[existingCopy]);
+                    grantedAbilities.Remove(existingCopy);
+                    attachedFieldIds.Remove(existingCopy);
+                }
+                else
+                {
+                    abilityRepository.UnregisterAbility(grantedAbilities[existingCopy]);
+                }
+            }
+
             foreach (var (fieldId, abilityToCopy) in abilitiesToCopy)
             {
                 var prevTypeModifier = abilityToCopy.AbilityTypeModifier;
@@ -315,8 +339,16 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 {
                     copiedAbilityFieldIds.Add(copiedCardFieldId.Value);
                 }
-                
-                
+
+                var key = new GrantedAbilityKey(handler, ability.AbilityIdentifier, abilityToCopy.AbilityIdentifier);
+                if (attachedFieldIds.TryGetValue(key, out var existingFieldIds)
+                    && !existingFieldIds.SequenceEqual(copiedAbilityFieldIds))
+                {
+                    abilityRepository.RemoveAbility(grantedAbilities[key]);
+                    grantedAbilities.Remove(key);
+                    attachedFieldIds.Remove(key);
+                }
+
                 // Remove the Character type modifier, but keep all other modifiers.
                 var newTypeModifier = prevTypeModifier & ~AbilityTypeModifier.Character;
                 RegisterOrReactiveAbility(handler, abilityToCopy.AbilityIdentifier, newTypeModifier, copiedAbilityFieldIds);

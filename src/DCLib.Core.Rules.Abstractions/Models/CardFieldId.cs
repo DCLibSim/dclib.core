@@ -41,7 +41,7 @@ public readonly struct CardFieldId : IValueWrapper<CardFieldId>
     /// <inheritdoc/>
     public override bool Equals(object? obj)
     {
-        return obj is GameCardId other && Equals(other);
+        return obj is CardFieldId other && Equals(other);
     }
 
     /// <inheritdoc/>
