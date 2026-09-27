@@ -300,17 +300,31 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                     referencePlayer: service.GetHandlerPlayer(ability),
                     locationSelf: ability.TargetLocation.Owner,
                     locationOpponent: ability.TargetLocation.Opponent,
-                    filter: card => ability.Target(ability.AbilityIdentifier, card.GlobalId, null, null, null))
+                    filter: card => ability.Target(ability.AbilityIdentifier,
+                        card.GlobalId,
+                        null,
+                        null,
+                        null))
                 : queryFieldService.GetCardsFromStack(
                     gameCharacterId: handler,
                     stackLocation: ability.TargetLocation.Owner,
-                    filter: card => ability.Target(ability.AbilityIdentifier, card.GlobalId, null, null, null));
+                    filter: card => ability.Target(ability.AbilityIdentifier,
+                        card.GlobalId,
+                        null,
+                        null,
+                        null));
             
             // Get all abilities from the target cards with the 'Character' modifier and registered to those cards.
             // These abilities should be changed to have no modifier, and be registered to the character.
             // TODO: Get all abilities from the ability repository based on the conditions.
             var abilitiesToCopy = cardsToCopyFrom
                 .SelectMany(card => abilityRepository.GetAbilitiesRegisteredToOriginalHandler(card.GlobalId)
+                    // .Where(a  => ability.Value is null || ability.Value(
+                    //     ability.AbilityIdentifier,
+                    //     card.GlobalId,
+                    //     handler,
+                    //     null,
+                    //     a.AbilityIdentifier) > 0)
                     .Select(a => (Card: card, Ability: a)))
                 .Where(a => (a.Ability.Location & ability.Location & Location.Field) > 0)
                 .Where(a => a.Ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Character))
@@ -324,7 +338,9 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 .ToList();
             foreach (var existingCopy in existingCopies.Where(key => !copiedAbilityIds.Contains(key.SourceAbility)))
             {
-                var fieldIds = attachedFieldIds.GetValueOrDefault(existingCopy, []);
+                var fieldIds = attachedFieldIds.GetValueOrDefault(existingCopy,
+                [
+                ]);
                 if (fieldIds.Count > 0
                     && gameCardRepository.CheckActiveFieldIds(fieldIds).Count() != fieldIds.Count)
                 {
@@ -350,8 +366,11 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                     copiedAbilityFieldIds.Add(copiedCardFieldId.Value);
                 }
 
-                var key = new GrantedAbilityKey(handler, ability.AbilityIdentifier, abilityToCopy.AbilityIdentifier);
-                if (attachedFieldIds.TryGetValue(key, out var existingFieldIds)
+                var key = new GrantedAbilityKey(handler,
+                    ability.AbilityIdentifier,
+                    abilityToCopy.AbilityIdentifier);
+                if (attachedFieldIds.TryGetValue(key,
+                        out var existingFieldIds)
                     && !existingFieldIds.SequenceEqual(copiedAbilityFieldIds))
                 {
                     abilityRepository.RemoveAbility(grantedAbilities[key]);
@@ -360,14 +379,20 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 }
 
                 // Remove the Character type modifier, but keep all other modifiers.
-                var newCharacterTypeModifier = ability.Value?.Invoke(
-                    ability.AbilityIdentifier,
-                    card.GlobalId,
-                    handler,
-                    null,
-                    abilityToCopy.AbilityIdentifier) ?? (int) AbilityTypeModifier.None;
+                var newCharacterTypeModifier = (gameFieldRepository.GetCardLocation(card.GlobalId) & Location.Character) switch
+                {
+                    Location.TopCard => AbilityTypeModifier.Character,
+                    Location.DigivolutionCard => AbilityTypeModifier.Inherited,
+                    Location.LinkedCard => AbilityTypeModifier.Link,
+                    _ => throw new ArgumentOutOfRangeException(nameof(card),
+                        $"Card '{card.GlobalId}' is not in a valid location to copy its ability '{abilityToCopy.AbilityIdentifier}' to character '{handler}'.")
+                };
                 var newTypeModifier = (prevTypeModifier & ~AbilityTypeModifier.Character) | (AbilityTypeModifier) newCharacterTypeModifier;
-                RegisterOrReactiveAbility(handler, abilityToCopy.AbilityIdentifier, newTypeModifier, ability.Handler, copiedAbilityFieldIds);
+                RegisterOrReactivateAbility(handler,
+                    abilityToCopy.AbilityIdentifier,
+                    newTypeModifier,
+                    card.GlobalId,
+                    copiedAbilityFieldIds);
             }
         }
         else
@@ -376,25 +401,34 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 referencePlayer: service.GetHandlerPlayer(ability),
                 locationSelf: ability.TargetLocation.Owner,
                 locationOpponent: ability.TargetLocation.Opponent,
-                filter: character => ability.Target(ability.AbilityIdentifier, null, character.CharacterIdentifier, null, null));
+                filter: character => ability.Target(ability.AbilityIdentifier,
+                    null,
+                    character.CharacterIdentifier,
+                    null,
+                    null));
             
             // TODO: Replace this placeholder, by using the Ability's Label Object instead.
             var abilityToCopy = new AbilityId();
             foreach (var character in characters)
             {
-                RegisterOrReactiveAbility(character.CharacterIdentifier, abilityToCopy, null);
+                RegisterOrReactivateAbility(character.CharacterIdentifier,
+                    abilityToCopy,
+                    null);
             }
         }
 
-        bool RegisterOrReactiveAbility(
+        bool RegisterOrReactivateAbility(
             GameCharacterId character,
             AbilityId copiedAbility,
             AbilityTypeModifier? newTypeModifier = null,
             AbilityHandler? handler = null,
             List<CardFieldId>? copiedAbilityFieldIds = null)
         {
-            var key = new GrantedAbilityKey(character, ability.AbilityIdentifier, copiedAbility);
-            if (grantedAbilities.TryGetValue(key, out var grantedAbility))
+            var key = new GrantedAbilityKey(character,
+                ability.AbilityIdentifier,
+                copiedAbility);
+            if (grantedAbilities.TryGetValue(key,
+                    out var grantedAbility))
             {
                 if (abilityRepository.GetRegisteredAbilityById(grantedAbility) is not null)
                 {
@@ -407,26 +441,29 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                             throw new InvalidOperationException($"Could not unregister duplicated ability '{grantedAbility}' before updating its type modifier.");
                         }
 
-                        abilityRepository.SetAbilityTypeModifier(grantedAbility, newTypeModifier.Value);
-                        abilityRepository.RegisterAbility(grantedAbility, character);
+                        abilityRepository.SetAbilityTypeModifier(grantedAbility,
+                            newTypeModifier.Value);
+                        abilityRepository.RegisterAbility(grantedAbility,
+                            handler ?? character);
                         return true;
                     }
 
                     return false;
                 }
                 
-                abilityRepository.RegisterAbility(grantedAbility, handler ?? character);
+                abilityRepository.RegisterAbility(grantedAbility, character);
                 return true;
             }
 
             var newAbility = abilityRepository.CloneAbility(copiedAbility);
             if (newTypeModifier is not null)
             {
-                abilityRepository.SetAbilityTypeModifier(newAbility, newTypeModifier.Value);
+                abilityRepository.SetAbilityTypeModifier(newAbility,
+                    newTypeModifier.Value);
             }
             
             grantedAbilities[key] = newAbility;
-            abilityRepository.RegisterAbility(newAbility, character);
+            abilityRepository.RegisterAbility(newAbility, handler ?? character);
 
             if (copiedAbilityFieldIds is not null)
             {

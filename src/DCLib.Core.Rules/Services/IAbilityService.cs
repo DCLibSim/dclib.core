@@ -16,6 +16,7 @@ internal interface IAbilityService
     public AbilityId CreateAbility(GameCard source);
     public AbilityId CreateAbility(GameCardId source);
     public bool ActivateAbility(RegisteredAbility ability, EventProperties? properties = null);
+    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler);
     public StringIdentifier? GetAbilityDescription(RegisteredAbility ability);
     public AbilityTypeModifier GetAbilityTypeModifier(RegisteredAbility ability);
     public RegisteredAbility? GetCurrentActivatingAbility();

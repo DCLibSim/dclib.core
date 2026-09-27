@@ -7,6 +7,13 @@ using DCLib.Core.Rules.Models;
 internal interface IQueryAbilityService
 {
     /// <summary>
+    /// Gets all the abilities assigned to a handler, should be run after refreshing the applied effect service.
+    /// </summary>
+    /// <param name="handler">The handler to check against.</param>
+    /// <returns>A list of abilities registered to the handler, including character abilities.</returns>
+    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler);
+    
+    /// <summary>
     /// Gets the actual handler of the ability, which isn't obfuscated by the ability type modifier.
     /// </summary>
     /// <param name="ability">The ability that has already been registered to the repository.</param>
