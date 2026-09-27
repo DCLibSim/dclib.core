@@ -102,6 +102,7 @@ public class CopiedAbilitiesShould
         puzzleHandler.InitializeDuelPuzzle();
         gameStateRepository.SetMemory(player, 10);
 
+        // 1. Set up the source ability and the conditional duplicate ability on the same character stack.
         var copiedFromCardId = puzzleHandler.AddCardToLocation(
             player,
             new Card { SetId = "COPY-OPT-SOURCE", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 10, PlayCost = 2 },
@@ -163,12 +164,14 @@ public class CopiedAbilitiesShould
                     ?? actions.First();
             });
 
+        // 2. Activate the duplicate once through PuzzleHandler.
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
 
         await puzzleHandler.HandleAsync();
         Assert.Equal(1, operationRuns);
 
+        // 3. Stop and restore the duplicate effect, then verify the copied ability remains spent.
         copyEffectActive.IsActive = false;
         gameStateRepository.IncrementPhaseStep();
         appliedEffectService.GetActiveContinuousAbilities();
@@ -202,6 +205,8 @@ public class CopiedAbilitiesShould
 
         puzzleHandler.InitializeDuelPuzzle();
         gameStateRepository.SetMemory(player, 10);
+
+        // 1. Set up a once-per-turn ability in the stack and its copier on the top card.
         var copiedCardId = puzzleHandler.AddCardToLocation(
             player,
             new Card { SetId = "COPY-TOP-SOURCE", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 21, PlayCost = 2 },
@@ -247,6 +252,7 @@ public class CopiedAbilitiesShould
                     ?? new PassTurnAction();
             });
 
+        // 2. Activate the copied ability once through PuzzleHandler.
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
         await puzzleHandler.HandleAsync();
@@ -254,6 +260,7 @@ public class CopiedAbilitiesShould
             && activateAction.AbilityId == copiedGrantId);
         Assert.Equal(1, operationRuns);
 
+        // 3. Digivolve over the copier, then return that copier from the stack to hand.
         var newTopCardId = puzzleHandler.AddCardToLocation(
             player,
             new Card { SetId = "COPY-TOP-NEW", CardType = CardTypes.Digimon, Colour = Colour.Green, CardName = 22, PlayCost = 2 },
@@ -273,6 +280,7 @@ public class CopiedAbilitiesShould
             copyAbilityCard));
         appliedEffectService.GetActiveContinuousAbilities();
 
+        // 4. Verify the same copied ability is restored but its once-per-turn count remains spent.
         var reactivatedGrant = abilityRepository.GetRegisteredAbilityById(copiedGrantId);
         Assert.NotNull(reactivatedGrant);
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
@@ -429,6 +437,8 @@ public class CopiedAbilitiesShould
 
         puzzleHandler.InitializeDuelPuzzle();
         gameStateRepository.SetMemory(player, 10);
+
+        // 1. Set up the copier on top and a once-per-turn ability on the last digivolution card.
         var copiedFromCardId = puzzleHandler.AddCardToLocation(
             player,
             new Card { SetId = "COPY-TRASHED-DIGIVOLUTION", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 34, PlayCost = 2 },
@@ -477,6 +487,7 @@ public class CopiedAbilitiesShould
                     ?? new PassTurnAction();
             });
 
+        // 2. Activate the copied ability once through PuzzleHandler.
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
         await puzzleHandler.HandleAsync();
@@ -484,6 +495,7 @@ public class CopiedAbilitiesShould
             && activateAction.AbilityId == copiedGrant.AbilityIdentifier);
         Assert.Equal(1, operationRuns);
 
+        // 3. Trash and return the source card, then restore the copier to the top.
         Assert.Equal(1, moveZoneService.TrashCards([copiedFromCard]));
         Assert.NotEqual(originalFieldId, copiedFromCard.FieldId);
         appliedEffectService.GetActiveContinuousAbilities();
@@ -505,6 +517,8 @@ public class CopiedAbilitiesShould
                 && ability.AbilityIdentifier != copiedAbilityId);
         Assert.NotEqual(copiedGrant.AbilityIdentifier, returnedGrant.AbilityIdentifier);
         currentGrantId = returnedGrant.AbilityIdentifier;
+
+        // 4. Activate the newly registered copy; leaving the game and returning resets its count.
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
         await puzzleHandler.HandleAsync();
@@ -530,6 +544,8 @@ public class CopiedAbilitiesShould
 
         puzzleHandler.InitializeDuelPuzzle();
         gameStateRepository.SetMemory(player, 10);
+
+        // 1. Set up a copier on the top card and the copied ability on its digivolution card.
         var copiedFromCardId = puzzleHandler.AddCardToLocation(
             player,
             new Card { SetId = "COPY-DEDIGIVOLVE-SOURCE", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 37, PlayCost = 2 },
@@ -580,6 +596,7 @@ public class CopiedAbilitiesShould
                     ?? new PassTurnAction();
             });
 
+        // 2. Activate the copied ability once through PuzzleHandler.
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
         await puzzleHandler.HandleAsync();
@@ -587,6 +604,7 @@ public class CopiedAbilitiesShould
             && activateAction.AbilityId == copiedGrant.AbilityIdentifier);
         Assert.Equal(1, operationRuns);
 
+        // 3. Cover and trash the copier, then return it to the character as the top card.
         var coveringCardId = puzzleHandler.AddCardToLocation(
             player,
             new Card { SetId = "COPY-DEDIGIVOLVE-COVER", CardType = CardTypes.Digimon, Colour = Colour.Green, CardName = 39, PlayCost = 2 },
@@ -615,6 +633,8 @@ public class CopiedAbilitiesShould
                 && ability.AbilityIdentifier != copiedAbilityId);
         Assert.NotEqual(copiedGrant.AbilityIdentifier, returnedGrant.AbilityIdentifier);
         currentGrantId = returnedGrant.AbilityIdentifier;
+
+        // 4. Activate the re-created copy; leaving the game and returning resets its count.
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
         await puzzleHandler.HandleAsync();
@@ -626,11 +646,13 @@ public class CopiedAbilitiesShould
     [Fact]
     public void DoesNotTriggerCopiedAbilityWhenItsConditionIsFalse()
     {
+        // 1. Set up the source trigger and duplicate ability with a condition that rejects activation.
         var (setup, _, destinationCharacterId, copiedAbilityId, _) = CreateCopiedTriggeredAbilityScenario(
             condition: (_, _, _, _, _, _, _, _) => false,
             triggerEvent: TriggerEvent.Digivolved);
         var triggerService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
+        // 2. Check the matching event and verify the copied trigger is excluded.
         var triggered = triggerService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Digivolved,
@@ -644,11 +666,13 @@ public class CopiedAbilitiesShould
     [Fact]
     public void DoesNotTriggerCopiedAbilityForAnotherEvent()
     {
+        // 1. Set up an eligible copied trigger that listens for a digivolution event.
         var (setup, _, destinationCharacterId, copiedAbilityId, _) = CreateCopiedTriggeredAbilityScenario(
             condition: (_, _, _, _, _, _, _, _) => true,
             triggerEvent: TriggerEvent.Digivolved);
         var triggerService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
+        // 2. Send a different event and verify the copied trigger is excluded.
         var triggered = triggerService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Played,
@@ -662,6 +686,7 @@ public class CopiedAbilitiesShould
     [Fact]
     public async Task DoesNotActivateCopiedTriggerWhenCopySourceLeavesBeforeResolution()
     {
+        // 1. Set up a copied trigger and queue its triggering event on the ability stack.
         var (setup, copySourceCharacterId, destinationCharacterId, _, operationRuns) =
             CreateCopiedTriggeredAbilityScenario(
                 condition: (_, _, _, _, _, _, _, _) => true,
@@ -690,10 +715,13 @@ public class CopiedAbilitiesShould
             EventReason = Reason.None
         });
         triggerService.AddTriggerClusterToAbilityStack();
+
+        // 2. Move the copier's character to the breeding area before resolving the queued trigger.
         Assert.True(moveZoneService.MoveCharacterBetweenField(
             characterRepository.Get(copySourceCharacterId)!,
             Location.BreedingArea));
 
+        // 3. Resolve through PuzzleHandler and verify the copied trigger no longer activates.
         await setup.PuzzleHandler.HandleAsync();
 
         Assert.Equal(0, operationRuns.Value);
@@ -702,6 +730,7 @@ public class CopiedAbilitiesShould
     [Fact]
     public async Task DoesNotActivateCopiedTriggerWhenCopyEffectStopsApplyingBeforeResolution()
     {
+        // 1. Set up a copied trigger and queue its triggering event on the ability stack.
         var copyEffectActive = new ConditionToggle();
         var (setup, _, destinationCharacterId, _, operationRuns) =
             CreateCopiedTriggeredAbilityScenario(
@@ -733,11 +762,13 @@ public class CopiedAbilitiesShould
         });
         triggerService.AddTriggerClusterToAbilityStack();
 
+        // 2. Stop the copy effect before PuzzleHandler resolves the queued trigger.
         copyEffectActive.IsActive = false;
         gameStateRepository.IncrementPhaseStep();
 
         await setup.PuzzleHandler.HandleAsync();
 
+        // 3. Verify the copied trigger did not activate after its copy effect stopped applying.
         Assert.Equal(0, operationRuns.Value);
     }
 
@@ -757,6 +788,7 @@ public class CopiedAbilitiesShould
         puzzleHandler.InitializeDuelPuzzle();
         puzzleHandler.InitializeDuelPuzzle();
 
+        // 1. Set up the trigger on a digivolution card and the duplicate effect on the top card.
         var copiedFromCardId = puzzleHandler.AddCardToLocation(
             player,
             new Card
@@ -834,6 +866,7 @@ public class CopiedAbilitiesShould
                 return Task.FromResult<AbilityId?>(abilities.Single(id => id == copiedTrigger.AbilityIdentifier));
             });
 
+        // 2. Create the digivolution trigger cluster and resolve the copied trigger through PuzzleHandler.
         var triggeredAbilities = triggerService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Digivolved,
