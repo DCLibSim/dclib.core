@@ -23,10 +23,10 @@ public sealed class RemoveShould
             SetId = "T-001",
         }, owner);
 
-        var removed = repo.Remove(added.FieldId);
+        var removed = repo.Remove(added.GlobalId);
 
         Assert.True(removed);
-        Assert.Null(repo.Get(added.FieldId));
+        Assert.Null(repo.Get(added.GlobalId));
     }
 
     [Fact]
@@ -54,8 +54,8 @@ public sealed class RemoveShould
             SetId = "T-001",
         }, owner);
 
-        Assert.True(repo.Remove(added.FieldId));
-        Assert.False(repo.Remove(added.FieldId));
+        Assert.True(repo.Remove(added.GlobalId));
+        Assert.False(repo.Remove(added.GlobalId));
     }
 
     [Fact]
@@ -81,8 +81,8 @@ public sealed class RemoveShould
             SetId = "T-001",
         }, owner);
 
-        repo.Remove(added1.FieldId);
+        repo.Remove(added1.GlobalId);
 
-        Assert.NotNull(repo.Get(added2.FieldId));
+        Assert.NotNull(repo.Get(added2.GlobalId));
     }
 }

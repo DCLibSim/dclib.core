@@ -75,7 +75,7 @@ internal sealed class DigivolutionService : IDigivolutionService
         return abilityRepository.GetDigivolutionAbilities()
             // Check that the digivolution ability is applied to the card.
             .Where(ability => queryAbilityService.GetHandler(ability).Match(
-                c => c == gameCard.FieldId,
+                c => c == gameCard.GlobalId,
                 _ => false,
                 _ => false))
             // Check that a digivolution ability is of a particular reason modifier. Used for checking digivolution overrides like App Fuse, DNA Digivolution, and Burst Digivolve.
@@ -108,7 +108,7 @@ internal sealed class DigivolutionService : IDigivolutionService
         }
         
         // Check if the card is affected by a continuous ability that allows it to ignore conditions.
-        if (appliedEffectService.GetAppliedEffectsForCard(card.FieldId, AppliedEffect.DigivolveRequirementIgnore)
+        if (appliedEffectService.GetAppliedEffectsForCard(card.GlobalId, AppliedEffect.DigivolveRequirementIgnore)
             .Any(CanIgnoreDigivolutionCondition))
         {
             return true;
@@ -116,8 +116,8 @@ internal sealed class DigivolutionService : IDigivolutionService
         
         // Check that the digivolution condition is fulfilled. Digivolution condition abilities have targets, such conditions should be fulfilled in the Target.
         // If it's possible to ignore a digivolution condition, we can skip the target check.
-        return digivolveCon.Target(digivolveCon.AbilityIdentifier, card.FieldId, character.CharacterIdentifier,
-            fieldRepository.GetCardController(card.FieldId)!, reasonAbility?.AbilityIdentifier);
+        return digivolveCon.Target(digivolveCon.AbilityIdentifier, card.GlobalId, character.CharacterIdentifier,
+            fieldRepository.GetCardController(card.GlobalId)!, reasonAbility?.AbilityIdentifier);
 
         bool CanIgnoreDigivolutionCondition(RegisteredAbility ignoreAbility)
         {
@@ -127,7 +127,7 @@ internal sealed class DigivolutionService : IDigivolutionService
                 return false;
             }
 
-            return ignoreAbility.Value(ignoreAbility.AbilityIdentifier, card.FieldId, character.CharacterIdentifier, null, digivolveCon.AbilityIdentifier) > 0;
+            return ignoreAbility.Value(ignoreAbility.AbilityIdentifier, card.GlobalId, character.CharacterIdentifier, null, digivolveCon.AbilityIdentifier) > 0;
         }
         
         bool CannotDigivolve(RegisteredAbility ignoreAbility)
@@ -138,7 +138,7 @@ internal sealed class DigivolutionService : IDigivolutionService
                 return false;
             }
 
-            return ignoreAbility.Value(ignoreAbility.AbilityIdentifier, card.FieldId, character.CharacterIdentifier, null, digivolveCon.AbilityIdentifier) > 0;
+            return ignoreAbility.Value(ignoreAbility.AbilityIdentifier, card.GlobalId, character.CharacterIdentifier, null, digivolveCon.AbilityIdentifier) > 0;
         }
     }
 }

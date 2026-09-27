@@ -76,15 +76,15 @@ internal sealed class MoveZoneService
         }
 
         // If the card is not moving between the same character, then we need to fire off all LeaveZone reset events.
-        var existingCharacter = gameCharacterRepository.GetCharacterFromCard(gameCard.FieldId)?.CharacterIdentifier;
+        var existingCharacter = gameCharacterRepository.GetCharacterFromCard(gameCard.GlobalId)?.CharacterIdentifier;
         if (existingCharacter is null || existingCharacter.Value != gameCharacter.CharacterIdentifier)
         {
-            resetService.ResetEventForCards([gameCard.FieldId], ResetEvent.LeaveZone);
-            cardsMovedSinceLastStackResolved.Add(gameCard.FieldId);
+            resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
+            cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
         }
 
         // Attempt to add the card to the character's top card stack. If this fails, then the card should not be moved, and the character should not be updated.
-        var result = gameCharacterRepository.AddTopCard(gameCharacter.CharacterIdentifier, gameCard.FieldId);
+        var result = gameCharacterRepository.AddTopCard(gameCharacter.CharacterIdentifier, gameCard.GlobalId);
         if (!result)
         {
             return false;
@@ -93,8 +93,8 @@ internal sealed class MoveZoneService
         // Update the card locations to be the same as the character's location, with the appropriate flags for top card and digivolution card.
         // Don't use the private helper methods, as there are no special rules that would prevent this action.
         var characterLocation = gameFieldRepository.GetCharacterLocation(gameCharacter.CharacterIdentifier);
-        gameFieldRepository.MoveCard(topCard.FieldId, characterLocation | Location.DigivolutionCard);
-        return gameFieldRepository.MoveCard(gameCard.FieldId, characterLocation | Location.TopCard);
+        gameFieldRepository.MoveCard(topCard.GlobalId, characterLocation | Location.DigivolutionCard);
+        return gameFieldRepository.MoveCard(gameCard.GlobalId, characterLocation | Location.TopCard);
     }
 
     public int AddToHand(IEnumerable<GameCard> cardsToReturn, Reason eventReason = Reason.None)
@@ -102,7 +102,7 @@ internal sealed class MoveZoneService
         var successfullyMoved = cardsToReturn.Select(c => (GameCard: c, MovedResult: MoveCardBetweenZones(c, Location.Hand)))
             .Where(mr => mr.MovedResult is MovedStatus.Moved or MovedStatus.Token);
         
-        var movedCards = successfullyMoved.Select(mr => mr.GameCard.FieldId);
+        var movedCards = successfullyMoved.Select(mr => mr.GameCard.GlobalId);
         resetService.ResetEventForCards(movedCards, ResetEvent.LeaveZone);
         cardsMovedSinceLastStackResolved.AddRange(movedCards);
 
@@ -174,11 +174,11 @@ internal sealed class MoveZoneService
     /// <returns>The character that was created from the card.</returns>
     public GameCharacter? CreateCharacter(GameCard gameCard, Player toField, Location location)
     {
-        var character = gameCharacterRepository.Create(gameCard.FieldId);
+        var character = gameCharacterRepository.Create(gameCard.GlobalId);
         gameFieldRepository.AddCharacter(toField, character.CharacterIdentifier, location);
-        gameFieldRepository.MoveCard(gameCard.FieldId, location | Location.TopCard);
-        cardsMovedSinceLastStackResolved.Add(gameCard.FieldId);
-        resetService.ResetEventForCards([gameCard.FieldId], ResetEvent.LeaveZone);
+        gameFieldRepository.MoveCard(gameCard.GlobalId, location | Location.TopCard);
+        cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
+        resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
         return character;
     }
     
@@ -212,7 +212,7 @@ internal sealed class MoveZoneService
         var successfullyMoved = cardsToTrash.Select(c => (GameCard: c, MovedResult: MoveCardBetweenZones(c, Location.Trash)))
             .Where(mr => mr.MovedResult is MovedStatus.Moved or MovedStatus.Token);
 
-        var movedCards = successfullyMoved.Select(mr => mr.GameCard.FieldId);
+        var movedCards = successfullyMoved.Select(mr => mr.GameCard.GlobalId);
         resetService.ResetEventForCards(movedCards, ResetEvent.LeaveZone);
         cardsMovedSinceLastStackResolved.AddRange(movedCards);
 
@@ -235,8 +235,8 @@ internal sealed class MoveZoneService
     public GameCardId CreateCard(Player player, Card card, Location location)
     {
         var gameCard = gameCardRepository.Add(card, player);
-        gameFieldRepository.AddCard(player, gameCard.FieldId, location);
-        return gameCard.FieldId;
+        gameFieldRepository.AddCard(player, gameCard.GlobalId, location);
+        return gameCard.GlobalId;
     }
 
     /// <summary>
@@ -251,24 +251,24 @@ internal sealed class MoveZoneService
         // It is still treated as having moved to that zone.
         if (gameCard.CardData.CardType.HasFlag(CardTypes.Token))
         {
-            return gameFieldRepository.RemoveCard(gameCard.FieldId)
+            return gameFieldRepository.RemoveCard(gameCard.GlobalId)
                 ? MovedStatus.Token
                 : MovedStatus.NotMoved;
         }
         
         // If the card is the top card of its stack with no digivolution cards, it cannot be moved.
-        var character = gameCharacterRepository.GetCharacterFromCard(gameCard.FieldId);
+        var character = gameCharacterRepository.GetCharacterFromCard(gameCard.GlobalId);
         var characterLocation = character is not null
             // If the character is already removed, the card can be moved and we can ignore any character-specific interactions in this process.
             ? gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier) & Location.Field
             : (Location?) null;
-        if (character?.TopCard == gameCard.FieldId && character.DigivolutionCards.Count == 0 && characterLocation is not Location.Unknown)
+        if (character?.TopCard == gameCard.GlobalId && character.DigivolutionCards.Count == 0 && characterLocation is not Location.Unknown)
         {
             return MovedStatus.NotMoved;
         }
 
         // Check that the card was moved, if it wasn't then we couldn't do anything.
-        var result = gameFieldRepository.MoveCard(gameCard.FieldId, newLocation)
+        var result = gameFieldRepository.MoveCard(gameCard.GlobalId, newLocation)
             ? MovedStatus.Moved
             : MovedStatus.NotMoved;
         if (result is MovedStatus.NotMoved || character is null)
@@ -279,19 +279,19 @@ internal sealed class MoveZoneService
         // If the card currently belongs to a character, we need to remove it from the character.
         if (characterLocation is not Location.Unknown)
         {
-            if (character.TopCard == gameCard.FieldId)
+            if (character.TopCard == gameCard.GlobalId)
             {
                 // As the MoveCharacterOutOfField method does not call this method, it is safe to simply remove the character
                 // from the game. As if a character is already removed, this is a repeated call to move the card again.
                 gameCharacterRepository.Remove(character.CharacterIdentifier);
             }
-            else if (character.DigivolutionCards.Contains(gameCard.FieldId))
+            else if (character.DigivolutionCards.Contains(gameCard.GlobalId))
             {
-                gameCharacterRepository.RemoveDigivolutionCard(character.CharacterIdentifier, gameCard.FieldId);
+                gameCharacterRepository.RemoveDigivolutionCard(character.CharacterIdentifier, gameCard.GlobalId);
             }
-            else if (character.LinkedCards.Contains(gameCard.FieldId))
+            else if (character.LinkedCards.Contains(gameCard.GlobalId))
             {
-                gameCharacterRepository.RemoveLinkedCard(character.CharacterIdentifier, gameCard.FieldId);
+                gameCharacterRepository.RemoveLinkedCard(character.CharacterIdentifier, gameCard.GlobalId);
             }
         }
 
@@ -350,8 +350,8 @@ internal sealed class MoveZoneService
         // If the top card is a token, then we should remove it from the game instead of moving it to the new location.
         var isToken = topCard.CardData.CardType.HasFlag(CardTypes.Token);
         var result = isToken
-            ? gameFieldRepository.RemoveCard(topCard.FieldId)
-            : gameFieldRepository.MoveCard(topCard.FieldId, newLocation);
+            ? gameFieldRepository.RemoveCard(topCard.GlobalId)
+            : gameFieldRepository.MoveCard(topCard.GlobalId, newLocation);
 
         // If it wasn't removed or moved, then the character is still considered to not have moved, and the rest of the cards in the stack should not be moved either.
         if (!result)
@@ -369,7 +369,7 @@ internal sealed class MoveZoneService
         var leftCards = new List<GameCardId>();
         foreach (var card in gameCharacter.AllCards.ToArray())
         {
-            if (card == topCard.FieldId)
+            if (card == topCard.GlobalId)
             {
                 // Skip the top card, as it's already been moved.
                 continue;

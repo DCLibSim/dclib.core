@@ -24,10 +24,10 @@ public sealed class GetShould
 
         var added = repo.Add(card, owner);
 
-        var result = repo.Get(added.FieldId);
+        var result = repo.Get(added.GlobalId);
 
         Assert.NotNull(result);
-        Assert.Equal(added.FieldId, result.FieldId);
+        Assert.Equal(added.GlobalId, result.GlobalId);
     }
 
     [Fact]
@@ -56,9 +56,9 @@ public sealed class GetShould
 
         var added = repo.Add(card, owner);
 
-        var retrieved = repo.Get(added.FieldId);
+        var retrieved = repo.Get(added.GlobalId);
 
-        Assert.NotNull(repo.Get(added.FieldId));
-        Assert.Equal(added.FieldId, retrieved?.FieldId);
+        Assert.NotNull(repo.Get(added.GlobalId));
+        Assert.Equal(added.GlobalId, retrieved?.GlobalId);
     }
 }

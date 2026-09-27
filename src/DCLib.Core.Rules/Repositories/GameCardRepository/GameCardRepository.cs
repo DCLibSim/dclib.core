@@ -12,7 +12,7 @@ internal sealed class GameCardRepository : IGameCardRepository
     public GameCard Add(Card card, Player owner)
     {
         var gameCard = new GameCard(card, owner);
-        cards.Add(gameCard.FieldId, gameCard);
+        cards.Add(gameCard.GlobalId, gameCard);
         return gameCard;
     }
 

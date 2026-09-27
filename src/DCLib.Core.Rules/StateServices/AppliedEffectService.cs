@@ -159,7 +159,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     public RegisteredAbility? GetLastAppliedEffectsForCard(GameCard card, AppliedEffect appliedEffect)
     {
         UpdateAppliedEffects();
-        return appliedEffectsToCards.TryGetValue(card.FieldId, out var effects)
+        return appliedEffectsToCards.TryGetValue(card.GlobalId, out var effects)
             ? effects.Select(abilityRepository.GetRegisteredAbilityById)
                 .OfType<RegisteredAbility>()
                 .LastOrDefault(ability => ability.Effect == appliedEffect)
@@ -225,10 +225,10 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             referencePlayer: abilityHandlerPlayer,
             locationSelf: ability.TargetLocation.Owner,
             locationOpponent: ability.TargetLocation.Opponent,
-            filter: card => ability.Target(ability.AbilityIdentifier, card.FieldId, null, null, null));
+            filter: card => ability.Target(ability.AbilityIdentifier, card.GlobalId, null, null, null));
         foreach (var card in matchingCards)
         {
-            AddAppliedEffectToCard(ability.AbilityIdentifier, card.FieldId);
+            AddAppliedEffectToCard(ability.AbilityIdentifier, card.GlobalId);
         }
 
         var matchingCharacters = queryFieldService.GetMatchingCharacters(
@@ -290,13 +290,13 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 referencePlayer: service.GetHandlerPlayer(ability),
                 locationSelf: ability.TargetLocation.Owner,
                 locationOpponent: ability.TargetLocation.Opponent,
-                filter: card => ability.Target(ability.AbilityIdentifier, card.FieldId, null, null, null));
+                filter: card => ability.Target(ability.AbilityIdentifier, card.GlobalId, null, null, null));
             
             // Get all abilities from the target cards with the 'Character' modifier and registered to those cards.
             // These abilities should be changed to have no modifier, and be registered to the character.
             // TODO: Get all abilities from the ability repository based on the conditions.
             var abilitiesToCopy = cardsToCopyFrom
-                .SelectMany(card => abilityRepository.GetAbilitiesRegisteredToHandler(card.FieldId))
+                .SelectMany(card => abilityRepository.GetAbilitiesRegisteredToHandler(card.GlobalId))
                 .Where(a => (a.Location & ability.Location & Location.Field) > 0)
                 .Where(a => a.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Character));
             foreach (var abilityToCopy in abilitiesToCopy)

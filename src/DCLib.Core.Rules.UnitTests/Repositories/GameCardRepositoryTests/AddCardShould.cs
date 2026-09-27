@@ -27,7 +27,7 @@ public sealed class AddCardShould
         var gameCard = repo.Add(card, owner);
 
         // Assert
-        var stored = repo.Get(gameCard.FieldId);
+        var stored = repo.Get(gameCard.GlobalId);
         Assert.NotNull(stored);
         Assert.Equal(gameCard, stored);
         Assert.Equal(owner, stored.Owner);
@@ -56,9 +56,9 @@ public sealed class AddCardShould
         var second = repo.Add(card, owner2);
 
         // Assert
-        Assert.Equal(2, repo.GetValues(first.FieldId, second.FieldId).Count());
+        Assert.Equal(2, repo.GetValues(first.GlobalId, second.GlobalId).Count());
         Assert.NotNull(second);
-        Assert.NotEqual(first.FieldId, second.FieldId);
+        Assert.NotEqual(first.GlobalId, second.GlobalId);
         Assert.Equal(owner2, second.Owner);
     }
 }

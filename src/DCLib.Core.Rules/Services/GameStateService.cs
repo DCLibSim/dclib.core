@@ -105,7 +105,7 @@ internal sealed class GameStateService : IGameStateService
             locationSelf,
             locationOpponent,
             filter is null ? null : card => filter(card, filterArgs),
-            exclude?.Select(card => card.FieldId));
+            exclude?.Select(card => card.GlobalId));
     }
 
     public IEnumerable<GameCharacter> GetMatchingCharacters(

@@ -334,7 +334,7 @@ public sealed class PuzzleHandler
                 var availableCardDigivolutions = digivolutionService.GetDigivolutionConditions(digivolveCard, Reason.None, digivolveCharacter)
                     .Where(ability => abilityService.GetTarget(ability)(
                         ability.AbilityIdentifier,
-                        digivolveCard.FieldId,
+                        digivolveCard.GlobalId,
                         digivolveCharacter.CharacterIdentifier,
                         turnPlayer,
                         null))

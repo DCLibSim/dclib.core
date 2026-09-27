@@ -184,7 +184,7 @@ internal sealed class GameStateRepository : IGameStateRepository
             return 0;
         }
 
-        attackState.CurrentSecurityCheck = card.FieldId;
+        attackState.CurrentSecurityCheck = card.GlobalId;
         return attackState.SecurityCheckCount++;
     }
 

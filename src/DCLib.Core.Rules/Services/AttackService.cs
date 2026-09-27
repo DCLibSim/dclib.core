@@ -165,8 +165,8 @@ internal sealed class AttackService
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.SecurityRemoved,
-            TargetCards = [card.FieldId],
-            TargetPlayer = gameFieldRepository.GetCardController(card.FieldId),
+            TargetCards = [card.GlobalId],
+            TargetPlayer = gameFieldRepository.GetCardController(card.GlobalId),
             ReasonPlayer = attackingPlayer,
             EventReason = Reason.Battle
         });
@@ -227,7 +227,7 @@ internal sealed class AttackService
             triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
             {
                 TriggerEvent = TriggerEvent.WinBattle,
-                TargetCards = [topSecurityCard.FieldId],
+                TargetCards = [topSecurityCard.GlobalId],
                 EventReason = Reason.Battle
             });
         } 
@@ -269,7 +269,7 @@ internal sealed class AttackService
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.SecurityRemoved,
-            TargetCards = [topSecurityCard.FieldId],
+            TargetCards = [topSecurityCard.GlobalId],
             TargetPlayer = defendingPlayer,
             ReasonPlayer = attackingPlayer,
             EventReason = Reason.Rule,
@@ -281,11 +281,11 @@ internal sealed class AttackService
         {
             TriggerEvent = TriggerEvent.SecurityRemoved,
             ReasonPlayer = attackingPlayer,
-            TargetCards = [topSecurityCard.FieldId],
+            TargetCards = [topSecurityCard.GlobalId],
             TargetPlayer = defendingPlayer,
             EventReason = Reason.Rule,
         };
-        var securityAbilities = quickActivateService.GetSecurityAbilitiesForCard(topSecurityCard.FieldId, securityProps);
+        var securityAbilities = quickActivateService.GetSecurityAbilitiesForCard(topSecurityCard.GlobalId, securityProps);
         if (securityAbilities.Any())
         {
             // Force the activation of all [Security] effects.
