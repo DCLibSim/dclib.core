@@ -6,8 +6,8 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
+using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
-using Repositories.GameFieldRepository;
 using Repositories.GameStateChangeTracker;
 
 /// <summary>
@@ -84,6 +84,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 {
     private readonly IAbilityRepository abilityRepository;
     private readonly IQueryAbilityService service;
+    private readonly IGameCardRepository gameCardRepository;
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameStateChangeTracker gameStateChangeTracker;
     private readonly QueryFieldService queryFieldService;
@@ -93,15 +94,16 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     /// </summary>
     private readonly HashSet<RegisteredAbility> previouslyActiveAbilities = [];
     
-    // All of the dictionaries for storing data regarding which continuous abilities are applying to which cards, characters, and players.
+    // All the dictionaries for storing data regarding which continuous abilities are applying to which cards, characters, and players.
     // The abilities are ordered from oldest to newest, meaning that the newest abilities should take priority in cases where order matters.
     private readonly Dictionary<GameCardId, HashSet<AbilityId>> appliedEffectsToCards = new();
     private readonly Dictionary<GameCharacterId, HashSet<AbilityId>> appliedEffectsToCharacters = new();
     private readonly Dictionary<Player, HashSet<AbilityId>> appliedEffectsToPlayers = new();
     
-    // All of the dictionaries for storing data regarding the copied/granted abilities, so we can reset or delete or de-active abilities as needed.
+    // All the dictionaries for storing data regarding the copied/granted abilities, so we can reset or delete or de-active abilities as needed.
     private record struct GrantedAbilityKey(GameCharacterId CharacterRegisteredTo, AbilityId CopyingAbility, AbilityId SourceAbility);
     private readonly Dictionary<GrantedAbilityKey, AbilityId> grantedAbilities = new();
+    private readonly Dictionary<GrantedAbilityKey, List<CardFieldId>> attachedFieldIds = new();
 
     // The version cache so we can track the version number of the game state, in case we have an issue.
     private int gameStateVersionCache = 0;
@@ -109,12 +111,14 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     public AppliedEffectService(
         IAbilityRepository abilityRepository,
         IQueryAbilityService service,
+        IGameCardRepository gameCardRepository,
         IGameCharacterRepository gameCharacterRepository,
         IGameStateChangeTracker gameStateChangeTracker,
         QueryFieldService queryFieldService)
     {
         this.abilityRepository = abilityRepository;
         this.service = service;
+        this.gameCardRepository = gameCardRepository;
         this.gameCharacterRepository = gameCharacterRepository;
         this.gameStateChangeTracker = gameStateChangeTracker;
         this.queryFieldService = queryFieldService;
@@ -296,16 +300,26 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             // These abilities should be changed to have no modifier, and be registered to the character.
             // TODO: Get all abilities from the ability repository based on the conditions.
             var abilitiesToCopy = cardsToCopyFrom
-                .SelectMany(card => abilityRepository.GetAbilitiesRegisteredToHandler(card.GlobalId))
-                .Where(a => (a.Location & ability.Location & Location.Field) > 0)
-                .Where(a => a.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Character));
-            foreach (var abilityToCopy in abilitiesToCopy)
+                .SelectMany(card => abilityRepository.GetAbilitiesRegisteredToHandler(card.GlobalId)
+                    .Select(a => (CardFieldId: card.FieldId, Ability: a)))
+                .Where(a => (a.Ability.Location & ability.Location & Location.Field) > 0)
+                .Where(a => a.Ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Character));
+            foreach (var (fieldId, abilityToCopy) in abilitiesToCopy)
             {
                 var prevTypeModifier = abilityToCopy.AbilityTypeModifier;
                 
+                // For copied abilities, if the source ability is from a card (direct source, not queried from ability service handler).
+                List<CardFieldId> copiedAbilityFieldIds = [fieldId];
+                CardFieldId? copiedCardFieldId = null;
+                if (ability.Handler.IsCard && (copiedCardFieldId = gameCardRepository.Get(ability.Handler.AsCard)?.FieldId) is not null)
+                {
+                    copiedAbilityFieldIds.Add(copiedCardFieldId.Value);
+                }
+                
+                
                 // Remove the Character type modifier, but keep all other modifiers.
                 var newTypeModifier = prevTypeModifier & ~AbilityTypeModifier.Character;
-                RegisterOrReactiveAbility(handler, abilityToCopy.AbilityIdentifier, newTypeModifier);
+                RegisterOrReactiveAbility(handler, abilityToCopy.AbilityIdentifier, newTypeModifier, copiedAbilityFieldIds);
             }
         }
         else
@@ -320,11 +334,15 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             var abilityToCopy = new AbilityId();
             foreach (var character in characters)
             {
-                RegisterOrReactiveAbility(character.CharacterIdentifier, abilityToCopy);
+                RegisterOrReactiveAbility(character.CharacterIdentifier, abilityToCopy, null);
             }
         }
 
-        bool RegisterOrReactiveAbility(GameCharacterId character, AbilityId copiedAbility, AbilityTypeModifier? newTypeModifier = null)
+        bool RegisterOrReactiveAbility(
+            GameCharacterId character,
+            AbilityId copiedAbility,
+            AbilityTypeModifier? newTypeModifier = null,
+            List<CardFieldId>? copiedAbilityFieldIds = null)
         {
             var key = new GrantedAbilityKey(character, ability.AbilityIdentifier, copiedAbility);
             if (grantedAbilities.TryGetValue(key, out var grantedAbility))
@@ -346,6 +364,12 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             
             grantedAbilities[key] = newAbility;
             abilityRepository.RegisterAbility(newAbility, character);
+
+            if (copiedAbilityFieldIds is not null)
+            {
+                attachedFieldIds[key] = copiedAbilityFieldIds;
+            }
+            
             return true;
         }
     }
@@ -446,9 +470,13 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             || gameCharacterRepository.Get(resolvedHandler.AsCharacter) is null;
         foreach (var key in keysForAbility)
         {
-            if (reset)
+            // If the ability is a copied ability that is copied from a card that has had its field identifier reset, we should delete it as it can never be re-activated.
+            // If the ability is a copied ability that had its copying card's field identifier reset, we should delete it as it can never be re-activated.
+            var fieldIds = attachedFieldIds.GetValueOrDefault(key, []);
+            if (reset || (fieldIds.Count > 0 && gameCardRepository.CheckActiveFieldIds(fieldIds).Count() != fieldIds.Count))
             {
                 abilityRepository.RemoveAbility(grantedAbilities[key]);
+                attachedFieldIds.Remove(key);
             }
             else
             {

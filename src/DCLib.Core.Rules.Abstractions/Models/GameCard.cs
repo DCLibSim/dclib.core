@@ -26,6 +26,11 @@ public sealed class GameCard
     public GameCardId GlobalId { get; init; } = new();
 
     /// <summary>
+    /// The unique identifier to associate the card as part of a zone.
+    /// </summary>
+    public CardFieldId FieldId { get; set; } = new();
+
+    /// <summary>
     /// The original data for the card.
     /// </summary>
     public Card CardData { get; init; }
