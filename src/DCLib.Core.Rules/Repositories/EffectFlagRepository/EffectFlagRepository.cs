@@ -145,7 +145,7 @@ internal sealed class EffectFlagRepository : IEffectFlagRepository, IActivationC
 
     public bool ResetHandlerEffectGroup(HandlerEffectGroup group)
     {
-        return ReduceResetEffectFlagCountdown(group);
+        return RemoveEffectFlag(group);
     }
 
     private bool ReduceResetEffectFlagCountdown(HandlerEffectGroup flag)

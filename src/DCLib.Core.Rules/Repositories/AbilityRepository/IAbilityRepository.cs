@@ -373,6 +373,13 @@ internal interface IAbilityRepository
     public bool ResetActivationCounts(ResetEvent resetEvent);
 
     /// <summary>
+    /// Resets the activation count for a specific handler group.
+    /// </summary>
+    /// <param name="handlerEffectGroup">The handler effect group to reset.</param>
+    /// <returns>If the activation count was reset.</returns>
+    public bool ResetActivationCountForHandlerGroup(HandlerEffectGroup handlerEffectGroup);
+
+    /// <summary>
     /// Resets all activation counts attached to specific handlers for the specified reset event.
     /// </summary>
     /// <param name="handlers">The handlers that we should reset for.</param>

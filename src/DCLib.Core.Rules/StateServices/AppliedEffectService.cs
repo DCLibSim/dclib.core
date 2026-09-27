@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.StateServices;
 
-using Data;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -91,6 +90,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateChangeTracker gameStateChangeTracker;
     private readonly QueryFieldService queryFieldService;
+    private readonly ResetService resetService;
 
     /// <summary>
     /// A list of registered abilities that were found to be active in the last check, used to compare which abilities are newer.
@@ -118,7 +118,8 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateChangeTracker gameStateChangeTracker,
-        QueryFieldService queryFieldService)
+        QueryFieldService queryFieldService,
+        ResetService resetService)
     {
         this.abilityRepository = abilityRepository;
         this.service = service;
@@ -127,6 +128,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateChangeTracker = gameStateChangeTracker;
         this.queryFieldService = queryFieldService;
+        this.resetService = resetService;
     }
 
     public IEnumerable<RegisteredAbility> GetActiveContinuousAbilities()
@@ -197,7 +199,14 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     
     public bool IsActive(RegisteredAbility ability, EventProperties? eventProperties = null)
     {
-        return ability.AbilityType is AbilityType.Continuous && service.IsHandlerInLocation(ability) && service.IsSatisfyCondition(ability, eventProperties);
+        if (ability.AbilityType is not AbilityType.Continuous)
+        {
+            return false;
+        }
+
+        var isHandlerLocation = service.IsHandlerInLocation(ability);
+        var isSatisfyCondition = service.IsSatisfyCondition(ability, eventProperties);
+        return isHandlerLocation && isSatisfyCondition;
     }
 
     private void AddAppliedEffectsByAbility(RegisteredAbility ability)
@@ -333,6 +342,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 .Select(a => a.Ability.AbilityIdentifier)
                 .ToHashSet();
 
+            // Remove existing copied abilities
             var existingCopies = grantedAbilities.Keys
                 .Where(key => key.CharacterRegisteredTo == handler && key.CopyingAbility == ability.AbilityIdentifier)
                 .ToList();
@@ -341,10 +351,8 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 var fieldIds = attachedFieldIds.GetValueOrDefault(existingCopy, [ ]);
                 if (fieldIds.Count > 0 && gameCardRepository.CheckActiveFieldIds(fieldIds).Count() != fieldIds.Count)
                 {
-                    // If one of the card(s) have moved zone(s), remove the ability from the start.
-                    abilityRepository.RemoveAbility(grantedAbilities[existingCopy]);
-                    grantedAbilities.Remove(existingCopy);
-                    attachedFieldIds.Remove(existingCopy);
+                    // If one of the card(s) have moved zone(s), remove the ability completely.
+                    CompletelyRemoveCopiedAbility(existingCopy);
                 }
                 else
                 {
@@ -371,9 +379,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                         out var existingFieldIds)
                     && !existingFieldIds.SequenceEqual(copiedAbilityFieldIds))
                 {
-                    abilityRepository.RemoveAbility(grantedAbilities[key]);
-                    grantedAbilities.Remove(key);
-                    attachedFieldIds.Remove(key);
+                    CompletelyRemoveCopiedAbility(key);
                 }
 
                 // Remove the Character type modifier, but keep all other modifiers.
@@ -473,6 +479,22 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             return true;
 
         }
+    }
+
+    private void CompletelyRemoveCopiedAbility(GrantedAbilityKey key)
+    {
+        var existingCopyAbility = abilityRepository.GetRegisteredAbilityById(grantedAbilities[key]);
+        var (handlerGroup, _, _, _) = existingCopyAbility is not null
+            ? service.GetAbilityActivationCountInformation(existingCopyAbility)
+            : (null, null, 1, ResetEvent.None);
+        if (existingCopyAbility is not null && handlerGroup is not null)
+        {
+            abilityRepository.ResetActivationCountForHandlerGroup(handlerGroup);
+        }
+                    
+        abilityRepository.RemoveAbility(grantedAbilities[key]);
+        grantedAbilities.Remove(key);
+        attachedFieldIds.Remove(key);
     }
 
     private List<RegisteredAbility> GetActiveRegisteredAbilities(EventProperties? eventProperties = null)
@@ -576,9 +598,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             var fieldIds = attachedFieldIds.GetValueOrDefault(key, []);
             if (reset || (fieldIds.Count > 0 && gameCardRepository.CheckActiveFieldIds(fieldIds).Count() != fieldIds.Count))
             {
-                abilityRepository.RemoveAbility(grantedAbilities[key]);
-                grantedAbilities.Remove(key);
-                attachedFieldIds.Remove(key);
+                CompletelyRemoveCopiedAbility(key);
             }
             else
             {

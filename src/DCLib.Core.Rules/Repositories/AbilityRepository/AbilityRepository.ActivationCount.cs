@@ -67,6 +67,9 @@ internal partial class AbilityRepository
     public bool ResetActivationCounts(ResetEvent resetEvent) =>
         activationCountRepository.ResetEffectFlags(resetEvent);
 
+    public bool ResetActivationCountForHandlerGroup(HandlerEffectGroup handlerEffectGroup) =>
+        activationCountRepository.ResetHandlerEffectGroup(handlerEffectGroup);
+
     public bool ResetActivationCountsForHandlers(IEnumerable<AbilityHandler> handlers, ResetEvent resetEvent)
     {
         // Reset all additionally attached activation counts to the characters (for top card, inherited, and link effects).
