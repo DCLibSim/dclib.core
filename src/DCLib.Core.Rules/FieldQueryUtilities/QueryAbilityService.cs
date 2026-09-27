@@ -5,6 +5,7 @@ using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using Models;
 using Repositories.AbilityRepository;
+using Repositories.EffectFlagRepository.Models;
 using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;
 
@@ -27,6 +28,66 @@ internal sealed class QueryAbilityService : IQueryAbilityService
         this.abilityRepository = abilityRepository;
         this.characterRepository = characterRepository;
         this.gameFieldRepository = gameFieldRepository;
+    }
+
+    public bool CheckActivationCountLimit(RegisteredAbility ability)
+    {
+        if (ability.ActivationLimit is null)
+        {
+            return false;
+        }
+
+        var activationCountInformation = GetAbilityActivationCountInformation(ability);
+        if (activationCountInformation.HandlerGroup is not null)
+        {
+            return abilityRepository.CheckHandlerActivationCount(activationCountInformation.HandlerGroup) >= activationCountInformation.Count;
+        }
+        else if (activationCountInformation.GlobalGroup is not null)
+        {
+            return abilityRepository.CheckGlobalActivationCount(activationCountInformation.GlobalGroup) >= activationCountInformation.Count;
+        }
+
+        return false;
+    }
+    
+    public (HandlerEffectGroup? HandlerGroup, GlobalEffectGroup? GlobalGroup, int Count, ResetEvent ResetEvent) GetAbilityActivationCountInformation(RegisteredAbility ability)
+    {
+        if (ability.ActivationLimit is null)
+        {
+            return ability.AbilityType switch
+            {
+                _ => (HandlerGroup: null, GlobalGroup: null, Count: 0, ResetEvent: ResetEvent.None)
+            };
+        }
+
+        if (!string.IsNullOrWhiteSpace(value: ability.ActivationLimit.SetId))
+        {
+            return (
+                HandlerGroup: null,
+                GlobalGroup: new(SetId: ability.ActivationLimit.SetId, Group: ability.ActivationLimit.Group),
+                Count: (int) ability.ActivationLimit.Count,
+                ResetEvent: GetResetEvent(resetType: ability.ActivationLimit.ResetType));
+        }
+
+        return (
+            // The activation count is tracked directly against the card rather than the character, so we directly use the ability handler rather than inferring it
+            // from the ability context service based on the ability type modifier.
+            HandlerGroup: new HandlerEffectGroup(ability.Handler, ability.ActivationLimit.Group),
+            GlobalGroup: null,
+            Count: (int) ability.ActivationLimit.Count,
+            ResetEvent: GetResetEvent(resetType: ability.ActivationLimit.ResetType) | ResetEvent.LeaveZone);
+
+        static ResetEvent GetResetEvent(AbilityCountResetType resetType)
+        {
+            return resetType switch
+            {
+                AbilityCountResetType.Turn => ResetEvent.TurnEnd,
+                AbilityCountResetType.Game => ResetEvent.LeaveZone,
+                AbilityCountResetType.ImmediateTriggerResolved => ResetEvent.ImmediateTriggerEnd,
+                AbilityCountResetType.TriggerResolved => ResetEvent.StackResolved,
+                _ => throw new ArgumentOutOfRangeException(paramName: nameof(resetType), actualValue: resetType, message: null)
+            };
+        }
     }
 
     public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler)

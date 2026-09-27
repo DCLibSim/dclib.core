@@ -451,7 +451,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                     return false;
                 }
                 
-                abilityRepository.RegisterAbility(grantedAbility, character);
+                abilityRepository.RegisterAbility(grantedAbility, handler ?? character);
                 return true;
             }
 

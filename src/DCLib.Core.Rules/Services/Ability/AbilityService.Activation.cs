@@ -47,7 +47,7 @@ internal sealed partial class AbilityService
             return false;
         }
 
-        var (handlerGroup, globalGroup, count, resetEvent) = GetAbilityActivationCountInformation(ability);
+        var (handlerGroup, globalGroup, count, resetEvent) = queryAbilityService.GetAbilityActivationCountInformation(ability);
         if ((globalGroup is not null &&
              abilityRepository.CheckGlobalActivationCount(globalGroup) >= count) ||
             (handlerGroup is not null &&

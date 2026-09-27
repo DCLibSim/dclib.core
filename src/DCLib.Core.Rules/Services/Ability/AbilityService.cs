@@ -43,46 +43,6 @@ internal sealed partial class AbilityService : IAbilityService
         this.appliedEffectService = appliedEffectService;
     }
 
-    private static (HandlerEffectGroup? HandlerGroup, GlobalEffectGroup? GlobalGroup, int Count, ResetEvent ResetEvent) GetAbilityActivationCountInformation(RegisteredAbility ability)
-    {
-        if (ability.ActivationLimit is null)
-        {
-            return ability.AbilityType switch
-            {
-                _ => (HandlerGroup: null, GlobalGroup: null, Count: 0, ResetEvent: ResetEvent.None)
-            };
-        }
-
-        if (!string.IsNullOrWhiteSpace(value: ability.ActivationLimit.SetId))
-        {
-            return (
-                HandlerGroup: null,
-                GlobalGroup: new(SetId: ability.ActivationLimit.SetId, Group: ability.ActivationLimit.Group),
-                Count: (int) ability.ActivationLimit.Count,
-                ResetEvent: GetResetEvent(resetType: ability.ActivationLimit.ResetType));
-        }
-
-        return (
-            // The activation count is tracked directly against the card rather than the character, so we directly use the ability handler rather than inferring it
-            // from the ability context service based on the ability type modifier.
-            HandlerGroup: new HandlerEffectGroup(ability.Handler, ability.ActivationLimit.Group),
-            GlobalGroup: null,
-            Count: (int) ability.ActivationLimit.Count,
-            ResetEvent: GetResetEvent(resetType: ability.ActivationLimit.ResetType) | ResetEvent.LeaveZone);
-
-        static ResetEvent GetResetEvent(AbilityCountResetType resetType)
-        {
-            return resetType switch
-            {
-                AbilityCountResetType.Turn => ResetEvent.TurnEnd,
-                AbilityCountResetType.Game => ResetEvent.LeaveZone,
-                AbilityCountResetType.ImmediateTriggerResolved => ResetEvent.ImmediateTriggerEnd,
-                AbilityCountResetType.TriggerResolved => ResetEvent.StackResolved,
-                _ => throw new ArgumentOutOfRangeException(paramName: nameof(resetType), actualValue: resetType, message: null)
-            };
-        }
-    }
-
      private Player? GetReasonPlayer(EventProperties eventProperties)
      {
          if (!eventProperties.ReasonAbility.HasValue)

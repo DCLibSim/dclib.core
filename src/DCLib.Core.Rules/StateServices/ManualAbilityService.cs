@@ -14,6 +14,8 @@ internal interface IManualAbilityService
     /// <param name="turnPlayer">The current player whose turn it is.</param>
     /// <returns>A list of abilities that can be activated by the player.</returns>
     public IEnumerable<RegisteredAbility> GetActiveManualAbilities(Player turnPlayer);
+
+    public bool IsActive(RegisteredAbility ability);
 }
 
 internal sealed class ManualAbilityService : IManualAbilityService
@@ -33,9 +35,18 @@ internal sealed class ManualAbilityService : IManualAbilityService
         return abilityRepository.GetManualAbilities()
             // Make sure the ability belongs to the turn player
             .Where(ability => queryAbilityService.GetHandlerPlayer(ability) == turnPlayer)
-            // Make sure the ability's handler is in the correct location and the ability is active.
-            .Where(queryAbilityService.IsHandlerInLocation)
-            // Make sure that the ability's condition to activate is satisfied.
-            .Where(ability => queryAbilityService.IsSatisfyCondition(ability));
+            // Make sure the ability is active before proceeding.
+            .Where(IsActive)
+            // Make sure that the ability's activation count has not been reached.
+            .Where(ability => !queryAbilityService.CheckActivationCountLimit(ability));
+    }
+
+    public bool IsActive(RegisteredAbility ability)
+    {
+        // Make sure the ability's handler is in the correct location and the ability is active.
+        var handlerLocation = queryAbilityService.IsHandlerInLocation(ability);
+        // Make sure that the ability's condition to activate is satisfied.
+        var conditionSatisifed = queryAbilityService.IsSatisfyCondition(ability);
+        return handlerLocation && conditionSatisifed;
     }
 }

@@ -3,15 +3,30 @@ namespace DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Models;
+using Repositories.EffectFlagRepository.Models;
 
 internal interface IQueryAbilityService
 {
+    /// <summary>
+    /// Checks that the activation count limit for an ability has been reached.
+    /// </summary>
+    /// <param name="ability">The ability that has the activation count limit.</param>
+    /// <returns>If the activation count limit has been reached.</returns>
+    public bool CheckActivationCountLimit(RegisteredAbility ability);
+    
     /// <summary>
     /// Gets all the abilities assigned to a handler, should be run after refreshing the applied effect service.
     /// </summary>
     /// <param name="handler">The handler to check against.</param>
     /// <returns>A list of abilities registered to the handler, including character abilities.</returns>
     public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler);
+    
+    /// <summary>
+    /// An internal method, used for grabbing the ability activation count information for a registered ability.
+    /// </summary>
+    /// <param name="ability">The ability to get the reset information for.</param>
+    /// <returns>The handler group or global group that it's attached to, the number of times the ability can be activated, and when the activation gets reset.</returns>
+    public (HandlerEffectGroup? HandlerGroup, GlobalEffectGroup? GlobalGroup, int Count, ResetEvent ResetEvent) GetAbilityActivationCountInformation(RegisteredAbility ability);
     
     /// <summary>
     /// Gets the actual handler of the ability, which isn't obfuscated by the ability type modifier.

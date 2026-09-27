@@ -114,3 +114,4 @@ through PuzzleHandler based on developer-specified test cases.
   ## Available Skills
   - create-internal-service: Understand the services being tested
   - edit-internal-service: Understand service changes
+  - register-test-ability: Understand how to register an ability when testing abilities
