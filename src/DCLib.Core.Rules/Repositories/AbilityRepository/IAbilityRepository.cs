@@ -326,8 +326,9 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="group">The handler effect group.</param>
     /// <param name="resetInformation">The reset information, or null if not applicable.</param>
+    /// <param name="attachedCharacter">A character that the activation count is attached to in addition to a card.</param>
     /// <returns>True if the handler activation count was registered successfully; otherwise, false.</returns>
-    public bool RegisterHandlerActivationCount(HandlerEffectGroup group, ResetInformation? resetInformation = null);
+    public bool RegisterHandlerActivationCount(HandlerEffectGroup group, ResetInformation? resetInformation = null, GameCharacterId? attachedCharacter = null);
 
     /// <summary>
     /// Removes an ability from the ability repository.

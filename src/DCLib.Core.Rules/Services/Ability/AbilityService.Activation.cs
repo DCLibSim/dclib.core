@@ -79,7 +79,12 @@ internal sealed partial class AbilityService
         }
         else if (handlerGroup is not null)
         {
-            abilityRepository.RegisterHandlerActivationCount(handlerGroup, new(resetEvent, 0));
+            // If the ability is registered to a card, but activated by a character we need to also attach a character
+            var inferredHandler = queryAbilityService.GetHandler(ability);
+            var attachedCharacter = ability.Handler != inferredHandler && inferredHandler.IsCharacter
+                ? inferredHandler.AsCharacter
+                : null as GameCharacterId?;
+            abilityRepository.RegisterHandlerActivationCount(handlerGroup, new(resetEvent, 0), attachedCharacter);
         }
 
         // If there is no operation to activate, then we simply return false.

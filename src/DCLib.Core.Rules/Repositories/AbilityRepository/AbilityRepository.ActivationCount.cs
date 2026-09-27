@@ -51,12 +51,32 @@ internal partial class AbilityRepository
     public bool RegisterGlobalActivationCount(GlobalEffectGroup group, ResetInformation? resetInformation = null) =>
         activationCountRepository.RegisterGlobalEffectFlag(group, resetInformation);
 
-    public bool RegisterHandlerActivationCount(HandlerEffectGroup group, ResetInformation? resetInformation = null) =>
-        activationCountRepository.RegisterEffectFlag(group, resetInformation);
+    public bool RegisterHandlerActivationCount(HandlerEffectGroup group, ResetInformation? resetInformation = null, GameCharacterId? attachedCharacter = null)
+    {
+        if (attachedCharacter is not null)
+        {
+            // If there is an attached character, we should register its activation count in addition.
+            var groupList = additionalActivationCountResetsByCharacter.GetValueOrDefault(attachedCharacter.Value) ?? [];
+            groupList.Add(group);
+            additionalActivationCountResetsByCharacter[attachedCharacter.Value] = groupList;
+        }
+        
+        return activationCountRepository.RegisterEffectFlag(group, resetInformation);
+    }
 
     public bool ResetActivationCounts(ResetEvent resetEvent) =>
         activationCountRepository.ResetEffectFlags(resetEvent);
-    
-    public bool ResetActivationCountsForHandlers(IEnumerable<AbilityHandler> handlers, ResetEvent resetEvent) =>
-        activationCountRepository.ResetEffectFlagsForHandlers(handlers, resetEvent);
+
+    public bool ResetActivationCountsForHandlers(IEnumerable<AbilityHandler> handlers, ResetEvent resetEvent)
+    {
+        // Reset all additionally attached activation counts to the characters (for top card, inherited, and link effects).
+        var characters = handlers
+            .Where(h => h.IsCharacter)
+            .Select(h => h.AsCharacter);
+        var results = characters.SelectMany(c => additionalActivationCountResetsByCharacter.GetValueOrDefault(c, []))
+            .Select(activationCountRepository.ResetHandlerEffectGroup);
+        
+        // Reset all handlers by default.
+        return activationCountRepository.ResetEffectFlagsForHandlers(handlers, resetEvent) || results.Any(r => r);
+    }
 }
