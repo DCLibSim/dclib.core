@@ -11,6 +11,7 @@ using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.StateServices;
+using FieldQueryUtilities;
 using NSubstitute;
 using Xunit;
 
@@ -648,7 +649,7 @@ public class DigivolutionPlayerActionShould
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
-        var gameStateService = setup.GetRequiredService<IGameStateService>();
+        var queryFieldService = setup.GetRequiredService<QueryFieldService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var digivolutionService = setup.GetRequiredService<IDigivolutionService>();
@@ -689,8 +690,8 @@ public class DigivolutionPlayerActionShould
         abilityService.RegisterAbility(abilityId, digivolutionCardId);
 
         // Test GetMatchingCards with CardIsDigivolveable filter
-        var cardsCanDigivolve = gameStateService.GetMatchingCards(
-            filter: (c, _) => digivolutionService.CardIsDigivolveable(c),
+        var cardsCanDigivolve = queryFieldService.GetMatchingCards(
+            filter: c => digivolutionService.CardIsDigivolveable(c),
             referencePlayer: player,
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,
@@ -699,8 +700,8 @@ public class DigivolutionPlayerActionShould
         Assert.True(cardsCount > 0, $"Should find at least 1 digivolveable card in Hand, found {cardsCount}");
 
         // Test GetMatchingCharacters  
-        var charactersCanDigivolve = gameStateService.GetMatchingCharacters(
-            filter: (c, _) => true, // Just find any character
+        var charactersCanDigivolve = queryFieldService.GetMatchingCharacters(
+            filter: _ => true, // Just find any character
             referencePlayer: player,
             locationSelf: Location.BattleArea | Location.BreedingArea,
             locationOpponent: Location.Unknown,
