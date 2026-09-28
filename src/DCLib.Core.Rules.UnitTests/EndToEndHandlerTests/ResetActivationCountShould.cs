@@ -248,7 +248,6 @@ public class ActivationCountResetShould
         Assert.Equal(1, abilityRepository.CheckHandlerActivationCount(stackResolvedGroup));
     }
 
-
     [Fact]
     public async Task ResetActivationCountForCardScopedCharacterAbilityWhenCardGetsANewCharacter()
     {

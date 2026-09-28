@@ -698,7 +698,7 @@ public class CopiedAbilitiesShould
         // 2. Activate the copied ability once through PuzzleHandler.
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
-        Assert.True(manualAbilityService.IsActive(abilityRepository.GetRegisteredAbilityById(currentGrantId)));
+        Assert.True(manualAbilityService.IsActive(abilityRepository.GetRegisteredAbilityById(currentGrantId)!));
         await puzzleHandler.HandleAsync();
         Assert.Contains(offeredActions, action => action is ActivateAbilityAction activateAction
                                                   && activateAction.AbilityId == copiedGrant.AbilityIdentifier);

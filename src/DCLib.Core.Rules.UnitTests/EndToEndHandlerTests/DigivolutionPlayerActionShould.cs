@@ -548,7 +548,6 @@ public class DigivolutionPlayerActionShould
         abilityService.SetOperation(inheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _) => { });
         abilityService.RegisterAbility(inheritedWhenDigivolvingAbility, baseCardId);
 
-
         var untriggeredInheritedWhenDigivolvingAbility = abilityService.CreateAbility(digivolutionCardId);
         abilityService.SetAbilityType(untriggeredInheritedWhenDigivolvingAbility, AbilityType.Triggered);
         abilityService.SetEvent(untriggeredInheritedWhenDigivolvingAbility, TriggerEvent.Digivolved);
