@@ -3,7 +3,6 @@ namespace DCLib.Core.Rules.FieldQueryUtilities;
 using Abstractions.Models;
 using Abstractions.Types;
 using Data.Types;
-using Models;
 using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;

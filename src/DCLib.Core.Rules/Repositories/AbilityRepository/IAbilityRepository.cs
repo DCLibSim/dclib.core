@@ -354,7 +354,6 @@ internal interface IAbilityRepository
     [MutatesGameState]
     public bool ResetAbility(RegisteredAbility ability);
 
-
     /// <summary>
     /// Resets all abilities for a reset event.
     /// </summary>
