@@ -61,5 +61,12 @@ public enum AppliedEffect
     /// An effect that adds DP value to a character from its original DP. If its value provides a negative number it subtracts instead.
     /// </summary>
     UpdateDp = 13,
-    AddType = 14,
+    /// <summary>
+    /// Adds an additional Card Type to a Character(s).
+    /// </summary>
+    /// <remarks>
+    /// Currently, no existing effects add types to a Card and is unknown how this may interact.
+    /// So this is unimplemented for applying to cards.
+    /// </remarks>
+    AddCardTypes = 14,
 }

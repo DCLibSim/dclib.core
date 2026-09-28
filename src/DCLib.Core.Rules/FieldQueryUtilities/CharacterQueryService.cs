@@ -127,7 +127,7 @@ internal sealed class CharacterQueryService
         
         // Otherwise, we check the applied effects to see if the Digimon type has been added.
         // Simply loop through all of the applied effects to find the earliest return of a Digimon type as the return value.
-        var addTypeEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.AddType);
+        var addTypeEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.AddCardTypes);
         foreach (var addTypeEffect in addTypeEffects)
         {
             var evaluatedValue = appliedEffectService.GetAbilityValue(addTypeEffect,  null, character.CharacterIdentifier, null, null);
