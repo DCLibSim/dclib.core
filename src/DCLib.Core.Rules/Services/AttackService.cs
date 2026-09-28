@@ -299,7 +299,7 @@ internal sealed class AttackService
 
     private int GetCharacterPower(GameCharacter character)
     {
-        return characterQueryService.GetDP(character);
+        return characterQueryService.GetDp(character);
     }
 
     private int GetSecurityPower(GameCard securityCard)

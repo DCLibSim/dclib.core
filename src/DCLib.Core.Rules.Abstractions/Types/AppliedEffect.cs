@@ -52,15 +52,25 @@ public enum AppliedEffect
     /// <summary>
     /// An effect that creates an original DP value for Digimon (character) without a DP value. Its value cannot provide a negative number.
     /// </summary>
+    /// <remarks>
+    /// Currently no existing effect changes the base DP for a non-Character or non-Digimon, so this ability does not make any changes when applied to a card.
+    /// </remarks>
     CreateOriginalDp = 11,
     /// <summary>
     /// An effect that changes the base DP value for a Digimon (character) with a DP value.
     /// </summary>
+    /// <remarks>
+    /// Currently no existing effect changes the base DP for a non-Character or non-Digimon, so this ability does not make any changes when applied to a card.
+    /// </remarks>
     ChangeOriginalDp = 12,
     /// <summary>
-    /// An effect that adds DP value to a character from its original DP. If its value provides a negative number it subtracts instead.
+    /// An effect that adds DP value to a card or character from its original DP. If its value provides a negative number it subtracts instead.
     /// </summary>
     UpdateDp = 13,
+    /// <summary>
+    /// An effect that makes it so that a character cannot have its DP reduced further than this amount.
+    /// </summary>
+    SetMinimumDp = 14,
     /// <summary>
     /// Adds an additional Card Type to a Character(s).
     /// </summary>
@@ -68,5 +78,9 @@ public enum AppliedEffect
     /// Currently, no existing effects add types to a Card and is unknown how this may interact.
     /// So this is unimplemented for applying to cards.
     /// </remarks>
-    AddCardTypes = 14,
+    AddCardTypes = 15,
+    /// <summary>
+    /// Adds or reduces the number of links a character may have on the field.
+    /// </summary>
+    UpdateMaximumLinks = 16,
 }

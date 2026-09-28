@@ -43,7 +43,7 @@ internal sealed class CharacterQueryService
             ?? throw new InvalidOperationException("Character not found or player for character not found.");
     }
 
-    public int GetDP(GameCharacter character)
+    public int GetDp(GameCharacter character)
     {
         // If the character is not a Digimon, then we simply return -1 as it won't ever have a DP value.
         if (!IsDigimon(character))
@@ -80,9 +80,33 @@ internal sealed class CharacterQueryService
         // Get all effects that add or subtract a DP value, and get the total sum.
         // Abilities that don't return a value (have a no value function, or return null) should be treated as returning 0.
         var updateDpEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.UpdateDp);
-        var total = updateDpEffects.Sum(a =>
-            appliedEffectService.GetAbilityValue(a, null, character.CharacterIdentifier, null, null) ?? 0);
-        return Math.Max(0, total + originalDp);
+        var total = updateDpEffects
+            .Select(a => appliedEffectService.GetAbilityValue(a, null, character.CharacterIdentifier, null, null) ?? 0)
+            .DefaultIfEmpty(0)
+            .Sum();
+        
+        // Get all effects that set a minimum DP value, and the highest value.
+        var minimumDpEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.SetMinimumDp);
+        var minimumDp = minimumDpEffects
+            .Select(a => appliedEffectService.GetAbilityValue(
+                a, null, character.CharacterIdentifier, null, null) ?? 0)
+            .DefaultIfEmpty(0)
+            .Max();
+        
+        // A character cannot have negative DP, as 0 DP is enough to delete it already.
+        return Math.Max(minimumDp, total + originalDp);
+    }
+
+    public int GetMaximumLinks(GameCharacter character)
+    {
+        var updateLinkEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.UpdateMaximumLinks);
+        var updateLinkTotal = updateLinkEffects
+            .Select(a => appliedEffectService.GetAbilityValue(a, null, character.CharacterIdentifier, null, null) ?? 0)
+            .DefaultIfEmpty(0)
+            .Sum();
+
+        // A character cannot have negative links.
+        return Math.Max(0, 1 + updateLinkTotal);
     }
     
     public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true) =>
