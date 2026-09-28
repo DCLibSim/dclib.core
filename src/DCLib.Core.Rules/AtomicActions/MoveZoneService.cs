@@ -45,6 +45,7 @@ internal sealed class MoveZoneService
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     private readonly List<GameCardId> cardsMovedSinceLastStackResolved = new();
+    private readonly List<GameCardId> newLinksSinceLastRulesProcessing = new();
 
     public MoveZoneService(
         IAppliedEffectService appliedEffectService,
@@ -150,6 +151,34 @@ internal sealed class MoveZoneService
         // TODO: Reset with ResetEvent.LeaveZone for all cards trashed. This must be done *after* triggering effects.
     }
 
+    /// <summary>
+    /// A method for used for creating and hatching characters from a card, and placing them onto the field.
+    /// It doesn't enforce any additional rules beyond the moving of zones.
+    /// </summary>
+    /// <param name="gameCard">The card to create a character from.</param>
+    /// <param name="toField">The player whose field to create the character on.</param>
+    /// <param name="location">The location to create the character.</param>
+    /// <returns>The character that was created from the card.</returns>
+    public GameCharacter? CreateCharacter(GameCard gameCard, Player toField, Location location)
+    {
+        var character = gameCharacterRepository.Create(gameCard.GlobalId);
+        gameFieldRepository.AddCharacter(toField, character.CharacterIdentifier, location);
+        var card = gameCardRepository.Get(gameCard.GlobalId)
+                   ?? throw new InvalidOperationException($"Card with id {gameCard.GlobalId} not found when creating character {character.CharacterIdentifier}.");
+        MoveCardBetweenZones(card, location | Location.TopCard);
+        cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
+        resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
+        RefreshAppliedEffects();
+        return character;
+    }
+
+    public int ClearLinkedCardsSinceRulesProcessing()
+    {
+        var result = newLinksSinceLastRulesProcessing.Count;
+        newLinksSinceLastRulesProcessing.Clear();
+        return result;
+    }
+
     public int ClearSavedRemovedCharacters()
     {
         var attackState = gameStateRepository.GetAttackState();
@@ -201,27 +230,6 @@ internal sealed class MoveZoneService
     {
         return AddCardToCharacterTopCard(gameCard, gameCharacter);
     }
-
-    /// <summary>
-    /// A method for used for creating and hatching characters from a card, and placing them onto the field.
-    /// It doesn't enforce any additional rules beyond the moving of zones.
-    /// </summary>
-    /// <param name="gameCard">The card to create a character from.</param>
-    /// <param name="toField">The player whose field to create the character on.</param>
-    /// <param name="location">The location to create the character.</param>
-    /// <returns>The character that was created from the card.</returns>
-    public GameCharacter? CreateCharacter(GameCard gameCard, Player toField, Location location)
-    {
-        var character = gameCharacterRepository.Create(gameCard.GlobalId);
-        gameFieldRepository.AddCharacter(toField, character.CharacterIdentifier, location);
-        var card = gameCardRepository.Get(gameCard.GlobalId)
-            ?? throw new InvalidOperationException($"Card with id {gameCard.GlobalId} not found when creating character {character.CharacterIdentifier}.");
-        MoveCardBetweenZones(card, location | Location.TopCard);
-        cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
-        resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
-        RefreshAppliedEffects();
-        return character;
-    }
     
     public int DrawCards(Player player, int number)
     {
@@ -239,6 +247,28 @@ internal sealed class MoveZoneService
         return successfullyMovedCards.Count();
         
         // TODO: Trigger events fired from drawing cards.
+    }
+
+    public IEnumerable<GameCardId> GetNewLinksSinceLastRulesProcessing() => newLinksSinceLastRulesProcessing;
+    
+    public int LinkCardsToCharacter(IEnumerable<GameCard> cardsToLink, GameCharacter gameCharacter, Reason eventReason = Reason.None)
+    {
+        var successfullyLinked = cardsToLink.Select(c => (GameCard: c, Result: gameCharacterRepository.AddLinkedCard(gameCharacter.CharacterIdentifier, c.GlobalId)))
+            .Where(r => r.Result)
+            .Select(r => r.GameCard.GlobalId);
+        
+        // Add linked cards to list of new links since rules processing.
+        newLinksSinceLastRulesProcessing.AddRange(successfullyLinked);
+        
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvent = TriggerEvent.Linked,
+            TargetCharacters = [gameCharacter.CharacterIdentifier],
+            TargetCards = successfullyLinked,
+            EventReason = eventReason,
+        });
+        
+        return successfullyLinked.Count();
     }
 
     public GameCharacter MergeCharacters(GameCharacter topCharacter, GameCharacter bottomCharacter, Location location)

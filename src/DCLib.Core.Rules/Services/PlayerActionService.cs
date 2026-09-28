@@ -22,6 +22,8 @@ internal sealed class PlayerActionService
     private readonly IGameStateService gameStateService;
     private readonly IManualAbilityService manualAbilityService;
     private readonly GameplayService gameplayService;
+    private readonly QueryFieldService queryFieldService;
+    
     public PlayerActionService(
         IAbilityService abilityService,
         AttackService attackService,
@@ -30,7 +32,8 @@ internal sealed class PlayerActionService
         IDigivolutionService digivolutionService,
         IGameStateService gameStateService,
         IManualAbilityService manualAbilityService,
-        GameplayService gameplayService)
+        GameplayService gameplayService,
+        QueryFieldService queryFieldService)
     {
         this.abilityService = abilityService;
         this.attackService = attackService;
@@ -40,6 +43,7 @@ internal sealed class PlayerActionService
         this.gameStateService = gameStateService;
         this.manualAbilityService = manualAbilityService;
         this.gameplayService = gameplayService;
+        this.queryFieldService = queryFieldService;
     }
 
     public bool ActivateManualAbility(RegisteredAbility ability)
@@ -94,8 +98,8 @@ internal sealed class PlayerActionService
     internal async Task<IEnumerable<IGameStateAction>> GetOpenGameActions(Player player)
     {
         // Get list of cards that can currently be played from hand.
-        var cardsToPlay = gameStateService.GetMatchingCards(
-            filter: (c, _) => cardQueryService.CardIsPlayable(c),
+        var cardsToPlay = queryFieldService.GetMatchingCards(
+            filter: c => cardQueryService.CardIsPlayable(c),
             referencePlayer: player,
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,
@@ -103,14 +107,14 @@ internal sealed class PlayerActionService
         var playableCards = cardsToPlay.Select(c => new PlayCardAction(c.GlobalId));
 
         // Get list of cards that can currently be digivolved into based on the existing field.
-        var charactersCanDigivolve = gameStateService.GetMatchingCharacters(
-            filter: (c, _) => digivolutionService.CharacterIsDigivolveable(c),
+        var charactersCanDigivolve = queryFieldService.GetMatchingCharacters(
+            filter: c => digivolutionService.CharacterIsDigivolveable(c),
             referencePlayer: player,
             locationSelf: Location.BattleArea | Location.BreedingArea,
             locationOpponent: Location.Unknown,
             exclude: null);
-        var cardsCanDigivolve = gameStateService.GetMatchingCards(
-            filter: (c, _) => digivolutionService.CardIsDigivolveable(c),
+        var cardsCanDigivolve = queryFieldService.GetMatchingCards(
+            filter: c => digivolutionService.CardIsDigivolveable(c),
             referencePlayer: player,
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,

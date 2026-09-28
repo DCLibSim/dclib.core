@@ -31,6 +31,7 @@ public sealed class PuzzleHandler
     private readonly IDigivolutionService digivolutionService;
     private readonly AttackService attackService;
     private readonly MoveZoneService moveZoneService;
+    private readonly QueryFieldService queryFieldService;
     private readonly ResetService resetService;
 
     /// <summary>
@@ -51,6 +52,7 @@ public sealed class PuzzleHandler
         this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.characterService = serviceProvider.GetRequiredService<CharacterQueryService>();
+        this.queryFieldService = serviceProvider.GetRequiredService<QueryFieldService>();
         this.digivolutionService = serviceProvider.GetRequiredService<IDigivolutionService>();
         this.resetService = serviceProvider.GetRequiredService<ResetService>();
         this.turnService = serviceProvider.GetRequiredService<ITurnService>();
@@ -183,7 +185,7 @@ public sealed class PuzzleHandler
                 {
                     var selectedBlockerId = await gameMessageService.ChooseCharacter(
                         player: defendingPlayer,
-                        allowedBlockers: allowedBlockers,
+                        characters: allowedBlockers,
                         cancellable: true,
                         cancellationToken: cancellationToken);
                     var selectedBlocker = selectedBlockerId is not null
@@ -506,6 +508,93 @@ public sealed class PuzzleHandler
             ReasonPlayer = turnPlayer,
             EventReason = Reason.Rule,
         });
-        return triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+
+        return true;
+    }
+
+    private async Task PerformRulesCheckBeforeConcludingCluster(CancellationToken cancellationToken)
+    {
+        await PerformRulesCheck(cancellationToken);
+        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+    }
+
+    private async Task PerformRulesCheck(CancellationToken cancellationToken)
+    {
+        // Repeat the rules processing check until rules processing cannot be done anymore.
+        int changes;
+        do
+        {
+            // Reset changes tracking for this iteration of rules processing.
+            changes = 0;
+            
+            // We delete and trash characters before trashing link cards, because there is no use trashing a link card when the character will be deleted anyways.
+            
+            // Trash characters that aren't valid characters in the battle area.
+            var charactersToTrash = queryFieldService.GetMatchingCharacters(
+                0,
+                Location.BattleArea,
+                Location.BattleArea,
+                c => !characterService.IsValidCharacter(c));
+            changes += charactersToTrash.Select(moveZoneService.TrashCharacter)
+                .Count(r => r);
+
+            // Delete characters with 0 DP.
+            var charactersToDelete = queryFieldService.GetMatchingCharacters(
+                0,
+                Location.BattleArea,
+                Location.BattleArea,
+                c => characterService.GetDp(c) == 0);
+            changes += moveZoneService.DeleteCharacters(charactersToDelete, Reason.Rule);
+
+            // Trash linked cards from characters whose linked cards exceed their maximum links.
+            var unableToRemoveLinks = moveZoneService.GetNewLinksSinceLastRulesProcessing();
+            var charactersToTrashLinkedCards = queryFieldService.GetMatchingCharacters(
+                0,
+                Location.BattleArea,
+                Location.BattleArea,
+                c => characterService.GetMaximumLinks(c) < c.LinkedCards.Count);
+            var allLinksToTrash = new List<GameCardId>();
+            foreach (var character in charactersToTrashLinkedCards)
+            {
+                // If the character has a maximum link of 0, just trash all cards in its linked cards and go to the next character.
+                var maxLinks = characterService.GetMaximumLinks(character);
+                if (maxLinks <= 0)
+                {
+                    allLinksToTrash.AddRange(character.LinkedCards);
+                    continue;
+                }
+
+                // If the character's number of old links is equal to or greater than the number of linked cards to trash.
+                // Automatically add all of them to the list of links to trash.
+                var numberOfLinksToTrash = character.LinkedCards.Count - maxLinks;
+                var trashableCards = character.LinkedCards
+                    .Where(c => !unableToRemoveLinks.Contains(c));
+                var cardsToTrash = new List<GameCardId>();
+                if (numberOfLinksToTrash >= trashableCards.Count())
+                {
+                    cardsToTrash.AddRange(trashableCards);
+
+                    // The player now needs to select from new linked cards to trash from as well, as there are no more old cards to trash.
+                    trashableCards = character.LinkedCards;
+                }
+
+                while (cardsToTrash.Count < numberOfLinksToTrash)
+                {
+                    var cardToTrash = await gameMessageService.ChooseCard(
+                        characterService.GetController(character),
+                        trashableCards.Except(cardsToTrash),
+                        false,
+                        cancellationToken);
+                    cardsToTrash.Add(cardToTrash!.Value);
+                }
+
+                // Add the cards to trash to the full list to trash at the same time.
+                allLinksToTrash.AddRange(cardsToTrash);
+            }
+
+            // Trash all chosen links at the same time.
+            changes += moveZoneService.TrashCards(allLinksToTrash.Select(cardQueryService.GetCardById), Reason.Rule);
+        } while (changes > 0);
     }
 }

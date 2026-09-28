@@ -18,7 +18,6 @@ internal sealed class GameStateService : IGameStateService
     private readonly IGameStateRepository gameStateRepository;
     private readonly AtomicActionService atomicActionService;
     private readonly MoveZoneService moveZoneService;
-    private readonly QueryFieldService queryFieldService;
 
     public GameStateService(
         CharacterQueryService characterService,
@@ -26,8 +25,7 @@ internal sealed class GameStateService : IGameStateService
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
         AtomicActionService atomicActionService,
-        MoveZoneService moveZoneService,
-        QueryFieldService queryFieldService)
+        MoveZoneService moveZoneService)
     {
         this.characterService = characterService;
         this.gameCardRepository = gameCardRepository;
@@ -35,7 +33,6 @@ internal sealed class GameStateService : IGameStateService
         this.gameStateRepository = gameStateRepository;
         this.atomicActionService = atomicActionService;
         this.moveZoneService = moveZoneService;
-        this.queryFieldService = queryFieldService;
     }
 
     public void InitializePlayerFields()
@@ -90,38 +87,6 @@ internal sealed class GameStateService : IGameStateService
     {
         return gameStateRepository.GetAttackState()?.Deconstruct()
             ?? throw new InvalidOperationException("");
-    }
-
-    public IEnumerable<GameCard> GetMatchingCards(
-        Func<GameCard, object?[], bool>? filter,
-        Player referencePlayer,
-        Location locationSelf,
-        Location locationOpponent,
-        IEnumerable<GameCard>? exclude = null,
-        params object?[] filterArgs)
-    {
-        return queryFieldService.GetMatchingCards(
-            referencePlayer,
-            locationSelf,
-            locationOpponent,
-            filter is null ? null : card => filter(card, filterArgs),
-            exclude?.Select(card => card.GlobalId));
-    }
-
-    public IEnumerable<GameCharacter> GetMatchingCharacters(
-        Func<GameCharacter, object?[], bool>? filter,
-        Player referencePlayer,
-        Location locationSelf,
-        Location locationOpponent,
-        IEnumerable<GameCharacter>? exclude = null,
-        params object?[] filterArgs)
-    {
-        return queryFieldService.GetMatchingCharacters(
-            referencePlayer,
-            locationSelf,
-            locationOpponent,
-            filter is null ? null : character => filter(character, filterArgs),
-            exclude?.Select(character => character.CharacterIdentifier));
     }
 
     public int GetMemory(Player player) => gameStateRepository.GetMemory(player);

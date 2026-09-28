@@ -99,6 +99,12 @@ internal sealed class CharacterQueryService
 
     public int GetMaximumLinks(GameCharacter character)
     {
+        // Only Digimon can have a maximum link number.
+        if (!IsDigimon(character))
+        {
+            return 0;
+        }
+        
         var updateLinkEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.UpdateMaximumLinks);
         var updateLinkTotal = updateLinkEffects
             .Select(a => appliedEffectService.GetAbilityValue(a, null, character.CharacterIdentifier, null, null) ?? 0)
@@ -107,6 +113,17 @@ internal sealed class CharacterQueryService
 
         // A character cannot have negative links.
         return Math.Max(0, 1 + updateLinkTotal);
+    }
+
+    public int? GetSecurityAttack(GameCharacter attacker)
+    {
+        if (!IsDigimon(attacker))
+        {
+            return null;
+        }
+        
+        // TODO: Check the applied effects on the character that increase or decrease the security attack.
+        return 1;
     }
     
     public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true) =>
@@ -175,17 +192,43 @@ internal sealed class CharacterQueryService
     {
         var topCard = cardRepository.Get(character.TopCard)
             ?? throw new NullReferenceException($"Top card of character {character.CharacterIdentifier} not found");
-        return topCard.CardData.CardType.HasFlag(CardTypes.Tamer);
-    }
-
-    public int? GetSecurityAttack(GameCharacter attacker)
-    {
-        if (!IsDigimon(attacker))
+        if (topCard.CardData.CardType.HasFlag(CardTypes.Tamer))
         {
-            return null;
+            return true;
         }
         
-        // TODO: Check the applied effects on the character that increase or decrease the security attack.
-        return 1;
+        // Otherwise, we check the applied effects to see if the Tamer type has been added.
+        // Simply loop through all of the applied effects to find the earliest return of a Digimon type as the return value.
+        var addTypeEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.AddCardTypes);
+        foreach (var addTypeEffect in addTypeEffects)
+        {
+            var evaluatedValue = appliedEffectService.GetAbilityValue(addTypeEffect,  null, character.CharacterIdentifier, null, null);
+            if (evaluatedValue.HasValue && ((CardTypes) evaluatedValue.Value).HasFlag(CardTypes.Tamer))
+            {
+                return true;
+            }
+        }
+
+        // As no applied effects have provided an additional Digimon type, the character is not a Digimon.
+        return false;
+    }
+
+    public bool IsValidCharacter(GameCharacter character)
+    {
+        // If the character is a Tamer, there are no additional conditions to check.
+        if (IsTamer(character))
+        {
+            return true;
+        }
+        
+        // If a character is a Digimon with no DP value, or not a Tamer we'd want to trash the character instead of deleting it.
+        if (IsDigimon(character))
+        {
+            // A Digimon must have DP (0 or more).
+            return GetDp(character) >= 0;
+        }
+
+        // A character must be either a Digimon or Tamer.
+        return false;
     }
 }
