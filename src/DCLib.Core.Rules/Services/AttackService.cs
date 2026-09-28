@@ -299,9 +299,7 @@ internal sealed class AttackService
 
     private int GetCharacterPower(GameCharacter character)
     {
-        // TODO: Change this to get DP directly from the Character, rather than the Card. The DP can be impacted by applied effects as well.
-        var card = cardQueryService.GetCardById(character.TopCard);
-        return card.CardData.DP;
+        return characterQueryService.GetDP(character);
     }
 
     private int GetSecurityPower(GameCard securityCard)
@@ -309,7 +307,6 @@ internal sealed class AttackService
         // TODO: Change this to be impacted by applied effects that increase or decrease Security Digimon's DP.
         return securityCard.CardData.DP; 
     }
-    
 
     public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false) =>
         characterQueryService.IsAbleToAttack(attacker, checkAttackCost);
