@@ -65,4 +65,10 @@ public enum AbilityTypeModifier
     /// This allows it to be used inside the Breeding Area and is not treated as an effect for reasons.
     /// </summary>
     Rule = 1 << 6,
+    
+    /// <summary>
+    /// Abilities that were granted by another ability, used to separate persistent effects from other continuous effects.
+    /// Used to mark abilities created by a triggered/activated-type of ability as a continuous effect. 
+    /// </summary>
+    Granted = 1 << 7,
 }

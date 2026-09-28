@@ -3,6 +3,7 @@ namespace DCLib.Core.Rules.FieldQueryUtilities;
 using Abstractions.Models;
 using Abstractions.Types;
 using Data.Types;
+using Models;
 using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;
@@ -42,6 +43,48 @@ internal sealed class CharacterQueryService
         return gameFieldRepository.GetCharacterController(character.CharacterIdentifier)
             ?? throw new InvalidOperationException("Character not found or player for character not found.");
     }
+
+    public int GetDP(GameCharacter character)
+    {
+        // If the character is not a Digimon, then we simply return -1 as it won't ever have a DP value.
+        if (!IsDigimon(character))
+        {
+            return -1;
+        }
+
+        // Check if a new DP value is being created which overrides the existing DP value from the card.
+        var createDpEffect = appliedEffectService.GetLastAppliedEffectsForCharacter(character, AppliedEffect.CreateOriginalDp);
+        var createDpValue = createDpEffect is not null && createDpEffect.Value is not null
+            ? appliedEffectService.GetAbilityValue(createDpEffect, null, character.CharacterIdentifier, null, null)
+            : null; 
+        
+        // If the evaluated value is less than 0, or null then we should not use it and just use the card's original DP instead. 
+        var originalDp = createDpValue is > 0
+            ? createDpValue.Value
+            : cardRepository.Get(character.TopCard)?.CardData.DP ?? -1;
+        
+        // If the card still has no original DP then we return -1 as its DP cannot be changed.
+        if (originalDp < 0)
+        {
+            return -1;
+        }
+        
+        // Check if the Digimon has had its original DP changed.
+        // If the changeDpValue is null then we should use the card's original DP.
+        // If the changeDpValue is less than 0, then we treat it as having that much original DP.
+        var changeDpEffect = appliedEffectService.GetLastAppliedEffectsForCharacter(character, AppliedEffect.ChangeOriginalDp);
+        var changeDpValue = changeDpEffect is not null
+            ? appliedEffectService.GetAbilityValue(changeDpEffect, null, character.CharacterIdentifier, null, null)
+            : null;
+        originalDp = changeDpValue ?? originalDp;
+
+        // Get all effects that add or subtract a DP value, and get the total sum.
+        // Abilities that don't return a value (have a no value function, or return null) should be treated as returning 0.
+        var updateDpEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.UpdateDp);
+        var total = updateDpEffects.Sum(a =>
+            appliedEffectService.GetAbilityValue(a, null, character.CharacterIdentifier, null, null) ?? 0);
+        return Math.Max(0, total + originalDp);
+    }
     
     public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true) =>
         gameFieldRepository.GetCharacterController(character.CharacterIdentifier) == gameStateRepository.GetTurnPlayer()
@@ -74,10 +117,29 @@ internal sealed class CharacterQueryService
 
     public bool IsDigimon(GameCharacter character)
     {
+        // A Digimon is classified as a Character whose top card is either a Digimon card or Digi-Egg card.
         var topCard = cardRepository.Get(character.TopCard)
             ?? throw new NullReferenceException($"Top card of character {character.CharacterIdentifier} not found");
         var topCardType = topCard.CardData.CardType;
-        return (topCardType & (CardTypes.DigiEgg | CardTypes.Digimon)) != 0;
+        if ((topCardType & (CardTypes.DigiEgg | CardTypes.Digimon)) != 0)
+        {
+            return true;
+        }
+        
+        // Otherwise, we check the applied effects to see if the Digimon type has been added.
+        // Simply loop through all of the applied effects to find the earliest return of a Digimon type as the return value.
+        var addTypeEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.AddType);
+        foreach (var addTypeEffect in addTypeEffects)
+        {
+            var evaluatedValue = appliedEffectService.GetAbilityValue(addTypeEffect,  null, character.CharacterIdentifier, null, null);
+            if (evaluatedValue.HasValue && ((CardTypes) evaluatedValue.Value & CardTypes.Digimon) != 0)
+            {
+                return true;
+            }
+        }
+
+        // As no applied effects have provided an additional Digimon type, the character is not a Digimon.
+        return false;
     }
     
     public bool IsLocation(GameCharacter character, Location location)

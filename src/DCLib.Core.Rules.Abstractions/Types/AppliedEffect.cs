@@ -49,4 +49,17 @@ public enum AppliedEffect
     /// An applied effect that prevents handlers from activating abilities.
     /// </summary>
     CannotActivate = 10,
+    /// <summary>
+    /// An effect that creates an original DP value for Digimon (character) without a DP value. Its value cannot provide a negative number.
+    /// </summary>
+    CreateOriginalDp = 11,
+    /// <summary>
+    /// An effect that changes the base DP value for a Digimon (character) with a DP value.
+    /// </summary>
+    ChangeOriginalDp = 12,
+    /// <summary>
+    /// An effect that adds DP value to a character from its original DP. If its value provides a negative number it subtracts instead.
+    /// </summary>
+    UpdateDp = 13,
+    AddType = 14,
 }

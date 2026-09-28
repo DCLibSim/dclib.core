@@ -7,6 +7,14 @@ using Rules.Models;
 
 internal partial class AbilityRepository
 {
+    public int CompareContinuousRegisteredOrder(AbilityId xAbilityIdentifier, AbilityId yAbilityIdentifier)
+    {
+        // Find the indexes of each ability, if it's not been found, then it gets -1 which comes first.
+        var xIndex = continuousAbilities.FindIndex(x => x.AbilityIdentifier == xAbilityIdentifier);
+        var yIndex = continuousAbilities.FindIndex(x => x.AbilityIdentifier == yAbilityIdentifier);
+        return xIndex.CompareTo(yIndex);
+    }
+
     public AbilityId CreateAbility(AbilityHandler source, GameCardId originalSource)
     {
         var abilityId = new AbilityId();
