@@ -3,6 +3,7 @@
 using System.Threading.Tasks;
 using Ability;
 using Abstractions.Models;
+using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService.Types;
 using Abstractions.Types;
 using FieldQueryUtilities;
@@ -49,11 +50,6 @@ internal sealed class PlayerActionService
     public bool ActivateManualAbility(RegisteredAbility ability)
     {
         var result = abilityService.ActivateAbility(ability);
-        
-        // TODO: Add Rules processing check step here, for 0 DP deletion, extra link removal, and etc.
-        
-        // Trigger abilities that were triggered by the activated ability.
-        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         return result;
     }
 
@@ -67,10 +63,6 @@ internal sealed class PlayerActionService
             abilityService.ActivateAbility(registeredAbility);
         }
         
-        // TODO: Add Rules processing check step here, for 0 DP deletion, extra link removal, and etc.
-        
-        // Trigger the abilities that may have been triggered from the activation of the ability (e.g. on play, on digivolution, etc).
-        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         return result;
     }
 
@@ -87,7 +79,14 @@ internal sealed class PlayerActionService
         }
 
         // Set abilities to 'pending activation' that triggered from playing the card(s).
-        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvent = TriggerEvent.AttackDeclaration,
+            EventReason = Reason.Rule, // If an effect declared the attack, we may need to add it here instead.
+            TargetCharacters = [attacker.CharacterIdentifier],
+            TargetPlayer = Player.InvertPlayer(turnPlayer),
+            ReasonPlayer = turnPlayer,
+        });
     }
 
     public IEnumerable<RegisteredAbility> GetAbilitiesToActivate()
@@ -135,25 +134,17 @@ internal sealed class PlayerActionService
 
     public bool DigivolveCard(Player actionPlayer, GameCard card, RegisteredAbility digivolutionCondition, GameCharacter character)
     {
-        var success = gameplayService.DigivolveCard(character, card, digivolutionCondition, actionPlayer, false);
-        
-        // Set abilities to 'pending activation' that triggered from the digivolution.
-        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
-        return success;
+        return gameplayService.DigivolveCard(character, card, digivolutionCondition, actionPlayer, false);
     }
 
     public void PassTurn(Player turnPlayer)
     {
         gameStateService.SetMemory(turnPlayer, -3);
-        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
     }
 
     public bool PlayCard(Player actionPlayer, GameCard card)
     {
         var result = gameplayService.PlayCards([card], actionPlayer, actionPlayer);
-
-        // Set abilities to 'pending activation' that triggered from playing the card(s).
-        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         return result > 0;
     }
 }

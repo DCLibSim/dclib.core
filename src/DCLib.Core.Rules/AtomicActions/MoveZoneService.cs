@@ -45,7 +45,6 @@ internal sealed class MoveZoneService
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     private readonly List<GameCardId> cardsMovedSinceLastStackResolved = new();
-    private readonly List<GameCardId> newLinksSinceLastRulesProcessing = new();
 
     public MoveZoneService(
         IAppliedEffectService appliedEffectService,
@@ -172,13 +171,6 @@ internal sealed class MoveZoneService
         return character;
     }
 
-    public int ClearLinkedCardsSinceRulesProcessing()
-    {
-        var result = newLinksSinceLastRulesProcessing.Count;
-        newLinksSinceLastRulesProcessing.Clear();
-        return result;
-    }
-
     public int ClearSavedRemovedCharacters()
     {
         var attackState = gameStateRepository.GetAttackState();
@@ -248,29 +240,7 @@ internal sealed class MoveZoneService
         
         // TODO: Trigger events fired from drawing cards.
     }
-
-    public IEnumerable<GameCardId> GetNewLinksSinceLastRulesProcessing() => newLinksSinceLastRulesProcessing;
     
-    public int LinkCardsToCharacter(IEnumerable<GameCard> cardsToLink, GameCharacter gameCharacter, Reason eventReason = Reason.None)
-    {
-        var successfullyLinked = cardsToLink.Select(c => (GameCard: c, Result: gameCharacterRepository.AddLinkedCard(gameCharacter.CharacterIdentifier, c.GlobalId)))
-            .Where(r => r.Result)
-            .Select(r => r.GameCard.GlobalId);
-        
-        // Add linked cards to list of new links since rules processing.
-        newLinksSinceLastRulesProcessing.AddRange(successfullyLinked);
-        
-        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
-        {
-            TriggerEvent = TriggerEvent.Linked,
-            TargetCharacters = [gameCharacter.CharacterIdentifier],
-            TargetCards = successfullyLinked,
-            EventReason = eventReason,
-        });
-        
-        return successfullyLinked.Count();
-    }
-
     public GameCharacter MergeCharacters(GameCharacter topCharacter, GameCharacter bottomCharacter, Location location)
     {
         // For DNA Digivolution only.

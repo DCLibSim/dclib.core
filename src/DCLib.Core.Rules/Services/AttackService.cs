@@ -274,6 +274,10 @@ internal sealed class AttackService
             ReasonPlayer = attackingPlayer,
             EventReason = Reason.Rule,
         });
+        
+        // Abilities triggered by the activated security effect take priority over the effects triggered by removing a security.
+        // So we add the effects triggered by the security removal first to the stack. Effects triggered by the [Security] effect
+        // will be added after this call.
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 
         // Forcefully activate all [Security] effects, player chooses order.
@@ -292,8 +296,6 @@ internal sealed class AttackService
             await quickActivateService.ActivateAbilities(defendingPlayer, securityAbilities, securityProps, cancellationToken);
         }
 
-        // Abilities triggered by the activated security effect take priority over the effects triggered by removing a security.
-        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         return topSecurityCard;
     }
 
