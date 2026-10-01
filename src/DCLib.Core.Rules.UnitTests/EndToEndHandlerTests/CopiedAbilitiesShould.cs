@@ -20,67 +20,6 @@ using Xunit;
 
 public class CopiedAbilitiesShould
 {
-    // [Fact]
-    // public void ReRegistersDuplicatedAbilityToSameHandlerWhenTypeModifierChanges()
-    // {
-    //     var setup = PuzzleHandlerMockCreation.Create();
-    //     var puzzleHandler = setup.PuzzleHandler;
-    //     var abilityService = setup.GetRequiredService<IAbilityService>();
-    //     var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
-    //     var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
-    //     var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-    //     var player = new Player(0);
-    //     var duplicatedModifier = AbilityTypeModifier.Inherited;
-    //
-    //     puzzleHandler.InitializeDuelPuzzle();
-    //     var copiedFromCardId = puzzleHandler.AddCardToLocation(
-    //         player,
-    //         new Card { SetId = "DUPLICATE-MODIFIER-SOURCE", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 9, PlayCost = 2 },
-    //         Location.BattleArea | Location.TopCard);
-    //     puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
-    //     var sourceAbilityId = abilityService.CreateAbility(copiedFromCardId);
-    //     abilityService.SetAbilityType(sourceAbilityId, AbilityType.Activated);
-    //     abilityService.SetAbilityTypeModifier(sourceAbilityId, AbilityTypeModifier.Character);
-    //     abilityService.SetLocation(sourceAbilityId, Location.BattleArea);
-    //     abilityService.SetCondition(sourceAbilityId, (_, _, _, _, _, _, _, _) => true);
-    //     abilityService.SetActivation(sourceAbilityId, (_, _, _, _, _, _, _, _) => true);
-    //     abilityService.SetOperation(sourceAbilityId, (_, _, _, _, _, _, _) => 0);
-    //     abilityService.RegisterAbility(sourceAbilityId, copiedFromCardId);
-    //
-    //     var destinationCardId = puzzleHandler.AddCardToLocation(
-    //         player,
-    //         new Card { SetId = "DUPLICATE-MODIFIER-TARGET", CardType = CardTypes.Digimon, Colour = Colour.Blue, CardName = 10, PlayCost = 2 },
-    //         Location.BattleArea | Location.TopCard);
-    //     var destinationCharacterId = puzzleHandler.CreateCharacterOnField(player, destinationCardId, Location.BattleArea);
-    //     var duplicateAbilityId = abilityService.CreateAbility(destinationCardId);
-    //     abilityService.SetAbilityType(duplicateAbilityId, AbilityType.Continuous);
-    //     abilityService.SetAbilityTypeModifier(duplicateAbilityId, AbilityTypeModifier.Field);
-    //     abilityService.SetLocation(duplicateAbilityId, Location.BattleArea);
-    //     abilityService.SetTargetLocation(duplicateAbilityId, Location.BattleArea, Location.Unknown);
-    //     abilityService.SetEffect(duplicateAbilityId, AppliedEffect.DuplicateAsStackAbility);
-    //     abilityService.SetCondition(duplicateAbilityId, (_, _, _, _, _, _, _, _) => true);
-    //     abilityService.SetTarget(duplicateAbilityId, (_, card, _, _, _) => card == copiedFromCardId);
-    //     abilityService.SetValue(duplicateAbilityId, (_, _, _, _, _) => (int) duplicatedModifier);
-    //     abilityService.RegisterAbility(duplicateAbilityId, destinationCharacterId);
-    //
-    //     appliedEffectService.GetActiveContinuousAbilities();
-    //     var initialDuplicate = Assert.Single(
-    //         abilityRepository.GetAbilitiesRegisteredToHandler(destinationCharacterId),
-    //         ability => ability.OriginalSource == copiedFromCardId);
-    //     Assert.Equal(AbilityTypeModifier.Inherited, initialDuplicate.AbilityTypeModifier);
-    //
-    //     duplicatedModifier = AbilityTypeModifier.Link;
-    //     gameStateRepository.IncrementPhaseStep();
-    //     appliedEffectService.GetActiveContinuousAbilities();
-    //
-    //     var updatedDuplicate = Assert.Single(
-    //         abilityRepository.GetAbilitiesRegisteredToHandler(destinationCharacterId),
-    //         ability => ability.OriginalSource == copiedFromCardId);
-    //     Assert.Equal(initialDuplicate.AbilityIdentifier, updatedDuplicate.AbilityIdentifier);
-    //     Assert.Equal(destinationCharacterId, updatedDuplicate.Handler.Value);
-    //     Assert.Equal(AbilityTypeModifier.Link, updatedDuplicate.AbilityTypeModifier);
-    // }
-
     [Fact]
     public async Task PreserveOncePerTurnCountWhenCopyAbilityDeactivatesAndReactivates()
     {
@@ -111,7 +50,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Red,
                 CardName = 10,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 1000,
             },
             Location.BattleArea | Location.TopCard);
         var copySourceCharacterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
@@ -124,7 +64,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Blue,
                 CardName = 11,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 1000,
             },
             Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(
@@ -230,7 +171,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Red,
                 CardName = 21,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 2000,
             },
             Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
@@ -242,7 +184,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Blue,
                 CardName = 20,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 2000,
             },
             Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(
@@ -301,7 +244,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Green,
                 CardName = 22,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 2000,
             },
             Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(
@@ -365,7 +309,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Blue,
                 CardName = 30,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 1000,
             },
             Location.BattleArea | Location.TopCard);
         var firstCardId = puzzleHandler.AddCardToLocation(player,
@@ -375,7 +320,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Red,
                 CardName = 31,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 1000,
             },
             Location.Hand);
         var secondCardId = puzzleHandler.AddCardToLocation(player,
@@ -385,7 +331,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Red,
                 CardName = 32,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 1000,
             },
             Location.Hand);
         var characterId = puzzleHandler.CreateCharacterOnField(player, firstCardId, Location.BattleArea);
@@ -408,7 +355,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Green,
                 CardName = 33,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 1000,
             },
             Location.Hand);
         var replacementAbilityId = CreateOncePerTurnAbility(abilityService, abilityRepository, replacementCardId, () => { });
@@ -520,7 +468,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Red,
                 CardName = 34,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 2000,
             },
             Location.BattleArea | Location.TopCard);
         var sourceTopCardId = puzzleHandler.AddCardToLocation(
@@ -531,7 +480,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Blue,
                 CardName = 35,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 2000,
             },
             Location.Hand);
         var characterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
@@ -642,7 +592,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Red,
                 CardName = 38,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 2000,
             },
             Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
@@ -654,7 +605,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Blue,
                 CardName = 37,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 2000,
             },
             Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(
@@ -888,7 +840,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Red,
                 CardName = 1,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 1000,
             },
             Location.BattleArea | Location.TopCard);
         var copySourceCharacterId = puzzleHandler.CreateCharacterOnField(
@@ -904,7 +857,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Blue,
                 CardName = 2,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 1000,
             },
             Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(
@@ -995,7 +949,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Red,
                 CardName = 1,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 2000,
             },
             Location.BattleArea | Location.TopCard);
         var copySourceCharacterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
@@ -1008,7 +963,8 @@ public class CopiedAbilitiesShould
                 CardType = CardTypes.Digimon,
                 Colour = Colour.Blue,
                 CardName = 2,
-                PlayCost = 2
+                PlayCost = 2,
+                DP = 2000,
             },
             Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(

@@ -306,7 +306,8 @@ public class TurnAndPhaseTransitionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 1,
-            PlayCost = 3
+            PlayCost = 3,
+            DP = 1000,
         };
         var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);

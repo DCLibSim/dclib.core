@@ -42,7 +42,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 1,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -54,7 +55,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 2,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
@@ -116,7 +118,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 3,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -128,7 +131,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 4,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
@@ -173,7 +177,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 8,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -185,7 +190,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Blue,
             CardName = 9,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
@@ -240,7 +246,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 1,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -252,7 +259,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 2,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
@@ -318,7 +326,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 4,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 2000,
         };
         var baseCardId1 = puzzleHandler.AddCardToLocation(player, baseCard1, Location.BattleArea | Location.TopCard);
         var baseCharacterId1 = puzzleHandler.CreateCharacterOnField(player, baseCardId1, Location.BattleArea);
@@ -329,7 +338,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Blue,
             CardName = 5,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 2000,
         };
         var baseCardId2 = puzzleHandler.AddCardToLocation(player, baseCard2, Location.BattleArea | Location.TopCard);
         var baseCharacterId2 = puzzleHandler.CreateCharacterOnField(player, baseCardId2, Location.BattleArea);
@@ -341,7 +351,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 6,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 2000,
         };
         var digivolutionCardId1 = puzzleHandler.AddCardToLocation(player, digivolutionCard1, Location.Hand);
 
@@ -351,7 +362,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Blue,
             CardName = 7,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 2000,
         };
         var digivolutionCardId2 = puzzleHandler.AddCardToLocation(player, digivolutionCard2, Location.Hand);
 
@@ -429,7 +441,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 8,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -441,7 +454,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 9,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
@@ -498,7 +512,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 10,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -510,7 +525,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 11,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
@@ -617,7 +633,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 99,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.Hand);
 
@@ -666,7 +683,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 97,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -678,7 +696,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 98,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 

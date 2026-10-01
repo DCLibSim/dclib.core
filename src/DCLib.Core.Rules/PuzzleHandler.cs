@@ -551,7 +551,7 @@ public sealed class PuzzleHandler
                 0,
                 Location.BattleArea,
                 Location.BattleArea,
-                c => characterService.GetDp(c) == 0);
+                c => characterService.IsDigimon(c) && characterService.GetDp(c) == 0);
             changes += moveZoneService.DeleteCharacters(charactersToDelete, Reason.Rule);
 
             // Trash linked cards from characters whose linked cards exceed their maximum links.

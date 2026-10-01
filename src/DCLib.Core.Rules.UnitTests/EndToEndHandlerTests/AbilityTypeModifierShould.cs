@@ -34,7 +34,8 @@ public class AbilityTypeModifierShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Yellow,
             CardName = 200,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var character = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -46,7 +47,8 @@ public class AbilityTypeModifierShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Yellow,
             CardName = 201,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
         // Simulate it being a digivolution card of the character
@@ -98,7 +100,8 @@ public class AbilityTypeModifierShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Blue,
             CardName = 300,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var character = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -110,7 +113,8 @@ public class AbilityTypeModifierShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Blue,
             CardName = 301,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         var linkedCardId = puzzleHandler.AddCardToLocation(player, linkedCard, Location.Hand);
         var added = characterRepository.AddLinkedCard(character, linkedCardId);
