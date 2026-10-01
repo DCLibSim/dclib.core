@@ -58,7 +58,7 @@ internal sealed class CharacterQueryService
             : null; 
         
         // If the evaluated value is less than 0, or null then we should not use it and just use the card's original DP instead. 
-        var originalDp = createDpValue is > 0
+        var originalDp = createDpValue is >= 0
             ? createDpValue.Value
             : cardRepository.Get(character.TopCard)?.CardData.DP ?? -1;
         
@@ -215,17 +215,16 @@ internal sealed class CharacterQueryService
 
     public bool IsValidCharacter(GameCharacter character)
     {
-        // If the character is a Tamer, there are no additional conditions to check.
+        // Digimon must have a DP value, including Tamers that are treated as Digimon.
+        if (IsDigimon(character))
+        {
+            return GetDp(character) >= 0;
+        }
+
+        // Tamers do not need DP unless they are also treated as Digimon.
         if (IsTamer(character))
         {
             return true;
-        }
-        
-        // If a character is a Digimon with no DP value, or not a Tamer we'd want to trash the character instead of deleting it.
-        if (IsDigimon(character))
-        {
-            // A Digimon must have DP (0 or more).
-            return GetDp(character) >= 0;
         }
 
         // A character must be either a Digimon or Tamer.
