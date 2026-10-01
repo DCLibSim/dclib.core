@@ -17,6 +17,7 @@ public sealed class CardIsTraitShould
             CardName = 0,
             Colour = Colour.White,
             PlayCost = 5,
+            DP = 1000,
             Traits = [0x500, 0x511, 0x2f12, 0x1abc]
         };
         mockCard = new GameCard(cardData, 0);

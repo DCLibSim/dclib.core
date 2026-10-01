@@ -274,6 +274,10 @@ internal sealed class AttackService
             ReasonPlayer = attackingPlayer,
             EventReason = Reason.Rule,
         });
+        
+        // Abilities triggered by the activated security effect take priority over the effects triggered by removing a security.
+        // So we add the effects triggered by the security removal first to the stack. Effects triggered by the [Security] effect
+        // will be added after this call.
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
                 
         // Forcefully activate all [Security] effects, player chooses order.
@@ -292,16 +296,12 @@ internal sealed class AttackService
             await quickActivateService.ActivateAbilities(defendingPlayer, securityAbilities, securityProps, cancellationToken);
         }
 
-        // Abilities triggered by the activated security effect take priority over the effects triggered by removing a security.
-        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         return topSecurityCard;
     }
 
     private int GetCharacterPower(GameCharacter character)
     {
-        // TODO: Change this to get DP directly from the Character, rather than the Card. The DP can be impacted by applied effects as well.
-        var card = cardQueryService.GetCardById(character.TopCard);
-        return card.CardData.DP;
+        return characterQueryService.GetDp(character);
     }
 
     private int GetSecurityPower(GameCard securityCard)
@@ -309,7 +309,6 @@ internal sealed class AttackService
         // TODO: Change this to be impacted by applied effects that increase or decrease Security Digimon's DP.
         return securityCard.CardData.DP; 
     }
-    
 
     public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false) =>
         characterQueryService.IsAbleToAttack(attacker, checkAttackCost);

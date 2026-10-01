@@ -31,6 +31,7 @@ public sealed class PuzzleHandler
     private readonly IDigivolutionService digivolutionService;
     private readonly AttackService attackService;
     private readonly MoveZoneService moveZoneService;
+    private readonly QueryFieldService queryFieldService;
     private readonly ResetService resetService;
 
     /// <summary>
@@ -51,6 +52,7 @@ public sealed class PuzzleHandler
         this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.characterService = serviceProvider.GetRequiredService<CharacterQueryService>();
+        this.queryFieldService = serviceProvider.GetRequiredService<QueryFieldService>();
         this.digivolutionService = serviceProvider.GetRequiredService<IDigivolutionService>();
         this.resetService = serviceProvider.GetRequiredService<ResetService>();
         this.turnService = serviceProvider.GetRequiredService<ITurnService>();
@@ -70,6 +72,7 @@ public sealed class PuzzleHandler
         {
             var chosenAbility = await gameMessageService.ChooseAbility(player, abilitiesToActivate, cancellationToken: cancellationToken);
             playerActionService.ActivateTriggeredAbility(chosenAbility!.Value);
+            await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
             return;
         }
 
@@ -83,14 +86,14 @@ public sealed class PuzzleHandler
         }
 
         // If the turn transition has processed something, we should return to make sure we repeat the entire handler orchestration.
-        if (HandleTurnTransition())
+        if (await HandleTurnTransition(cancellationToken))
         {
             return;
         }
         
         // If the Phase has transitioned in some way, return so we make sure to repeat the entire handler orchestration.
         // The only way to proceed is to be in the Main Phase with no effects triggered, which is the only point in time where we would be in an open game state.
-        if (HandlePhaseTransition())
+        if (await HandlePhaseTransition(cancellationToken))
         {
             return;
         }
@@ -161,19 +164,19 @@ public sealed class PuzzleHandler
                 // As the attack's "when attack" effects should've triggered already before this by the attack declaration method.
                 // We simply need to trigger Counter effects and progress to Counter step.
                 attackService.ProceedToCounterStep(attackingPlayer);
-                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.Counter:
                 // Let the defending player activate a counter effect.
                 await attackService.ActivateCounterEffect(defendingPlayer, attacker, attackingPlayer, cancellationToken);
                 attackService.ProceedToBlockerStep();
-                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.Blocker:
                 if (attackerId is null)
                 {
                     attackService.ProceedToEndOfAttack(attackerId, attackingPlayer);
-                    triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                    await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                     return true;
                 }
                 
@@ -183,7 +186,7 @@ public sealed class PuzzleHandler
                 {
                     var selectedBlockerId = await gameMessageService.ChooseCharacter(
                         player: defendingPlayer,
-                        allowedBlockers: allowedBlockers,
+                        characters: allowedBlockers,
                         cancellable: true,
                         cancellationToken: cancellationToken);
                     var selectedBlocker = selectedBlockerId is not null
@@ -197,7 +200,7 @@ public sealed class PuzzleHandler
                 
                 // Proceed to next step in attack process.
                 attackService.ProceedByResolvingAttackTarget(attackerId, attackingPlayer);
-                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.Battle:
                 if (attacker is null || !characterService.IsLocation(attacker, Location.BattleArea)
@@ -209,14 +212,14 @@ public sealed class PuzzleHandler
                 
                 attackService.PerformBattle(attacker, attackTarget);
                 attackService.ProceedToPiercingCheck();
-                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.PiercingCheck:
                 // A step only for checking whether we move to security or end of attack after all effects have resolved.
                 // Not a real step of the attack, and does not trigger effects.
                 // TODO: Check whether piercing has been applied to the attack state.
                 attackService.ProceedByResolvingPiercing(attackerId, attackingPlayer);
-                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
             case AttackStep.RevealSecurity:
                 // Check the attacker's security attack value, perform a security check.
@@ -230,7 +233,7 @@ public sealed class PuzzleHandler
                     // If the character's security attack is less than or equal to the number of security cards already checked.
                     // Go to the next step of the attack.
                     attackService.ProceedToSecurityConcluded();
-                    triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                    await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                     return true;
                 }
                 
@@ -247,7 +250,7 @@ public sealed class PuzzleHandler
                     attackService.ProceedToSecurityConcluded();
                 }
                 
-                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.SecurityBattle:
                 if (attacker is null)
@@ -271,21 +274,21 @@ public sealed class PuzzleHandler
                 }
                 
                 attackService.ProceedToSecurityConcluded();
-                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.SecurityChecksFinished:
                 attackService.ProceedByCheckingSecurityAttack(attacker, attackingPlayer, defendingPlayer);
-                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.Player:
                 // TODO: The attacking player wins the game.
                 attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
-                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.EndOfAttack:
                 // Trigger End of Attack abilities, proceed to attack cleanup afterwards.
                 attackService.ProceedToAttackCleanup();
-                triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.AttackCleanup:
                 // Clear out all attack step values, (attack target, attacker, and reset all abilities that get cleaned up at the end of an attack).
@@ -310,13 +313,16 @@ public sealed class PuzzleHandler
         {
             case PassTurnAction _:
                 playerActionService.PassTurn(turnPlayer);
+                await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
             case PlayCardAction playCardAction:
                 var playCard = cardQueryService.GetCardById(playCardAction.GameCardId) ;
                 playerActionService.PlayCard(turnPlayer, playCard);
+                await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
             case ActivateAbilityAction activateAbilityAction:
                 playerActionService.ActivateManualAbility(abilityService.GetRegisteredAbilityById(activateAbilityAction.AbilityId));
+                await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
             case AttackAction attackAbilityAction:
                 var attacker = characterService.GetCharacter(attackAbilityAction.AttackerId)
@@ -326,6 +332,7 @@ public sealed class PuzzleHandler
                       ?? throw new InvalidOperationException($"Character was not found for {targetId}.")
                     : null;
                 playerActionService.DeclareAttack(turnPlayer, attacker, attackTarget);
+                await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
             case DigivolveCardAction digivolveCardAction:
                 // Get all available digivolution conditions, even special digivolution requirements.
@@ -352,13 +359,15 @@ public sealed class PuzzleHandler
                     digivolveCard,
                     abilityService.GetRegisteredAbilityById(abilityId!.Value),
                     digivolveCharacter);
+                
+                await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
         }
 
         return false;
     }
 
-    private bool HandlePhaseTransition()
+    private async Task<bool> HandlePhaseTransition(CancellationToken cancellationToken)
     {
         var turnPlayer = gameStateService.GetTurnPlayer();
         var (currentPhase, phaseStep) = gameStateService.GetTurnPhase();
@@ -374,12 +383,12 @@ public sealed class PuzzleHandler
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
                         });
-                        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                        await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                         turnService.IncrementPhaseStep();
                         break;
                     case 1:
                         turnService.StartOfTurnUnsuspendCharacters(turnPlayer);
-                        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                        await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                         turnService.IncrementPhaseStep();
                         break;
                     case 2:
@@ -399,12 +408,12 @@ public sealed class PuzzleHandler
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
                         });
-                        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                        await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                         turnService.IncrementPhaseStep();
                         break;
                     case 1:
                         gameStateService.DrawCards(turnPlayer, 1);
-                        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                        await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                         turnService.IncrementPhaseStep();
                         break;
                     case 2:
@@ -424,7 +433,7 @@ public sealed class PuzzleHandler
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
                         });
-                        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                        await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                         turnService.IncrementPhaseStep();
                         break;
                     case 1:
@@ -449,7 +458,7 @@ public sealed class PuzzleHandler
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
                         });
-                        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+                        await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                         turnService.IncrementPhaseStep();
                         return true;
                     case 1:
@@ -464,7 +473,7 @@ public sealed class PuzzleHandler
         }
     }
 
-    private bool HandleTurnTransition()
+    private async Task<bool> HandleTurnTransition(CancellationToken cancellationToken)
     {
         // Ruling Note: While no active ruling exists as there is no such thing as an "End of Phase" effect, we do know that
         // if the turn player's memory is less than 0 at any point in a phase while there are no pending abilities,
@@ -506,6 +515,87 @@ public sealed class PuzzleHandler
             ReasonPlayer = turnPlayer,
             EventReason = Reason.Rule,
         });
+        return await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
+    }
+
+    private async Task<bool> PerformRulesCheckBeforeConcludingCluster(CancellationToken cancellationToken = default)
+    {
+        await PerformRulesCheck(cancellationToken);
         return triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+    }
+
+    private async Task PerformRulesCheck(CancellationToken cancellationToken)
+    {
+        // Repeat the rules processing check until rules processing cannot be done anymore.
+        int changes;
+        do
+        {
+            // Reset changes tracking for this iteration of rules processing.
+            changes = 0;
+            
+            // We delete and trash characters before trashing link cards, because there is no use trashing a link card when the character will be deleted anyways.
+            
+            // Trash characters that aren't valid characters in the battle area.
+            var charactersToTrash = queryFieldService.GetMatchingCharacters(
+                0,
+                Location.BattleArea,
+                Location.BattleArea,
+                c => !characterService.IsValidCharacter(c));
+            changes += charactersToTrash.Select(moveZoneService.TrashCharacter)
+                .Count(r => r);
+
+            // Delete characters with 0 DP.
+            var charactersToDelete = queryFieldService.GetMatchingCharacters(
+                0,
+                Location.BattleArea,
+                Location.BattleArea,
+                c => characterService.IsDigimon(c) && characterService.GetDp(c) == 0);
+            changes += moveZoneService.DeleteCharacters(charactersToDelete, Reason.Rule);
+
+            // Trash linked cards from characters whose linked cards exceed their maximum links.
+            var charactersToTrashLinkedCards = queryFieldService.GetMatchingCharacters(
+                0,
+                Location.BattleArea,
+                Location.BattleArea,
+                c => characterService.GetMaximumLinks(c) < c.LinkedCards.Count);
+            var allLinksToTrash = new List<GameCardId>();
+            foreach (var character in charactersToTrashLinkedCards)
+            {
+                // TODO: Check which links don't satisfy their link requirement before trashing all of those links and proceeding onwards.
+                
+                // If the character has a maximum link of 0, just trash all cards in its linked cards and go to the next character.
+                var maxLinks = characterService.GetMaximumLinks(character);
+                if (maxLinks <= 0)
+                {
+                    allLinksToTrash.AddRange(character.LinkedCards);
+                    continue;
+                }
+
+                // If the character's number of old links is equal to or greater than the number of linked cards to trash.
+                // Automatically add all of them to the list of links to trash.
+                var numberOfLinksToTrash = character.LinkedCards.Count - maxLinks;
+                var cardsToTrash = new List<GameCardId>();
+                if (numberOfLinksToTrash >= character.LinkedCards.Count)
+                {
+                    cardsToTrash.AddRange(character.LinkedCards);
+                }
+
+                while (cardsToTrash.Count < numberOfLinksToTrash)
+                {
+                    var cardToTrash = await gameMessageService.ChooseCard(
+                        characterService.GetController(character),
+                        character.LinkedCards.Except(cardsToTrash),
+                        false,
+                        cancellationToken);
+                    cardsToTrash.Add(cardToTrash!.Value);
+                }
+
+                // Add the cards to trash to the full list to trash at the same time.
+                allLinksToTrash.AddRange(cardsToTrash);
+            }
+
+            // Trash all chosen links at the same time.
+            changes += moveZoneService.TrashCards(allLinksToTrash.Select(cardQueryService.GetCardById), Reason.Rule);
+        } while (changes > 0);
     }
 }

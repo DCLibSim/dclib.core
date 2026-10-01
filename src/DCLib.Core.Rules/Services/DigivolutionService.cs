@@ -51,19 +51,6 @@ internal sealed class DigivolutionService : IDigivolutionService
         // Check that there are no continuous abilities applied to the character that prevent it from digivolving.
         return !appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.CannotDigivolve)
             .Any(CannotDigivolve);
-        
-        static bool CannotDigivolve(RegisteredAbility ignoreAbility)
-        {
-            if (ignoreAbility.Value is null)
-            {
-                return false;
-            }
-
-            // Provide null for all target parameters, as we're only checking if the character can digivolve at all, not checking if it can ignore a specific
-            // digivolution condition.
-            // This method is only called when cardId is null, meaning we will not know what digivolution condition we are meant to meet.
-            return ignoreAbility.Value(ignoreAbility.AbilityIdentifier, null, null, null, null) > 0;
-        }
     }
 
     public IList<RegisteredAbility> GetDigivolutionConditions(
@@ -122,23 +109,18 @@ internal sealed class DigivolutionService : IDigivolutionService
         bool CanIgnoreDigivolutionCondition(RegisteredAbility ignoreAbility)
         {
             // Checks if a continuous ability that ignores digivolution conditions would apply for this specific digivolution condition.
-            if (ignoreAbility.Value is null)
-            {
-                return false;
-            }
-
-            return ignoreAbility.Value(ignoreAbility.AbilityIdentifier, card.GlobalId, character.CharacterIdentifier, null, digivolveCon.AbilityIdentifier) > 0;
+            // If the value is null, 0, or has no value function then ability does not apply in this case.
+            return appliedEffectService.GetAbilityValue(ignoreAbility, card.GlobalId, character.CharacterIdentifier, null, digivolveCon.AbilityIdentifier) is > 0;
         }
-        
-        bool CannotDigivolve(RegisteredAbility ignoreAbility)
-        {
-            // Checks if a continuous ability that prevents digivolution would apply for this specific digivolution condition.
-            if (ignoreAbility.Value is null)
-            {
-                return false;
-            }
+    }
 
-            return ignoreAbility.Value(ignoreAbility.AbilityIdentifier, card.GlobalId, character.CharacterIdentifier, null, digivolveCon.AbilityIdentifier) > 0;
-        }
+    private bool CannotDigivolve(RegisteredAbility restrictAbility)
+    {
+        // Provide null for all target parameters, as we're only checking if the character can digivolve at all, not checking if it can ignore a specific
+        // digivolution condition.
+        // This method is only called when cardId is null, meaning we will not know what digivolution condition we are meant to meet.
+        // If the value provided back is null, or there is no value function it is an invalid applied ability so will never be active.
+        var value = appliedEffectService.GetAbilityValue(restrictAbility, null, null, null, null);
+        return value is > 0;
     }
 }

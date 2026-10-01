@@ -18,6 +18,7 @@ public sealed class GetValuesShould
             Colour = Colour.Black,
             CardName = 1,
             PlayCost = 10,
+            DP = 1000,
             SetId = "T-001",
         };
         var card2 = new Card
@@ -61,6 +62,7 @@ public sealed class GetValuesShould
             Colour = Colour.Black,
             CardName = 1,
             PlayCost = 10,
+            DP = 1000,
             SetId = "T-001",
         }, owner);
         var added2 = repo.Add(new Card
@@ -90,6 +92,7 @@ public sealed class GetValuesShould
             Colour = Colour.Black,
             CardName = 1,
             PlayCost = 10,
+            DP = 1000,
             SetId = "T-001",
         }, owner);
 

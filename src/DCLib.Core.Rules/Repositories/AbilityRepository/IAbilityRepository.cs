@@ -40,6 +40,14 @@ internal interface IAbilityRepository
     public AbilityId CloneAbility(AbilityId abilityId);
 
     /// <summary>
+    /// A method for comparing the registration order of two different <see cref="AbilityType.Continuous"/> abilities.
+    /// </summary>
+    /// <param name="xAbilityIdentifier">The first ability to compare.</param>
+    /// <param name="yAbilityIdentifier">The second ability to compare.</param>
+    /// <returns></returns>
+    public int CompareContinuousRegisteredOrder(AbilityId xAbilityIdentifier, AbilityId yAbilityIdentifier);
+
+    /// <summary>
     /// Creates a new unregistered ability with the specified source and original source.
     /// The ability will have no handler and must be registered later.
     /// </summary>
@@ -345,7 +353,6 @@ internal interface IAbilityRepository
     /// <returns>True if the ability was reset successfully; otherwise, false.</returns>
     [MutatesGameState]
     public bool ResetAbility(RegisteredAbility ability);
-
 
     /// <summary>
     /// Resets all abilities for a reset event.

@@ -3,6 +3,7 @@
 using System.Threading.Tasks;
 using Ability;
 using Abstractions.Models;
+using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService.Types;
 using Abstractions.Types;
 using FieldQueryUtilities;
@@ -22,6 +23,8 @@ internal sealed class PlayerActionService
     private readonly IGameStateService gameStateService;
     private readonly IManualAbilityService manualAbilityService;
     private readonly GameplayService gameplayService;
+    private readonly QueryFieldService queryFieldService;
+    
     public PlayerActionService(
         IAbilityService abilityService,
         AttackService attackService,
@@ -30,7 +33,8 @@ internal sealed class PlayerActionService
         IDigivolutionService digivolutionService,
         IGameStateService gameStateService,
         IManualAbilityService manualAbilityService,
-        GameplayService gameplayService)
+        GameplayService gameplayService,
+        QueryFieldService queryFieldService)
     {
         this.abilityService = abilityService;
         this.attackService = attackService;
@@ -40,16 +44,12 @@ internal sealed class PlayerActionService
         this.gameStateService = gameStateService;
         this.manualAbilityService = manualAbilityService;
         this.gameplayService = gameplayService;
+        this.queryFieldService = queryFieldService;
     }
 
     public bool ActivateManualAbility(RegisteredAbility ability)
     {
         var result = abilityService.ActivateAbility(ability);
-        
-        // TODO: Add Rules processing check step here, for 0 DP deletion, extra link removal, and etc.
-        
-        // Trigger abilities that were triggered by the activated ability.
-        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         return result;
     }
 
@@ -63,10 +63,6 @@ internal sealed class PlayerActionService
             abilityService.ActivateAbility(registeredAbility);
         }
         
-        // TODO: Add Rules processing check step here, for 0 DP deletion, extra link removal, and etc.
-        
-        // Trigger the abilities that may have been triggered from the activation of the ability (e.g. on play, on digivolution, etc).
-        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         return result;
     }
 
@@ -83,7 +79,14 @@ internal sealed class PlayerActionService
         }
 
         // Set abilities to 'pending activation' that triggered from playing the card(s).
-        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvent = TriggerEvent.AttackDeclaration,
+            EventReason = Reason.Rule, // If an effect declared the attack, we may need to add it here instead.
+            TargetCharacters = [attacker.CharacterIdentifier],
+            TargetPlayer = Player.InvertPlayer(turnPlayer),
+            ReasonPlayer = turnPlayer,
+        });
     }
 
     public IEnumerable<RegisteredAbility> GetAbilitiesToActivate()
@@ -94,8 +97,8 @@ internal sealed class PlayerActionService
     internal async Task<IEnumerable<IGameStateAction>> GetOpenGameActions(Player player)
     {
         // Get list of cards that can currently be played from hand.
-        var cardsToPlay = gameStateService.GetMatchingCards(
-            filter: (c, _) => cardQueryService.CardIsPlayable(c),
+        var cardsToPlay = queryFieldService.GetMatchingCards(
+            filter: c => cardQueryService.CardIsPlayable(c),
             referencePlayer: player,
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,
@@ -103,14 +106,14 @@ internal sealed class PlayerActionService
         var playableCards = cardsToPlay.Select(c => new PlayCardAction(c.GlobalId));
 
         // Get list of cards that can currently be digivolved into based on the existing field.
-        var charactersCanDigivolve = gameStateService.GetMatchingCharacters(
-            filter: (c, _) => digivolutionService.CharacterIsDigivolveable(c),
+        var charactersCanDigivolve = queryFieldService.GetMatchingCharacters(
+            filter: c => digivolutionService.CharacterIsDigivolveable(c),
             referencePlayer: player,
             locationSelf: Location.BattleArea | Location.BreedingArea,
             locationOpponent: Location.Unknown,
             exclude: null);
-        var cardsCanDigivolve = gameStateService.GetMatchingCards(
-            filter: (c, _) => digivolutionService.CardIsDigivolveable(c),
+        var cardsCanDigivolve = queryFieldService.GetMatchingCards(
+            filter: c => digivolutionService.CardIsDigivolveable(c),
             referencePlayer: player,
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,
@@ -131,25 +134,17 @@ internal sealed class PlayerActionService
 
     public bool DigivolveCard(Player actionPlayer, GameCard card, RegisteredAbility digivolutionCondition, GameCharacter character)
     {
-        var success = gameplayService.DigivolveCard(character, card, digivolutionCondition, actionPlayer, false);
-        
-        // Set abilities to 'pending activation' that triggered from the digivolution.
-        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
-        return success;
+        return gameplayService.DigivolveCard(character, card, digivolutionCondition, actionPlayer, false);
     }
 
     public void PassTurn(Player turnPlayer)
     {
         gameStateService.SetMemory(turnPlayer, -3);
-        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
     }
 
     public bool PlayCard(Player actionPlayer, GameCard card)
     {
         var result = gameplayService.PlayCards([card], actionPlayer, actionPlayer);
-
-        // Set abilities to 'pending activation' that triggered from playing the card(s).
-        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         return result > 0;
     }
 }

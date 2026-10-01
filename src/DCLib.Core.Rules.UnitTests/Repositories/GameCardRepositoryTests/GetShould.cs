@@ -18,6 +18,7 @@ public sealed class GetShould
             Colour = Colour.Black,
             CardName = 1,
             PlayCost = 10,
+            DP = 1000,
             SetId = "T-001",
         };
         var owner = new Player();
@@ -50,6 +51,7 @@ public sealed class GetShould
             Colour = Colour.Black,
             CardName = 1,
             PlayCost = 10,
+            DP = 1000,
             SetId = "T-001",
         };
         var owner = new Player();

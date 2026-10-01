@@ -23,13 +23,23 @@ internal sealed partial class AbilityService
         }
         
         // Check that the handler is allowed to activate the ability, and there is no applied effect that prevents activation.
-        var appliedEffectsForHandler = ability.Handler
-            .Match(
-                onCharacter: character => appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.CannotActivate),
-                onPlayer: player => appliedEffectService.GetAppliedEffectsForPlayer(player, AppliedEffect.CannotActivate),
-                onCard: card => appliedEffectService.GetAppliedEffectsForCard(card, AppliedEffect.CannotActivate));
-        if (appliedEffectsForHandler.Any(effect => effect.Value is null
-            || effect.Value(effect.AbilityIdentifier, null, null, null, ability.AbilityIdentifier) != 0))
+        var handler = queryAbilityService.GetHandler(ability);
+        var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
+        var playerCannotActivate = appliedEffectService.GetAppliedEffectsForPlayer(handlerPlayer, AppliedEffect.CannotActivate)
+            .Any(effect => appliedEffectService.GetAbilityValue(effect, null, null, handlerPlayer, ability.AbilityIdentifier) is > 0);
+        if (playerCannotActivate)
+        {
+            return false;
+        }
+        
+        // Check that the specific handler is allowed to activate the ability, and there is no applied effect that prevents activation for that handler.s
+        var handlerCannotActivate = handler.Match(
+            onCharacter: character => appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.CannotActivate)
+                .Any(effect => appliedEffectService.GetAbilityValue(effect, null, character, handlerPlayer, ability.AbilityIdentifier) is > 0),
+            onPlayer: _ => false,
+            onCard: card => appliedEffectService.GetAppliedEffectsForCard(card, AppliedEffect.CannotActivate)
+                .Any(effect => appliedEffectService.GetAbilityValue(effect, card, null, handlerPlayer, ability.AbilityIdentifier) is > 0));
+        if (handlerCannotActivate)
         {
             return false;
         }
@@ -55,8 +65,7 @@ internal sealed partial class AbilityService
         {
             return false;
         }
-
-        var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
+        
         // Check the activation condition has been fulfilled.
         if (!ability.Activation(
             ability.AbilityIdentifier,

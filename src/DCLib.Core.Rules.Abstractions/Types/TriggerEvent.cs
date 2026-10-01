@@ -74,4 +74,8 @@ public enum TriggerEvent
     /// When an attack has been completed.
     /// </summary>
     EndOfAttack = 1 << 15,
+    /// <summary>
+    /// When a card is linked a Character.
+    /// </summary>
+    Linked = 1 << 16,
 }

@@ -30,15 +30,25 @@ public interface IGameMessageService
     /// <param name="cancellationToken">A cancellation token to observe for cancellation requests.</param>
     /// <returns>The player's chosen game state action.</returns>
     public Task<IGameStateAction> ChooseOpenGameStateAction(Player player, IEnumerable<IGameStateAction> gameStateActions, CancellationToken cancellationToken = default);
+    
+    /// <summary>
+    /// Asks the player to choose one of the following cards.
+    /// </summary>
+    /// <param name="player">The player that needs to make the choice.</param>
+    /// <param name="cards">A set of cards the player can choose from.</param>
+    /// <param name="cancellable">If the player can cancel the selection without choosing a character.</param>
+    /// <param name="cancellationToken">A cancellation token to observe for cancellation requests.</param>
+    /// <returns>The player's chosen card.</returns>
+    public Task<GameCardId?> ChooseCard(Player player, IEnumerable<GameCardId> cards, bool cancellable = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Asks the player to choose one of the following characters.
     /// </summary>
     /// <param name="player">The player that needs to make the choice.</param>
-    /// <param name="allowedBlockers">A set of characters the player can choose from.</param>
+    /// <param name="characters">A set of characters the player can choose from.</param>
     /// <param name="cancellable">If the player can cancel the selection without choosing a character.</param>
     /// <param name="cancellationToken">A cancellation token to observe for cancellation requests.</param>
     /// <returns>The player's chosen character.</returns>
-    public Task<GameCharacterId?> ChooseCharacter(Player player, IEnumerable<GameCharacterId> allowedBlockers, bool cancellable = false,
+    public Task<GameCharacterId?> ChooseCharacter(Player player, IEnumerable<GameCharacterId> characters, bool cancellable = false,
         CancellationToken cancellationToken = default);
 }

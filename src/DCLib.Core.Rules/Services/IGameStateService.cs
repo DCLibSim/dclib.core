@@ -19,20 +19,6 @@ internal interface IGameStateService
     public int? GetAttackSecurityCheckCount();
     public GameCharacter? GetAttackTarget();
     public Player? GetAttackTargetPlayer();
-    public IEnumerable<GameCard> GetMatchingCards(
-        Func<GameCard, object?[], bool>? filter,
-        Player referencePlayer,
-        Location locationSelf,
-        Location locationOpponent,
-        IEnumerable<GameCard>? exclude = null,
-        params object?[] filterArgs);
-    public IEnumerable<GameCharacter> GetMatchingCharacters(
-        Func<GameCharacter, object?[], bool>? filter,
-        Player referencePlayer,
-        Location locationSelf,
-        Location locationOpponent,
-        IEnumerable<GameCharacter>? exclude = null,
-        params object?[] filterArgs);
     public int GetMemory(Player player);
     public bool ShuffleDeck(Player player);
     public Player GetTurnPlayer();

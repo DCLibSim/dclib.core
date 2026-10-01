@@ -76,7 +76,12 @@ internal sealed class GameMessageService : IGameMessageService
         return Task.FromResult(gameStateActions.ElementAt(index));
     }
 
-    public Task<GameCharacterId?> ChooseCharacter(Player player, IEnumerable<GameCharacterId> allowedBlockers, bool cancellable = false, CancellationToken cancellationToken = default)
+    public Task<GameCardId?> ChooseCard(Player player, IEnumerable<GameCardId> cards, bool cancellable = false, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<GameCharacterId?> ChooseCharacter(Player player, IEnumerable<GameCharacterId> characters, bool cancellable = false, CancellationToken cancellationToken = default)
     {
         throw new NotImplementedException();
     }

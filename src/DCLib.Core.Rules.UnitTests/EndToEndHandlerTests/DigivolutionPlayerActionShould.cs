@@ -11,6 +11,7 @@ using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.StateServices;
+using FieldQueryUtilities;
 using NSubstitute;
 using Xunit;
 
@@ -41,7 +42,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 1,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -53,7 +55,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 2,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
@@ -115,7 +118,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 3,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -127,7 +131,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 4,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
@@ -172,7 +177,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 8,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -184,7 +190,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Blue,
             CardName = 9,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
@@ -239,7 +246,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 1,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -251,7 +259,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 2,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
@@ -317,7 +326,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 4,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 2000,
         };
         var baseCardId1 = puzzleHandler.AddCardToLocation(player, baseCard1, Location.BattleArea | Location.TopCard);
         var baseCharacterId1 = puzzleHandler.CreateCharacterOnField(player, baseCardId1, Location.BattleArea);
@@ -328,7 +338,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Blue,
             CardName = 5,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 2000,
         };
         var baseCardId2 = puzzleHandler.AddCardToLocation(player, baseCard2, Location.BattleArea | Location.TopCard);
         var baseCharacterId2 = puzzleHandler.CreateCharacterOnField(player, baseCardId2, Location.BattleArea);
@@ -340,7 +351,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 6,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 2000,
         };
         var digivolutionCardId1 = puzzleHandler.AddCardToLocation(player, digivolutionCard1, Location.Hand);
 
@@ -350,7 +362,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Blue,
             CardName = 7,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 2000,
         };
         var digivolutionCardId2 = puzzleHandler.AddCardToLocation(player, digivolutionCard2, Location.Hand);
 
@@ -428,7 +441,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 8,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -440,7 +454,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 9,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
@@ -497,7 +512,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 10,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -509,7 +525,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 11,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
@@ -547,7 +564,6 @@ public class DigivolutionPlayerActionShould
         abilityService.SetCondition(inheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetOperation(inheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _) => { });
         abilityService.RegisterAbility(inheritedWhenDigivolvingAbility, baseCardId);
-
 
         var untriggeredInheritedWhenDigivolvingAbility = abilityService.CreateAbility(digivolutionCardId);
         abilityService.SetAbilityType(untriggeredInheritedWhenDigivolvingAbility, AbilityType.Triggered);
@@ -617,7 +633,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 99,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.Hand);
 
@@ -649,7 +666,7 @@ public class DigivolutionPlayerActionShould
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
-        var gameStateService = setup.GetRequiredService<IGameStateService>();
+        var queryFieldService = setup.GetRequiredService<QueryFieldService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var digivolutionService = setup.GetRequiredService<IDigivolutionService>();
@@ -666,7 +683,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 97,
-            PlayCost = 2
+            PlayCost = 2,
+            DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -678,7 +696,8 @@ public class DigivolutionPlayerActionShould
             CardType = CardTypes.Digimon,
             Colour = Colour.Red,
             CardName = 98,
-            PlayCost = 1
+            PlayCost = 1,
+            DP = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
@@ -690,8 +709,8 @@ public class DigivolutionPlayerActionShould
         abilityService.RegisterAbility(abilityId, digivolutionCardId);
 
         // Test GetMatchingCards with CardIsDigivolveable filter
-        var cardsCanDigivolve = gameStateService.GetMatchingCards(
-            filter: (c, _) => digivolutionService.CardIsDigivolveable(c),
+        var cardsCanDigivolve = queryFieldService.GetMatchingCards(
+            filter: c => digivolutionService.CardIsDigivolveable(c),
             referencePlayer: player,
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,
@@ -700,8 +719,8 @@ public class DigivolutionPlayerActionShould
         Assert.True(cardsCount > 0, $"Should find at least 1 digivolveable card in Hand, found {cardsCount}");
 
         // Test GetMatchingCharacters  
-        var charactersCanDigivolve = gameStateService.GetMatchingCharacters(
-            filter: (c, _) => true, // Just find any character
+        var charactersCanDigivolve = queryFieldService.GetMatchingCharacters(
+            filter: _ => true, // Just find any character
             referencePlayer: player,
             locationSelf: Location.BattleArea | Location.BreedingArea,
             locationOpponent: Location.Unknown,

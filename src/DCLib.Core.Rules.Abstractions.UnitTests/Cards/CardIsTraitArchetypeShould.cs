@@ -17,6 +17,7 @@ public sealed class CardIsTraitArchetypeShould
             CardName = 0,
             Colour = Colour.White,
             PlayCost = 5,
+            DP = 1000,
             Traits = [0x501, 0x514]
         };
         mockCard = new GameCard(cardData, 0);

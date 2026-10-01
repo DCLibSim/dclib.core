@@ -133,6 +133,10 @@ internal sealed class GameplayService
         var successfulPlays = 0;
         var targets = new List<GameCharacterId>();
         var playableCards = gameCards.Where(cardQueryService.CardIsPlayable);
+        if (!playableCards.Any())
+        {
+            return 0;
+        }
 
         var totalMemoryCost = playableCards.Sum(c => cardQueryService.GetCardPlayCost(c) ?? 0);
 
