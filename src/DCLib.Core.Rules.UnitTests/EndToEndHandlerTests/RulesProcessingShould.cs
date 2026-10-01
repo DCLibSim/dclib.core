@@ -5,6 +5,7 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.AtomicActions;
 using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
@@ -280,6 +281,95 @@ public class RulesProcessingShould
             triggeredAbilities.Select(ability => ability.AbilityIdentifier));
     }
 
+    [Fact]
+    public async Task DeletionsFromOneOperation_TriggerInOneClusterWithTheirOwnEvents()
+    {
+        // Requirement: One effect's operation can delete one character and reduce a different
+        // character to 0 DP; both [On Deletion] effects must share a cluster with distinct events.
+        var setup = PuzzleHandlerMockCreation.Create();
+        setup.PuzzleHandler.InitializeDuelPuzzle();
+        var player = new Player(0);
+        var fieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var moveZoneService = setup.GetRequiredService<MoveZoneService>();
+
+        var (reducedDpCardId, reducedDpCharacterId) = CreateDigimon(setup, player, "RULES-EVENT-DP", 1000);
+        var (movedCardId, movedCharacterId) = CreateDigimon(setup, player, "RULES-EVENT-MOVE", 1000);
+        var (effectCardId, effectCharacterId) = CreateDigimon(setup, player, "RULES-EVENT-EFFECT", 1000);
+
+        var applyMinusDpEffect = false;
+        var updateDpAbilityId = abilityService.CreateAbility(reducedDpCardId);
+        abilityService.SetAbilityType(updateDpAbilityId, AbilityType.Continuous);
+        abilityService.SetLocation(updateDpAbilityId, Location.BattleArea);
+        abilityService.SetEffect(updateDpAbilityId, AppliedEffect.UpdateDp);
+        abilityService.SetCondition(updateDpAbilityId, (_, _, _, _, _, _, _, _) => applyMinusDpEffect);
+        abilityService.SetValue(updateDpAbilityId, (_, _, _, _, _) => -1000);
+        abilityService.RegisterAbility(updateDpAbilityId, reducedDpCharacterId);
+
+        var observedDeletionEvents = new List<(AbilityId AbilityId, TriggerEvent? Event, GameCharacterId[] Targets)>();
+        var firstDeletedAbility = RegisterDeletionEventObserver(
+            abilityService,
+            (reducedDpCardId, reducedDpCharacterId),
+            observedDeletionEvents);
+        var secondDeletedAbility = RegisterDeletionEventObserver(
+            abilityService,
+            (movedCardId, movedCharacterId),
+            observedDeletionEvents);
+
+        var effectAbilityId = abilityService.CreateAbility(effectCardId);
+        abilityService.SetAbilityType(effectAbilityId, AbilityType.Activated);
+        abilityService.SetLocation(effectAbilityId, Location.BattleArea);
+        abilityService.SetActivation(effectAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(effectAbilityId, (_, _, _, _, _, _, _) =>
+        {
+            applyMinusDpEffect = true;
+            var character = setup.GetRequiredService<CharacterQueryService>()
+                .GetCharacter(movedCharacterId)!;
+            moveZoneService.DeleteCharacters([character], Reason.Effect);
+        });
+        abilityService.RegisterAbility(effectAbilityId, effectCharacterId);
+
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.IncrementPhaseStep();
+        setup.MockGameMessageService
+            .ChooseOpenGameStateAction(
+                Arg.Any<Player>(),
+                Arg.Any<IEnumerable<IGameStateAction>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new ActivateAbilityAction(effectAbilityId));
+        setup.MockGameMessageService
+            .ChooseAbility(
+                Arg.Any<Player>(),
+                Arg.Any<IEnumerable<AbilityId>>(),
+                cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(callInfo => Task.FromResult<AbilityId?>(
+                callInfo.ArgAt<IEnumerable<AbilityId>>(1).First()));
+
+        // Act: the activated operation deletes one character; its rules check deletes the other.
+        await setup.PuzzleHandler.HandleAsync();
+
+        var triggeredAbilities = setup.GetRequiredService<ITriggeredAbilityStackService>()
+            .GetTriggeredAbilitiesToActivate()
+            .Abilities
+            .Select(ability => ability.AbilityIdentifier)
+            .ToArray();
+        Assert.Equal(2, triggeredAbilities.Length);
+        Assert.Contains(firstDeletedAbility, triggeredAbilities);
+        Assert.Contains(secondDeletedAbility, triggeredAbilities);
+        Assert.DoesNotContain(reducedDpCharacterId, fieldRepository.GetCharactersInBattleArea(player));
+        Assert.DoesNotContain(movedCharacterId, fieldRepository.GetCharactersInBattleArea(player));
+
+        Assert.Equal(2, observedDeletionEvents.Count);
+        Assert.All(observedDeletionEvents, eventData => Assert.Equal(TriggerEvent.Deleted, eventData.Event));
+        Assert.Contains(observedDeletionEvents, eventData =>
+            eventData.AbilityId == firstDeletedAbility
+            && eventData.Targets.SequenceEqual([reducedDpCharacterId]));
+        Assert.Contains(observedDeletionEvents, eventData =>
+            eventData.AbilityId == secondDeletedAbility
+            && eventData.Targets.SequenceEqual([movedCharacterId]));
+    }
+
     private static RulesProcessingScenario CreateScenario(Card card, Location area = Location.BattleArea)
     {
         var setup = PuzzleHandlerMockCreation.Create();
@@ -352,6 +442,42 @@ public class RulesProcessingShould
         });
         abilityService.RegisterAbility(abilityId, scenario.CharacterId);
         scenario.DeletedAbilityId = abilityId;
+    }
+
+    private static AbilityId RegisterDeletionEventObserver(
+        IAbilityService abilityService,
+        (GameCardId CardId, GameCharacterId CharacterId) character,
+        ICollection<(AbilityId AbilityId, TriggerEvent? Event, GameCharacterId[] Targets)> observedEvents)
+    {
+        var abilityId = abilityService.CreateAbility(character.CardId);
+        abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
+        abilityService.SetEvent(abilityId, TriggerEvent.Deleted);
+        abilityService.SetCondition(abilityId, (id, _, _, targets, _, triggerEvent, _, _) =>
+        {
+            if (triggerEvent is TriggerEvent.Deleted && targets.Contains(character.CharacterId))
+            {
+                observedEvents.Add((id, triggerEvent, targets.ToArray()));
+            }
+
+            return true;
+        });
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => 0);
+        abilityService.RegisterAbility(abilityId, character.CharacterId);
+        return abilityId;
+    }
+
+    private static (GameCardId CardId, GameCharacterId CharacterId) CreateDigimon(
+        PuzzleHandlerMockCreation setup,
+        Player player,
+        string setId,
+        int dp)
+    {
+        var cardId = setup.PuzzleHandler.AddCardToLocation(
+            player,
+            CreateCard(setId, CardTypes.Digimon, dp),
+            Location.BattleArea | Location.TopCard);
+        var characterId = setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+        return (cardId, characterId);
     }
 
     private static void AssertDeletionTriggerQueued(RulesProcessingScenario scenario)
