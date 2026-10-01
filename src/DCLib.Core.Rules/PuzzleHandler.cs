@@ -515,15 +515,13 @@ public sealed class PuzzleHandler
             ReasonPlayer = turnPlayer,
             EventReason = Reason.Rule,
         });
-        await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
-
-        return true;
+        return await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
     }
 
-    private async Task PerformRulesCheckBeforeConcludingCluster(CancellationToken cancellationToken = default)
+    private async Task<bool> PerformRulesCheckBeforeConcludingCluster(CancellationToken cancellationToken = default)
     {
         await PerformRulesCheck(cancellationToken);
-        triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
+        return triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
     }
 
     private async Task PerformRulesCheck(CancellationToken cancellationToken)

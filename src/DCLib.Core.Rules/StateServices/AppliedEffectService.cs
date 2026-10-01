@@ -579,7 +579,8 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
     private void CompletelyRemoveCopiedAbility(GrantedAbilityKey key)
     {
-        var existingCopyAbility = abilityRepository.GetRegisteredAbilityById(grantedAbilities[key]);
+        var grantedAbilityId = grantedAbilities[key];
+        var existingCopyAbility = abilityRepository.GetRegisteredAbilityById(grantedAbilityId);
         var (handlerGroup, _, _, _) = existingCopyAbility is not null
             ? service.GetAbilityActivationCountInformation(existingCopyAbility)
             : (null, null, 1, ResetEvent.None);
@@ -588,10 +589,10 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             abilityRepository.ResetActivationCountForHandlerGroup(handlerGroup);
         }
                     
-        abilityRepository.RemoveAbility(grantedAbilities[key]);
+        abilityRepository.RemoveAbility(grantedAbilityId);
         grantedAbilities.Remove(key);
         attachedFieldIds.Remove(key);
-        activatedPersistentAbilities.Remove(grantedAbilities[key]);
+        activatedPersistentAbilities.Remove(grantedAbilityId);
     }
 
     private List<RegisteredAbility> GetActiveRegisteredAbilities(EventProperties? eventProperties = null)
