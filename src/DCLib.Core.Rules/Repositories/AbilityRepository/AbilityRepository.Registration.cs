@@ -98,7 +98,14 @@ internal partial class AbilityRepository
             case AbilityType.Continuous:
                 continuousAbilities.Add(registeredAbility);
                 break;
-            case AbilityType.Digivolve:
+            case AbilityType.Procedure:
+                // Procedure abilities can only be registered to Cards, and not Characters or Players.
+                if (!handler.IsCard)
+                {
+                    // TODO: Check whether this should be an error message, warning, or script error instead of a Rules Engine error, or Log Error.
+                    throw new InvalidOperationException($"Cannot register a procedure ability '{abilityId}' to a non-card handler '{handler}'.");
+                }
+                
                 digivolveAbilities.Add(registeredAbility);
                 break;
             case AbilityType.Activated:
@@ -114,6 +121,13 @@ internal partial class AbilityRepository
                 counterAbilities.Add(registeredAbility);
                 break;
             case AbilityType.Security:
+                // Security abilities can only be registered to Cards, and not Characters or Players.
+                if (!handler.IsCard)
+                {
+                    // TODO: Check whether this should be an error message, warning, or script error instead of a Rules Engine error, or Log Error.
+                    throw new InvalidOperationException($"Cannot register a security ability '{abilityId}' to a non-card handler '{handler}'.");
+                }
+                
                 securityAbilities.Add(registeredAbility);
                 break;
             case AbilityType.EventHook:
@@ -251,7 +265,7 @@ internal partial class AbilityRepository
             AbilityType.Activated => activatedAbilities.Remove(ability),
             AbilityType.Triggered => triggeredAbilities.Remove(ability),
             AbilityType.Immediate => immediateAbilities.Remove(ability),
-            AbilityType.Digivolve => digivolveAbilities.Remove(ability),
+            AbilityType.Procedure => digivolveAbilities.Remove(ability),
             AbilityType.Security => securityAbilities.Remove(ability),
             AbilityType.Counter => counterAbilities.Remove(ability),
             _ => false,

@@ -30,11 +30,10 @@ public enum AbilityType
     /// </summary>
     Immediate = 4,
     /// <summary>
-    /// A digivolution procedure that marks a card as being able to digivolve from a character.
-    /// This is because Digivolution needs to use the Target function for checking valid characters to digivolve from unlike <see cref="Continuous"/> which
-    /// use the Target function to check which ones it affects. 
+    /// A procedure ability that marks a card as being able to perform some action (digivolve, use option, or link).
+    /// This is because all of these require memory costs and each card can have wildly different operations, targets, or calculations even when shared.
     /// </summary>
-    Digivolve = 5,
+    Procedure = 5,
     /// <summary>
     /// A counter ability that a player may choose to manually activate during the [Counter] timing of the attack.
     /// This is most similar to a <see cref="Activated"/>, but is activated in the attack and not the Main Phase,

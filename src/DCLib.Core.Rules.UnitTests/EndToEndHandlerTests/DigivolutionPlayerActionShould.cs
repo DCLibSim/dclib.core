@@ -11,8 +11,8 @@ using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.StateServices;
-using FieldQueryUtilities;
 using NSubstitute;
+using QueryServices.Field;
 using Xunit;
 
 public class DigivolutionPlayerActionShould
@@ -62,7 +62,7 @@ public class DigivolutionPlayerActionShould
 
         // Register digivolution condition ability with memory cost
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Procedure);
         abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbilityId, (_, _, character, _, _) => character == baseCharacterId);
@@ -75,7 +75,7 @@ public class DigivolutionPlayerActionShould
             .Returns(callInfo =>
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
-                var digivolveAction = actions.OfType<DigivolveCardAction>().FirstOrDefault();
+                var digivolveAction = actions.OfType<ProcedureCardAction>().FirstOrDefault();
                 return digivolveAction ?? actions.First();
             });
 
@@ -150,7 +150,7 @@ public class DigivolutionPlayerActionShould
 
         // Assert
         var availableActions = await playerActionService.GetOpenGameActions(player);
-        Assert.DoesNotContain(availableActions, a => a is DigivolveCardAction);
+        Assert.DoesNotContain(availableActions, a => a is ProcedureCardAction);
     }
 
     [Fact]
@@ -197,7 +197,7 @@ public class DigivolutionPlayerActionShould
 
         // Register digivolution ability with a target condition that never matches
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Procedure);
         abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbilityId, (_, _, _, _, _) => false); // Target condition always fails
@@ -218,7 +218,7 @@ public class DigivolutionPlayerActionShould
 
         // Assert
         var availableActions = await playerActionService.GetOpenGameActions(player);
-        Assert.DoesNotContain(availableActions, a => a is DigivolveCardAction);
+        Assert.DoesNotContain(availableActions, a => a is ProcedureCardAction);
     }
 
     [Fact]
@@ -266,7 +266,7 @@ public class DigivolutionPlayerActionShould
 
         // Register digivolution condition ability with memory cost
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Procedure);
         abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbilityId, (_, _, character, _, _) => character == baseCharacterId);
@@ -285,7 +285,7 @@ public class DigivolutionPlayerActionShould
             .Returns(callInfo =>
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
-                var digivolveAction = actions.OfType<DigivolveCardAction>().FirstOrDefault();
+                var digivolveAction = actions.OfType<ProcedureCardAction>().FirstOrDefault();
                 return digivolveAction ?? actions.First();
             });
 
@@ -298,7 +298,7 @@ public class DigivolutionPlayerActionShould
 
         // Assert
         var availableActions = await playerActionService.GetOpenGameActions(player);
-        Assert.DoesNotContain(availableActions, a => a is DigivolveCardAction);
+        Assert.DoesNotContain(availableActions, a => a is ProcedureCardAction);
     }
 
     [Fact]
@@ -369,7 +369,7 @@ public class DigivolutionPlayerActionShould
 
         // Register digivolution condition abilities - each targets a specific character
         var abilityId1 = abilityService.CreateAbility(digivolutionCardId1);
-        abilityService.SetAbilityType(abilityId1, AbilityType.Digivolve);
+        abilityService.SetAbilityType(abilityId1, AbilityType.Procedure);
         abilityService.SetEffect(abilityId1, AppliedEffect.Digivolve);
         abilityService.SetCondition(abilityId1, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(abilityId1, (_, _, character, _, _) => character == baseCharacterId1);
@@ -377,7 +377,7 @@ public class DigivolutionPlayerActionShould
         abilityService.RegisterAbility(abilityId1, digivolutionCardId1);
 
         var abilityId2 = abilityService.CreateAbility(digivolutionCardId2);
-        abilityService.SetAbilityType(abilityId2, AbilityType.Digivolve);
+        abilityService.SetAbilityType(abilityId2, AbilityType.Procedure);
         abilityService.SetEffect(abilityId2, AppliedEffect.Digivolve);
         abilityService.SetCondition(abilityId2, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(abilityId2, (_, _, character, _, _) => character == baseCharacterId2);
@@ -390,7 +390,7 @@ public class DigivolutionPlayerActionShould
             .Returns(callInfo =>
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
-                var digivolveAction = actions.OfType<DigivolveCardAction>().FirstOrDefault();
+                var digivolveAction = actions.OfType<ProcedureCardAction>().FirstOrDefault();
                 return digivolveAction ?? actions.First();
             });
 
@@ -461,7 +461,7 @@ public class DigivolutionPlayerActionShould
 
         // Register digivolution condition ability that requires memory
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Procedure);
         abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbilityId, (_, _, _, _, _) => true);
@@ -484,7 +484,7 @@ public class DigivolutionPlayerActionShould
         var availableActions = await playerActionService.GetOpenGameActions(player);
 
         // Assert - verify that no DigivolveCardAction is available due to insufficient memory
-        Assert.DoesNotContain(availableActions, a => a is DigivolveCardAction);
+        Assert.DoesNotContain(availableActions, a => a is ProcedureCardAction);
     }
 
     [Fact]
@@ -532,7 +532,7 @@ public class DigivolutionPlayerActionShould
 
         // First digivolution condition - costs 1 memory, targets baseCharacter
         var digivolveAbility1 = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbility1, AbilityType.Digivolve);
+        abilityService.SetAbilityType(digivolveAbility1, AbilityType.Procedure);
         abilityService.SetEffect(digivolveAbility1, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbility1, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbility1, (_, _, character, _, _) => character == baseCharacterId);
@@ -541,7 +541,7 @@ public class DigivolutionPlayerActionShould
 
         // Second digivolution condition - costs 3 memory, targets baseCharacter
         var digivolveAbility2 = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbility2, AbilityType.Digivolve);
+        abilityService.SetAbilityType(digivolveAbility2, AbilityType.Procedure);
         abilityService.SetEffect(digivolveAbility2, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbility2, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbility2, (_, _, character, _, _) => character == baseCharacterId);
@@ -587,7 +587,7 @@ public class DigivolutionPlayerActionShould
             .Returns(callInfo =>
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
-                var digivolveActions = actions.OfType<DigivolveCardAction>().FirstOrDefault();
+                var digivolveActions = actions.OfType<ProcedureCardAction>().FirstOrDefault();
                 return digivolveActions ?? actions.First();
             });
 
@@ -645,7 +645,7 @@ public class DigivolutionPlayerActionShould
 
         // Register ability
         var abilityId = abilityService.CreateAbility(cardId);
-        abilityService.SetAbilityType(abilityId, AbilityType.Digivolve);
+        abilityService.SetAbilityType(abilityId, AbilityType.Procedure);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(abilityId, (_, _, _, _, _) => true);
         abilityService.SetValue(abilityId, (_, _, _, _, _) => 1);
@@ -702,7 +702,7 @@ public class DigivolutionPlayerActionShould
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         var abilityId = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(abilityId, AbilityType.Digivolve);
+        abilityService.SetAbilityType(abilityId, AbilityType.Procedure);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(abilityId, (_, _, _, _, _) => true);
         abilityService.SetValue(abilityId, (_, _, _, _, _) => 1);

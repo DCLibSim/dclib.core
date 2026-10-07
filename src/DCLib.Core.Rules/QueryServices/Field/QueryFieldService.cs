@@ -1,4 +1,4 @@
-namespace DCLib.Core.Rules.FieldQueryUtilities;
+namespace DCLib.Core.Rules.QueryServices.Field;
 
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -9,7 +9,7 @@ using DCLib.Core.Rules.Repositories.GameFieldRepository;
 /// <summary>
 /// A service for querying the game field for entities matching certain criteria.
 /// </summary>
-internal sealed class QueryFieldService
+internal sealed class QueryFieldService : IQueryFieldService
 {
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameCharacterRepository gameCharacterRepository;

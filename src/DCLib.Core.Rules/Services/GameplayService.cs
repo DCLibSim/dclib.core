@@ -6,8 +6,9 @@ using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using AtomicActions;
-using FieldQueryUtilities;
 using Models;
+using QueryServices.Cards;
+using QueryServices.Characters;
 using StateServices;
 
 /// <summary>
@@ -15,8 +16,8 @@ using StateServices;
 /// </summary>
 internal sealed class GameplayService
 {
-    private readonly ICardQueryService cardQueryService;
-    private readonly CharacterQueryService characterQueryService;
+    private readonly IQueryCardService queryCardService;
+    private readonly QueryCharacterService queryCharacterService;
     private readonly IDigivolutionService digivolutionService;
     private readonly IGameStateService gameStateService;
     private readonly IAbilityService abilityService;
@@ -24,16 +25,16 @@ internal sealed class GameplayService
     private readonly MoveZoneService moveZoneService;
 
     public GameplayService(
-        ICardQueryService cardQueryService,
-        CharacterQueryService characterQueryService,
+        IQueryCardService queryCardService,
+        QueryCharacterService queryCharacterService,
         IDigivolutionService digivolutionService,
         IGameStateService gameStateService,
         IAbilityService abilityService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
         MoveZoneService moveZoneService)
     {
-        this.cardQueryService = cardQueryService;
-        this.characterQueryService = characterQueryService;
+        this.queryCardService = queryCardService;
+        this.queryCharacterService = queryCharacterService;
         this.digivolutionService = digivolutionService;
         this.gameStateService = gameStateService;
         this.abilityService = abilityService;
@@ -49,7 +50,7 @@ internal sealed class GameplayService
             return false;
         }
         
-        var cardController = cardQueryService.GetController(card);
+        var cardController = queryCardService.GetController(card);
         
         // Get the (active) digivolution conditions belonging to the card.
         var digivolutionConditions = digivolutionService.GetDigivolutionConditions(card, reasonModifier, character, reasonAbility)
@@ -119,7 +120,7 @@ internal sealed class GameplayService
             TriggerEvent = TriggerEvent.Digivolved,
             ReasonAbility = digivolveCondition.AbilityIdentifier,
             ReasonPlayer = reasonAbility is null ? reasonPlayer : null, // If the reason ability is populated let the ability service determine the reason player.
-            TargetPlayer = characterQueryService.GetController(character),
+            TargetPlayer = queryCharacterService.GetController(character),
             TargetCards = [card.GlobalId],
             TargetCharacters = [character.CharacterIdentifier],
             EventReason = digivolveEventReason
@@ -132,13 +133,13 @@ internal sealed class GameplayService
         var reasonAbility = abilityService.GetCurrentActivatingAbility();
         var successfulPlays = 0;
         var targets = new List<GameCharacterId>();
-        var playableCards = gameCards.Where(cardQueryService.CardIsPlayable);
+        var playableCards = gameCards.Where(queryCardService.CardIsPlayable);
         if (!playableCards.Any())
         {
             return 0;
         }
 
-        var totalMemoryCost = playableCards.Sum(c => cardQueryService.GetCardPlayCost(c) ?? 0);
+        var totalMemoryCost = playableCards.Sum(c => queryCardService.GetCardPlayCost(c) ?? 0);
 
         // TODO: Trigger immediate effects.
 

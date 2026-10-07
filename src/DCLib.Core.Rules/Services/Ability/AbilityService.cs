@@ -6,7 +6,7 @@ using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
-using FieldQueryUtilities;
+using QueryServices.Abilities;
 using StateServices;
 
 internal sealed partial class AbilityService : IAbilityService

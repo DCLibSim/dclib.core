@@ -5,12 +5,12 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.AtomicActions;
-using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
 using NSubstitute;
+using QueryServices.Cards;
 using Services.Ability;
 using StateServices;
 using Xunit;
@@ -60,7 +60,7 @@ public class AppliedEffectsShould
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Procedure);
         abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbilityId, (_, _, character, _, _) => character == baseCharacterId);
@@ -92,7 +92,7 @@ public class AppliedEffectsShould
 
         // Sanity check - digivolution is blocked while CannotDigivolve applies.
         var actionsWhileBlocked = await playerActionService.GetOpenGameActions(player);
-        Assert.DoesNotContain(actionsWhileBlocked, a => a is DigivolveCardAction);
+        Assert.DoesNotContain(actionsWhileBlocked, a => a is ProcedureCardAction);
 
         // Act - the ability granting CannotDigivolve stops being satisfied.
         cannotDigivolveState.IsActive = false;
@@ -110,7 +110,7 @@ public class AppliedEffectsShould
         // CannotDigivolve entry would have lingered on baseCharacterId and this
         // assertion would still fail.
         var actionsAfterUnblocked = await playerActionService.GetOpenGameActions(player);
-        Assert.Contains(actionsAfterUnblocked, a => a is DigivolveCardAction);
+        Assert.Contains(actionsAfterUnblocked, a => a is ProcedureCardAction);
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public class AppliedEffectsShould
         };
         var digivolutionCardIdA = puzzleHandler.AddCardToLocation(player, digivolutionCardA, Location.Hand);
         var digivolveAbilityIdA = abilityService.CreateAbility(digivolutionCardIdA);
-        abilityService.SetAbilityType(digivolveAbilityIdA, AbilityType.Digivolve);
+        abilityService.SetAbilityType(digivolveAbilityIdA, AbilityType.Procedure);
         abilityService.SetEffect(digivolveAbilityIdA, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbilityIdA, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbilityIdA, (_, _, character, _, _) => character == characterIdA);
@@ -184,7 +184,7 @@ public class AppliedEffectsShould
         };
         var digivolutionCardIdB = puzzleHandler.AddCardToLocation(player, digivolutionCardB, Location.Hand);
         var digivolveAbilityIdB = abilityService.CreateAbility(digivolutionCardIdB);
-        abilityService.SetAbilityType(digivolveAbilityIdB, AbilityType.Digivolve);
+        abilityService.SetAbilityType(digivolveAbilityIdB, AbilityType.Procedure);
         abilityService.SetEffect(digivolveAbilityIdB, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbilityIdB, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbilityIdB, (_, _, character, _, _) => character == characterIdB);
@@ -211,8 +211,8 @@ public class AppliedEffectsShould
 
         // Assert - A is blocked, B is not affected by A's applied effect.
         var availableActions = await playerActionService.GetOpenGameActions(player);
-        Assert.DoesNotContain(availableActions, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardIdA);
-        Assert.Contains(availableActions, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardIdB);
+        Assert.DoesNotContain(availableActions, a => a is ProcedureCardAction da && da.GameCardId == digivolutionCardIdA);
+        Assert.Contains(availableActions, a => a is ProcedureCardAction da && da.GameCardId == digivolutionCardIdB);
     }
 
     [Fact]
@@ -254,7 +254,7 @@ public class AppliedEffectsShould
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Procedure);
         abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbilityId, (_, _, character, _, _) => character == baseCharacterId);
@@ -290,21 +290,21 @@ public class AppliedEffectsShould
         gameStateRepository.IncrementPhaseStep();
 
         // Sanity check - blocked with both sources active.
-        Assert.DoesNotContain(await playerActionService.GetOpenGameActions(player), a => a is DigivolveCardAction);
+        Assert.DoesNotContain(await playerActionService.GetOpenGameActions(player), a => a is ProcedureCardAction);
 
         // Act - deactivate only the first source.
         firstSource.IsActive = false;
         gameStateRepository.IncrementPhaseStep(); // NOTE: see poke caveat above.
 
         // Assert - still blocked, because the second source is still active.
-        Assert.DoesNotContain(await playerActionService.GetOpenGameActions(player), a => a is DigivolveCardAction);
+        Assert.DoesNotContain(await playerActionService.GetOpenGameActions(player), a => a is ProcedureCardAction);
 
         // Act - deactivate the second source too.
         secondSource.IsActive = false;
         gameStateRepository.IncrementPhaseStep();
 
         // Assert - now unblocked, since no active source remains.
-        Assert.Contains(await playerActionService.GetOpenGameActions(player), a => a is DigivolveCardAction);
+        Assert.Contains(await playerActionService.GetOpenGameActions(player), a => a is ProcedureCardAction);
     }
 
     [Fact]
@@ -359,7 +359,7 @@ public class AppliedEffectsShould
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Procedure);
         abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbilityId, (_, _, character, _, _) => character == baseCharacterId);
@@ -405,7 +405,7 @@ public class AppliedEffectsShould
         // And the player-visible consequence matches: digivolution is blocked
         // without needing a separate action or phase step first.
         var availableActions = await playerActionService.GetOpenGameActions(player);
-        Assert.DoesNotContain(availableActions, a => a is DigivolveCardAction);
+        Assert.DoesNotContain(availableActions, a => a is ProcedureCardAction);
     }
 
     [Fact]
@@ -448,7 +448,7 @@ public class AppliedEffectsShould
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Procedure);
         abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbilityId, (_, _, character, _, _) => character == targetCharacterId);
@@ -477,14 +477,14 @@ public class AppliedEffectsShould
         gameStateRepository.IncrementPhaseStep();
 
         var actionsWhileBlocked = await playerActionService.GetOpenGameActions(player);
-        Assert.DoesNotContain(actionsWhileBlocked, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
+        Assert.DoesNotContain(actionsWhileBlocked, a => a is ProcedureCardAction da && da.GameCardId == digivolutionCardId);
 
         Assert.True(moveZoneService.MoveCharacterBetweenField(
             gameCharacterRepository.Get(targetCharacterId)!,
             Location.BreedingArea));
 
         var actionsAfterTargetMoves = await playerActionService.GetOpenGameActions(player);
-        Assert.Contains(actionsAfterTargetMoves, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
+        Assert.Contains(actionsAfterTargetMoves, a => a is ProcedureCardAction da && da.GameCardId == digivolutionCardId);
     }
 
     [Fact]
@@ -499,7 +499,7 @@ public class AppliedEffectsShould
         var playerActionService = setup.GetRequiredService<PlayerActionService>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var cardQueryService = setup.GetRequiredService<IQueryCardService>();
 
         puzzleHandler.InitializeDuelPuzzle();
 
@@ -565,7 +565,7 @@ public class AppliedEffectsShould
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Procedure);
         abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbilityId, (_, _, character, _, _) => character == copySourceCharacterId);
@@ -602,7 +602,7 @@ public class AppliedEffectsShould
         Assert.Equal(copiedSourceCardId, copiedAbility.Handler.Value);
 
         var actionsWhileBlocked = await playerActionService.GetOpenGameActions(player);
-        Assert.DoesNotContain(actionsWhileBlocked, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
+        Assert.DoesNotContain(actionsWhileBlocked, a => a is ProcedureCardAction da && da.GameCardId == digivolutionCardId);
 
         Assert.True(moveZoneService.MoveCharacterBetweenField(
             characterRepository.Get(copySourceCharacterId)!,
@@ -610,7 +610,7 @@ public class AppliedEffectsShould
         gameStateRepository.IncrementPhaseStep();
 
         var actionsAfterMove = await playerActionService.GetOpenGameActions(player);
-        Assert.Contains(actionsAfterMove, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
+        Assert.Contains(actionsAfterMove, a => a is ProcedureCardAction da && da.GameCardId == digivolutionCardId);
     }
 
     [Fact]
@@ -675,7 +675,7 @@ public class AppliedEffectsShould
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
         var digivolveAbilityId = abilityService.CreateAbility(digivolutionCardId);
-        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Digivolve);
+        abilityService.SetAbilityType(digivolveAbilityId, AbilityType.Procedure);
         abilityService.SetEffect(digivolveAbilityId, AppliedEffect.Digivolve);
         abilityService.SetCondition(digivolveAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(digivolveAbilityId, (_, _, character, _, _) => character == targetCharacterId);
@@ -706,7 +706,7 @@ public class AppliedEffectsShould
         gameStateRepository.IncrementPhaseStep();
 
         var actionsWhileBlocked = await playerActionService.GetOpenGameActions(player);
-        Assert.DoesNotContain(actionsWhileBlocked, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
+        Assert.DoesNotContain(actionsWhileBlocked, a => a is ProcedureCardAction da && da.GameCardId == digivolutionCardId);
 
         Assert.True(moveZoneService.MoveCharacterBetweenField(
             gameCharacterRepository.Get(targetCharacterId)!,
@@ -714,7 +714,7 @@ public class AppliedEffectsShould
         gameStateRepository.IncrementPhaseStep();
 
         var actionsAfterTargetMoves = await playerActionService.GetOpenGameActions(player);
-        Assert.Contains(actionsAfterTargetMoves, a => a is DigivolveCardAction da && da.GameCardId == digivolutionCardId);
+        Assert.Contains(actionsAfterTargetMoves, a => a is ProcedureCardAction da && da.GameCardId == digivolutionCardId);
     }
 
     /// <summary>

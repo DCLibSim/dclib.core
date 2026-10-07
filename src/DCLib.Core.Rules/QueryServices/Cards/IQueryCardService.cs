@@ -1,12 +1,14 @@
-namespace DCLib.Core.Rules.FieldQueryUtilities;
+namespace DCLib.Core.Rules.QueryServices.Cards;
 
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.StateServices;
 
 /// <summary>
-/// Provides internal card queries and card creation operations.
+/// A service for querying information about a character.
+/// It uses information from a <see cref="IAppliedEffectService"/> in order to get information.
 /// </summary>
-internal interface ICardQueryService
+internal interface IQueryCardService
 {
     /// <summary>
     /// Checks if a card can be played.

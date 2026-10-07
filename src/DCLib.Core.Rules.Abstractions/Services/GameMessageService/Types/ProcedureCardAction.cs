@@ -7,18 +7,18 @@ using Models;
 /// </summary>
 /// <param name="GameCardId">The card that is being digivolved into.</param>
 /// <param name="GameCharacterId">The character that will be digivolved from.</param>
-public sealed record DigivolveCardAction(GameCardId GameCardId, GameCharacterId GameCharacterId) : IGameStateAction
+public sealed record ProcedureCardAction(GameCardId GameCardId, GameCharacterId? GameCharacterId) : IGameStateAction
 {
     /// <inheritdoc/>
-    public GameStateActionType ActionType { get; init; } = GameStateActionType.Digivolve;
+    public GameStateActionType ActionType { get; init; } = GameStateActionType.Procedure;
 
     /// <summary>
-    /// The Digimon card that the player can digivolve into.
+    /// The Digimon card that the player is performing the action from.
     /// </summary>
     public Guid Identifier { get; init; } = (Guid) GameCardId;
 
     /// <summary>
-    /// The Digimon or Tamer character that the <see cref="Identifier"/> card can digivolve onto.
+    /// The Digimon or Tamer character that the <see cref="Identifier"/> card can target with the procedure onto.
     /// </summary>
     public Guid? SecondaryTarget { get; } = (Guid) GameCharacterId;
 }

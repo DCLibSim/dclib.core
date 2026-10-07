@@ -105,7 +105,7 @@ internal partial class AbilityRepository
             case AbilityType.Immediate:
                 immediateAbilities.Remove(registered);  
                 break;
-            case AbilityType.Digivolve:
+            case AbilityType.Procedure:
                 digivolveAbilities.Remove(registered);
                 break;
             case AbilityType.Counter:
@@ -138,7 +138,7 @@ internal partial class AbilityRepository
             case AbilityType.Immediate:
                 immediateAbilities.Add(registered);   
                 break;
-            case AbilityType.Digivolve:
+            case AbilityType.Procedure:
                 digivolveAbilities.Add(registered);
                 break;
             case AbilityType.Counter:

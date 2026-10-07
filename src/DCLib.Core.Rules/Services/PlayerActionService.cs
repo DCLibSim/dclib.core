@@ -6,8 +6,9 @@ using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService.Types;
 using Abstractions.Types;
-using FieldQueryUtilities;
 using Models;
+using QueryServices.Cards;
+using QueryServices.Field;
 using StateServices;
 
 /// <summary>
@@ -18,7 +19,7 @@ internal sealed class PlayerActionService
     private readonly IAbilityService abilityService;
     private readonly AttackService attackService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
-    private readonly ICardQueryService cardQueryService;
+    private readonly IQueryCardService queryCardService;
     private readonly IDigivolutionService digivolutionService;
     private readonly IGameStateService gameStateService;
     private readonly IManualAbilityService manualAbilityService;
@@ -29,7 +30,7 @@ internal sealed class PlayerActionService
         IAbilityService abilityService,
         AttackService attackService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
-        ICardQueryService cardQueryService,
+        IQueryCardService queryCardService,
         IDigivolutionService digivolutionService,
         IGameStateService gameStateService,
         IManualAbilityService manualAbilityService,
@@ -39,7 +40,7 @@ internal sealed class PlayerActionService
         this.abilityService = abilityService;
         this.attackService = attackService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
-        this.cardQueryService = cardQueryService;
+        this.queryCardService = queryCardService;
         this.digivolutionService = digivolutionService;
         this.gameStateService = gameStateService;
         this.manualAbilityService = manualAbilityService;
@@ -98,7 +99,7 @@ internal sealed class PlayerActionService
     {
         // Get list of cards that can currently be played from hand.
         var cardsToPlay = queryFieldService.GetMatchingCards(
-            filter: c => cardQueryService.CardIsPlayable(c),
+            filter: c => queryCardService.CardIsPlayable(c),
             referencePlayer: player,
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,
@@ -121,7 +122,7 @@ internal sealed class PlayerActionService
             .SelectMany(c => charactersCanDigivolve
                 .Where(ch => gameplayService.CanDigivolveAnyCondition(c, ch, null))
                 .Select(ch => (Card: c, Character: ch)));
-        var digivolveableCards = cardsCanDigivolve.Select(cch => new DigivolveCardAction(
+        var digivolveableCards = cardsCanDigivolve.Select(cch => new ProcedureCardAction(
             cch.Card.GlobalId,
             cch.Character.CharacterIdentifier));
         

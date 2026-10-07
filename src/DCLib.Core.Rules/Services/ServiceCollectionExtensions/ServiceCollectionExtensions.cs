@@ -2,9 +2,10 @@
 
 using Ability;
 using AtomicActions;
-using FieldQueryUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using QueryServices;
+using QueryServices.Cards;
 using StateServices;
 
 /// <summary>
@@ -24,12 +25,11 @@ public static class ServiceCollectionExtensions
         serviceBuilder.RegisterAtomicActionServices();
         
         serviceBuilder.TryAddScoped<IAbilityService, AbilityService>();
-        serviceBuilder.TryAddScoped<ICardQueryService, CardQueryService>();
+        serviceBuilder.TryAddScoped<IQueryCardService, QueryCardService>();
         serviceBuilder.TryAddScoped<IGameStateService, GameStateService>();
         serviceBuilder.TryAddScoped<GameplayService>();
         serviceBuilder.TryAddScoped<ITurnService, TurnService>();
         serviceBuilder.TryAddScoped<PlayerActionService>();
-        serviceBuilder.TryAddScoped<IDigivolutionService, DigivolutionService>();
         serviceBuilder.TryAddScoped<QuickActivateService>();
         return serviceBuilder;
     }

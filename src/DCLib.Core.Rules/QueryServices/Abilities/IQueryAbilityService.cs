@@ -1,9 +1,9 @@
-namespace DCLib.Core.Rules.FieldQueryUtilities;
+namespace DCLib.Core.Rules.QueryServices.Abilities;
 
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Models;
-using Repositories.EffectFlagRepository.Models;
+using DCLib.Core.Rules.Repositories.EffectFlagRepository.Models;
 
 internal interface IQueryAbilityService
 {

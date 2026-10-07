@@ -3,9 +3,10 @@ namespace DCLib.Core.Rules.StateServices;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
+using QueryServices.Abilities;
+using QueryServices.Field;
 using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;
@@ -313,8 +314,8 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             activatedPersistentAbilities.Add(ability.AbilityIdentifier, gameStateVersionCache);
         }
         
-        // If the ability does not have a field effect, then it will only ever apply to itself.
-        if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field))
+        // If the ability does not have a field effect or does not have a Target, then it will only ever apply to itself.
+        if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field) || ability.Target is null)
         {
             service.GetHandler(ability).Match(
                 card => AddAppliedEffectToCard(ability.AbilityIdentifier, card),

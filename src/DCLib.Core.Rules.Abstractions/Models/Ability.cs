@@ -149,7 +149,7 @@ public class Ability
     /// <summary>
     /// Used by continuous abilities to check if applies to a specific card, character, player, or ability.
     /// </summary>
-    public TargetFunc Target { get; set; } = DefaultFunctions.DefaultTargetFunction;
+    public TargetFunc? Target { get; set; } = null;
 
     /// <summary>
     /// Used by continuous abilities to filter down which locations to get cards or characters from.

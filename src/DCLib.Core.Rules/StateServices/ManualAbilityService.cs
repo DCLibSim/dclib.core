@@ -1,9 +1,9 @@
 namespace DCLib.Core.Rules.StateServices;
 
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
+using QueryServices.Abilities;
 
 internal interface IManualAbilityService
 {

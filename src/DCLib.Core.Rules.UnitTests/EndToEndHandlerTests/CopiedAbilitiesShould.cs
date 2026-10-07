@@ -8,7 +8,6 @@ using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.AtomicActions;
-using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
@@ -16,6 +15,7 @@ using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.StateServices;
 using NSubstitute;
+using QueryServices.Cards;
 using Xunit;
 
 public class CopiedAbilitiesShould
@@ -30,7 +30,7 @@ public class CopiedAbilitiesShould
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var cardQueryService = setup.GetRequiredService<IQueryCardService>();
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         setup.GetRequiredService<PlayerActionService>();
@@ -153,7 +153,7 @@ public class CopiedAbilitiesShould
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var cardQueryService = setup.GetRequiredService<IQueryCardService>();
         var manualAbilityService = setup.GetRequiredService<IManualAbilityService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
@@ -291,7 +291,7 @@ public class CopiedAbilitiesShould
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var cardQueryService = setup.GetRequiredService<IQueryCardService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
         var manualAbilityService = setup.GetRequiredService<IManualAbilityService>();
@@ -453,7 +453,7 @@ public class CopiedAbilitiesShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var cardQueryService = setup.GetRequiredService<IQueryCardService>();
         var player = new Player(0);
 
         puzzleHandler.InitializeDuelPuzzle();
@@ -576,7 +576,7 @@ public class CopiedAbilitiesShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var cardQueryService = setup.GetRequiredService<IQueryCardService>();
         var manualAbilityService = setup.GetRequiredService<IManualAbilityService>();
         var player = new Player(0);
 
@@ -826,7 +826,7 @@ public class CopiedAbilitiesShould
         var triggerService = setup.GetRequiredService<ITriggeredAbilityStackService>();
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var cardQueryService = setup.GetRequiredService<IQueryCardService>();
         var player = new Player(0);
         puzzleHandler.InitializeDuelPuzzle();
         puzzleHandler.InitializeDuelPuzzle();
@@ -936,7 +936,7 @@ public class CopiedAbilitiesShould
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var cardQueryService = setup.GetRequiredService<IQueryCardService>();
         var player = new Player(0);
 
         puzzleHandler.InitializeDuelPuzzle();

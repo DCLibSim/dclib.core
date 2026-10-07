@@ -3,10 +3,11 @@ namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Services.Ability;
+using QueryServices.Abilities;
+using QueryServices.Cards;
 using Xunit;
 
 public class AbilityTypeModifierShould
@@ -82,7 +83,7 @@ public class AbilityTypeModifierShould
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
-        setup.GetRequiredService<ICardQueryService>();
+        setup.GetRequiredService<IQueryCardService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();

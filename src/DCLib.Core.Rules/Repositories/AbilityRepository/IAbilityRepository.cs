@@ -169,12 +169,6 @@ internal interface IAbilityRepository
     public IEnumerable<RegisteredAbility> GetCounterAbiilities();
 
     /// <summary>
-    /// Gets all digivolution condition abilities in the repository.
-    /// </summary>
-    /// <returns>An enumerable of all digivolution abilities.</returns>
-    public IEnumerable<RegisteredAbility> GetDigivolutionAbilities();
-
-    /// <summary>
     /// Gets the description for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
@@ -249,6 +243,12 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The operational override function, or null if not set.</returns>
     public OptionalOverrideFunc? GetOptionalOverride(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets all procedure condition abilities in the repository.
+    /// </summary>
+    /// <returns>An enumerable of all procedure abilities.</returns>
+    public IEnumerable<RegisteredAbility> GetProcedureAbilities();
 
     /// <summary>
     /// Gets the properties for the specified ability.

@@ -1,15 +1,19 @@
-namespace DCLib.Core.Rules.FieldQueryUtilities;
+namespace DCLib.Core.Rules.QueryServices.Characters;
 
-using Abstractions.Models;
-using Abstractions.Types;
-using Data.Types;
-using Repositories.GameCardRepository;
-using Repositories.GameCharacterRepository;
-using Repositories.GameFieldRepository;
-using Repositories.GameStateRepository;
-using StateServices;
+using DCLib.Core.Data.Types;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Repositories.GameCardRepository;
+using DCLib.Core.Rules.Repositories.GameCharacterRepository;
+using DCLib.Core.Rules.Repositories.GameFieldRepository;
+using DCLib.Core.Rules.Repositories.GameStateRepository;
+using DCLib.Core.Rules.StateServices;
 
-internal sealed class CharacterQueryService
+/// <summary>
+/// A service for querying information about a character.
+/// It uses information from a <see cref="IAppliedEffectService"/> in order to get information.
+/// </summary>
+internal sealed class QueryCharacterService
 {
     private readonly IAppliedEffectService appliedEffectService;
     private readonly IGameCardRepository cardRepository;
@@ -17,7 +21,7 @@ internal sealed class CharacterQueryService
     private readonly IGameFieldRepository gameFieldRepository;
     private IGameStateRepository gameStateRepository;
 
-    public CharacterQueryService(
+    public QueryCharacterService(
         IAppliedEffectService appliedEffectService,
         IGameCardRepository cardRepository,
         IGameCharacterRepository characterRepository,

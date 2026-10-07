@@ -18,10 +18,9 @@ public enum GameStateActionType
     /// </summary>
     Play = 1,
     /// <summary>
-    /// An action where the player can Digivolve into a Digimon card.
-    /// Associated with a <see cref="GameCardId"/>.
+    /// An action where the player can perform a Prcoedure between a Card and a Character.
     /// </summary>
-    Digivolve = 2,
+    Procedure = 2,
     /// <summary>
     /// An action where the player can activate an Ability.
     /// Associated with a <see cref="AbilityId"/>.
