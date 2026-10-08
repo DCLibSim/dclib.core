@@ -55,7 +55,7 @@ internal interface IAppliedEffectService
     /// <param name="card">The card to query.</param>
     /// <param name="appliedEffect">The type of applied effect to filter on.</param>
     /// <returns>The ability identifier of the most recent ability applying the specified effect, or null if none are active.</returns>
-    public RegisteredAbility? GetLastAppliedEffectsForCard(GameCard card, AppliedEffect appliedEffect);
+    public RegisteredAbility? GetLastAppliedEffectsForCard(GameCardId card, AppliedEffect appliedEffect);
 
     /// <summary>
     /// Gets the most recently applied continuous ability of a specific effect type on the specified character.
@@ -63,7 +63,7 @@ internal interface IAppliedEffectService
     /// <param name="character">The character to query.</param>
     /// <param name="appliedEffect">The type of applied effect to filter on.</param>
     /// <returns>The ability identifier of the most recent ability applying the specified effect, or null if none are active.</returns>
-    public RegisteredAbility? GetLastAppliedEffectsForCharacter(GameCharacter character, AppliedEffect appliedEffect);
+    public RegisteredAbility? GetLastAppliedEffectsForCharacter(GameCharacterId character, AppliedEffect appliedEffect);
 
     /// <summary>
     /// Gets the most recently applied continuous ability of a specific effect type affecting the specified player.
@@ -190,18 +190,18 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             : [];
     }
     
-    public RegisteredAbility? GetLastAppliedEffectsForCard(GameCard card, AppliedEffect appliedEffect)
+    public RegisteredAbility? GetLastAppliedEffectsForCard(GameCardId card, AppliedEffect appliedEffect)
     {
         UpdateAppliedEffects();
-        var abilities = GetAppliedEffectsForCard(card.GlobalId, appliedEffect).ToArray();
-        return abilities.Length > 0 ? GetPrioritisedAppliedEffect(card.GlobalId, abilities) : null;
+        var abilities = GetAppliedEffectsForCard(card, appliedEffect).ToArray();
+        return abilities.Length > 0 ? GetPrioritisedAppliedEffect(card, abilities) : null;
     }
     
-    public RegisteredAbility? GetLastAppliedEffectsForCharacter(GameCharacter character, AppliedEffect appliedEffect)
+    public RegisteredAbility? GetLastAppliedEffectsForCharacter(GameCharacterId character, AppliedEffect appliedEffect)
     {
         UpdateAppliedEffects();
-        var abilities = GetAppliedEffectsForCharacter(character.CharacterIdentifier, appliedEffect).ToArray();
-        return abilities.Length > 0 ? GetPrioritisedAppliedEffect(character.CharacterIdentifier, abilities) : null;
+        var abilities = GetAppliedEffectsForCharacter(character, appliedEffect).ToArray();
+        return abilities.Length > 0 ? GetPrioritisedAppliedEffect(character, abilities) : null;
     }
     
     public RegisteredAbility? GetLastAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect)

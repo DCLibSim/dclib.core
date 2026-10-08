@@ -56,7 +56,7 @@ internal sealed class QueryCharacterService
         }
 
         // Check if a new DP value is being created which overrides the existing DP value from the card.
-        var createDpEffect = appliedEffectService.GetLastAppliedEffectsForCharacter(character, AppliedEffect.CreateOriginalDp);
+        var createDpEffect = appliedEffectService.GetLastAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.CreateOriginalDp);
         var createDpValue = createDpEffect is not null && createDpEffect.Value is not null
             ? appliedEffectService.GetAbilityValue(createDpEffect, null, character.CharacterIdentifier, null, null)
             : null; 
@@ -75,7 +75,7 @@ internal sealed class QueryCharacterService
         // Check if the Digimon has had its original DP changed.
         // If the changeDpValue is null then we should use the card's original DP.
         // If the changeDpValue is less than 0, then we treat it as having that much original DP.
-        var changeDpEffect = appliedEffectService.GetLastAppliedEffectsForCharacter(character, AppliedEffect.ChangeOriginalDp);
+        var changeDpEffect = appliedEffectService.GetLastAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.ChangeOriginalDp);
         var changeDpValue = changeDpEffect is not null
             ? appliedEffectService.GetAbilityValue(changeDpEffect, null, character.CharacterIdentifier, null, null)
             : null;

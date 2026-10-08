@@ -47,7 +47,7 @@ internal sealed class PuzzleHandlerMockCreation
         TargetFunc? target = null,
         AbilityTypeModifier abilityTypeModifier = AbilityTypeModifier.None,
         TriggerEvent triggerEvent = TriggerEvent.Digivolved,
-        Reason reasonModifier = Reason.None,
+        Reason reasonModifier = Reason.NormalDigivolve,
         ConditionFunc? condition = null)
     {
         var abilityService = this.GetRequiredService<IAbilityService>();
@@ -60,12 +60,20 @@ internal sealed class PuzzleHandlerMockCreation
         abilityService.SetAbilityType(abilityId, AbilityType.Procedure);
         abilityService.SetAbilityTypeModifier(abilityId, abilityTypeModifier);
         abilityService.SetEvent(abilityId, triggerEvent);
-        abilityService.SetEffect(abilityId, AppliedEffect.Digivolve);
-        abilityService.SetReasonModifier(abilityId, reasonModifier);
+        abilityService.SetReasonModifier(abilityId, reasonModifier | Reason.Digivolve);
         abilityService.SetLocation(abilityId, Location.Hand);
         abilityService.SetTargetLocation(abilityId, Location.BattleArea | Location.BreedingArea, Location.Unknown);
         abilityService.SetCondition(abilityId, condition ?? ((_, _, _, _, _, _, _, _) => true));
-        abilityService.SetTarget(abilityId, target ?? ((_, _, character, _, _) => character.HasValue));
+        abilityService.SetTarget(abilityId, target ?? ((_, _, character, _, _) =>
+        {
+            if (!character.HasValue)
+            {
+                return false;
+            }
+            
+            // Make sure that the cannnot digivolve effect is not applied on the character.
+            return appliedEffectService.GetLastAppliedEffectsForCharacter(character.Value, AppliedEffect.CannotDigivolve) is null;
+        }));
         abilityService.SetValue(abilityId, (_, _, _, _, _) => memoryCost);
 
         abilityService.SetOperation(abilityId, (_, user, _, targetCharacters, _, _, _) =>
