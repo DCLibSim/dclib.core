@@ -64,7 +64,7 @@ internal sealed class PuzzleHandlerMockCreation
         abilityService.SetLocation(abilityId, Location.Hand);
         abilityService.SetTargetLocation(abilityId, Location.BattleArea | Location.BreedingArea, Location.Unknown);
         abilityService.SetCondition(abilityId, condition ?? ((_, _, _, _, _, _, _, _) => true));
-        abilityService.SetTarget(abilityId, target ?? ((_, _, character, _, _) =>
+        abilityService.SetTarget(abilityId, ((self, card, character, player, targetEffect) =>
         {
             if (!character.HasValue)
             {
@@ -72,7 +72,8 @@ internal sealed class PuzzleHandlerMockCreation
             }
             
             // Make sure that the cannnot digivolve effect is not applied on the character.
-            return appliedEffectService.GetLastAppliedEffectsForCharacter(character.Value, AppliedEffect.CannotDigivolve) is null;
+            return appliedEffectService.GetLastAppliedEffectsForCharacter(character.Value, AppliedEffect.CannotDigivolve) is null
+                && (target is null || target(self, card, character, player, targetEffect));
         }));
         abilityService.SetValue(abilityId, (_, _, _, _, _) => memoryCost);
 
