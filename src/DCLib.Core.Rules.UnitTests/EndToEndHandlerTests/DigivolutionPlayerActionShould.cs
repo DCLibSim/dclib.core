@@ -23,7 +23,6 @@ public class DigivolutionPlayerActionShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var abilityService = setup.GetRequiredService<IAbilityService>();
         var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
 
         // Initialize game state
@@ -96,7 +95,6 @@ public class DigivolutionPlayerActionShould
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
-        var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
 
         // Initialize game state
@@ -146,7 +144,6 @@ public class DigivolutionPlayerActionShould
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
-        var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var procedureService = setup.GetRequiredService<IProcedureService>();
@@ -296,7 +293,6 @@ public class DigivolutionPlayerActionShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var abilityService = setup.GetRequiredService<IAbilityService>();
         var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
 
         // Initialize game state
@@ -402,9 +398,7 @@ public class DigivolutionPlayerActionShould
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
-        var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var abilityService = setup.GetRequiredService<IAbilityService>();
 
         // Initialize duel with insufficient memory
         puzzleHandler.InitializeDuelPuzzle();
@@ -574,7 +568,6 @@ public class DigivolutionPlayerActionShould
         var puzzleHandler = setup.PuzzleHandler;
         var procedureService = setup.GetRequiredService<IProcedureService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var abilityService = setup.GetRequiredService<IAbilityService>();
 
         puzzleHandler.InitializeDuelPuzzle();
 
@@ -622,7 +615,6 @@ public class DigivolutionPlayerActionShould
         var puzzleHandler = setup.PuzzleHandler;
         var procedureService = setup.GetRequiredService<IProcedureService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var abilityService = setup.GetRequiredService<IAbilityService>();
 
         puzzleHandler.InitializeDuelPuzzle();
 

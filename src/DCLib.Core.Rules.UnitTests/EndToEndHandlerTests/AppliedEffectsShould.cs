@@ -25,7 +25,6 @@ public class AppliedEffectsShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
 
         // Initialize game state
         puzzleHandler.InitializeDuelPuzzle();
