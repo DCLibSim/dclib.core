@@ -25,7 +25,7 @@ internal sealed class PlayerActionService
     private readonly IManualAbilityService manualAbilityService;
     private readonly IProcedureService procedureService;
     private readonly GameplayService gameplayService;
-    private readonly QueryFieldService queryFieldService;
+    private readonly IQueryFieldService queryFieldService;
     
     public PlayerActionService(
         IAbilityService abilityService,
@@ -36,7 +36,7 @@ internal sealed class PlayerActionService
         IManualAbilityService manualAbilityService,
         IProcedureService procedureService,
         GameplayService gameplayService,
-        QueryFieldService queryFieldService)
+        IQueryFieldService queryFieldService)
     {
         this.abilityService = abilityService;
         this.attackService = attackService;

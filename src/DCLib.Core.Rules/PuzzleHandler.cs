@@ -32,7 +32,7 @@ public sealed class PuzzleHandler
     private readonly IQueryCardService queryCardService;
     private readonly AttackService attackService;
     private readonly MoveZoneService moveZoneService;
-    private readonly QueryFieldService queryFieldService;
+    private readonly IQueryFieldService queryFieldService;
     private readonly ResetService resetService;
 
     /// <summary>
@@ -53,7 +53,7 @@ public sealed class PuzzleHandler
         this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.queryCharacterService = serviceProvider.GetRequiredService<QueryCharacterService>();
-        this.queryFieldService = serviceProvider.GetRequiredService<QueryFieldService>();
+        this.queryFieldService = serviceProvider.GetRequiredService<IQueryFieldService>();
         this.resetService = serviceProvider.GetRequiredService<ResetService>();
         this.turnService = serviceProvider.GetRequiredService<ITurnService>();
     }

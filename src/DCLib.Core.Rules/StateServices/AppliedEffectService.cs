@@ -101,7 +101,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateChangeTracker gameStateChangeTracker;
-    private readonly QueryFieldService queryFieldService;
+    private readonly IQueryFieldService queryFieldService;
 
     /// <summary>
     /// A list of registered abilities that were found to be active in the last check, used to compare which abilities are newer.
@@ -143,7 +143,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateChangeTracker gameStateChangeTracker,
-        QueryFieldService queryFieldService)
+        IQueryFieldService queryFieldService)
     {
         this.abilityRepository = abilityRepository;
         this.service = service;

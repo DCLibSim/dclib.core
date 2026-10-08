@@ -39,6 +39,12 @@ internal interface IAbilityService
     public void SetAbilityType(AbilityId abilityId, AbilityType abilityType);
     public void SetAbilityTypeModifier(AbilityId abilityId, AbilityTypeModifier modifier);
     public void SetEvent(AbilityId abilityId, TriggerEvent triggerEvent);
+    /// <summary>
+    /// Sets the reason modifier used when the ability's operation triggers game events.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="reasonModifier">The reason to associate with events caused by the ability.</param>
+    public void SetReasonModifier(AbilityId abilityId, Reason reasonModifier);
     public void SetDescription(AbilityId abilityId, StringIdentifier? description);
     public void SetLocation(AbilityId abilityId, Location location);
     public void SetTarget(AbilityId abilityId, TargetFunc target);

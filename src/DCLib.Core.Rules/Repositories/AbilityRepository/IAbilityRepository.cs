@@ -507,6 +507,13 @@ internal interface IAbilityRepository
     public void SetEvent(AbilityId abilityId, TriggerEvent value);
 
     /// <summary>
+    /// Sets the reason modifier for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The reason modifier to set.</param>
+    public void SetReasonModifier(AbilityId abilityId, ulong value);
+
+    /// <summary>
     /// Sets the active location for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>

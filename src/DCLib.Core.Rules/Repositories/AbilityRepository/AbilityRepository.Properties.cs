@@ -357,6 +357,14 @@ internal partial class AbilityRepository
         ability.Event = value;
     }
 
+    public void SetReasonModifier(AbilityId abilityId, ulong value)
+    {
+        var ability = ResolveAbility(abilityId)
+            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+
+        ability.ReasonModifier = value;
+    }
+
     // -------------------------------------------------------------------------
     // ResetInformation  (mutable; drives abilitiesToReset + abilityResetCountdown
     //                    when registered — full index rebuild required)

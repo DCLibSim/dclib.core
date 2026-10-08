@@ -148,10 +148,10 @@ internal sealed class ProcedureService : IProcedureService
         return isSatisfyCondition;
     }
 
-    public void PerformProcedure(RegisteredAbility ability, GameCharacterId? targetCharacter, bool payCost = true, RegisteredAbility? reasonAbility = null)
+    public void PerformProcedure(RegisteredAbility ability, GameCharacterId? targetCharacter, bool payCost = true)
     {
         if (ability.Operation is null || ability.Value is null
-            || (ability.Target is not null && !ability.Target(ability.AbilityIdentifier, null, targetCharacter, null, reasonAbility?.AbilityIdentifier)))
+            || (ability.Target is not null && !ability.Target(ability.AbilityIdentifier, null, targetCharacter, null, null)))
         {
             return;
         }
@@ -164,28 +164,18 @@ internal sealed class ProcedureService : IProcedureService
         // Pay the memory cost.
         if (payCost)
         {
-            if (false)
-            {
-                // If the memory cost cannot be paid, do not perform the procedure.
-                return;
-            }
-
-            var cost = ability.Value(ability.AbilityIdentifier, null, null, null, reasonAbility?.AbilityIdentifier);
+            var cost = ability.Value(ability.AbilityIdentifier, null, null, null, null);
             if (gameStateRepository.CanPayCost(handlerPlayer, cost))
             {
                 atomicActionService.PayCost(handlerPlayer, cost);
             }
         }
         
-        var result = ability.Operation(ability.AbilityIdentifier, handlerPlayer, [], targetCharacters, handlerPlayer, reasonAbility?.AbilityIdentifier, null);
+        var result = ability.Operation(ability.AbilityIdentifier, handlerPlayer, [], targetCharacters, handlerPlayer, null, null);
         if (result > 0)
         {
             // If the result is positive, the procedure is considered successful meaning we trigger the event(s).
             var eventReason = (Reason) ability.ReasonModifier;
-            if (reasonAbility is not null && !reasonAbility.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Rule))
-            {
-                eventReason |= Reason.Effect;
-            }
             
             triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
             {
@@ -194,8 +184,7 @@ internal sealed class ProcedureService : IProcedureService
                 TargetCharacters = targetCharacters,
                 TargetPlayer = handlerPlayer,
                 EventReason = eventReason,
-                ReasonPlayer = reasonAbility is not null ? queryAbilityService.GetHandlerPlayer(reasonAbility) : handlerPlayer,
-                ReasonAbility = reasonAbility?.AbilityIdentifier,
+                ReasonPlayer = handlerPlayer,
             });
         }
     }
