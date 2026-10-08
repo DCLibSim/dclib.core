@@ -20,11 +20,13 @@ internal interface IProcedureService
     /// <param name="procedureType">The type of procedure event to look for (e.g. a digivolve or link event).</param>
     /// <param name="reasonModifier">The reason the procedure must be registered with. Defaults to <see cref="Reason.None"/>.</param>
     /// <param name="reasonAbility">The ability causing the procedure, if any.</param>
+    /// <param name="calculateCost">If the memory cost of the procedure should be checked against.</param>
     /// <returns>
     /// <c>true</c> if the card has a matching procedure ability that is active, has a valid target
     /// (when one is required), and whose cost the handler's player can pay; otherwise <c>false</c>.
     /// </returns>
-    public bool CanProcedureOnAny(GameCard card, TriggerEvent procedureType, Reason reasonModifier = Reason.None, RegisteredAbility? reasonAbility = null);
+    public bool CanProcedureOnAny(GameCard card, TriggerEvent procedureType, Reason reasonModifier = Reason.None, RegisteredAbility? reasonAbility = null,
+        bool calculateCost = true);
 
     /// <summary>
     /// Determines whether a card can perform a procedure of the given type against a specific character.
@@ -34,21 +36,13 @@ internal interface IProcedureService
     /// <param name="procedureType">The type of procedure event to look for (e.g. a digivolve or link event).</param>
     /// <param name="reasonModifier">The reason the procedure must be registered with. Defaults to <see cref="Reason.None"/>.</param>
     /// <param name="reasonAbility">The ability causing the procedure, if any.</param>
+    /// <param name="calculateCost">If the memory cost of the procedure should be checked against.</param>
     /// <returns>
     /// <c>true</c> if the card has a matching procedure ability that is active, accepts
     /// <paramref name="character"/> as a target, and whose cost the handler's player can pay; otherwise <c>false</c>.
     /// </returns>
-    public bool CanProcedureOnTarget(GameCard card, GameCharacter character, TriggerEvent procedureType, Reason reasonModifier = Reason.None, RegisteredAbility? reasonAbility = null);
-
-    /// <summary>
-    /// Determines whether the handler's player can pay the memory cost of a procedure ability.
-    /// </summary>
-    /// <param name="ability">The procedure ability whose cost is checked.</param>
-    /// <returns>
-    /// <c>true</c> if the ability is a procedure with a cost and the cost can be paid;
-    /// <c>false</c> if the ability is not a procedure, has no cost definition, or the cost cannot be paid.
-    /// </returns>
-    public bool CanPayMemoryCost(RegisteredAbility ability);
+    public bool CanProcedureOnTarget(GameCard card, GameCharacter character, TriggerEvent procedureType, Reason reasonModifier = Reason.None,
+        RegisteredAbility? reasonAbility = null, bool calculateCost = true);
 
     /// <summary>
     /// Gets every procedure action currently available to be performed manually.
@@ -71,6 +65,14 @@ internal interface IProcedureService
     /// otherwise <c>false</c>.
     /// </returns>
     public bool IsActive(RegisteredAbility ability, EventProperties? eventProperties = null);
+    
+    /// <summary>
+    /// Checks that a card can link to, or continue to be linked to a character.
+    /// </summary>
+    /// <param name="gameCard">The card that is linked.</param>
+    /// <param name="gameCharacter">The character it is linked to, or linking to.</param>
+    /// <returns></returns>
+    public bool IsValidLinkTarget(GameCard gameCard, GameCharacter gameCharacter);
 
     /// <summary>
     /// Performs a procedure ability against an optional target, paying its cost and triggering any

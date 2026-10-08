@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using QueryServices.Cards;
 using QueryServices.Characters;
 using QueryServices.Field;
+using Services.Procedures;
 using StateServices;
 
 /// <summary>
@@ -34,6 +35,7 @@ public sealed class PuzzleHandler
     private readonly MoveZoneService moveZoneService;
     private readonly IQueryFieldService queryFieldService;
     private readonly ResetService resetService;
+    private readonly IProcedureService procedureService;
 
     /// <summary>
     /// Default constructor for creating a puzzle handler.
@@ -52,6 +54,7 @@ public sealed class PuzzleHandler
         this.triggeredAbilityStackService = serviceProvider.GetRequiredService<ITriggeredAbilityStackService>();
         this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
+        this.procedureService = serviceProvider.GetRequiredService<IProcedureService>();
         this.queryCharacterService = serviceProvider.GetRequiredService<QueryCharacterService>();
         this.queryFieldService = serviceProvider.GetRequiredService<IQueryFieldService>();
         this.resetService = serviceProvider.GetRequiredService<ResetService>();
@@ -537,8 +540,6 @@ public sealed class PuzzleHandler
             var allLinksToTrash = new List<GameCardId>();
             foreach (var character in charactersToTrashLinkedCards)
             {
-                // TODO: Check which links don't satisfy their link requirement before trashing all of those links and proceeding onwards.
-                
                 // If the character has a maximum link of 0, just trash all cards in its linked cards and go to the next character.
                 var maxLinks = queryCharacterService.GetMaximumLinks(character);
                 if (maxLinks <= 0)
@@ -546,16 +547,17 @@ public sealed class PuzzleHandler
                     allLinksToTrash.AddRange(character.LinkedCards);
                     continue;
                 }
-
-                // If the character's number of old links is equal to or greater than the number of linked cards to trash.
-                // Automatically add all of them to the list of links to trash.
-                var numberOfLinksToTrash = character.LinkedCards.Count - maxLinks;
+                
+                // Store linked cards to trash for this character, so we can count how many links need to be trashed to reach the link limit.
                 var cardsToTrash = new List<GameCardId>();
-                if (numberOfLinksToTrash >= character.LinkedCards.Count)
-                {
-                    cardsToTrash.AddRange(character.LinkedCards);
-                }
+                
+                // Check which links don't satisfy their link requirement before trashing all of those links and proceeding onwards.
+                var trashByCondition = character.LinkedCards
+                    .Where(linkedCard => !procedureService.IsValidLinkTarget(queryCardService.GetCardById(linkedCard), character));
+                cardsToTrash.AddRange(trashByCondition);
 
+                // Trash cards from the character until the max link limit is reached.
+                var numberOfLinksToTrash = character.LinkedCards.Count - maxLinks;
                 while (cardsToTrash.Count < numberOfLinksToTrash)
                 {
                     var cardToTrash = await gameMessageService.ChooseCard(
@@ -570,7 +572,8 @@ public sealed class PuzzleHandler
                 allLinksToTrash.AddRange(cardsToTrash);
             }
 
-            // Trash all chosen links at the same time.
+            // Trash all chosen links at the same time, remove duplicates.
+            allLinksToTrash = allLinksToTrash.ToHashSet().ToList();
             changes += moveZoneService.TrashCards(allLinksToTrash.Select(queryCardService.GetCardById), Reason.Rule);
         } while (changes > 0);
     }

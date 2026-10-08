@@ -41,7 +41,8 @@ internal sealed class ProcedureService : IProcedureService
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
-    public bool CanProcedureOnAny(GameCard card, TriggerEvent procedureType, Reason reasonModifier = Reason.None, RegisteredAbility? reasonAbility = null)
+    public bool CanProcedureOnAny(GameCard card, TriggerEvent procedureType, Reason reasonModifier = Reason.None, RegisteredAbility? reasonAbility = null,
+        bool calculateCost = true)
     {
         var eventProps = new EventProperties
         {
@@ -69,19 +70,11 @@ internal sealed class ProcedureService : IProcedureService
                     a.TargetLocation.Opponent,
                     c => IsSatisfyTarget(a, c.CharacterIdentifier, reasonAbility?.AbilityIdentifier));
             })
-            .Any(ability =>
-            {
-                if (ability.Value is null)
-                {
-                    return false;
-                }
-
-                var cost = ability.Value(ability.AbilityIdentifier, null, null, null, reasonAbility?.AbilityIdentifier);
-                return gameStateRepository.CanPayCost(queryAbilityService.GetHandlerPlayer(ability), cost);
-            });
+            .Any(a => IsSatisfyCost(a, calculateCost));
     }
-    
-    public bool CanProcedureOnTarget(GameCard card, GameCharacter character, TriggerEvent procedureType, Reason reasonModifier = Reason.None, RegisteredAbility? reasonAbility = null)
+
+    public bool CanProcedureOnTarget(GameCard card, GameCharacter character, TriggerEvent procedureType, Reason reasonModifier = Reason.None,
+        RegisteredAbility? reasonAbility = null, bool calculateCost = true)
     {
         var eventProps = new EventProperties
         {
@@ -96,29 +89,7 @@ internal sealed class ProcedureService : IProcedureService
             .Where(a => (Reason) a.ReasonModifier == reasonModifier)
             .Where(a => IsActive(a, eventProps))
             .Where(a => IsSatisfyTarget(a, character.CharacterIdentifier))
-            .Any(ability =>
-            {
-                if (ability.Value is null)
-                {
-                    return false;
-                }
-
-                var cost = ability.Value(ability.AbilityIdentifier, null, null, null, null);
-                return gameStateRepository.CanPayCost(queryAbilityService.GetHandlerPlayer(ability), cost);
-            });
-    }
-
-    public bool CanPayMemoryCost(RegisteredAbility ability)
-    {
-        if (ability.AbilityType is not AbilityType.Procedure || ability.Value is null)
-        {
-            return false;
-        }
-
-        var memoryCost = ability.Value(ability.AbilityIdentifier, null, null, null, null);
-        
-        // TODO: Check immediate abilities for memory cost reduction.
-        return gameStateRepository.CanPayCost(queryAbilityService.GetHandlerPlayer(ability), memoryCost);
+            .Any(a => IsSatisfyCost(a, calculateCost));
     }
     
     public IEnumerable<ProcedureCardAction> GetAvailableProcedures(Player player)
@@ -131,7 +102,7 @@ internal sealed class ProcedureService : IProcedureService
             // Check that the ability is active.
             .Where(ability => IsActive(ability))
             // Check that the memory for the procedure can be paid.
-            .Where(CanPayMemoryCost)
+            .Where(a => IsSatisfyCost(a))
             // Get a list of targets and create Procedure actions for them.
             .SelectMany(GetProcedureActionsFromTarget);
     }
@@ -146,6 +117,11 @@ internal sealed class ProcedureService : IProcedureService
         
         var isSatisfyCondition = queryAbilityService.IsSatisfyCondition(ability, eventProperties);
         return isSatisfyCondition;
+    }
+
+    public bool IsValidLinkTarget(GameCard gameCard, GameCharacter gameCharacter)
+    {
+        return CanProcedureOnTarget(gameCard, gameCharacter, TriggerEvent.Linked, Reason.None, null, false);
     }
 
     public void PerformProcedure(RegisteredAbility ability, GameCharacterId? targetCharacter, bool payCost = true)
@@ -213,5 +189,25 @@ internal sealed class ProcedureService : IProcedureService
         }
         
         return ability.Target(ability.AbilityIdentifier, null, targetCharacter, null, reasonAbility);
+    }
+
+    private bool IsSatisfyCost(RegisteredAbility ability, bool calculateCost = true)
+    {
+        // All procedures should have a value either as a function or integer, if it's not got one it's invalid so don't allow it through.
+        if (ability.Value is null)
+        {
+            return false;
+        }
+                
+        // If we aren't calculating the memory cost for this procedure, skip this check.
+        if (!calculateCost)
+        {
+            return true;
+        }
+
+        // TODO: Check immediate abilities for changes in memory cost.
+        
+        var cost = ability.Value(ability.AbilityIdentifier, null, null, null, null);
+        return gameStateRepository.CanPayCost(queryAbilityService.GetHandlerPlayer(ability), cost);
     }
 }
