@@ -108,14 +108,17 @@ internal sealed class PuzzleHandlerMockCreation
         return abilityId;
     }
 
-    public void ChooseProcedureActionOnce(AbilityId? procedureAbilityId = null)
+    public void ChooseProcedureActionOnce(
+        Action<IEnumerable<IGameStateAction>> captureActions,
+        AbilityId? procedureAbilityId = null)
     {
         var chooseProcedure = true;
         this.MockGameMessageService
             .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
             .Returns(callInfo =>
             {
-                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
+                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1).ToArray();
+                captureActions(actions);
                 if (chooseProcedure)
                 {
                     var procedureAction = actions
@@ -129,6 +132,18 @@ internal sealed class PuzzleHandlerMockCreation
                 }
 
                 return actions.First();
+            });
+    }
+
+    public void CaptureOpenGameStateActionsOnce(Action<IEnumerable<IGameStateAction>> captureActions)
+    {
+        this.MockGameMessageService
+            .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1).ToArray();
+                captureActions(actions);
+                return actions.FirstOrDefault(action => action is PassTurnAction) ?? actions.First();
             });
     }
 

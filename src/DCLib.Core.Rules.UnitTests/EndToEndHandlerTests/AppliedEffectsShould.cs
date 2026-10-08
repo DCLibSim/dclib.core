@@ -9,7 +9,6 @@ using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using DCLib.Core.Rules.Services;
 using QueryServices.Cards;
 using Services.Ability;
 using StateServices;
@@ -26,7 +25,6 @@ public class AppliedEffectsShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var playerActionService = setup.GetRequiredService<PlayerActionService>();
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
 
         // Initialize game state
@@ -79,29 +77,26 @@ public class AppliedEffectsShould
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
 
-        // Procedure actions are offered, but the operation must stop while CannotDigivolve applies.
-        var actionsWhileBlocked = await playerActionService.GetOpenGameActions(player);
-        Assert.Contains(actionsWhileBlocked, a => a is ProcedureCardAction da && da.ProcedureAbilityId == digivolveAbilityId);
-        setup.ChooseProcedureActionOnce(digivolveAbilityId);
+        // CannotDigivolve prevents the target from producing an available procedure action.
+        IEnumerable<IGameStateAction> actionsWhileBlocked = [];
+        setup.CaptureOpenGameStateActionsOnce(actions => actionsWhileBlocked = actions);
         await puzzleHandler.HandleAsync();
+        Assert.DoesNotContain(actionsWhileBlocked, a => a is ProcedureCardAction da && da.ProcedureAbilityId == digivolveAbilityId);
         Assert.Contains(digivolutionCardId, gameFieldRepository.GetCardsInHand(player));
 
         // Act - the ability granting CannotDigivolve stops being satisfied.
         cannotDigivolveState.IsActive = false;
 
-        // NOTE: I need a confirmed way to force a game-state-change re-check here.
-        // I'm assuming any state-mutating repository call (as used elsewhere in this
-        // file, e.g. IncrementPhaseStep) is sufficient to bump the version the
-        // applied-effect service watches. If IncrementPhaseStep isn't safe to call
-        // twice in a row, swap this for whatever "poke" your harness normally uses
-        // between actions.
+        // Incrementing the phase step marks the tracked game state as changed,
+        // causing applied effects to be recalculated.
         gameStateRepository.IncrementPhaseStep();
+        gameStateRepository.SetMemory(player, 10);
 
-        // Assert - the operation can now complete because the CannotDigivolve effect cleared.
-        var actionsAfterUnblocked = await playerActionService.GetOpenGameActions(player);
-        Assert.Contains(actionsAfterUnblocked, a => a is ProcedureCardAction da && da.ProcedureAbilityId == digivolveAbilityId);
-        setup.ChooseProcedureActionOnce(digivolveAbilityId);
+        // The procedure is now available because the CannotDigivolve effect cleared.
+        IEnumerable<IGameStateAction> actionsAfterUnblocked = [];
+        setup.ChooseProcedureActionOnce(actions => actionsAfterUnblocked = actions, digivolveAbilityId);
         await puzzleHandler.HandleAsync();
+        Assert.Contains(actionsAfterUnblocked, a => a is ProcedureCardAction da && da.ProcedureAbilityId == digivolveAbilityId);
         Assert.DoesNotContain(digivolutionCardId, gameFieldRepository.GetCardsInHand(player));
     }
 
@@ -113,7 +108,6 @@ public class AppliedEffectsShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var playerActionService = setup.GetRequiredService<PlayerActionService>();
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
         var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
 
@@ -186,19 +180,16 @@ public class AppliedEffectsShould
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
 
-        // A alone receives the effect; available actions are evaluated by their operations.
+        // A alone receives the effect, so its procedure is unavailable while B remains eligible.
         Assert.NotEmpty(appliedEffectService.GetAppliedEffectsForCharacter(characterIdA, AppliedEffect.CannotDigivolve));
         Assert.Empty(appliedEffectService.GetAppliedEffectsForCharacter(characterIdB, AppliedEffect.CannotDigivolve));
-        var availableActions = await playerActionService.GetOpenGameActions(player);
-        Assert.Contains(availableActions, a => a is ProcedureCardAction da && da.ProcedureAbilityId == digivolveAbilityIdA);
+        IEnumerable<IGameStateAction> availableActions = [];
+        setup.ChooseProcedureActionOnce(actions => availableActions = actions, digivolveAbilityIdB);
+        await puzzleHandler.HandleAsync();
+        Assert.DoesNotContain(availableActions, a => a is ProcedureCardAction da && da.ProcedureAbilityId == digivolveAbilityIdA);
         Assert.Contains(availableActions, a => a is ProcedureCardAction da && da.ProcedureAbilityId == digivolveAbilityIdB);
 
-        setup.ChooseProcedureActionOnce(digivolveAbilityIdA);
-        await puzzleHandler.HandleAsync();
         Assert.Contains(digivolutionCardIdA, gameFieldRepository.GetCardsInHand(player));
-
-        setup.ChooseProcedureActionOnce(digivolveAbilityIdB);
-        await puzzleHandler.HandleAsync();
         Assert.DoesNotContain(digivolutionCardIdB, gameFieldRepository.GetCardsInHand(player));
     }
 
@@ -290,17 +281,11 @@ public class AppliedEffectsShould
         // removed, this dependency could only ever resolve on a second, separate
         // external trigger, never within the single query below.
         //
-        // NOTE: assumes IAppliedEffectService is resolvable from the test DI
-        // container (it's `internal`, so this relies on InternalsVisibleTo being
-        // set for the test assembly, as appears to already be the case given
-        // PlayerActionService is resolved the same way elsewhere in this file).
-
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var playerActionService = setup.GetRequiredService<PlayerActionService>();
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
 
         puzzleHandler.InitializeDuelPuzzle();
@@ -370,9 +355,11 @@ public class AppliedEffectsShould
         Assert.Contains(blockAbilityId, activeAbilityIds);
         Assert.Contains(cannotDigivolveId, activeAbilityIds);
 
-        // The action can be offered while the operation itself enforces CannotDigivolve.
-        var availableActions = await playerActionService.GetOpenGameActions(player);
-        Assert.Contains(availableActions, a => a is ProcedureCardAction da && da.ProcedureAbilityId == digivolveAbilityId);
+        // The continuous effect blocks the procedure action once applied.
+        IEnumerable<IGameStateAction> availableActions = [];
+        setup.CaptureOpenGameStateActionsOnce(actions => availableActions = actions);
+        await puzzleHandler.HandleAsync();
+        Assert.DoesNotContain(availableActions, a => a is ProcedureCardAction da && da.ProcedureAbilityId == digivolveAbilityId);
     }
 
     [Fact]

@@ -7,7 +7,6 @@ using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.Services.Procedures;
 using DCLib.Core.Rules.StateServices;
@@ -98,7 +97,6 @@ public class DigivolutionPlayerActionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
-        var playerActionService = setup.GetRequiredService<PlayerActionService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
 
         // Initialize game state
@@ -132,20 +130,13 @@ public class DigivolutionPlayerActionShould
         };
         puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
-        // Mock GameMessageService to just take first action (end turn or pass)
-        gameMessageService
-            .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
-            .Returns(callInfo =>
-            {
-                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
-                return actions.First();
-            });
+        IEnumerable<IGameStateAction> availableActions = [];
+        setup.CaptureOpenGameStateActionsOnce(actions => availableActions = actions);
 
         // Act - Process through HandleAsync
         await puzzleHandler.HandleAsync();
 
-        // Assert
-        var availableActions = await playerActionService.GetOpenGameActions(player);
+        // Assert the handler did not offer a digivolution procedure.
         Assert.DoesNotContain(availableActions, a => a is ProcedureCardAction);
     }
 
@@ -156,9 +147,10 @@ public class DigivolutionPlayerActionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
-        var playerActionService = setup.GetRequiredService<PlayerActionService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
+        var procedureService = setup.GetRequiredService<IProcedureService>();
+        var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
 
         // Initialize game state
         puzzleHandler.InitializeDuelPuzzle();
@@ -177,7 +169,7 @@ public class DigivolutionPlayerActionShould
             DP = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
-        puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
+        var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
 
         // Create digivolution card
         var digivolutionCard = new Card
@@ -196,33 +188,37 @@ public class DigivolutionPlayerActionShould
             digivolutionCardId,
             target: (_, _, _, _, _) => false); // Target condition always fails
 
-        // Mock GameMessageService to just take first action (end turn or pass)
-        gameMessageService
-            .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
-            .Returns(callInfo =>
-            {
-                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
-                return actions.First();
-            });
+        var registeredAbility = abilityService.GetRegisteredAbilityById(digivolveAbilityId);
+        Assert.True(procedureService.IsActive(registeredAbility));
+        Assert.True(procedureService.CanPayMemoryCost(registeredAbility));
+        Assert.Empty(appliedEffectService.GetAppliedEffectsForCharacter(baseCharacterId, AppliedEffect.CannotDigivolve));
+        Assert.False(abilityService.GetTarget(registeredAbility)(
+            digivolveAbilityId,
+            targetCard: null,
+            targetCharacter: baseCharacterId,
+            targetPlayer: null,
+            targetAbility: null));
+
+        IEnumerable<IGameStateAction> availableActions = [];
+        setup.CaptureOpenGameStateActionsOnce(actions => availableActions = actions);
 
         // Act - Process through HandleAsync
         await puzzleHandler.HandleAsync();
 
-        // Assert
-        var availableActions = await playerActionService.GetOpenGameActions(player);
+        // Assert the handler did not offer a procedure because its target condition failed.
         Assert.DoesNotContain(availableActions, a => a is ProcedureCardAction);
     }
 
     [Fact]
-    public async Task PreventProcedureOperationWhenCharacterHasCannotDigivolveEffect()
+    public async Task DoNotOfferDigivolveActionWhenCharacterHasCannotDigivolveEffect()
     {
         // Arrange
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var playerActionService = setup.GetRequiredService<PlayerActionService>();
-        var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+        var procedureService = setup.GetRequiredService<IProcedureService>();
+        var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
 
         // Initialize game state
         puzzleHandler.InitializeDuelPuzzle();
@@ -268,15 +264,28 @@ public class DigivolutionPlayerActionShould
         abilityService.SetValue(cannotDigivolveId, (_, _, _, _, _) => 1); // Applies "Cannot Digivolve" effect
         abilityService.RegisterAbility(cannotDigivolveId, baseCharacterId);
 
-        // Advance to Main phase so digivolution action is available
+        // The ability itself is otherwise eligible; CannotDigivolve is the only
+        // reason its target predicate rejects this character.
+        var registeredAbility = abilityService.GetRegisteredAbilityById(digivolveAbilityId);
+        Assert.True(procedureService.IsActive(registeredAbility));
+        Assert.True(procedureService.CanPayMemoryCost(registeredAbility));
+        Assert.NotEmpty(appliedEffectService.GetAppliedEffectsForCharacter(baseCharacterId, AppliedEffect.CannotDigivolve));
+        Assert.False(abilityService.GetTarget(registeredAbility)(
+            digivolveAbilityId,
+            targetCard: null,
+            targetCharacter: baseCharacterId,
+            targetPlayer: null,
+            targetAbility: null));
+
+        // Advance to Main phase and verify the blocked target does not produce a procedure action.
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
 
-        // Act - the procedure operation checks CannotDigivolve before moving the card.
-        setup.ChooseProcedureActionOnce(digivolveAbilityId);
+        IEnumerable<IGameStateAction> availableActions = [];
+        setup.CaptureOpenGameStateActionsOnce(actions => availableActions = actions);
         await puzzleHandler.HandleAsync();
-
-        Assert.Contains(digivolutionCardId, gameFieldRepository.GetCardsInHand(player));
+        Assert.DoesNotContain(availableActions, action => action is ProcedureCardAction procedureAction
+            && procedureAction.ProcedureAbilityId == digivolveAbilityId);
     }
 
     [Fact]
@@ -394,7 +403,6 @@ public class DigivolutionPlayerActionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
-        var playerActionService = setup.GetRequiredService<PlayerActionService>();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
 
@@ -432,22 +440,13 @@ public class DigivolutionPlayerActionShould
         // Register digivolution condition ability that requires memory
         var digivolveAbilityId = setup.CreateDigivolveAbility(digivolutionCardId, memoryCost: 5);
 
-        // Mock GameMessageService to just take first action (end turn or pass)
-        gameMessageService
-            .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
-            .Returns(callInfo =>
-            {
-                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
-                return actions.First();
-            });
+        IEnumerable<IGameStateAction> availableActions = [];
+        setup.CaptureOpenGameStateActionsOnce(actions => availableActions = actions);
 
         // Act - Process through HandleAsync
         await puzzleHandler.HandleAsync();
 
-        // Act - Check available actions to verify DigivolveCardAction is not present
-        var availableActions = await playerActionService.GetOpenGameActions(player);
-
-        // Assert - verify that no DigivolveCardAction is available due to insufficient memory
+        // Assert that the handler did not offer the procedure due to insufficient memory.
         Assert.DoesNotContain(availableActions, a => a is ProcedureCardAction);
     }
 
