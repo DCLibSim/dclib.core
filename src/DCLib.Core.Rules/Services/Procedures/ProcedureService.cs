@@ -148,10 +148,10 @@ internal sealed class ProcedureService : IProcedureService
         return isSatisfyCondition;
     }
 
-    public void PerformProcedure(RegisteredAbility ability, GameCharacterId? targetCharacter, bool payCost = true)
+    public void PerformProcedure(RegisteredAbility ability, GameCharacterId? targetCharacter, bool payCost = true, RegisteredAbility? reasonAbility = null)
     {
         if (ability.Operation is null || ability.Value is null
-            || (ability.Target is not null && !ability.Target(ability.AbilityIdentifier, null, targetCharacter, null, null)))
+            || (ability.Target is not null && !ability.Target(ability.AbilityIdentifier, null, targetCharacter, null, reasonAbility?.AbilityIdentifier)))
         {
             return;
         }
@@ -170,28 +170,32 @@ internal sealed class ProcedureService : IProcedureService
                 return;
             }
 
-            var cost = ability.Value(ability.AbilityIdentifier, null, null, null, null);
+            var cost = ability.Value(ability.AbilityIdentifier, null, null, null, reasonAbility?.AbilityIdentifier);
             if (gameStateRepository.CanPayCost(handlerPlayer, cost))
             {
                 atomicActionService.PayCost(handlerPlayer, cost);
             }
         }
         
-        var result = ability.Operation(ability.AbilityIdentifier, handlerPlayer, [], targetCharacters, handlerPlayer, null, null);
-
+        var result = ability.Operation(ability.AbilityIdentifier, handlerPlayer, [], targetCharacters, handlerPlayer, reasonAbility?.AbilityIdentifier, null);
         if (result > 0)
         {
-            // If the result is not a positive number, it means the operation is considered a 'failure' despite performing actions.
-            // So we do not trigger the abilities from this operation.
+            // If the result is positive, the procedure is considered successful meaning we trigger the event(s).
+            var eventReason = (Reason) ability.ReasonModifier;
+            if (reasonAbility is not null && !reasonAbility.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Rule))
+            {
+                eventReason |= Reason.Effect;
+            }
+            
             triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
             {
                 TriggerEvent = ability.Event,
                 TargetCards = [ability.Handler.AsCard],
                 TargetCharacters = targetCharacters,
                 TargetPlayer = handlerPlayer,
-                EventReason = (Reason) ability.ReasonModifier, // TODO: Set as Rule or Effect depending on if an Ability forced the procedure
-                ReasonPlayer = handlerPlayer, // TODO: Set as the player activating the ability if there is one, otherwise use the handlerPlayer.
-                ReasonAbility = null, // TODO: Set reason ability as the ability performing the operaion, not the operation ability itself.
+                EventReason = eventReason,
+                ReasonPlayer = reasonAbility is not null ? queryAbilityService.GetHandlerPlayer(reasonAbility) : handlerPlayer,
+                ReasonAbility = reasonAbility?.AbilityIdentifier,
             });
         }
     }
