@@ -26,7 +26,7 @@ internal sealed class AttackService
     private readonly MoveZoneService moveZoneService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly IQueryFieldService queryFieldService;
-    private QuickActivateService quickActivateService;
+    private readonly QuickActivateService quickActivateService;
     private readonly ResetService resetService;
 
     public AttackService(

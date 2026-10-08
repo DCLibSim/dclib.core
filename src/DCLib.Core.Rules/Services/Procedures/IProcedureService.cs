@@ -1,0 +1,91 @@
+namespace DCLib.Core.Rules.Services.Procedures;
+
+using Abstractions.Models;
+using Abstractions.Services.AbilityService.Models;
+using Abstractions.Services.GameMessageService.Types;
+using Abstractions.Types;
+using Models;
+
+/// <summary>
+/// Query and execution service for procedures: manual actions performed from a card against an
+/// optional target character, such as Digivolving, Linking, or using an Option.
+/// </summary>
+internal interface IProcedureService
+{
+    /// <summary>
+    /// Determines whether a card can perform a procedure of the given type against at least one
+    /// valid target (or against no target, if the procedure doesn't require one).
+    /// </summary>
+    /// <param name="card">The card whose procedure abilities are checked.</param>
+    /// <param name="procedureType">The type of procedure event to look for (e.g. a digivolve or link event).</param>
+    /// <param name="reasonModifier">The reason the procedure must be registered with. Defaults to <see cref="Reason.None"/>.</param>
+    /// <param name="reasonAbility">The ability causing the procedure, if any.</param>
+    /// <returns>
+    /// <c>true</c> if the card has a matching procedure ability that is active, has a valid target
+    /// (when one is required), and whose cost the handler's player can pay; otherwise <c>false</c>.
+    /// </returns>
+    public bool CanProcedureOnAny(GameCard card, TriggerEvent procedureType, Reason reasonModifier = Reason.None, RegisteredAbility? reasonAbility = null);
+
+    /// <summary>
+    /// Determines whether a card can perform a procedure of the given type against a specific character.
+    /// </summary>
+    /// <param name="card">The card whose procedure abilities are checked.</param>
+    /// <param name="character">The character the procedure would be performed on.</param>
+    /// <param name="procedureType">The type of procedure event to look for (e.g. a digivolve or link event).</param>
+    /// <param name="reasonModifier">The reason the procedure must be registered with. Defaults to <see cref="Reason.None"/>.</param>
+    /// <param name="reasonAbility">The ability causing the procedure, if any.</param>
+    /// <returns>
+    /// <c>true</c> if the card has a matching procedure ability that is active, accepts
+    /// <paramref name="character"/> as a target, and whose cost the handler's player can pay; otherwise <c>false</c>.
+    /// </returns>
+    public bool CanProcedureOnTarget(GameCard card, GameCharacter character, TriggerEvent procedureType, Reason reasonModifier = Reason.None, RegisteredAbility? reasonAbility = null);
+
+    /// <summary>
+    /// Determines whether the handler's player can pay the memory cost of a procedure ability.
+    /// </summary>
+    /// <param name="ability">The procedure ability whose cost is checked.</param>
+    /// <returns>
+    /// <c>true</c> if the ability is a procedure with a cost and the cost can be paid;
+    /// <c>false</c> if the ability is not a procedure, has no cost definition, or the cost cannot be paid.
+    /// </returns>
+    public bool CanPayMemoryCost(RegisteredAbility ability);
+
+    /// <summary>
+    /// Gets every procedure action currently available to be performed manually.
+    /// </summary>
+    /// <param name="player">The player performing the procedure.</param>
+    /// <returns>
+    /// One <see cref="ProcedureCardAction"/> per valid ability and target pair. Only abilities whose handler is in a valid
+    /// location, which are active, and whose memory cost can be paid are included. Abilities without a target
+    /// produce a single action with no target character.
+    /// </returns>
+    public IEnumerable<ProcedureCardAction> GetAvailableProcedures(Player player);
+
+    /// <summary>
+    /// Determines whether a procedure ability is currently active.
+    /// </summary>
+    /// <param name="ability">The ability to check.</param>
+    /// <param name="eventProperties">Optional event context used when evaluating the ability's condition.</param>
+    /// <returns>
+    /// <c>true</c> if the ability is a procedure registered to a card and its condition is satisfied;
+    /// otherwise <c>false</c>.
+    /// </returns>
+    public bool IsActive(RegisteredAbility ability, EventProperties? eventProperties = null);
+
+    /// <summary>
+    /// Performs a procedure ability against an optional target, paying its cost and triggering any
+    /// abilities that respond to the procedure.
+    /// </summary>
+    /// <param name="ability">The procedure ability to perform.</param>
+    /// <param name="targetCharacter">The character to perform the procedure on, or <c>null</c> if it has no target.</param>
+    /// <param name="payCost">
+    /// Whether the memory cost should be paid. Pass <c>false</c> when the cost has already been paid or is being skipped.
+    /// Defaults to <c>true</c>.
+    /// </param>
+    /// <remarks>
+    /// Does nothing if the ability has no operation or cost definition, or if <paramref name="targetCharacter"/> does not
+    /// satisfy the ability's target requirement. Triggered abilities are only queued if the operation
+    /// returns a positive result.
+    /// </remarks>
+    public void PerformProcedure(RegisteredAbility ability, GameCharacterId? targetCharacter, bool payCost = true);
+}

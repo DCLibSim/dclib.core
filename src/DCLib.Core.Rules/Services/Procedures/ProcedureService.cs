@@ -1,42 +1,139 @@
 namespace DCLib.Core.Rules.Services.Procedures;
 
+using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService.Types;
 using Abstractions.Types;
+using AtomicActions;
 using Models;
 using QueryServices.Abilities;
 using QueryServices.Field;
 using Repositories.AbilityRepository;
+using Repositories.GameStateRepository;
 using StateServices;
 
 /// <summary>
 /// A service for setting up manual actions that can be performed against a Character (Digimon/Tamer) and a Card.
 /// Often used for Digivolving, Linking, and Using an Option.
 /// </summary>
-internal sealed class ProcedureService
+internal sealed class ProcedureService : IProcedureService
 {
+    private readonly AtomicActionService atomicActionService;
     private readonly IAbilityRepository abilityRepository;
-    private readonly IAppliedEffectService appliedEffectService;
+    private readonly IGameStateRepository gameStateRepository;
     private readonly IQueryAbilityService queryAbilityService;
-    private readonly QueryFieldService queryFieldService;
+    private readonly IQueryFieldService queryFieldService;
+    private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public ProcedureService(
+        AtomicActionService atomicActionService,
         IAbilityRepository abilityRepository,
-        IAppliedEffectService appliedEffectService,
+        IGameStateRepository gameStateRepository,
         IQueryAbilityService queryAbilityService,
-        QueryFieldService queryFieldService)
+        IQueryFieldService queryFieldService,
+        ITriggeredAbilityStackService triggeredAbilityStackService)
     {
+        this.atomicActionService = atomicActionService;
         this.abilityRepository = abilityRepository;
-        this.appliedEffectService = appliedEffectService;
+        this.gameStateRepository = gameStateRepository;
         this.queryAbilityService = queryAbilityService;
         this.queryFieldService = queryFieldService;
+        this.triggeredAbilityStackService = triggeredAbilityStackService;
+    }
+
+    public bool CanProcedureOnAny(GameCard card, TriggerEvent procedureType, Reason reasonModifier = Reason.None, RegisteredAbility? reasonAbility = null)
+    {
+        var eventProps = new EventProperties
+        {
+            TriggerEvent = TriggerEvent.None,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
+            ReasonPlayer = reasonAbility is not null ? queryAbilityService.GetHandlerPlayer(reasonAbility) : null,
+            EventReason = Reason.None
+        };
+        return abilityRepository.GetProcedureAbilities()
+            .Where(a => a.Handler == card.GlobalId)
+            .Where(a => a.Event == procedureType)
+            .Where(a => (Reason) a.ReasonModifier == reasonModifier)
+            .Where(a => IsActive(a, eventProps))
+            .Where(a =>
+            {
+                if (a.Target is null)
+                {
+                    return true;
+                }
+                
+                var handlerPlayer = queryAbilityService.GetHandlerPlayer(a);
+                return queryFieldService.IsExistingCharacter(
+                    handlerPlayer,
+                    a.TargetLocation.Owner,
+                    a.TargetLocation.Opponent,
+                    c => IsSatisfyTarget(a, c.CharacterIdentifier, reasonAbility?.AbilityIdentifier));
+            })
+            .Any(ability =>
+            {
+                if (ability.Value is null)
+                {
+                    return false;
+                }
+
+                var cost = ability.Value(ability.AbilityIdentifier, null, null, null, reasonAbility?.AbilityIdentifier);
+                return gameStateRepository.CanPayCost(queryAbilityService.GetHandlerPlayer(ability), cost);
+            });
     }
     
-    public IEnumerable<ProcedureCardAction> GetAvailableProcedures()
+    public bool CanProcedureOnTarget(GameCard card, GameCharacter character, TriggerEvent procedureType, Reason reasonModifier = Reason.None, RegisteredAbility? reasonAbility = null)
+    {
+        var eventProps = new EventProperties
+        {
+            TriggerEvent = TriggerEvent.None,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
+            ReasonPlayer = reasonAbility is not null ? queryAbilityService.GetHandlerPlayer(reasonAbility) : null,
+            EventReason = Reason.None
+        };
+        return abilityRepository.GetProcedureAbilities()
+            .Where(a => a.Handler == card.GlobalId)
+            .Where(a => a.Event == procedureType)
+            .Where(a => (Reason) a.ReasonModifier == reasonModifier)
+            .Where(a => IsActive(a, eventProps))
+            .Where(a => IsSatisfyTarget(a, character.CharacterIdentifier))
+            .Any(ability =>
+            {
+                if (ability.Value is null)
+                {
+                    return false;
+                }
+
+                var cost = ability.Value(ability.AbilityIdentifier, null, null, null, null);
+                return gameStateRepository.CanPayCost(queryAbilityService.GetHandlerPlayer(ability), cost);
+            });
+    }
+
+    public bool CanPayMemoryCost(RegisteredAbility ability)
+    {
+        if (ability.AbilityType is not AbilityType.Procedure || ability.Value is null)
+        {
+            return false;
+        }
+
+        var memoryCost = ability.Value(ability.AbilityIdentifier, null, null, null, null);
+        
+        // TODO: Check immediate abilities for memory cost reduction.
+        return gameStateRepository.CanPayCost(queryAbilityService.GetHandlerPlayer(ability), memoryCost);
+    }
+    
+    public IEnumerable<ProcedureCardAction> GetAvailableProcedures(Player player)
     {
         return abilityRepository.GetProcedureAbilities()
+            // Get only procedures for a specific player.
+            .Where(ability => queryAbilityService.GetHandlerPlayer(ability) == player)
+            // The Location check only matters for Main Phase actions, so we filter here.
+            .Where(queryAbilityService.IsHandlerInLocation)
+            // Check that the ability is active.
             .Where(ability => IsActive(ability))
-            .SelectMany(ability => ability.Target);
+            // Check that the memory for the procedure can be paid.
+            .Where(CanPayMemoryCost)
+            // Get a list of targets and create Procedure actions for them.
+            .SelectMany(GetProcedureActionsFromTarget);
     }
 
     public bool IsActive(RegisteredAbility ability, EventProperties? eventProperties = null)
@@ -46,9 +143,82 @@ internal sealed class ProcedureService
         {
             return false;
         }
-
-        var isHandlerLocation = queryAbilityService.IsHandlerInLocation(ability);
+        
         var isSatisfyCondition = queryAbilityService.IsSatisfyCondition(ability, eventProperties);
-        return isHandlerLocation && isSatisfyCondition;
+        return isSatisfyCondition;
+    }
+
+    public void PerformProcedure(RegisteredAbility ability, GameCharacterId? targetCharacter, bool payCost = true)
+    {
+        if (ability.Operation is null || ability.Value is null
+            || (ability.Target is not null && !ability.Target(ability.AbilityIdentifier, null, targetCharacter, null, null)))
+        {
+            return;
+        }
+        
+        var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
+        GameCharacterId[] targetCharacters = targetCharacter.HasValue ? [targetCharacter.Value] : [];
+        
+        // TODO: Perform interruptive effects for the trigger event.
+        
+        // Pay the memory cost.
+        if (payCost)
+        {
+            if (false)
+            {
+                // If the memory cost cannot be paid, do not perform the procedure.
+                return;
+            }
+
+            var cost = ability.Value(ability.AbilityIdentifier, null, null, null, null);
+            if (gameStateRepository.CanPayCost(handlerPlayer, cost))
+            {
+                atomicActionService.PayCost(handlerPlayer, cost);
+            }
+        }
+        
+        var result = ability.Operation(ability.AbilityIdentifier, handlerPlayer, [], targetCharacters, handlerPlayer, null, null);
+
+        if (result > 0)
+        {
+            // If the result is not a positive number, it means the operation is considered a 'failure' despite performing actions.
+            // So we do not trigger the abilities from this operation.
+            triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+            {
+                TriggerEvent = ability.Event,
+                TargetCards = [ability.Handler.AsCard],
+                TargetCharacters = targetCharacters,
+                TargetPlayer = handlerPlayer,
+                EventReason = (Reason) ability.ReasonModifier, // TODO: Set as Rule or Effect depending on if an Ability forced the procedure
+                ReasonPlayer = handlerPlayer, // TODO: Set as the player activating the ability if there is one, otherwise use the handlerPlayer.
+                ReasonAbility = null, // TODO: Set reason ability as the ability performing the operaion, not the operation ability itself.
+            });
+        }
+    }
+
+    private IEnumerable<ProcedureCardAction> GetProcedureActionsFromTarget(RegisteredAbility ability)
+    {
+        if (ability.Target is null)
+        {
+            return [new ProcedureCardAction(ability.AbilityIdentifier, null)];
+        }
+        
+        var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
+        return queryFieldService.GetMatchingCharacters(
+            handlerPlayer,
+            ability.TargetLocation.Owner,
+            ability.TargetLocation.Opponent,
+            c => IsSatisfyTarget(ability, c.CharacterIdentifier))
+            .Select(c => new ProcedureCardAction(ability.AbilityIdentifier, c.CharacterIdentifier));
+    }
+
+    private bool IsSatisfyTarget(RegisteredAbility ability, GameCharacterId? targetCharacter, AbilityId? reasonAbility = null)
+    {
+        if (ability.Target is null)
+        {
+            return true;
+        }
+        
+        return ability.Target(ability.AbilityIdentifier, null, targetCharacter, null, reasonAbility);
     }
 }

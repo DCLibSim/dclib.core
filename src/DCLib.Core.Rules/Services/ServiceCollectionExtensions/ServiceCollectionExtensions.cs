@@ -4,6 +4,7 @@ using Ability;
 using AtomicActions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Procedures;
 using QueryServices;
 using QueryServices.Cards;
 using StateServices;
@@ -24,6 +25,7 @@ public static class ServiceCollectionExtensions
         serviceBuilder.RegisterAbilityStateServices();
         serviceBuilder.RegisterAtomicActionServices();
         
+        serviceBuilder.TryAddScoped<IProcedureService, ProcedureService>();
         serviceBuilder.TryAddScoped<IAbilityService, AbilityService>();
         serviceBuilder.TryAddScoped<IQueryCardService, QueryCardService>();
         serviceBuilder.TryAddScoped<IGameStateService, GameStateService>();

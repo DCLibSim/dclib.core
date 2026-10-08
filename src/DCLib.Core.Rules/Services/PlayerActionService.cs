@@ -7,6 +7,7 @@ using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService.Types;
 using Abstractions.Types;
 using Models;
+using Procedures;
 using QueryServices.Cards;
 using QueryServices.Field;
 using StateServices;
@@ -20,9 +21,9 @@ internal sealed class PlayerActionService
     private readonly AttackService attackService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly IQueryCardService queryCardService;
-    private readonly IDigivolutionService digivolutionService;
     private readonly IGameStateService gameStateService;
     private readonly IManualAbilityService manualAbilityService;
+    private readonly IProcedureService procedureService;
     private readonly GameplayService gameplayService;
     private readonly QueryFieldService queryFieldService;
     
@@ -31,9 +32,9 @@ internal sealed class PlayerActionService
         AttackService attackService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
         IQueryCardService queryCardService,
-        IDigivolutionService digivolutionService,
         IGameStateService gameStateService,
         IManualAbilityService manualAbilityService,
+        IProcedureService procedureService,
         GameplayService gameplayService,
         QueryFieldService queryFieldService)
     {
@@ -41,9 +42,9 @@ internal sealed class PlayerActionService
         this.attackService = attackService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
         this.queryCardService = queryCardService;
-        this.digivolutionService = digivolutionService;
         this.gameStateService = gameStateService;
         this.manualAbilityService = manualAbilityService;
+        this.procedureService = procedureService;
         this.gameplayService = gameplayService;
         this.queryFieldService = queryFieldService;
     }
@@ -106,41 +107,30 @@ internal sealed class PlayerActionService
             exclude: null);
         var playableCards = cardsToPlay.Select(c => new PlayCardAction(c.GlobalId));
 
-        // Get list of cards that can currently be digivolved into based on the existing field.
-        var charactersCanDigivolve = queryFieldService.GetMatchingCharacters(
-            filter: c => digivolutionService.CharacterIsDigivolveable(c),
-            referencePlayer: player,
-            locationSelf: Location.BattleArea | Location.BreedingArea,
-            locationOpponent: Location.Unknown,
-            exclude: null);
-        var cardsCanDigivolve = queryFieldService.GetMatchingCards(
-            filter: c => digivolutionService.CardIsDigivolveable(c),
-            referencePlayer: player,
-            locationSelf: Location.Hand,
-            locationOpponent: Location.Unknown,
-            exclude: null)
-            .SelectMany(c => charactersCanDigivolve
-                .Where(ch => gameplayService.CanDigivolveAnyCondition(c, ch, null))
-                .Select(ch => (Card: c, Character: ch)));
-        var digivolveableCards = cardsCanDigivolve.Select(cch => new ProcedureCardAction(
-            cch.Card.GlobalId,
-            cch.Character.CharacterIdentifier));
+        // Get list of abilities that can perform theimselves and their target(s).
+        var procedures = procedureService.GetAvailableProcedures(player);
         
         // Get list of abilities that can be activated in the main phase.
         var manualAbilities = manualAbilityService.GetActiveManualAbilities(player);
         var manualAbiilityActions = manualAbilities.Select(a => new ActivateAbilityAction(a.AbilityIdentifier));
         
-        return [new PassTurnAction(), ..playableCards, ..digivolveableCards, ..manualAbiilityActions];
-    }
-
-    public bool DigivolveCard(Player actionPlayer, GameCard card, RegisteredAbility digivolutionCondition, GameCharacter character)
-    {
-        return gameplayService.DigivolveCard(character, card, digivolutionCondition, actionPlayer, false);
+        return [new PassTurnAction(), ..playableCards, ..procedures, ..manualAbiilityActions];
     }
 
     public void PassTurn(Player turnPlayer)
     {
         gameStateService.SetMemory(turnPlayer, -3);
+    }
+    
+    public void PerformProcedure(ProcedureCardAction procedureAction)
+    {
+        var ability = abilityService.GetAbilityById(procedureAction.ProcedureAbilityId);
+        if (ability is not RegisteredAbility registeredAbility)
+        {
+            throw new InvalidOperationException($"The ability {procedureAction.ProcedureAbilityId} is not a registered procedure ability.");
+        }
+
+        procedureService.PerformProcedure(registeredAbility, procedureAction.GameCharacterId, payCost: true);
     }
 
     public bool PlayCard(Player actionPlayer, GameCard card)

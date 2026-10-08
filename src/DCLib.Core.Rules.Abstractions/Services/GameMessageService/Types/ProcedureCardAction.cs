@@ -3,11 +3,11 @@
 using Models;
 
 /// <summary>
-/// An action that defines a Digimon card that the player can digivolve into.
+/// An action that defines a procedure that can be applied from a card to a character.
 /// </summary>
-/// <param name="GameCardId">The card that is being digivolved into.</param>
+/// <param name="ProcedureAbilityId">The ability whose procedure is being activated.</param>
 /// <param name="GameCharacterId">The character that will be digivolved from.</param>
-public sealed record ProcedureCardAction(GameCardId GameCardId, GameCharacterId? GameCharacterId) : IGameStateAction
+public sealed record ProcedureCardAction(AbilityId ProcedureAbilityId, GameCharacterId? GameCharacterId) : IGameStateAction
 {
     /// <inheritdoc/>
     public GameStateActionType ActionType { get; init; } = GameStateActionType.Procedure;
@@ -15,10 +15,10 @@ public sealed record ProcedureCardAction(GameCardId GameCardId, GameCharacterId?
     /// <summary>
     /// The Digimon card that the player is performing the action from.
     /// </summary>
-    public Guid Identifier { get; init; } = (Guid) GameCardId;
+    public Guid Identifier { get; init; } = (Guid) ProcedureAbilityId;
 
     /// <summary>
     /// The Digimon or Tamer character that the <see cref="Identifier"/> card can target with the procedure onto.
     /// </summary>
-    public Guid? SecondaryTarget { get; } = (Guid) GameCharacterId;
+    public Guid? SecondaryTarget { get; } = (Guid?) GameCharacterId;
 }

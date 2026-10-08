@@ -30,7 +30,6 @@ public sealed class PuzzleHandler
     private readonly ITurnService turnService;
     private readonly QueryCharacterService queryCharacterService;
     private readonly IQueryCardService queryCardService;
-    private readonly IDigivolutionService digivolutionService;
     private readonly AttackService attackService;
     private readonly MoveZoneService moveZoneService;
     private readonly QueryFieldService queryFieldService;
@@ -55,7 +54,6 @@ public sealed class PuzzleHandler
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.queryCharacterService = serviceProvider.GetRequiredService<QueryCharacterService>();
         this.queryFieldService = serviceProvider.GetRequiredService<QueryFieldService>();
-        this.digivolutionService = serviceProvider.GetRequiredService<IDigivolutionService>();
         this.resetService = serviceProvider.GetRequiredService<ResetService>();
         this.turnService = serviceProvider.GetRequiredService<ITurnService>();
     }
@@ -336,32 +334,8 @@ public sealed class PuzzleHandler
                 playerActionService.DeclareAttack(turnPlayer, attacker, attackTarget);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
-            case ProcedureCardAction digivolveCardAction:
-                // Get all available digivolution conditions, even special digivolution requirements.
-                var digivolveCard = queryCardService.GetCardById(digivolveCardAction.GameCardId);
-                var digivolveCharacter = queryCharacterService.GetCharacter(digivolveCardAction.GameCharacterId) 
-                                         ?? throw new InvalidOperationException($"Character was not found for {digivolveCardAction.GameCharacterId}.");
-                var availableCardDigivolutions = digivolutionService.GetDigivolutionConditions(digivolveCard, Reason.None, digivolveCharacter)
-                    .Where(ability => abilityService.GetTarget(ability)(
-                        ability.AbilityIdentifier,
-                        digivolveCard.GlobalId,
-                        digivolveCharacter.CharacterIdentifier,
-                        turnPlayer,
-                        null))
-                    .Select(ability => ability.AbilityIdentifier);
-                
-                // Let the player select which digivolution condition to use if multiple are available.
-                var abilityId = availableCardDigivolutions.Count() == 1
-                    ? availableCardDigivolutions.Single()
-                    : await gameMessageService.ChooseAbility(turnPlayer, availableCardDigivolutions, cancellationToken: cancellationToken);
-                
-                // Perform the digivolution operation.
-                playerActionService.DigivolveCard(
-                    turnPlayer,
-                    digivolveCard,
-                    abilityService.GetRegisteredAbilityById(abilityId!.Value),
-                    digivolveCharacter);
-                
+            case ProcedureCardAction procedureAction:
+                playerActionService.PerformProcedure(procedureAction);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
         }
