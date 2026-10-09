@@ -41,6 +41,11 @@ internal sealed class ProcedureService : IProcedureService
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
+    public bool CanPayMemoryCost(RegisteredAbility registeredAbility)
+    {
+        return IsSatisfyCost(registeredAbility);
+    }
+
     public bool CanProcedureOnAny(GameCard card, TriggerEvent procedureType, Reason reasonModifier = Reason.None, RegisteredAbility? reasonAbility = null,
         bool calculateCost = true)
     {

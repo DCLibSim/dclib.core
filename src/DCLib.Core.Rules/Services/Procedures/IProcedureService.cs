@@ -13,6 +13,13 @@ using Models;
 internal interface IProcedureService
 {
     /// <summary>
+    /// Determines whether the memory cost of a procedure can be paid.
+    /// </summary>
+    /// <param name="registeredAbility">The procedure that we're checking for.</param>
+    /// <returns>If the player was able to pay the memory cost.</returns>
+    public bool CanPayMemoryCost(RegisteredAbility registeredAbility);
+    
+    /// <summary>
     /// Determines whether a card can perform a procedure of the given type against at least one
     /// valid target (or against no target, if the procedure doesn't require one).
     /// </summary>
