@@ -536,7 +536,7 @@ public sealed class PuzzleHandler
                 0,
                 Location.BattleArea,
                 Location.BattleArea,
-                c => queryCharacterService.GetMaximumLinks(c) < c.LinkedCards.Count);
+                c => c.LinkedCards.Count > 0);
             var allLinksToTrash = new List<GameCardId>();
             foreach (var character in charactersToTrashLinkedCards)
             {

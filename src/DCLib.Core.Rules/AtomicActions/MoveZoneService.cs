@@ -256,7 +256,7 @@ internal sealed class MoveZoneService
             if (result is MovedStatus.Moved)
             {
                 // Only increment the count if the card was moved, and not a Token because Token cards cannot be linked.
-                character.LinkedCards.Add(card.GlobalId);
+                gameCharacterRepository.AddLinkedCard(character.CharacterIdentifier, card.GlobalId);
                 count++;
             }
         }
