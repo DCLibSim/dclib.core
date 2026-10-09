@@ -12,6 +12,7 @@ using DCLib.Core.Rules.Repositories.ServiceCollectionExtensions;
 using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.Services.ServiceCollectionExtensions;
 using DCLib.Core.Rules.StateServices;
+using DCLib.Core.Rules.QueryServices.Characters;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 
@@ -105,6 +106,58 @@ internal sealed class PuzzleHandlerMockCreation
         });
 
         abilityService.RegisterAbility(abilityId, digivolutionCardId);
+        return abilityId;
+    }
+
+    public AbilityId CreateLinkAbility(GameCardId linkedCardId, int memoryCost = 0)
+    {
+        var abilityService = this.GetRequiredService<IAbilityService>();
+        var moveZoneService = this.GetRequiredService<MoveZoneService>();
+        var gameCardRepository = this.GetRequiredService<IGameCardRepository>();
+        var gameCharacterRepository = this.GetRequiredService<IGameCharacterRepository>();
+        var queryCharacterService = this.GetRequiredService<QueryCharacterService>();
+
+        var abilityId = abilityService.CreateAbility(linkedCardId);
+        abilityService.SetAbilityType(abilityId, AbilityType.Procedure);
+        abilityService.SetEvent(abilityId, TriggerEvent.Linked);
+        abilityService.SetLocation(abilityId, Location.Hand);
+        abilityService.SetTargetLocation(abilityId, Location.BattleArea, Location.Unknown);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetTarget(abilityId, (_, _, characterId, _, _) => characterId.HasValue);
+        abilityService.SetValue(abilityId, (_, _, _, _, _) => memoryCost);
+        abilityService.SetOperation(abilityId, (_, _, _, targetCharacters, _, _, _) =>
+        {
+            if (targetCharacters.Count() != 1)
+            {
+                return 0;
+            }
+
+            var linkedCard = gameCardRepository.Get(linkedCardId)
+                ?? throw new InvalidOperationException($"Link card {linkedCardId} was not found.");
+            var character = gameCharacterRepository.Get(targetCharacters.First())
+                ?? throw new InvalidOperationException($"Target character {targetCharacters.First()} was not found.");
+            var maximumLinks = queryCharacterService.GetMaximumLinks(character);
+
+            if (maximumLinks <= 0)
+            {
+                return 0;
+            }
+
+            while (character.LinkedCards.Count >= maximumLinks)
+            {
+                var cardToTrash = character.LinkedCards.First();
+                if (moveZoneService.TrashCards(
+                        [gameCardRepository.Get(cardToTrash)
+                         ?? throw new InvalidOperationException($"Linked card {cardToTrash} was not found.")]) != 1)
+                {
+                    return 0;
+                }
+            }
+
+            return moveZoneService.LinkCardsToCharacter([linkedCard], character);
+        });
+
+        abilityService.RegisterAbility(abilityId, linkedCardId);
         return abilityId;
     }
 

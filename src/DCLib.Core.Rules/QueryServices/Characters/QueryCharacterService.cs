@@ -41,6 +41,11 @@ internal sealed class QueryCharacterService
             ?? throw new NullReferenceException($"Character {characterId} not found");
     }
 
+    public GameCharacter? GetCharacterWithCardInStack(GameCardId gameCardId)
+    {
+        return characterRepository.GetCharacterFromCard(gameCardId);
+    }
+
     public Player GetController(GameCharacter character)
     {
         return gameFieldRepository.GetCharacterController(character.CharacterIdentifier)
