@@ -614,10 +614,23 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         // If the ability does not have a field effect, then it will only ever apply to itself.
         if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field))
         {
-            service.GetHandler(ability).Match(
+            var result = service.GetHandler(ability).Match(
                 card => RemoveAppliedEffectFromCard(ability.AbilityIdentifier, card),
                 character => RemoveAppliedEffectFromCharacter(ability.AbilityIdentifier, character),
                 player => RemoveAppliedEffectFromPlayer(ability.AbilityIdentifier, player));
+
+            if (!result && (ability.AbilityTypeModifier & AbilityTypeModifier.CharacterFromCard) > 0)
+            {
+                // As the character and the card relationship may have been cleared, we should just completely clear it out.
+                foreach (var characters in appliedEffectsToCharacters)
+                {
+                    if (characters.Value.Remove(ability.AbilityIdentifier) && characters.Value.Count is 0)
+                    {
+                        appliedEffectsToCharacters.Remove(characters.Key);
+                    }
+                }
+            }
+            
             return;
         }
 

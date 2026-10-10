@@ -9,10 +9,10 @@ using DCLib.Core.Rules.AtomicActions;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.ServiceCollectionExtensions;
+using DCLib.Core.Rules.QueryServices.Characters;
 using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.Services.ServiceCollectionExtensions;
 using DCLib.Core.Rules.StateServices;
-using DCLib.Core.Rules.QueryServices.Characters;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 
@@ -109,7 +109,7 @@ internal sealed class PuzzleHandlerMockCreation
         return abilityId;
     }
 
-    public AbilityId CreateLinkAbility(GameCardId linkedCardId, int memoryCost = 0)
+    public AbilityId CreateLinkAbility(GameCardId linkedCardId, int memoryCost = 0, TargetFunc? target = null)
     {
         var abilityService = this.GetRequiredService<IAbilityService>();
         var moveZoneService = this.GetRequiredService<MoveZoneService>();
@@ -123,7 +123,9 @@ internal sealed class PuzzleHandlerMockCreation
         abilityService.SetLocation(abilityId, Location.Hand);
         abilityService.SetTargetLocation(abilityId, Location.BattleArea, Location.Unknown);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetTarget(abilityId, (_, _, characterId, _, _) => characterId.HasValue);
+        abilityService.SetTarget(abilityId, (self, cardId, characterId, player, targetAbility) =>
+            characterId.HasValue
+            && (target is null || target(self, cardId, characterId, player, targetAbility)));
         abilityService.SetValue(abilityId, (_, _, _, _, _) => memoryCost);
         abilityService.SetOperation(abilityId, (_, _, _, targetCharacters, _, _, _) =>
         {
