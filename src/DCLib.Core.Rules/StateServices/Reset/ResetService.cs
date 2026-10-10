@@ -1,15 +1,12 @@
-namespace DCLib.Core.Rules.StateServices;
+namespace DCLib.Core.Rules.StateServices.Reset;
 
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Types;
-using Repositories.AbilityRepository;
-using Repositories.EffectFlagRepository;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Repositories.AbilityRepository;
+using DCLib.Core.Rules.Repositories.EffectFlagRepository;
 
-/// <summary>
-/// Resets all abilities, effect flags, and activation counts upon reaching a reset event.
-/// </summary>
-internal sealed class ResetService
+internal sealed class ResetService : IResetService
 {
     private readonly IAbilityRepository abilityRepository;
     private readonly IEffectFlagRepository effectFlagRepository;

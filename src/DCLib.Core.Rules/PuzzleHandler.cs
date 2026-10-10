@@ -17,6 +17,8 @@ using QueryServices.Characters;
 using QueryServices.Field;
 using Services.Procedures;
 using StateServices;
+using StateServices.Reset;
+using StateServices.TriggeredAbilityStack;
 
 /// <summary>
 /// A game service handler for puzzles specifically.

@@ -3,6 +3,7 @@ namespace DCLib.Core.Rules.QueryServices.Cards;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.StateServices;
+using StateServices.AppliedEffect;
 
 /// <summary>
 /// A service for querying information about a character.

@@ -1,8 +1,10 @@
 namespace DCLib.Core.Rules.Repositories.GameStateChangeTracker;
 
+using StateServices.AppliedEffect;
+
 /// <summary>
 /// Tracks whether any repository-backed game state has changed, without any knowledge of
-/// what changed or why. Consumers (e.g. <see cref="StateServices.IAppliedEffectService"/>) compare
+/// what changed or why. Consumers (e.g. <see cref="IAppliedEffectService"/>) compare
 /// their own last-seen <see cref="Version"/> against the current value to decide whether their
 /// cached view of game state is still valid.
 /// </summary>

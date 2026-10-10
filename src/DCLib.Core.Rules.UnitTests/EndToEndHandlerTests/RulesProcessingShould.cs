@@ -12,6 +12,7 @@ using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.StateServices;
 using NSubstitute;
 using QueryServices.Characters;
+using StateServices.TriggeredAbilityStack;
 using Xunit;
 
 public class RulesProcessingShould

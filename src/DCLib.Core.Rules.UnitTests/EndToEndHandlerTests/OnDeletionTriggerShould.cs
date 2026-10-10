@@ -13,6 +13,7 @@ using QueryServices.Cards;
 using QueryServices.Characters;
 using Rules.Repositories.GameStateRepository;
 using StateServices;
+using StateServices.TriggeredAbilityStack;
 using Xunit;
 
 /// <summary>

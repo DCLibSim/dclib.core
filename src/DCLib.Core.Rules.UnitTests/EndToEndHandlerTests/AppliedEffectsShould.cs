@@ -12,6 +12,7 @@ using DCLib.Core.Rules.Repositories.GameStateRepository;
 using QueryServices.Cards;
 using Services.Ability;
 using StateServices;
+using StateServices.AppliedEffect;
 using Xunit;
 
 public class AppliedEffectsShould

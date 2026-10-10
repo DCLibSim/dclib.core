@@ -11,6 +11,9 @@ using QueryServices.Cards;
 using QueryServices.Characters;
 using QueryServices.Field;
 using StateServices;
+using StateServices.AppliedEffect;
+using StateServices.Reset;
+using StateServices.TriggeredAbilityStack;
 
 /// <summary>
 /// Provides the functionality to check what attacks are legal and begin attacks.

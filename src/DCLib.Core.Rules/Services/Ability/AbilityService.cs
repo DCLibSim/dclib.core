@@ -8,6 +8,7 @@ using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using QueryServices.Abilities;
 using StateServices;
+using StateServices.AppliedEffect;
 
 internal sealed partial class AbilityService : IAbilityService
 {

@@ -10,6 +10,7 @@ using Models;
 using QueryServices.Cards;
 using QueryServices.Characters;
 using StateServices;
+using StateServices.TriggeredAbilityStack;
 
 /// <summary>
 /// Service for gameplay actions that involve orchestrating multiple services.

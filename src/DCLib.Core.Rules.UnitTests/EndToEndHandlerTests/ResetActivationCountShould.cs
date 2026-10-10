@@ -13,6 +13,7 @@ using NSubstitute;
 using QueryServices.Cards;
 using QueryServices.Characters;
 using StateServices;
+using StateServices.TriggeredAbilityStack;
 using Xunit;
 
 public class ActivationCountResetShould

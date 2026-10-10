@@ -11,6 +11,7 @@ using QueryServices.Field;
 using Repositories.AbilityRepository;
 using Repositories.GameStateRepository;
 using StateServices;
+using StateServices.TriggeredAbilityStack;
 
 /// <summary>
 /// A service for setting up manual actions that can be performed against a Character (Digimon/Tamer) and a Card.

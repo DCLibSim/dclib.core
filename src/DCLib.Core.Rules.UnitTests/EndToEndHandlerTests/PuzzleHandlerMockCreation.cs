@@ -15,6 +15,7 @@ using DCLib.Core.Rules.Services.ServiceCollectionExtensions;
 using DCLib.Core.Rules.StateServices;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using StateServices.AppliedEffect;
 
 /// <summary>
 /// Factory service for creating a PuzzleHandler with mocked game message service for unit tests.

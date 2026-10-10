@@ -16,6 +16,9 @@ using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.StateServices;
 using NSubstitute;
 using QueryServices.Cards;
+using StateServices.AppliedEffect;
+using StateServices.ManualAbility;
+using StateServices.TriggeredAbilityStack;
 using Xunit;
 
 public class CopiedAbilitiesShould
