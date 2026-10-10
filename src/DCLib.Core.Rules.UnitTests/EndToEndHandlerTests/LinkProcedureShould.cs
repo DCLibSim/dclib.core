@@ -85,6 +85,7 @@ public sealed class LinkProcedureShould
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
         var character = characterRepository.Get(characterId)!;
         var newTopCard = AddCardToHand(setup, player, "LINK-MAX-NEW-TOP", 3000, Colour.Blue);
+        Assert.Equal(2, setup.GetRequiredService<QueryCharacterService>().GetMaximumLinks(character));
         var validLink = AddLinkedCard(setup, player, character, "LINK-MAX-VALID", 1000);
         var invalidLink = AddLinkedCard(setup, player, character, "LINK-MAX-INVALID", 1000);
         setup.CreateLinkAbility(
@@ -143,6 +144,7 @@ public sealed class LinkProcedureShould
 
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
         var character = characterRepository.Get(characterId)!;
+        Assert.Equal(2, setup.GetRequiredService<QueryCharacterService>().GetMaximumLinks(character));
         var firstLink = AddLinkedCard(setup, player, character, "LINK-CHOICE-FIRST", 1000);
         var secondLink = AddLinkedCard(setup, player, character, "LINK-CHOICE-SECOND", 1000);
         setup.CreateLinkAbility(firstLink);
@@ -193,14 +195,41 @@ public sealed class LinkProcedureShould
         setup.GetRequiredService<IGameStateRepository>().SetMemory(player, 10);
 
         var (topCard, characterId) = CreateCharacter(setup, player, "LINK-DP-BASE", 3000);
-        RegisterCharacterEffect(setup, topCard, characterId, AppliedEffect.UpdateDp, -3000);
+        var characterDpAbility = RegisterCharacterEffect(
+            setup,
+            topCard,
+            characterId,
+            AppliedEffect.UpdateDp,
+            -3000);
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
         var character = characterRepository.Get(characterId)!;
 
         var oldLink = AddLinkedCard(setup, player, character, "LINK-DP-OLD", 1000);
-        RegisterTopCardEffect(setup, oldLink, AbilityTypeModifier.Link, AppliedEffect.UpdateDp, 1000);
+        var oldLinkDpAbility = RegisterTopCardEffect(
+            setup,
+            oldLink,
+            AbilityTypeModifier.Link,
+            AppliedEffect.UpdateDp,
+            1000);
         var newLink = AddCardToHand(setup, player, "LINK-DP-NEW", 1000);
-        RegisterTopCardEffect(setup, newLink, AbilityTypeModifier.Link, AppliedEffect.UpdateDp, 2000);
+        var newLinkDpAbility = RegisterTopCardEffect(
+            setup,
+            newLink,
+            AbilityTypeModifier.Link,
+            AppliedEffect.UpdateDp,
+            2000);
+        var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
+        var characterService = setup.GetRequiredService<QueryCharacterService>();
+        var initiallyActiveAbilities = appliedEffectService.GetActiveContinuousAbilities()
+            .Select(ability => ability.AbilityIdentifier)
+            .ToArray();
+        Assert.Contains(characterDpAbility, initiallyActiveAbilities);
+        Assert.Contains(oldLinkDpAbility, initiallyActiveAbilities);
+        Assert.DoesNotContain(newLinkDpAbility, initiallyActiveAbilities);
+        Assert.Equal(
+            1000,
+            characterService.GetDp(characterRepository.Get(characterId)!));
+
         var linkAbilityId = setup.CreateLinkAbility(newLink, memoryCost: 0);
         BeginMainPhase(setup);
         setup.ChooseProcedureActionOnce(_ => { }, linkAbilityId);
@@ -214,7 +243,19 @@ public sealed class LinkProcedureShould
         Assert.NotNull(updatedCharacter);
         Assert.Equal(newLink, Assert.Single(updatedCharacter.LinkedCards));
         Assert.Contains(characterId, setup.GetRequiredService<IGameFieldRepository>().GetCharactersInBattleArea(player));
-        Assert.Equal(2000, setup.GetRequiredService<QueryCharacterService>().GetDp(updatedCharacter));
+        var activeAbilitiesAfterLink = appliedEffectService.GetActiveContinuousAbilities()
+            .Select(ability => ability.AbilityIdentifier)
+            .ToArray();
+        Assert.DoesNotContain(oldLinkDpAbility, activeAbilitiesAfterLink);
+        Assert.Contains(characterDpAbility, activeAbilitiesAfterLink);
+        Assert.Contains(newLinkDpAbility, activeAbilitiesAfterLink);
+        var dpEffectsAfterLink = appliedEffectService
+            .GetAppliedEffectsForCharacter(characterId, AppliedEffect.UpdateDp)
+            .ToArray();
+        Assert.Contains(characterDpAbility, dpEffectsAfterLink.Select(ability => ability.AbilityIdentifier));
+        Assert.Contains(newLinkDpAbility, dpEffectsAfterLink.Select(ability => ability.AbilityIdentifier));
+        Assert.DoesNotContain(oldLinkDpAbility, dpEffectsAfterLink.Select(ability => ability.AbilityIdentifier));
+        Assert.Equal(2000, characterService.GetDp(updatedCharacter));
     }
 
     [Fact]
@@ -332,8 +373,10 @@ public sealed class LinkProcedureShould
         var cardId = AddCardToHand(setup, player, setId, dp);
         var gameCard = setup.GetRequiredService<IGameCardRepository>().Get(cardId)
             ?? throw new InvalidOperationException($"Link card {cardId} was not created.");
-        Assert.Equal(1, setup.GetRequiredService<MoveZoneService>()
-            .LinkCardsToCharacter([gameCard], character));
+        Assert.Equal(1, setup.GetRequiredService<MoveZoneService>().LinkCardsToCharacter([gameCard], character));
+        Assert.Contains(
+            cardId,
+            character.LinkedCards);
         return cardId;
     }
 
@@ -354,7 +397,7 @@ public sealed class LinkProcedureShould
         };
     }
 
-    private static void RegisterTopCardEffect(
+    private static AbilityId RegisterTopCardEffect(
         PuzzleHandlerMockCreation setup,
         GameCardId sourceCard,
         AbilityTypeModifier modifier,
@@ -370,9 +413,10 @@ public sealed class LinkProcedureShould
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetValue(abilityId, (_, _, _, _, _) => value);
         abilityService.RegisterAbility(abilityId, sourceCard);
+        return abilityId;
     }
 
-    private static void RegisterCharacterEffect(
+    private static AbilityId RegisterCharacterEffect(
         PuzzleHandlerMockCreation setup,
         GameCardId sourceCard,
         GameCharacterId characterId,
@@ -387,6 +431,7 @@ public sealed class LinkProcedureShould
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetValue(abilityId, (_, _, _, _, _) => value);
         abilityService.RegisterAbility(abilityId, characterId);
+        return abilityId;
     }
 
     private static void BeginMainPhase(PuzzleHandlerMockCreation setup)
