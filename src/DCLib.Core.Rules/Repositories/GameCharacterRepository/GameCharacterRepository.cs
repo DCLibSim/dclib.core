@@ -52,7 +52,7 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
     public bool AddLinkedCard(GameCharacterId characterId, GameCardId cardId)
     {
         var character = characters.GetValueOrDefault(characterId);
-        if (character is null || character.LinkedCards.Count >= character.MaximumLinkedCards)
+        if (character is null)
         {
             return false;
         }

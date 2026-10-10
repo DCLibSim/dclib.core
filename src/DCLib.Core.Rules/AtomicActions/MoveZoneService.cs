@@ -5,6 +5,7 @@ using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using Data;
 using Data.Types;
+using QueryServices.Characters;
 using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;
@@ -41,6 +42,7 @@ internal sealed class MoveZoneService
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
+    private readonly QueryCharacterService characterService;
     private readonly ResetService resetService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
@@ -52,6 +54,7 @@ internal sealed class MoveZoneService
         IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
+        QueryCharacterService characterService,
         ResetService resetService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
@@ -60,6 +63,7 @@ internal sealed class MoveZoneService
         this.gameCharacterRepository = gameCharacterRepository;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
+        this.characterService = characterService;
         this.resetService = resetService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
@@ -240,6 +244,25 @@ internal sealed class MoveZoneService
         
         // TODO: Trigger events fired from drawing cards.
     }
+
+    public int LinkCardsToCharacter(IEnumerable<GameCard> cardsToLink, GameCharacter character)
+    {
+        // Do not trigger 'when linked' effects because, that should be done via the procedure instead.
+        var characterLocation = gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier);
+        var count = 0;
+        foreach (var card in cardsToLink)
+        {
+            var result = MoveCardBetweenZones(card, Location.LinkedCard | characterLocation);
+            if (result is MovedStatus.Moved)
+            {
+                // Only increment the count if the card was moved, and not a Token because Token cards cannot be linked.
+                gameCharacterRepository.AddLinkedCard(character.CharacterIdentifier, card.GlobalId);
+                count++;
+            }
+        }
+
+        return count;
+    }
     
     public GameCharacter MergeCharacters(GameCharacter topCharacter, GameCharacter bottomCharacter, Location location)
     {
@@ -248,7 +271,7 @@ internal sealed class MoveZoneService
         return topCharacter;
     }
 
-    public int TrashCards(IEnumerable<GameCard> cardsToTrash, Reason eventReason = Reason.None)
+    public int TrashCards(IEnumerable<GameCard?> cardsToTrash, Reason eventReason = Reason.None)
     {
         var successfullyMoved = cardsToTrash.Select(c => (GameCard: c, MovedResult: MoveCardBetweenZones(c, Location.Trash)))
             .Where(mr => mr.MovedResult is MovedStatus.Moved or MovedStatus.Token);

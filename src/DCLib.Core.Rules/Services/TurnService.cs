@@ -2,7 +2,7 @@ namespace DCLib.Core.Rules.Services;
 
 using Abstractions.Types;
 using AtomicActions;
-using FieldQueryUtilities;
+using QueryServices.Field;
 using Repositories.GameStateRepository;
 
 /// <summary>
@@ -11,12 +11,12 @@ using Repositories.GameStateRepository;
 internal sealed class TurnService : ITurnService
 {
     private readonly AtomicActionService atomicActionService;
-    private readonly QueryFieldService queryFieldService;
+    private readonly IQueryFieldService queryFieldService;
     private readonly IGameStateRepository gameStateRepository;
 
     public TurnService(
         AtomicActionService atomicActionService,
-        QueryFieldService queryFieldService,
+        IQueryFieldService queryFieldService,
         IGameStateRepository gameStateRepository)
     {
         this.atomicActionService = atomicActionService;

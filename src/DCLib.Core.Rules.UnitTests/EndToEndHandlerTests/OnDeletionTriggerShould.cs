@@ -8,8 +8,9 @@ using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
-using FieldQueryUtilities;
 using NSubstitute;
+using QueryServices.Cards;
+using QueryServices.Characters;
 using Rules.Repositories.GameStateRepository;
 using StateServices;
 using Xunit;
@@ -57,7 +58,7 @@ public class OnDeletionTriggerShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var characterService = setup.GetRequiredService<CharacterQueryService>();
+        var characterService = setup.GetRequiredService<QueryCharacterService>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         puzzleHandler.InitializeDuelPuzzle();
@@ -105,8 +106,8 @@ public class OnDeletionTriggerShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var characterService = setup.GetRequiredService<CharacterQueryService>();
-        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var characterService = setup.GetRequiredService<QueryCharacterService>();
+        var cardQueryService = setup.GetRequiredService<IQueryCardService>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         puzzleHandler.InitializeDuelPuzzle();
@@ -171,8 +172,8 @@ public class OnDeletionTriggerShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var characterService = setup.GetRequiredService<CharacterQueryService>();
-        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var characterService = setup.GetRequiredService<QueryCharacterService>();
+        var cardQueryService = setup.GetRequiredService<IQueryCardService>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         puzzleHandler.InitializeDuelPuzzle();
@@ -243,8 +244,8 @@ public class OnDeletionTriggerShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var characterService = setup.GetRequiredService<CharacterQueryService>();
-        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var characterService = setup.GetRequiredService<QueryCharacterService>();
+        var cardQueryService = setup.GetRequiredService<IQueryCardService>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
@@ -314,8 +315,8 @@ public class OnDeletionTriggerShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var characterService = setup.GetRequiredService<CharacterQueryService>();
-        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var characterService = setup.GetRequiredService<QueryCharacterService>();
+        var cardQueryService = setup.GetRequiredService<IQueryCardService>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         puzzleHandler.InitializeDuelPuzzle();
@@ -386,8 +387,8 @@ public class OnDeletionTriggerShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var characterService = setup.GetRequiredService<CharacterQueryService>();
-        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
+        var characterService = setup.GetRequiredService<QueryCharacterService>();
+        var cardQueryService = setup.GetRequiredService<IQueryCardService>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
@@ -457,7 +458,7 @@ public class OnDeletionTriggerShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var characterService = setup.GetRequiredService<CharacterQueryService>();
+        var characterService = setup.GetRequiredService<QueryCharacterService>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         puzzleHandler.InitializeDuelPuzzle();
@@ -522,9 +523,9 @@ public class OnDeletionTriggerShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var characterService = setup.GetRequiredService<CharacterQueryService>();
+        var characterService = setup.GetRequiredService<QueryCharacterService>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
-        var cardService = setup.GetRequiredService<ICardQueryService>();
+        var cardService = setup.GetRequiredService<IQueryCardService>();
 
         puzzleHandler.InitializeDuelPuzzle();
 
@@ -594,7 +595,7 @@ public class OnDeletionTriggerShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var characterService = setup.GetRequiredService<CharacterQueryService>();
+        var characterService = setup.GetRequiredService<QueryCharacterService>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         puzzleHandler.InitializeDuelPuzzle();

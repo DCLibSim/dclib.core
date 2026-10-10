@@ -9,8 +9,9 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.EffectFlagRepository.Models;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using FieldQueryUtilities;
 using NSubstitute;
+using QueryServices.Cards;
+using QueryServices.Characters;
 using StateServices;
 using Xunit;
 
@@ -114,7 +115,7 @@ public class ActivationCountResetShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var characterService = setup.GetRequiredService<CharacterQueryService>();
+        var characterService = setup.GetRequiredService<QueryCharacterService>();
 
         puzzleHandler.InitializeDuelPuzzle();
 
@@ -180,7 +181,7 @@ public class ActivationCountResetShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var characterService = setup.GetRequiredService<CharacterQueryService>();
+        var characterService = setup.GetRequiredService<QueryCharacterService>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         puzzleHandler.InitializeDuelPuzzle();
@@ -271,8 +272,8 @@ public class ActivationCountResetShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var cardQueryService = setup.GetRequiredService<ICardQueryService>();
-        var characterService = setup.GetRequiredService<CharacterQueryService>();
+        var cardQueryService = setup.GetRequiredService<IQueryCardService>();
+        var characterService = setup.GetRequiredService<QueryCharacterService>();
 
         puzzleHandler.InitializeDuelPuzzle();
 

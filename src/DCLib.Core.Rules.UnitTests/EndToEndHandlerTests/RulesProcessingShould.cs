@@ -6,12 +6,12 @@ using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.AtomicActions;
-using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.StateServices;
 using NSubstitute;
+using QueryServices.Characters;
 using Xunit;
 
 public class RulesProcessingShould
@@ -227,7 +227,7 @@ public class RulesProcessingShould
         await ProcessRules(scenario);
 
         var fieldRepository = scenario.Setup.GetRequiredService<IGameFieldRepository>();
-        var characterService = scenario.Setup.GetRequiredService<CharacterQueryService>();
+        var characterService = scenario.Setup.GetRequiredService<QueryCharacterService>();
         Assert.Contains(scenario.CharacterId, fieldRepository.GetCharactersInBattleArea(new Player(0)));
         Assert.DoesNotContain(scenario.CardId, fieldRepository.GetCardsInTrash(new Player(0)));
         Assert.Equal(1000, characterService.GetDp(characterService.GetCharacter(scenario.CharacterId)!));
@@ -257,7 +257,7 @@ public class RulesProcessingShould
         await ProcessRules(scenario);
 
         var fieldRepository = scenario.Setup.GetRequiredService<IGameFieldRepository>();
-        var characterService = scenario.Setup.GetRequiredService<CharacterQueryService>();
+        var characterService = scenario.Setup.GetRequiredService<QueryCharacterService>();
         Assert.Contains(scenario.CharacterId, fieldRepository.GetCharactersInBattleArea(new Player(0)));
         Assert.Equal(1000, characterService.GetDp(characterService.GetCharacter(scenario.CharacterId)!));
     }
@@ -324,7 +324,7 @@ public class RulesProcessingShould
             abilityService.SetValue(updateDpAbilityId, (_, _, _, _, _) => -1000);
             abilityService.RegisterAbility(updateDpAbilityId, reducedDpCharacterId);
 
-            var character = setup.GetRequiredService<CharacterQueryService>()
+            var character = setup.GetRequiredService<QueryCharacterService>()
                 .GetCharacter(movedCharacterId)!;
             moveZoneService.DeleteCharacters([character], Reason.Effect);
         });

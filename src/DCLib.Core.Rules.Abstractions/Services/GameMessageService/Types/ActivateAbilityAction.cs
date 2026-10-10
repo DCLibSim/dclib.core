@@ -9,7 +9,7 @@ using Models;
 public sealed record ActivateAbilityAction(AbilityId AbilityId) : IGameStateAction
 {
     /// <inheritdoc/>
-    public GameStateActionType ActionType { get; init; } = GameStateActionType.Digivolve;
+    public GameStateActionType ActionType { get; init; } = GameStateActionType.Procedure;
 
     /// <summary>
     /// The Ability that the player can activate in an open game state.

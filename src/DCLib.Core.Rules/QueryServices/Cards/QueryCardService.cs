@@ -1,18 +1,18 @@
-﻿namespace DCLib.Core.Rules.FieldQueryUtilities;
+﻿namespace DCLib.Core.Rules.QueryServices.Cards;
 
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using Repositories.GameCardRepository;
 
-internal sealed class CardQueryService : ICardQueryService
+internal sealed class QueryCardService : IQueryCardService
 {
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
 
-    public CardQueryService(
+    public QueryCardService(
         IGameCardRepository gameCardRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository)

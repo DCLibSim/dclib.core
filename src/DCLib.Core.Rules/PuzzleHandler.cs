@@ -9,10 +9,13 @@ using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Services.Ability;
 using Microsoft.Extensions.DependencyInjection;
+using QueryServices.Cards;
+using QueryServices.Characters;
+using QueryServices.Field;
+using Services.Procedures;
 using StateServices;
 
 /// <summary>
@@ -26,13 +29,13 @@ public sealed class PuzzleHandler
     private readonly PlayerActionService playerActionService;
     private readonly IGameMessageService gameMessageService;
     private readonly ITurnService turnService;
-    private readonly CharacterQueryService characterService;
-    private readonly ICardQueryService cardQueryService;
-    private readonly IDigivolutionService digivolutionService;
+    private readonly QueryCharacterService queryCharacterService;
+    private readonly IQueryCardService queryCardService;
     private readonly AttackService attackService;
     private readonly MoveZoneService moveZoneService;
-    private readonly QueryFieldService queryFieldService;
+    private readonly IQueryFieldService queryFieldService;
     private readonly ResetService resetService;
+    private readonly IProcedureService procedureService;
 
     /// <summary>
     /// Default constructor for creating a puzzle handler.
@@ -44,16 +47,16 @@ public sealed class PuzzleHandler
         IGameMessageService gameMessageService)
     {
         this.gameMessageService = gameMessageService;
-        this.cardQueryService = serviceProvider.GetRequiredService<ICardQueryService>();
+        this.queryCardService = serviceProvider.GetRequiredService<IQueryCardService>();
         this.abilityService = serviceProvider.GetRequiredService<IAbilityService>();
         this.attackService = serviceProvider.GetRequiredService<AttackService>();
         this.moveZoneService = serviceProvider.GetRequiredService<MoveZoneService>();
         this.triggeredAbilityStackService = serviceProvider.GetRequiredService<ITriggeredAbilityStackService>();
         this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
-        this.characterService = serviceProvider.GetRequiredService<CharacterQueryService>();
-        this.queryFieldService = serviceProvider.GetRequiredService<QueryFieldService>();
-        this.digivolutionService = serviceProvider.GetRequiredService<IDigivolutionService>();
+        this.procedureService = serviceProvider.GetRequiredService<IProcedureService>();
+        this.queryCharacterService = serviceProvider.GetRequiredService<QueryCharacterService>();
+        this.queryFieldService = serviceProvider.GetRequiredService<IQueryFieldService>();
         this.resetService = serviceProvider.GetRequiredService<ResetService>();
         this.turnService = serviceProvider.GetRequiredService<ITurnService>();
     }
@@ -131,7 +134,7 @@ public sealed class PuzzleHandler
     /// <param name="location">The location to create the character at.</param>
     public GameCharacterId CreateCharacterOnField(Player player, GameCardId topCard, Location location)
     {
-        var gameCard = cardQueryService.GetCardById(topCard);
+        var gameCard = queryCardService.GetCardById(topCard);
         return moveZoneService.CreateCharacter(gameCard, player, location)?.CharacterIdentifier
             ?? throw new InvalidOperationException($"Failed to create character from card {topCard}.");
     }
@@ -156,8 +159,8 @@ public sealed class PuzzleHandler
         
         // Handle the step of the attack process we are in.
         var (attackerId, attackTargetId, _, _, attackingPlayer, defendingPlayer) = gameStateService.GetAttackState();
-        var attacker = attackerId is not null ? characterService.GetCharacter(attackerId.Value) : null;
-        var attackTarget = attackTargetId is not null ? characterService.GetCharacter(attackTargetId.Value) : null;
+        var attacker = attackerId is not null ? queryCharacterService.GetCharacter(attackerId.Value) : null;
+        var attackTarget = attackTargetId is not null ? queryCharacterService.GetCharacter(attackTargetId.Value) : null;
         switch (attackStep)
         {
             case AttackStep.Declaration:
@@ -190,7 +193,7 @@ public sealed class PuzzleHandler
                         cancellable: true,
                         cancellationToken: cancellationToken);
                     var selectedBlocker = selectedBlockerId is not null
-                        ? characterService.GetCharacter(selectedBlockerId.Value)
+                        ? queryCharacterService.GetCharacter(selectedBlockerId.Value)
                         : null;
                     if (selectedBlocker is not null)
                     {
@@ -203,8 +206,8 @@ public sealed class PuzzleHandler
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.Battle:
-                if (attacker is null || !characterService.IsLocation(attacker, Location.BattleArea)
-                    || attackTarget is null || !characterService.IsLocation(attackTarget, Location.BattleArea))
+                if (attacker is null || !queryCharacterService.IsLocation(attacker, Location.BattleArea)
+                    || attackTarget is null || !queryCharacterService.IsLocation(attackTarget, Location.BattleArea))
                 {
                     attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
                     return true;
@@ -226,7 +229,7 @@ public sealed class PuzzleHandler
                 // Re-check the attacker's security attack value, and continue performing security checks
                 // until the number of security checks has matched the attacker's security attack value.
                 // Afterwards, skip to the end of attack step.
-                var securityAttack = attacker is not null ? characterService.GetSecurityAttack(attacker) : 0;
+                var securityAttack = attacker is not null ? queryCharacterService.GetSecurityAttack(attacker) : 0;
                 var securityCheckCount = gameStateService.GetAttackSecurityCheckCount();
                 if (attacker is null || securityAttack <= securityCheckCount)
                 {
@@ -316,7 +319,7 @@ public sealed class PuzzleHandler
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
             case PlayCardAction playCardAction:
-                var playCard = cardQueryService.GetCardById(playCardAction.GameCardId) ;
+                var playCard = queryCardService.GetCardById(playCardAction.GameCardId) ;
                 playerActionService.PlayCard(turnPlayer, playCard);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
@@ -325,41 +328,17 @@ public sealed class PuzzleHandler
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
             case AttackAction attackAbilityAction:
-                var attacker = characterService.GetCharacter(attackAbilityAction.AttackerId)
+                var attacker = queryCharacterService.GetCharacter(attackAbilityAction.AttackerId)
                     ?? throw new InvalidOperationException($"Character was not found for {attackAbilityAction.AttackerId}.");
                 var attackTarget = attackAbilityAction.AttackTargetId is { } targetId
-                    ? characterService.GetCharacter(targetId)
+                    ? queryCharacterService.GetCharacter(targetId)
                       ?? throw new InvalidOperationException($"Character was not found for {targetId}.")
                     : null;
                 playerActionService.DeclareAttack(turnPlayer, attacker, attackTarget);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
-            case DigivolveCardAction digivolveCardAction:
-                // Get all available digivolution conditions, even special digivolution requirements.
-                var digivolveCard = cardQueryService.GetCardById(digivolveCardAction.GameCardId);
-                var digivolveCharacter = characterService.GetCharacter(digivolveCardAction.GameCharacterId) 
-                                         ?? throw new InvalidOperationException($"Character was not found for {digivolveCardAction.GameCharacterId}.");
-                var availableCardDigivolutions = digivolutionService.GetDigivolutionConditions(digivolveCard, Reason.None, digivolveCharacter)
-                    .Where(ability => abilityService.GetTarget(ability)(
-                        ability.AbilityIdentifier,
-                        digivolveCard.GlobalId,
-                        digivolveCharacter.CharacterIdentifier,
-                        turnPlayer,
-                        null))
-                    .Select(ability => ability.AbilityIdentifier);
-                
-                // Let the player select which digivolution condition to use if multiple are available.
-                var abilityId = availableCardDigivolutions.Count() == 1
-                    ? availableCardDigivolutions.Single()
-                    : await gameMessageService.ChooseAbility(turnPlayer, availableCardDigivolutions, cancellationToken: cancellationToken);
-                
-                // Perform the digivolution operation.
-                playerActionService.DigivolveCard(
-                    turnPlayer,
-                    digivolveCard,
-                    abilityService.GetRegisteredAbilityById(abilityId!.Value),
-                    digivolveCharacter);
-                
+            case ProcedureCardAction procedureAction:
+                playerActionService.PerformProcedure(procedureAction);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
         }
@@ -540,7 +519,7 @@ public sealed class PuzzleHandler
                 0,
                 Location.BattleArea,
                 Location.BattleArea,
-                c => !characterService.IsValidCharacter(c));
+                c => !queryCharacterService.IsValidCharacter(c));
             changes += charactersToTrash.Select(moveZoneService.TrashCharacter)
                 .Count(r => r);
 
@@ -549,7 +528,7 @@ public sealed class PuzzleHandler
                 0,
                 Location.BattleArea,
                 Location.BattleArea,
-                c => characterService.IsDigimon(c) && characterService.GetDp(c) == 0);
+                c => queryCharacterService.IsDigimon(c) && queryCharacterService.GetDp(c) == 0);
             changes += moveZoneService.DeleteCharacters(charactersToDelete, Reason.Rule);
 
             // Trash linked cards from characters whose linked cards exceed their maximum links.
@@ -557,33 +536,32 @@ public sealed class PuzzleHandler
                 0,
                 Location.BattleArea,
                 Location.BattleArea,
-                c => characterService.GetMaximumLinks(c) < c.LinkedCards.Count);
+                c => c.LinkedCards.Count > 0);
             var allLinksToTrash = new List<GameCardId>();
             foreach (var character in charactersToTrashLinkedCards)
             {
-                // TODO: Check which links don't satisfy their link requirement before trashing all of those links and proceeding onwards.
-                
                 // If the character has a maximum link of 0, just trash all cards in its linked cards and go to the next character.
-                var maxLinks = characterService.GetMaximumLinks(character);
+                var maxLinks = queryCharacterService.GetMaximumLinks(character);
                 if (maxLinks <= 0)
                 {
                     allLinksToTrash.AddRange(character.LinkedCards);
                     continue;
                 }
-
-                // If the character's number of old links is equal to or greater than the number of linked cards to trash.
-                // Automatically add all of them to the list of links to trash.
-                var numberOfLinksToTrash = character.LinkedCards.Count - maxLinks;
+                
+                // Store linked cards to trash for this character, so we can count how many links need to be trashed to reach the link limit.
                 var cardsToTrash = new List<GameCardId>();
-                if (numberOfLinksToTrash >= character.LinkedCards.Count)
-                {
-                    cardsToTrash.AddRange(character.LinkedCards);
-                }
+                
+                // Check which links don't satisfy their link requirement before trashing all of those links and proceeding onwards.
+                var trashByCondition = character.LinkedCards
+                    .Where(linkedCard => !procedureService.IsValidLinkTarget(queryCardService.GetCardById(linkedCard), character));
+                cardsToTrash.AddRange(trashByCondition);
 
+                // Trash cards from the character until the max link limit is reached.
+                var numberOfLinksToTrash = character.LinkedCards.Count - maxLinks;
                 while (cardsToTrash.Count < numberOfLinksToTrash)
                 {
                     var cardToTrash = await gameMessageService.ChooseCard(
-                        characterService.GetController(character),
+                        queryCharacterService.GetController(character),
                         character.LinkedCards.Except(cardsToTrash),
                         false,
                         cancellationToken);
@@ -594,8 +572,9 @@ public sealed class PuzzleHandler
                 allLinksToTrash.AddRange(cardsToTrash);
             }
 
-            // Trash all chosen links at the same time.
-            changes += moveZoneService.TrashCards(allLinksToTrash.Select(cardQueryService.GetCardById), Reason.Rule);
+            // Trash all chosen links at the same time, remove duplicates.
+            allLinksToTrash = allLinksToTrash.ToHashSet().ToList();
+            changes += moveZoneService.TrashCards(allLinksToTrash.Select(queryCardService.GetCardById), Reason.Rule);
         } while (changes > 0);
     }
 }

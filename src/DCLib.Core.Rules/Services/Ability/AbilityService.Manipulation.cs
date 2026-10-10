@@ -60,6 +60,16 @@ internal sealed partial class AbilityService
         abilityRepository.SetEvent(abilityId, triggerEvent);
     }
 
+    /// <summary>
+    /// Sets the reason modifier used when the ability's operation triggers game events.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="reasonModifier">The reason to associate with events caused by the ability.</param>
+    public void SetReasonModifier(AbilityId abilityId, Reason reasonModifier)
+    {
+        abilityRepository.SetReasonModifier(abilityId, (ulong)reasonModifier);
+    }
+
     public RegisteredAbility? GetCurrentActivatingAbility()
     {
         return activatingEffects.LastOrDefault();

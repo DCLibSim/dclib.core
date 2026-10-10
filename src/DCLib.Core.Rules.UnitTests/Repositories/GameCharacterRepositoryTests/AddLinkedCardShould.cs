@@ -22,17 +22,6 @@ public sealed class AddLinkedCardShould
     }
 
     [Fact]
-    public void FailWhenMaximumExceeded()
-    {
-        var repo = new GameCharacterRepository();
-        var character = repo.Create(new GameCardId());
-
-        character.MaximumLinkedCards = 0;
-
-        Assert.False(repo.AddLinkedCard(character.CharacterIdentifier, new GameCardId()));
-    }
-
-    [Fact]
     public void FailWhenInstanceMissing()
     {
         var repo = new GameCharacterRepository();

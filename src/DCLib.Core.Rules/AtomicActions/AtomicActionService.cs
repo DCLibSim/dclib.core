@@ -6,7 +6,7 @@ using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
 
 /// <summary>
-/// A service for handling atomic game state changes (drawing, suspending) that are used by other more complex game state actions (e.g. attacking, digivolving).
+/// A service for handling atomic game state changes (suspending) that are used by other more complex game state actions (e.g. attacking).
 /// </summary>
 internal sealed class AtomicActionService
 {

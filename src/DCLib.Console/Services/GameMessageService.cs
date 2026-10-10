@@ -51,7 +51,7 @@ internal sealed class GameMessageService : IGameMessageService
             {
                 GameStateActionType.Play => "Play",
                 GameStateActionType.Use => "Use",
-                GameStateActionType.Digivolve => "Digivolve",
+                GameStateActionType.Procedure => "Digivolve",
                 GameStateActionType.Activate => "Activate",
                 GameStateActionType.Attack => "Attack",
                 _ => throw new NotSupportedException($"Game State Action: {gameAction.ActionType} is not implemented."),

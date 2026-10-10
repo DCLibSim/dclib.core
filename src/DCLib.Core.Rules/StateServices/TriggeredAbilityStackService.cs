@@ -3,12 +3,12 @@ namespace DCLib.Core.Rules.StateServices;
 using Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.AbilityStackRepository;
 using DCLib.Core.Rules.Repositories.AbilityStackRepository.Models;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using QueryServices.Abilities;
 
 /// <summary>
 /// Manages the stack of triggered abilities, handling activation order and clustering for game events.

@@ -169,12 +169,6 @@ internal interface IAbilityRepository
     public IEnumerable<RegisteredAbility> GetCounterAbiilities();
 
     /// <summary>
-    /// Gets all digivolution condition abilities in the repository.
-    /// </summary>
-    /// <returns>An enumerable of all digivolution abilities.</returns>
-    public IEnumerable<RegisteredAbility> GetDigivolutionAbilities();
-
-    /// <summary>
     /// Gets the description for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
@@ -249,6 +243,12 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The operational override function, or null if not set.</returns>
     public OptionalOverrideFunc? GetOptionalOverride(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets all procedure condition abilities in the repository.
+    /// </summary>
+    /// <returns>An enumerable of all procedure abilities.</returns>
+    public IEnumerable<RegisteredAbility> GetProcedureAbilities();
 
     /// <summary>
     /// Gets the properties for the specified ability.
@@ -505,6 +505,13 @@ internal interface IAbilityRepository
     /// <param name="value">The trigger event to set.</param>
     /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public void SetEvent(AbilityId abilityId, TriggerEvent value);
+
+    /// <summary>
+    /// Sets the reason modifier for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="value">The reason modifier to set.</param>
+    public void SetReasonModifier(AbilityId abilityId, ulong value);
 
     /// <summary>
     /// Sets the active location for the specified ability.

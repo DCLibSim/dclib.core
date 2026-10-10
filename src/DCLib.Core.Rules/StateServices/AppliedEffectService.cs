@@ -3,9 +3,10 @@ namespace DCLib.Core.Rules.StateServices;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
+using QueryServices.Abilities;
+using QueryServices.Field;
 using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;
@@ -54,7 +55,7 @@ internal interface IAppliedEffectService
     /// <param name="card">The card to query.</param>
     /// <param name="appliedEffect">The type of applied effect to filter on.</param>
     /// <returns>The ability identifier of the most recent ability applying the specified effect, or null if none are active.</returns>
-    public RegisteredAbility? GetLastAppliedEffectsForCard(GameCard card, AppliedEffect appliedEffect);
+    public RegisteredAbility? GetLastAppliedEffectsForCard(GameCardId card, AppliedEffect appliedEffect);
 
     /// <summary>
     /// Gets the most recently applied continuous ability of a specific effect type on the specified character.
@@ -62,7 +63,7 @@ internal interface IAppliedEffectService
     /// <param name="character">The character to query.</param>
     /// <param name="appliedEffect">The type of applied effect to filter on.</param>
     /// <returns>The ability identifier of the most recent ability applying the specified effect, or null if none are active.</returns>
-    public RegisteredAbility? GetLastAppliedEffectsForCharacter(GameCharacter character, AppliedEffect appliedEffect);
+    public RegisteredAbility? GetLastAppliedEffectsForCharacter(GameCharacterId character, AppliedEffect appliedEffect);
 
     /// <summary>
     /// Gets the most recently applied continuous ability of a specific effect type affecting the specified player.
@@ -100,7 +101,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateChangeTracker gameStateChangeTracker;
-    private readonly QueryFieldService queryFieldService;
+    private readonly IQueryFieldService queryFieldService;
 
     /// <summary>
     /// A list of registered abilities that were found to be active in the last check, used to compare which abilities are newer.
@@ -142,7 +143,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateChangeTracker gameStateChangeTracker,
-        QueryFieldService queryFieldService)
+        IQueryFieldService queryFieldService)
     {
         this.abilityRepository = abilityRepository;
         this.service = service;
@@ -189,18 +190,18 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             : [];
     }
     
-    public RegisteredAbility? GetLastAppliedEffectsForCard(GameCard card, AppliedEffect appliedEffect)
+    public RegisteredAbility? GetLastAppliedEffectsForCard(GameCardId card, AppliedEffect appliedEffect)
     {
         UpdateAppliedEffects();
-        var abilities = GetAppliedEffectsForCard(card.GlobalId, appliedEffect).ToArray();
-        return abilities.Length > 0 ? GetPrioritisedAppliedEffect(card.GlobalId, abilities) : null;
+        var abilities = GetAppliedEffectsForCard(card, appliedEffect).ToArray();
+        return abilities.Length > 0 ? GetPrioritisedAppliedEffect(card, abilities) : null;
     }
     
-    public RegisteredAbility? GetLastAppliedEffectsForCharacter(GameCharacter character, AppliedEffect appliedEffect)
+    public RegisteredAbility? GetLastAppliedEffectsForCharacter(GameCharacterId character, AppliedEffect appliedEffect)
     {
         UpdateAppliedEffects();
-        var abilities = GetAppliedEffectsForCharacter(character.CharacterIdentifier, appliedEffect).ToArray();
-        return abilities.Length > 0 ? GetPrioritisedAppliedEffect(character.CharacterIdentifier, abilities) : null;
+        var abilities = GetAppliedEffectsForCharacter(character, appliedEffect).ToArray();
+        return abilities.Length > 0 ? GetPrioritisedAppliedEffect(character, abilities) : null;
     }
     
     public RegisteredAbility? GetLastAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect)
@@ -313,8 +314,8 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             activatedPersistentAbilities.Add(ability.AbilityIdentifier, gameStateVersionCache);
         }
         
-        // If the ability does not have a field effect, then it will only ever apply to itself.
-        if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field))
+        // If the ability does not have a field effect or does not have a Target, then it will only ever apply to itself.
+        if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field) || ability.Target is null)
         {
             service.GetHandler(ability).Match(
                 card => AddAppliedEffectToCard(ability.AbilityIdentifier, card),
@@ -613,10 +614,23 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         // If the ability does not have a field effect, then it will only ever apply to itself.
         if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field))
         {
-            service.GetHandler(ability).Match(
+            var result = service.GetHandler(ability).Match(
                 card => RemoveAppliedEffectFromCard(ability.AbilityIdentifier, card),
                 character => RemoveAppliedEffectFromCharacter(ability.AbilityIdentifier, character),
                 player => RemoveAppliedEffectFromPlayer(ability.AbilityIdentifier, player));
+
+            if (!result && (ability.AbilityTypeModifier & AbilityTypeModifier.CharacterFromCard) > 0)
+            {
+                // As the character and the card relationship may have been cleared, we should just completely clear it out.
+                foreach (var characters in appliedEffectsToCharacters)
+                {
+                    if (characters.Value.Remove(ability.AbilityIdentifier) && characters.Value.Count is 0)
+                    {
+                        appliedEffectsToCharacters.Remove(characters.Key);
+                    }
+                }
+            }
+            
             return;
         }
 

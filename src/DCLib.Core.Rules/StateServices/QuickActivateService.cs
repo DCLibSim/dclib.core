@@ -5,8 +5,8 @@ using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService;
 using Abstractions.Types;
 using DCLib.Core.Rules.Services.Ability;
-using FieldQueryUtilities;
 using Models;
+using QueryServices.Abilities;
 using Repositories.AbilityRepository;
 
 internal sealed class QuickActivateService
@@ -39,7 +39,7 @@ internal sealed class QuickActivateService
     /// <exception cref="InvalidOperationException"></exception>
     public async Task<int> ActivateAbilities(Player player, IEnumerable<RegisteredAbility> abilitiesToActivate, EventProperties? eventProperties, CancellationToken cancellationToken = default)
     {
-        if (abilitiesToActivate.Any(ability => ability.AbilityType is AbilityType.Digivolve or AbilityType.Continuous))
+        if (abilitiesToActivate.Any(ability => ability.AbilityType is AbilityType.Procedure or AbilityType.Continuous))
         {
             throw new InvalidOperationException("Digivolve and continuous abilities cannot be activated.");
         }
@@ -73,7 +73,7 @@ internal sealed class QuickActivateService
         bool cancellable = false,
         CancellationToken cancellationToken = default)
     {
-        if (abilitiesToActivate.Any(ability => ability.AbilityType is AbilityType.Digivolve or AbilityType.Continuous))
+        if (abilitiesToActivate.Any(ability => ability.AbilityType is AbilityType.Procedure or AbilityType.Continuous))
         {
             throw new InvalidOperationException("Digivolve and continuous abilities cannot be activated.");
         }

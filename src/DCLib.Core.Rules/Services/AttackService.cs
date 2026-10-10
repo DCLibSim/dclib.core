@@ -5,9 +5,11 @@ using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameStateService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.AtomicActions;
-using DCLib.Core.Rules.FieldQueryUtilities;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using QueryServices.Cards;
+using QueryServices.Characters;
+using QueryServices.Field;
 using StateServices;
 
 /// <summary>
@@ -17,33 +19,33 @@ internal sealed class AttackService
 {
     private readonly IAppliedEffectService appliedEffectService;
     private readonly AtomicActionService atomicActionService;
-    private readonly CharacterQueryService characterQueryService;
-    private readonly ICardQueryService cardQueryService;
+    private readonly QueryCharacterService queryCharacterService;
+    private readonly IQueryCardService queryCardService;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
     private readonly MoveZoneService moveZoneService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
-    private readonly QueryFieldService queryFieldService;
-    private QuickActivateService quickActivateService;
+    private readonly IQueryFieldService queryFieldService;
+    private readonly QuickActivateService quickActivateService;
     private readonly ResetService resetService;
 
     public AttackService(
         IAppliedEffectService appliedEffectService,
         AtomicActionService atomicActionService,
-        CharacterQueryService characterQueryService,
-        ICardQueryService cardQueryService,
+        QueryCharacterService queryCharacterService,
+        IQueryCardService queryCardService,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
+        IQueryFieldService queryFieldService,
         MoveZoneService moveZoneService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
-        QueryFieldService queryFieldService,
         QuickActivateService quickActivateService,
         ResetService resetService)
     {
         this.appliedEffectService = appliedEffectService;
         this.atomicActionService = atomicActionService;
-        this.characterQueryService = characterQueryService;
-        this.cardQueryService = cardQueryService;
+        this.queryCharacterService = queryCharacterService;
+        this.queryCardService = queryCardService;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
         this.moveZoneService = moveZoneService;
@@ -131,8 +133,8 @@ internal sealed class AttackService
     public IEnumerable<(GameCharacterId Attacker, GameCharacterId? Target)> GetAttackOptions(Player turnPlayer)
     {
         var validAttackers = gameFieldRepository.GetCharactersInBattleArea(turnPlayer)
-            .Select(characterQueryService.GetCharacter)
-            .Where(character => characterQueryService.IsAbleToAttack(character));
+            .Select(queryCharacterService.GetCharacter)
+            .Where(character => queryCharacterService.IsAbleToAttack(character));
 
         return validAttackers.SelectMany(GetAttackTargets);
 
@@ -140,7 +142,7 @@ internal sealed class AttackService
         {
             var opponent = Player.InvertPlayer(turnPlayer);
             var characterTargets = gameFieldRepository.GetCharactersInBattleArea(opponent)
-                .Select(characterQueryService.GetCharacter)
+                .Select(queryCharacterService.GetCharacter)
                 .Where(target => IsAbleToAttackTarget(attacker, target))
                 .Select(target => (attacker.CharacterIdentifier, (GameCharacterId?)target.CharacterIdentifier));
 
@@ -153,8 +155,8 @@ internal sealed class AttackService
     public IEnumerable<GameCharacterId> GetBlockerOptions(Player targetPlayer)
     {
         var validBlockers = gameFieldRepository.GetCharactersInBattleArea(targetPlayer)
-            .Select(characterQueryService.GetCharacter)
-            .Where(characterQueryService.IsCanBlock);
+            .Select(queryCharacterService.GetCharacter)
+            .Where(queryCharacterService.IsCanBlock);
 
         return validBlockers.Select(blocker => blocker.CharacterIdentifier);
     }
@@ -264,7 +266,7 @@ internal sealed class AttackService
             return null;
         }
         
-        var topSecurityCard = cardQueryService.GetCardById(securityCards.First());
+        var topSecurityCard = queryCardService.GetCardById(securityCards.First());
         RemoveSecurityCard(topSecurityCard, attackingPlayer);
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
@@ -301,7 +303,7 @@ internal sealed class AttackService
 
     private int GetCharacterPower(GameCharacter character)
     {
-        return characterQueryService.GetDp(character);
+        return queryCharacterService.GetDp(character);
     }
 
     private int GetSecurityPower(GameCard securityCard)
@@ -311,15 +313,15 @@ internal sealed class AttackService
     }
 
     public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false) =>
-        characterQueryService.IsAbleToAttack(attacker, checkAttackCost);
+        queryCharacterService.IsAbleToAttack(attacker, checkAttackCost);
 
     public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true) =>
-        characterQueryService.IsAbleToAttack(attacker, checkAttackCost)
-        && characterQueryService.IsDigimon(target)
+        queryCharacterService.IsAbleToAttack(attacker, checkAttackCost)
+        && queryCharacterService.IsDigimon(target)
         && target.Suspended is Position.Suspended;
 
     private bool PayAttackCost(GameCharacter character) =>
-        characterQueryService.IsAbleToPayAttackCost(character) && atomicActionService.Suspend(character);
+        queryCharacterService.IsAbleToPayAttackCost(character) && atomicActionService.Suspend(character);
 
     private void AddAttackTriggers(
         GameCharacter attacker,
@@ -406,7 +408,7 @@ internal sealed class AttackService
 
     public void ProceedByCheckingSecurityAttack(GameCharacter? attacker, Player attackingPlayer, Player defendingPlayer)
     {
-        var securityAttack = attacker is not null ? characterQueryService.GetSecurityAttack(attacker) : 0;
+        var securityAttack = attacker is not null ? queryCharacterService.GetSecurityAttack(attacker) : 0;
         var securityCheckCount = gameStateRepository.GetAttackState()?.SecurityCheckCount
             ?? throw new InvalidOperationException("Attack state is not set up.");
 

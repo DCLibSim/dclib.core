@@ -6,8 +6,9 @@ using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using AtomicActions;
-using FieldQueryUtilities;
 using Models;
+using QueryServices.Cards;
+using QueryServices.Characters;
 using StateServices;
 
 /// <summary>
@@ -15,116 +16,27 @@ using StateServices;
 /// </summary>
 internal sealed class GameplayService
 {
-    private readonly ICardQueryService cardQueryService;
-    private readonly CharacterQueryService characterQueryService;
-    private readonly IDigivolutionService digivolutionService;
+    private readonly IQueryCardService queryCardService;
+    private readonly QueryCharacterService queryCharacterService;
     private readonly IGameStateService gameStateService;
     private readonly IAbilityService abilityService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly MoveZoneService moveZoneService;
 
     public GameplayService(
-        ICardQueryService cardQueryService,
-        CharacterQueryService characterQueryService,
-        IDigivolutionService digivolutionService,
+        IQueryCardService queryCardService,
+        QueryCharacterService queryCharacterService,
         IGameStateService gameStateService,
         IAbilityService abilityService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
         MoveZoneService moveZoneService)
     {
-        this.cardQueryService = cardQueryService;
-        this.characterQueryService = characterQueryService;
-        this.digivolutionService = digivolutionService;
+        this.queryCardService = queryCardService;
+        this.queryCharacterService = queryCharacterService;
         this.gameStateService = gameStateService;
         this.abilityService = abilityService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
         this.moveZoneService = moveZoneService;
-    }
-    
-    public bool CanDigivolveAnyCondition(GameCard card, GameCharacter character, RegisteredAbility? reasonAbility, Reason reasonModifier = Reason.None)
-    {
-        // Check that the card can digivolve from a specific character. If not, prematurely end the 
-        if (!digivolutionService.CardIsDigivolveable(card, reasonModifier, character, reasonAbility))
-        {
-            return false;
-        }
-        
-        var cardController = cardQueryService.GetController(card);
-        
-        // Get the (active) digivolution conditions belonging to the card.
-        var digivolutionConditions = digivolutionService.GetDigivolutionConditions(card, reasonModifier, character, reasonAbility)
-            // TODO: Checking cost needs to also handle conditional checking of cost reductions, even if some cost reductions may not be fulfilled by time of digivolving.
-            .Any(ability =>
-            {
-                var valueFunc = abilityService.GetValue(ability);
-                if (valueFunc is null)
-                {
-                    return false;
-                }
-                
-                var cost = valueFunc(ability.AbilityIdentifier, card.GlobalId, character.CharacterIdentifier, cardController, null);
-                return gameStateService.CanPayCost(cardController, cost);
-            });
-
-        return digivolutionConditions;
-    }
-
-    public bool DigivolveCard(GameCharacter character, GameCard card, RegisteredAbility digivolveCondition, Player reasonPlayer, bool? ignoreMemoryCost = false)
-    {
-        var reasonAbility = abilityService.GetCurrentActivatingAbility();
-        var digivolveMemoryFunc = abilityService.GetValue(digivolveCondition);
-        if (digivolveMemoryFunc is null)
-        {
-            return false;
-        }
-        
-        var baseMemoryCost = digivolveMemoryFunc(
-            digivolveCondition.AbilityIdentifier,
-            card.GlobalId,
-            character.CharacterIdentifier,
-            null,
-            null);
-
-        // TODO: Trigger immediate effects.
-
-        // TODO: Resolve immediate effects.
-        
-        if (ignoreMemoryCost != true && !gameStateService.PayCost(reasonPlayer, Math.Max(0, baseMemoryCost)))
-        {
-            // Because the cost was not successfully paid, cancel the entire action and do not digivolve the card.
-            return false;
-        }
-        
-        // If the digivolution requires extra operations to complete, perform those now. Examples, include App Fusion and Burst Digivolution.
-        var operation = abilityService.GetOperation(digivolveCondition);
-        if (operation is not null
-            && operation(digivolveCondition.AbilityIdentifier, reasonPlayer, [card.GlobalId], [character.CharacterIdentifier], null, null, null) == 0)
-        {
-            // If the operation resolved to 0, then the operation has determined that the digivolution needs to be cancelled prematurely.
-            return false;
-        }
-
-        // Move the cards in the character's stack, if it didn't happen treat it as no digivolution has happened.
-        var digivolved = moveZoneService.DigivolveCharacter(character, card);
-        if (!digivolved)
-        {
-            return false;
-        }
-
-        // Trigger on play abilities.
-        var digivolveEventReason = Reason.Digivolve | GetEventReasonForAbility(digivolveCondition);
-
-        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
-        {
-            TriggerEvent = TriggerEvent.Digivolved,
-            ReasonAbility = digivolveCondition.AbilityIdentifier,
-            ReasonPlayer = reasonAbility is null ? reasonPlayer : null, // If the reason ability is populated let the ability service determine the reason player.
-            TargetPlayer = characterQueryService.GetController(character),
-            TargetCards = [card.GlobalId],
-            TargetCharacters = [character.CharacterIdentifier],
-            EventReason = digivolveEventReason
-        });
-        return true;
     }
     
     public int PlayCards(IEnumerable<GameCard> gameCards, Player reasonPlayer, Player playToField, Location? location = null, bool? ignoreMemoryCost = false)
@@ -132,13 +44,13 @@ internal sealed class GameplayService
         var reasonAbility = abilityService.GetCurrentActivatingAbility();
         var successfulPlays = 0;
         var targets = new List<GameCharacterId>();
-        var playableCards = gameCards.Where(cardQueryService.CardIsPlayable);
+        var playableCards = gameCards.Where(queryCardService.CardIsPlayable);
         if (!playableCards.Any())
         {
             return 0;
         }
 
-        var totalMemoryCost = playableCards.Sum(c => cardQueryService.GetCardPlayCost(c) ?? 0);
+        var totalMemoryCost = playableCards.Sum(c => queryCardService.GetCardPlayCost(c) ?? 0);
 
         // TODO: Trigger immediate effects.
 

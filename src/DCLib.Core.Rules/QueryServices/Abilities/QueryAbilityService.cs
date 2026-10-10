@@ -1,13 +1,13 @@
-namespace DCLib.Core.Rules.FieldQueryUtilities;
+namespace DCLib.Core.Rules.QueryServices.Abilities;
 
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Types;
-using Models;
-using Repositories.AbilityRepository;
-using Repositories.EffectFlagRepository.Models;
-using Repositories.GameCharacterRepository;
-using Repositories.GameFieldRepository;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Models;
+using DCLib.Core.Rules.Repositories.AbilityRepository;
+using DCLib.Core.Rules.Repositories.EffectFlagRepository.Models;
+using DCLib.Core.Rules.Repositories.GameCharacterRepository;
+using DCLib.Core.Rules.Repositories.GameFieldRepository;
 
 /// <summary>
 /// An ability for checking only if an ability is active based on its condition, location condition.
