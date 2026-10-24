@@ -8,7 +8,6 @@ using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services.Ability;
-using DCLib.Core.Rules.StateServices;
 using NSubstitute;
 using QueryServices.Abilities;
 using StateServices.TriggeredAbilityStack;

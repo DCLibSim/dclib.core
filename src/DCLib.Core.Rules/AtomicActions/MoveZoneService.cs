@@ -10,7 +10,6 @@ using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
-using StateServices;
 using StateServices.AppliedEffect;
 using StateServices.Reset;
 using StateServices.TriggeredAbilityStack;

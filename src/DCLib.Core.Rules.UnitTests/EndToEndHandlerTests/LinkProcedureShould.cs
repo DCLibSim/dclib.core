@@ -13,7 +13,6 @@ using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services.Ability;
-using DCLib.Core.Rules.StateServices;
 using NSubstitute;
 using StateServices.AppliedEffect;
 using StateServices.TriggeredAbilityStack;

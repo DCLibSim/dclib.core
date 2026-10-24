@@ -12,7 +12,6 @@ using DCLib.Core.Rules.Repositories.ServiceCollectionExtensions;
 using DCLib.Core.Rules.QueryServices.Characters;
 using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.Services.ServiceCollectionExtensions;
-using DCLib.Core.Rules.StateServices;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using StateServices.AppliedEffect;
