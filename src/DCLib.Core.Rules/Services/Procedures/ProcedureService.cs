@@ -10,7 +10,7 @@ using QueryServices.Abilities;
 using QueryServices.Field;
 using Repositories.AbilityRepository;
 using Repositories.GameStateRepository;
-using StateServices;
+using StateServices.TriggeredAbilityStack;
 
 /// <summary>
 /// A service for setting up manual actions that can be performed against a Character (Digimon/Tamer) and a Card.
@@ -203,7 +203,7 @@ internal sealed class ProcedureService : IProcedureService
         {
             return false;
         }
-                
+
         // If we aren't calculating the memory cost for this procedure, skip this check.
         if (!calculateCost)
         {

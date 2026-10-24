@@ -10,7 +10,9 @@ using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
-using StateServices;
+using StateServices.AppliedEffect;
+using StateServices.Reset;
+using StateServices.TriggeredAbilityStack;
 
 /// <summary>
 /// A set of atomic actions related to moving cards between zones, and the rules related to that.

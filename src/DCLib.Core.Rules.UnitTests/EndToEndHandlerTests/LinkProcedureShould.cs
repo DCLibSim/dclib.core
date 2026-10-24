@@ -13,8 +13,9 @@ using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services.Ability;
-using DCLib.Core.Rules.StateServices;
 using NSubstitute;
+using StateServices.AppliedEffect;
+using StateServices.TriggeredAbilityStack;
 
 public sealed class LinkProcedureShould
 {
@@ -185,6 +186,105 @@ public sealed class LinkProcedureShould
     }
 
     [Fact]
+    public async Task LinkAtCapacityWithMultipleLinks_TrashOneAndLinkTheNewCard()
+    {
+        // Requirement: Linking at a maximum capacity greater than one trashes one existing
+        // link, then attaches the new card without exceeding that maximum.
+        var setup = PuzzleHandlerMockCreation.Create();
+        var player = new Player(0);
+        setup.PuzzleHandler.InitializeDuelPuzzle();
+        setup.GetRequiredService<IGameStateRepository>().SetMemory(player, 10);
+
+        var (topCard, characterId) = CreateCharacter(setup, player, "LINK-CAPACITY-BASE", 3000);
+        RegisterTopCardEffect(
+            setup,
+            topCard,
+            AbilityTypeModifier.Character,
+            AppliedEffect.UpdateMaximumLinks,
+            1);
+
+        var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
+        var character = characterRepository.Get(characterId)!;
+        Assert.Equal(2, setup.GetRequiredService<QueryCharacterService>().GetMaximumLinks(character));
+        var firstLink = AddLinkedCard(setup, player, character, "LINK-CAPACITY-FIRST", 1000);
+        var secondLink = AddLinkedCard(setup, player, character, "LINK-CAPACITY-SECOND", 1000);
+        setup.CreateLinkAbility(firstLink);
+        setup.CreateLinkAbility(secondLink);
+        var newLink = AddCardToHand(setup, player, "LINK-CAPACITY-NEW", 1000);
+        var linkAbilityId = setup.CreateLinkAbility(newLink);
+
+        BeginMainPhase(setup);
+        setup.ChooseProcedureActionOnce(_ => { }, linkAbilityId);
+
+        // Act
+        await setup.PuzzleHandler.HandleAsync();
+
+        // Assert: the fixture chooses the first existing link when one must be removed.
+        var updatedCharacter = characterRepository.Get(characterId)!;
+        Assert.DoesNotContain(firstLink, updatedCharacter.LinkedCards);
+        Assert.Contains(secondLink, updatedCharacter.LinkedCards);
+        Assert.Contains(newLink, updatedCharacter.LinkedCards);
+        Assert.Equal(2, updatedCharacter.LinkedCards.Count);
+        Assert.Contains(firstLink, setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(player));
+        Assert.DoesNotContain(newLink, setup.GetRequiredService<IGameFieldRepository>().GetCardsInHand(player));
+    }
+
+    [Fact]
+    public async Task LinkTargetIsTamer_DoNotOfferTheProcedure()
+    {
+        // Requirement: A link procedure cannot target a Tamer.
+        var setup = PuzzleHandlerMockCreation.Create();
+        var player = new Player(0);
+        setup.PuzzleHandler.InitializeDuelPuzzle();
+        var (_, tamerCharacterId) = CreateTamerCharacter(setup, player, "LINK-TAMER-TARGET");
+        var linkedCard = AddCardToHand(setup, player, "LINK-TAMER-CARD", 1000);
+        var abilityId = setup.CreateLinkAbility(linkedCard);
+
+        BeginMainPhase(setup);
+        IEnumerable<IGameStateAction>? availableActions = null;
+        setup.CaptureOpenGameStateActionsOnce(actions => availableActions = actions);
+
+        // Act
+        await setup.PuzzleHandler.HandleAsync();
+
+        // Assert
+        Assert.NotNull(availableActions);
+        Assert.DoesNotContain(availableActions, action =>
+            action is ProcedureCardAction procedure
+            && procedure.ProcedureAbilityId == abilityId
+            && procedure.GameCharacterId == tamerCharacterId);
+    }
+
+    [Fact]
+    public async Task ProcedureCostBecomesInsufficientBeforeExecution_DoNotLinkCard()
+    {
+        // Requirement: If the available memory changes after the action is offered, an
+        // unaffordable link procedure must not execute.
+        var setup = PuzzleHandlerMockCreation.Create();
+        var player = new Player(0);
+        setup.PuzzleHandler.InitializeDuelPuzzle();
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        gameStateRepository.SetMemory(player, 0);
+
+        var (_, characterId) = CreateCharacter(setup, player, "LINK-COST-BASE", 3000);
+        var linkedCard = AddCardToHand(setup, player, "LINK-COST-CARD", 1000);
+        var abilityId = setup.CreateLinkAbility(linkedCard, memoryCost: 11);
+
+        BeginMainPhase(setup);
+        setup.ChooseProcedureActionOnce(
+            _ => gameStateRepository.SetMemory(player, 2),
+            abilityId);
+
+        // Act
+        await setup.PuzzleHandler.HandleAsync();
+
+        // Assert: the action was initially affordable, but it became unaffordable before execution.
+        Assert.Empty(setup.GetRequiredService<IGameCharacterRepository>().Get(characterId)!.LinkedCards);
+        Assert.Contains(linkedCard, setup.GetRequiredService<IGameFieldRepository>().GetCardsInHand(player));
+        Assert.NotEqual(0, gameStateRepository.GetMemory(player));
+    }
+
+    [Fact]
     public async Task LinkReplacementWouldTemporarilyReduceDp_DoNotRunRulesProcessingMidOperation()
     {
         // Requirement: Replacing a +1000 DP link with a +2000 DP link must not delete a 3000 DP
@@ -349,6 +449,26 @@ public sealed class LinkProcedureShould
         var cardId = setup.PuzzleHandler.AddCardToLocation(
             player,
             CreateDigimon(setId, dp, colour),
+            Location.BattleArea | Location.TopCard);
+        return (cardId, setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea));
+    }
+
+    private static (GameCardId CardId, GameCharacterId CharacterId) CreateTamerCharacter(
+        PuzzleHandlerMockCreation setup,
+        Player player,
+        string setId)
+    {
+        var cardId = setup.PuzzleHandler.AddCardToLocation(
+            player,
+            new Card
+            {
+                SetId = setId,
+                CardType = CardTypes.Tamer,
+                Colour = Colour.Red,
+                CardName = 1,
+                PlayCost = 0,
+                DP = -1,
+            },
             Location.BattleArea | Location.TopCard);
         return (cardId, setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea));
     }

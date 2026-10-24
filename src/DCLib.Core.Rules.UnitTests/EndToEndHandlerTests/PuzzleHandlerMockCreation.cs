@@ -12,9 +12,9 @@ using DCLib.Core.Rules.Repositories.ServiceCollectionExtensions;
 using DCLib.Core.Rules.QueryServices.Characters;
 using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.Services.ServiceCollectionExtensions;
-using DCLib.Core.Rules.StateServices;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using StateServices.AppliedEffect;
 
 /// <summary>
 /// Factory service for creating a PuzzleHandler with mocked game message service for unit tests.
@@ -125,6 +125,8 @@ internal sealed class PuzzleHandlerMockCreation
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(abilityId, (self, cardId, characterId, player, targetAbility) =>
             characterId.HasValue
+            && gameCharacterRepository.Get(characterId.Value) is { } character
+            && !queryCharacterService.IsTamer(character)
             && (target is null || target(self, cardId, characterId, player, targetAbility)));
         abilityService.SetValue(abilityId, (_, _, _, _, _) => memoryCost);
         abilityService.SetOperation(abilityId, (_, _, _, targetCharacters, _, _, _) =>
