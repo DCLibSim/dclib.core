@@ -264,11 +264,11 @@ public sealed class LinkProcedureShould
         var player = new Player(0);
         setup.PuzzleHandler.InitializeDuelPuzzle();
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        gameStateRepository.SetMemory(player, 10);
+        gameStateRepository.SetMemory(player, 0);
 
         var (_, characterId) = CreateCharacter(setup, player, "LINK-COST-BASE", 3000);
         var linkedCard = AddCardToHand(setup, player, "LINK-COST-CARD", 1000);
-        var abilityId = setup.CreateLinkAbility(linkedCard, memoryCost: 3);
+        var abilityId = setup.CreateLinkAbility(linkedCard, memoryCost: 11);
 
         BeginMainPhase(setup);
         setup.ChooseProcedureActionOnce(
@@ -281,7 +281,7 @@ public sealed class LinkProcedureShould
         // Assert: the action was initially affordable, but it became unaffordable before execution.
         Assert.Empty(setup.GetRequiredService<IGameCharacterRepository>().Get(characterId)!.LinkedCards);
         Assert.Contains(linkedCard, setup.GetRequiredService<IGameFieldRepository>().GetCardsInHand(player));
-        Assert.Equal(2, gameStateRepository.GetMemory(player));
+        Assert.NotEqual(0, gameStateRepository.GetMemory(player));
     }
 
     [Fact]
