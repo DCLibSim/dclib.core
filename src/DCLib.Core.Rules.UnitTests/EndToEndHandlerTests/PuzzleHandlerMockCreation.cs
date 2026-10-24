@@ -126,6 +126,8 @@ internal sealed class PuzzleHandlerMockCreation
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(abilityId, (self, cardId, characterId, player, targetAbility) =>
             characterId.HasValue
+            && gameCharacterRepository.Get(characterId.Value) is { } character
+            && !queryCharacterService.IsTamer(character)
             && (target is null || target(self, cardId, characterId, player, targetAbility)));
         abilityService.SetValue(abilityId, (_, _, _, _, _) => memoryCost);
         abilityService.SetOperation(abilityId, (_, _, _, targetCharacters, _, _, _) =>

@@ -204,7 +204,7 @@ internal sealed class ProcedureService : IProcedureService
         {
             return false;
         }
-                
+
         // If we aren't calculating the memory cost for this procedure, skip this check.
         if (!calculateCost)
         {
