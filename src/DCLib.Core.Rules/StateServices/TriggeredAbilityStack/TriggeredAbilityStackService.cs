@@ -36,16 +36,26 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
         var eventHooks = abilityRepository.GetEventHooksByEvent(properties.TriggerEvent)
             .Where(ability => queryAbilityService.IsHandlerInLocation(ability)
                               && queryAbilityService.IsSatisfyCondition(ability, properties)
-                              && IsFieldOrSatisfySingle(ability, properties))
-            .Select(ability => ability.Operation?.Invoke(
+                              && IsFieldOrSatisfySingle(ability, properties));
+
+        foreach (var ability in eventHooks)
+        {
+            if (ability.Operation is null)
+            {
+                continue;
+
+            }
+
+            ability.Operation(
                 ability: ability.AbilityIdentifier,
                 user: queryAbilityService.GetHandlerPlayer(ability),
                 targetCards: properties.TargetCards,
                 targetCharacters: properties.TargetCharacters,
                 targetPlayer: properties.TargetPlayer,
                 reasonAbility: properties.ReasonAbility,
-                reasonPlayer: properties.ReasonPlayer));
-        
+                reasonPlayer: properties.ReasonPlayer);
+        }
+
         // Trigger main triggered abilities.
         var abilities = abilityRepository.GetTriggeredAbilitiesByEvent(properties.TriggerEvent);
         var abilitiesTriggered = new List<RegisteredAbility>();
