@@ -1,8 +1,11 @@
 ﻿namespace DCLib.Core.Rules;
 
+using AbilityStateServices.Reset;
+using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameStateService.Types;
 using AtomicActions;
+using BaseQueryServices.Field;
 using Data.Types;
 using DCLib.Core.Data;
 using DCLib.Core.Rules.Abstractions.Models;
@@ -11,13 +14,10 @@ using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Services.Ability;
+using DerivedQueryServices.Cards;
+using DerivedQueryServices.Characters;
 using Microsoft.Extensions.DependencyInjection;
-using QueryServices.Cards;
-using QueryServices.Characters;
-using QueryServices.Field;
 using Services.Procedures;
-using StateServices.Reset;
-using StateServices.TriggeredAbilityStack;
 
 /// <summary>
 /// A game service handler for puzzles specifically.

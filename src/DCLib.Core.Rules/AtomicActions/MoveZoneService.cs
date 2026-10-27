@@ -1,18 +1,18 @@
 namespace DCLib.Core.Rules.AtomicActions;
 
+using AbilityStateServices.AppliedEffect;
+using AbilityStateServices.Reset;
+using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using Data;
 using Data.Types;
-using QueryServices.Characters;
+using DerivedQueryServices.Characters;
 using Repositories.GameCardRepository;
 using Repositories.GameCharacterRepository;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;
-using StateServices.AppliedEffect;
-using StateServices.Reset;
-using StateServices.TriggeredAbilityStack;
 
 /// <summary>
 /// A set of atomic actions related to moving cards between zones, and the rules related to that.

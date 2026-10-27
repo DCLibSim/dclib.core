@@ -4,9 +4,9 @@ using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService;
 using Abstractions.Types;
+using BaseQueryServices.Abilities;
 using DCLib.Core.Rules.Services.Ability;
 using Models;
-using QueryServices.Abilities;
 using Repositories.AbilityRepository;
 
 internal sealed class QuickActivateService

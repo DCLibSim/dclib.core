@@ -1,5 +1,9 @@
 namespace DCLib.Core.Rules.Services;
 
+using AbilityStateServices.AppliedEffect;
+using AbilityStateServices.Reset;
+using AbilityStateServices.TriggeredAbilityStack;
+using BaseQueryServices.Field;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameStateService.Types;
@@ -7,13 +11,9 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.AtomicActions;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using QueryServices.Cards;
-using QueryServices.Characters;
-using QueryServices.Field;
+using DerivedQueryServices.Cards;
+using DerivedQueryServices.Characters;
 using StateServices;
-using StateServices.AppliedEffect;
-using StateServices.Reset;
-using StateServices.TriggeredAbilityStack;
 
 /// <summary>
 /// Provides the functionality to check what attacks are legal and begin attacks.

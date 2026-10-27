@@ -2,7 +2,7 @@ namespace DCLib.Core.Rules.Services;
 
 using Abstractions.Types;
 using AtomicActions;
-using QueryServices.Field;
+using BaseQueryServices.Field;
 using Repositories.GameStateRepository;
 
 /// <summary>

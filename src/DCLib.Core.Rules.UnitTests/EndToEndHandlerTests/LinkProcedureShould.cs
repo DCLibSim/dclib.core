@@ -1,5 +1,7 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
+using AbilityStateServices.AppliedEffect;
+using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Delegates;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
@@ -7,15 +9,13 @@ using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.AtomicActions;
-using DCLib.Core.Rules.QueryServices.Characters;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services.Ability;
+using DerivedQueryServices.Characters;
 using NSubstitute;
-using StateServices.AppliedEffect;
-using StateServices.TriggeredAbilityStack;
 
 public sealed class LinkProcedureShould
 {

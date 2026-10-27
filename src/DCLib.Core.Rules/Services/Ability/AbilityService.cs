@@ -1,13 +1,13 @@
 namespace DCLib.Core.Rules.Services.Ability;
 
+using AbilityStateServices.AppliedEffect;
+using BaseQueryServices.Abilities;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
-using QueryServices.Abilities;
-using StateServices.AppliedEffect;
 
 internal sealed partial class AbilityService : IAbilityService
 {

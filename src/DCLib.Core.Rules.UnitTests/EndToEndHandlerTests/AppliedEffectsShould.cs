@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
+using AbilityStateServices.AppliedEffect;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
@@ -9,9 +10,8 @@ using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using QueryServices.Cards;
+using DerivedQueryServices.Cards;
 using Services.Ability;
-using StateServices.AppliedEffect;
 using Xunit;
 
 public class AppliedEffectsShould

@@ -1,13 +1,13 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
+using BaseQueryServices.Abilities;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Services.Ability;
-using QueryServices.Abilities;
-using QueryServices.Cards;
+using DerivedQueryServices.Cards;
 using Xunit;
 
 public class AbilityTypeModifierShould

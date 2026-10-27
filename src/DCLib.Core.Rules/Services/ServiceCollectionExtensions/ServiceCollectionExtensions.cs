@@ -1,12 +1,13 @@
 ﻿namespace DCLib.Core.Rules.Services.ServiceCollectionExtensions;
 
 using Ability;
+using AbilityStateServices;
 using AtomicActions;
+using DerivedQueryServices;
+using DerivedQueryServices.Cards;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Procedures;
-using QueryServices;
-using QueryServices.Cards;
 using StateServices;
 
 /// <summary>
@@ -21,7 +22,7 @@ public static class ServiceCollectionExtensions
     /// <returns><paramref name="serviceBuilder"/>.</returns>
     public static IServiceCollection RegisterGameServices(this IServiceCollection serviceBuilder)
     {
-        serviceBuilder.RegisterFieldQueryUtilities();
+        serviceBuilder.RegisterObjectQueryUtilities();
         serviceBuilder.RegisterAbilityStateServices();
         serviceBuilder.RegisterAtomicActionServices();
         

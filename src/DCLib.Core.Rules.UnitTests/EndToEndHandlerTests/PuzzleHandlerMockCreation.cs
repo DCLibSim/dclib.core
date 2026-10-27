@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
+using AbilityStateServices.AppliedEffect;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
@@ -8,13 +9,12 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.AtomicActions;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
-using DCLib.Core.Rules.Repositories.ServiceCollectionExtensions;
-using DCLib.Core.Rules.QueryServices.Characters;
 using DCLib.Core.Rules.Services.Ability;
 using DCLib.Core.Rules.Services.ServiceCollectionExtensions;
+using DerivedQueryServices.Characters;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using StateServices.AppliedEffect;
+using Rules.Repositories;
 
 /// <summary>
 /// Factory service for creating a PuzzleHandler with mocked game message service for unit tests.

@@ -5,7 +5,7 @@ using Abstractions.Models;
 using Abstractions.Services.GameStateService.Types;
 using Abstractions.Types;
 using AtomicActions;
-using QueryServices.Characters;
+using DerivedQueryServices.Characters;
 using Repositories.GameCardRepository;
 using Repositories.GameFieldRepository;
 using Repositories.GameStateRepository;

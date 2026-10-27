@@ -1,5 +1,8 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
+using AbilityStateServices.AppliedEffect;
+using AbilityStateServices.ManualAbility;
+using AbilityStateServices.TriggeredAbilityStack;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Delegates;
@@ -13,11 +16,8 @@ using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Services.Ability;
+using DerivedQueryServices.Cards;
 using NSubstitute;
-using QueryServices.Cards;
-using StateServices.AppliedEffect;
-using StateServices.ManualAbility;
-using StateServices.TriggeredAbilityStack;
 using Xunit;
 
 public class CopiedAbilitiesShould

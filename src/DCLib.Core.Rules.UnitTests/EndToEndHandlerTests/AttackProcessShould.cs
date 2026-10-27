@@ -11,8 +11,8 @@ using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services;
 using DCLib.Core.Rules.Services.Ability;
+using DerivedQueryServices.Characters;
 using NSubstitute;
-using QueryServices.Characters;
 
 public sealed class AttackProcessShould
 {

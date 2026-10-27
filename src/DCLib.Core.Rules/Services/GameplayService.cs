@@ -2,14 +2,14 @@ namespace DCLib.Core.Rules.Services;
 
 using System;
 using Ability;
+using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using AtomicActions;
+using DerivedQueryServices.Cards;
+using DerivedQueryServices.Characters;
 using Models;
-using QueryServices.Cards;
-using QueryServices.Characters;
-using StateServices.TriggeredAbilityStack;
 
 /// <summary>
 /// Service for gameplay actions that involve orchestrating multiple services.

@@ -2,16 +2,16 @@
 
 using System.Threading.Tasks;
 using Ability;
+using AbilityStateServices.ManualAbility;
+using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService.Types;
 using Abstractions.Types;
+using BaseQueryServices.Field;
+using DerivedQueryServices.Cards;
 using Models;
 using Procedures;
-using QueryServices.Cards;
-using QueryServices.Field;
-using StateServices.ManualAbility;
-using StateServices.TriggeredAbilityStack;
 
 /// <summary>
 /// Defines the actions a player can do explicitly.
