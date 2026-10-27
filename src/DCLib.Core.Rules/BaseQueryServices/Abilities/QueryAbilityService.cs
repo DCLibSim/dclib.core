@@ -145,6 +145,23 @@ internal sealed class QueryAbilityService : IQueryAbilityService
                 p => p);
     }
 
+    public Player? GetReasonPlayer(EventProperties eventProperties)
+    {
+        if (!eventProperties.ReasonAbility.HasValue)
+        {
+            return eventProperties.ReasonPlayer;
+        }
+
+        var ability = abilityRepository.GetRegisteredAbilityById(eventProperties.ReasonAbility.Value);
+        if (ability is null)
+        {
+            // If the reason ability doesn't exist, return the reason player instead
+            return eventProperties.ReasonPlayer;
+        }
+
+        return GetHandlerPlayer(ability);
+    }
+
     public bool IsHandlerInLocation(RegisteredAbility ability)
     {
         // Use the public GetHandler method to make sure we're getting the correct handler, based on the ability type modifier.

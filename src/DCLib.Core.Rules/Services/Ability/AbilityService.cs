@@ -2,8 +2,6 @@ namespace DCLib.Core.Rules.Services.Ability;
 
 using AbilityStateServices.AppliedEffect;
 using BaseQueryServices.Abilities;
-using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
-using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
@@ -40,21 +38,4 @@ internal sealed partial class AbilityService : IAbilityService
         this.gameCardRepository = gameCardRepository;
         this.appliedEffectService = appliedEffectService;
     }
-
-     private Player? GetReasonPlayer(EventProperties eventProperties)
-     {
-         if (!eventProperties.ReasonAbility.HasValue)
-         {
-             return eventProperties.ReasonPlayer;
-         }
-
-         var ability = abilityRepository.GetRegisteredAbilityById(eventProperties.ReasonAbility.Value);
-         if (ability is null)
-         {
-             // If the reason ability doesn't exist, return the reason player instead
-             return eventProperties.ReasonPlayer;
-         }
-
-         return queryAbilityService.GetHandlerPlayer(ability);
-     }
 }

@@ -43,6 +43,13 @@ internal interface IQueryAbilityService
     public Player GetHandlerPlayer(RegisteredAbility ability);
     
     /// <summary>
+    /// Gets the reason player of the ability, which is the player that is currently controlling the reason ability.
+    /// </summary>
+    /// <param name="eventProperties">The event properties, that includes a reason ability.</param>
+    /// <returns>The player that owns the reason ability.</returns>
+    public Player? GetReasonPlayer(EventProperties eventProperties);
+    
+    /// <summary>
     /// Checks if the handler of the ability is in the correct location to activate the ability.
     /// </summary>
     /// <param name="ability">An ability that has already been registered to the repository.</param>

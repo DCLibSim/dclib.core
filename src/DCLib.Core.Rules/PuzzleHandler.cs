@@ -1,5 +1,6 @@
 ﻿namespace DCLib.Core.Rules;
 
+using AbilityStateServices.Procedures;
 using AbilityStateServices.Reset;
 using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Services.AbilityService.Models;
@@ -17,7 +18,6 @@ using DCLib.Core.Rules.Services.Ability;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
 using Microsoft.Extensions.DependencyInjection;
-using Services.Procedures;
 
 /// <summary>
 /// A game service handler for puzzles specifically.

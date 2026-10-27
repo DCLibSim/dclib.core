@@ -2,12 +2,12 @@
 
 using Ability;
 using AbilityStateServices;
+using AbilityStateServices.Procedures;
 using AtomicActions;
 using DerivedQueryServices;
 using DerivedQueryServices.Cards;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Procedures;
 using StateServices;
 
 /// <summary>

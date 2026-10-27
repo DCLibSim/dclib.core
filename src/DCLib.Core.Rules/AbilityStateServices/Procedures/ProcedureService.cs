@@ -1,16 +1,16 @@
-namespace DCLib.Core.Rules.Services.Procedures;
+namespace DCLib.Core.Rules.AbilityStateServices.Procedures;
 
-using AbilityStateServices.TriggeredAbilityStack;
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Services.GameMessageService.Types;
-using Abstractions.Types;
-using AtomicActions;
-using BaseQueryServices.Abilities;
-using BaseQueryServices.Field;
-using Models;
-using Repositories.AbilityRepository;
-using Repositories.GameStateRepository;
+using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.AtomicActions;
+using DCLib.Core.Rules.BaseQueryServices.Abilities;
+using DCLib.Core.Rules.BaseQueryServices.Field;
+using DCLib.Core.Rules.Models;
+using DCLib.Core.Rules.Repositories.AbilityRepository;
+using DCLib.Core.Rules.Repositories.GameStateRepository;
 
 /// <summary>
 /// A service for setting up manual actions that can be performed against a Character (Digimon/Tamer) and a Card.

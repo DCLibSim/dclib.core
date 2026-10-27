@@ -3,6 +3,7 @@
 using System.Threading.Tasks;
 using Ability;
 using AbilityStateServices.ManualAbility;
+using AbilityStateServices.Procedures;
 using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
@@ -11,7 +12,6 @@ using Abstractions.Types;
 using BaseQueryServices.Field;
 using DerivedQueryServices.Cards;
 using Models;
-using Procedures;
 
 /// <summary>
 /// Defines the actions a player can do explicitly.
@@ -101,7 +101,7 @@ internal sealed class PlayerActionService
     {
         // Get list of cards that can currently be played from hand.
         var cardsToPlay = queryFieldService.GetMatchingCards(
-            filter: c => queryCardService.CardIsPlayable(c),
+            filter: queryCardService.CardIsPlayable,
             referencePlayer: player,
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,

@@ -1,10 +1,10 @@
-namespace DCLib.Core.Rules.Services.Procedures;
+namespace DCLib.Core.Rules.AbilityStateServices.Procedures;
 
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Services.GameMessageService.Types;
-using Abstractions.Types;
-using Models;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Models;
 
 /// <summary>
 /// Query and execution service for procedures: manual actions performed from a card against an

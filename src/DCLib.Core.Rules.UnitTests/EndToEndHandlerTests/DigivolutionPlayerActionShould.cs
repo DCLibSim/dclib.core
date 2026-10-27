@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
 using AbilityStateServices.AppliedEffect;
+using AbilityStateServices.Procedures;
 using AbilityStateServices.TriggeredAbilityStack;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
@@ -11,7 +12,6 @@ using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.Services.Ability;
-using DCLib.Core.Rules.Services.Procedures;
 using NSubstitute;
 using Xunit;
 

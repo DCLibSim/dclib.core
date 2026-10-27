@@ -75,7 +75,7 @@ internal sealed partial class AbilityService
             properties?.TargetPlayer,
             properties?.TriggerEvent,
             properties?.ReasonAbility,
-            properties is not null ? GetReasonPlayer(properties) : null))
+            properties is not null ? queryAbilityService.GetReasonPlayer(properties) : null))
         {
             return false;
         }
@@ -109,7 +109,7 @@ internal sealed partial class AbilityService
             properties?.TargetCharacters ?? [],
             properties?.TargetPlayer,
             properties?.ReasonAbility,
-            properties is not null ? GetReasonPlayer(properties) : null);
+            properties is not null ? queryAbilityService.GetReasonPlayer(properties) : null);
 
         activatingEffects.Remove(ability);
         return true;
