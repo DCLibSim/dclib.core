@@ -1,14 +1,13 @@
 ﻿namespace DCLib.Core.Rules.Services.ServiceCollectionExtensions;
 
-using Ability;
 using AbilityStateServices;
+using AbilityStateServices.Activatable;
 using AbilityStateServices.Procedures;
 using AtomicActions;
 using DerivedQueryServices;
 using DerivedQueryServices.Cards;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using StateServices;
 
 /// <summary>
 /// A set of extension methods for related to registering game services.
@@ -27,13 +26,12 @@ public static class ServiceCollectionExtensions
         serviceBuilder.RegisterAtomicActionServices();
         
         serviceBuilder.TryAddScoped<IProcedureService, ProcedureService>();
-        serviceBuilder.TryAddScoped<IAbilityService, AbilityService>();
         serviceBuilder.TryAddScoped<IQueryCardService, QueryCardService>();
         serviceBuilder.TryAddScoped<IGameStateService, GameStateService>();
         serviceBuilder.TryAddScoped<GameplayService>();
         serviceBuilder.TryAddScoped<ITurnService, TurnService>();
         serviceBuilder.TryAddScoped<PlayerActionService>();
-        serviceBuilder.TryAddScoped<QuickActivateService>();
+        serviceBuilder.TryAddScoped<QuickAbilityService>();
         return serviceBuilder;
     }
 }

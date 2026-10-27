@@ -1,0 +1,202 @@
+namespace DCLib.Core.Rules.AbilityActivationService;
+
+using AbilityStateServices.AppliedEffect;
+using Abstractions.Models;
+using Abstractions.Services.AbilityService.Models;
+using Abstractions.Services.GameMessageService;
+using Abstractions.Types;
+using BaseQueryServices.Abilities;
+using Models;
+using Repositories.AbilityRepository;
+
+internal sealed class ActivateAbilityService : IActivateAbilityService
+{
+    private readonly IAbilityRepository abilityRepository;
+    private readonly IAppliedEffectService appliedEffectService;
+    private readonly IGameMessageService gameMessageService;
+    private readonly IQueryAbilityService queryAbilityService;
+
+    public ActivateAbilityService(
+        IAbilityRepository abilityRepository,
+        IAppliedEffectService appliedEffectService,
+        IGameMessageService gameMessageService,
+        IQueryAbilityService queryAbilityService)
+    {
+        this.abilityRepository = abilityRepository;
+        this.appliedEffectService = appliedEffectService;
+        this.gameMessageService = gameMessageService;
+        this.queryAbilityService = queryAbilityService;
+    }
+    
+    public bool ActivateAbility(RegisteredAbility ability, EventProperties? properties = null)
+    {
+        var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
+        if (!CanActivateAbility(ability, properties) || ability.Operation is null)
+        {
+            return false;
+        }
+
+        ability.Operation(
+            ability.AbilityIdentifier,
+            handlerPlayer,
+            properties?.TargetCards ?? [],
+            properties?.TargetCharacters ?? [],
+            properties?.TargetPlayer,
+            properties?.ReasonAbility,
+            properties is not null ? queryAbilityService.GetReasonPlayer(properties) : null);
+        
+        return true;
+    }
+    
+    public async Task<int> ActivateAbilities(Player player, IEnumerable<RegisteredAbility> abilitiesToActivate, EventProperties? eventProperties, CancellationToken cancellationToken = default)
+    {
+        if (abilitiesToActivate.Any(ability => !IsActivatableAbilityType(ability.AbilityType)))
+        {
+            throw new InvalidOperationException("Attempting to activate an ability that cannot be activated.");
+        }
+
+        if (!abilitiesToActivate.Any())
+        {
+            throw new InvalidOperationException("No abilities passed in to attempt activation.");
+        }
+
+        var activated = 0;
+        var toComplete = abilitiesToActivate.ToDictionary(a => a.AbilityIdentifier);
+        do
+        {
+            var abilityToActivate = toComplete.Count == 1
+                ? abilitiesToActivate.Single().AbilityIdentifier
+                : await gameMessageService.ChooseAbility(player, abilitiesToActivate.Select(a => a.AbilityIdentifier), cancellationToken: cancellationToken);
+            if (ActivateAbility(toComplete[abilityToActivate!.Value], eventProperties))
+            {
+                activated++;
+            }
+
+            toComplete.Remove(abilityToActivate.Value);
+        } while (toComplete.Count > 0);
+
+        return activated;
+    }
+
+    public async Task<bool> ActivateSingleAbilityFromOptions(Player player,
+        IEnumerable<RegisteredAbility> abilitiesToActivate,
+        EventProperties? eventProperties,
+        bool cancellable = false,
+        CancellationToken cancellationToken = default)
+    {
+        if (abilitiesToActivate.Any(ability => !IsActivatableAbilityType(ability.AbilityType)))
+        {
+            throw new InvalidOperationException("Attempting to activate an ability that cannot be activated.");
+        }
+
+        if (!abilitiesToActivate.Any())
+        {
+            throw new InvalidOperationException("No abilities passed in to attempt activation.");
+        }
+
+        var optionsMap = abilitiesToActivate.ToDictionary(a => a.AbilityIdentifier);
+        var abilityToActivate = await gameMessageService.ChooseAbility(
+            player: player,
+            abilities: abilitiesToActivate.Select(a => a.AbilityIdentifier),
+            cancellable: cancellable,
+            cancellationToken: cancellationToken);
+        if (abilityToActivate is null)
+        {
+            return false;
+        }
+
+        ActivateAbility(optionsMap[abilityToActivate!.Value], eventProperties);
+        return true;
+    }
+    
+    public bool CanActivateAbility(RegisteredAbility ability, EventProperties? properties = null)
+    {
+        // Only activated, triggered, or immediate abilities can be activated.
+        if (!IsActivatableAbilityType(ability.AbilityType))
+        {
+            throw new ArgumentOutOfRangeException($"Ability type {ability.AbilityType} not supported.");
+        }
+        
+        // Check that the handler is allowed to activate the ability, and there is no applied effect that prevents activation.
+        var handler = queryAbilityService.GetHandler(ability);
+        var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
+        var playerCannotActivate = appliedEffectService.GetAppliedEffectsForPlayer(handlerPlayer, AppliedEffect.CannotActivate)
+            .Any(effect => appliedEffectService.GetAbilityValue(effect, null, null, handlerPlayer, ability.AbilityIdentifier) is > 0);
+        if (playerCannotActivate)
+        {
+            return false;
+        }
+        
+        // Check that the specific handler is allowed to activate the ability, and there is no applied effect that prevents activation for that handler.s
+        var handlerCannotActivate = handler.Match(
+            onCharacter: character => appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.CannotActivate)
+                .Any(effect => appliedEffectService.GetAbilityValue(effect, null, character, handlerPlayer, ability.AbilityIdentifier) is > 0),
+            onPlayer: _ => false,
+            onCard: card => appliedEffectService.GetAppliedEffectsForCard(card, AppliedEffect.CannotActivate)
+                .Any(effect => appliedEffectService.GetAbilityValue(effect, card, null, handlerPlayer, ability.AbilityIdentifier) is > 0));
+        if (handlerCannotActivate)
+        {
+            return false;
+        }
+        
+        // Check that the ability is still registered, and has not been unregistered by the copying ability.
+        if (abilityRepository.GetRegisteredAbilityById(ability.AbilityIdentifier) is null)
+        {
+            return false;
+        }
+
+        // Check the ability's handler is in its correct location.
+        // It should not check its condition, as direct activation will skip the trigger condition check.
+        // TODO: Check whether this should be removed, after securing tests for "Activate [Security], and Activate [On Deletion] abilities".
+        if (!queryAbilityService.IsHandlerInLocation(ability))
+        {
+            return false;
+        }
+
+        var (handlerGroup, globalGroup, count, resetEvent) = queryAbilityService.GetAbilityActivationCountInformation(ability);
+        if ((globalGroup is not null &&
+             abilityRepository.CheckGlobalActivationCount(globalGroup) >= count) ||
+            (handlerGroup is not null &&
+             abilityRepository.CheckHandlerActivationCount(handlerGroup) >= count))
+        {
+            return false;
+        }
+        
+        // Check the activation condition has been fulfilled.
+        if (!ability.Activation(
+            ability.AbilityIdentifier,
+            handlerPlayer,
+            properties?.TargetCards ?? [],
+            properties?.TargetCharacters ?? [],
+            properties?.TargetPlayer,
+            properties?.TriggerEvent,
+            properties?.ReasonAbility,
+            properties is not null ? queryAbilityService.GetReasonPlayer(properties) : null))
+        {
+            return false;
+        }
+
+        // Update the activation details of the ability (e.g. count limit, and etc.).
+        if (globalGroup is not null)
+        {
+            abilityRepository.RegisterGlobalActivationCount(globalGroup, new(resetEvent, 0));
+        }
+        else if (handlerGroup is not null)
+        {
+            // If the ability is registered to a card, but activated by a character we need to also attach a character
+            var inferredHandler = queryAbilityService.GetHandler(ability);
+            var attachedCharacter = ability.Handler != inferredHandler && inferredHandler.IsCharacter
+                ? inferredHandler.AsCharacter
+                : null as GameCharacterId?;
+            abilityRepository.RegisterHandlerActivationCount(handlerGroup, new(resetEvent, 0), attachedCharacter);
+        }
+
+        // If there is no operation to activate, then we simply return false.
+        return ability.Operation is not null;
+    }
+
+    private bool IsActivatableAbilityType(AbilityType abilityType)
+    {
+        return abilityType is AbilityType.Activated or AbilityType.Triggered or AbilityType.Counter or AbilityType.Immediate or AbilityType.Security;
+    }
+}

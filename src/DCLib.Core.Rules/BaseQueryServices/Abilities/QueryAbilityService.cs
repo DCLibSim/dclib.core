@@ -8,6 +8,7 @@ using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.EffectFlagRepository.Models;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
+using Repositories.GameCardRepository;
 
 /// <summary>
 /// An ability for checking only if an ability is active based on its condition, location condition.
@@ -17,15 +18,18 @@ using DCLib.Core.Rules.Repositories.GameFieldRepository;
 internal sealed class QueryAbilityService : IQueryAbilityService
 {
     private readonly IAbilityRepository abilityRepository;
+    private readonly IGameCardRepository gameCardRepository;
     private readonly IGameCharacterRepository characterRepository;
     private readonly IGameFieldRepository gameFieldRepository;
 
     public QueryAbilityService(
         IAbilityRepository abilityRepository,
+        IGameCardRepository gameCardRepository,
         IGameCharacterRepository characterRepository,
         IGameFieldRepository gameFieldRepository)
     {
         this.abilityRepository = abilityRepository;
+        this.gameCardRepository = gameCardRepository;
         this.characterRepository = characterRepository;
         this.gameFieldRepository = gameFieldRepository;
     }
@@ -104,7 +108,33 @@ internal sealed class QueryAbilityService : IQueryAbilityService
                 ?? [];
             
         return [..additionalAbilities, ..abilityRepository.GetAbilitiesRegisteredToOriginalHandler(handler)];
+    }
+    
+    public Ability GetAbilityById(AbilityId abilityId)
+    {
+        return abilityRepository.GetRegisteredAbilityById(abilityId)
+               ?? abilityRepository.GetAbilityById(abilityId)
+               ?? throw new InvalidOperationException($"Could not find an ability for {abilityId}");
+    }
+    
+    public RegisteredAbility GetRegisteredAbilityById(AbilityId abilityId)
+    {
+        return abilityRepository.GetRegisteredAbilityById(abilityId)
+               ?? throw new InvalidOperationException($"Could not find a registered ability for {abilityId}");
+    }
 
+    public Reason GetEventReasonForAbility(RegisteredAbility? reasonAbility)
+    {
+        // If there is no ability specified, default to Rule to preserve existing behaviour.
+        // Some callers may return a default/empty AbilityId (struct default) which has an underlying Guid.Empty.
+        // Treat such values as "no ability" as well.
+        if (reasonAbility is null)
+        {
+            return Reason.Rule;
+        }
+
+        var ruleVEffectReason = (reasonAbility.AbilityTypeModifier & AbilityTypeModifier.Rule) > 0 ? Reason.Rule : Reason.Effect;
+        return ruleVEffectReason | (Reason)reasonAbility.ReasonModifier;
     }
 
     public AbilityHandler GetHandler(RegisteredAbility ability)
@@ -145,6 +175,11 @@ internal sealed class QueryAbilityService : IQueryAbilityService
                 p => p);
     }
 
+    public GameCard? GetOriginalSourceCard(RegisteredAbility ability)
+    {
+        return gameCardRepository.Get(ability.OriginalSource);
+    }
+
     public Player? GetReasonPlayer(EventProperties eventProperties)
     {
         if (!eventProperties.ReasonAbility.HasValue)
@@ -160,6 +195,15 @@ internal sealed class QueryAbilityService : IQueryAbilityService
         }
 
         return GetHandlerPlayer(ability);
+    }
+
+    public GameCard? GetSourceCard(RegisteredAbility ability)
+    {
+        return ability.Source
+            .Match(
+                gameCardRepository.Get,
+                onCharacter: i => null,
+                p => null);
     }
 
     public bool IsHandlerInLocation(RegisteredAbility ability)

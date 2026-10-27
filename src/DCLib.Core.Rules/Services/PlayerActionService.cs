@@ -1,7 +1,7 @@
 ﻿namespace DCLib.Core.Rules.Services;
 
 using System.Threading.Tasks;
-using Ability;
+using AbilityActivationService;
 using AbilityStateServices.ManualAbility;
 using AbilityStateServices.Procedures;
 using AbilityStateServices.TriggeredAbilityStack;
@@ -9,6 +9,7 @@ using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService.Types;
 using Abstractions.Types;
+using BaseQueryServices.Abilities;
 using BaseQueryServices.Field;
 using DerivedQueryServices.Cards;
 using Models;
@@ -18,52 +19,55 @@ using Models;
 /// </summary>
 internal sealed class PlayerActionService
 {
-    private readonly IAbilityService abilityService;
     private readonly AttackService attackService;
-    private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
-    private readonly IQueryCardService queryCardService;
-    private readonly IGameStateService gameStateService;
+    private readonly IActivateAbilityService activateAbilityService;
     private readonly IManualAbilityService manualAbilityService;
     private readonly IProcedureService procedureService;
-    private readonly GameplayService gameplayService;
+    private readonly IQueryAbilityService queryAbilityService;
+    private readonly IQueryCardService queryCardService;
     private readonly IQueryFieldService queryFieldService;
-    
+    private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
+    private readonly IGameStateService gameStateService;
+    private readonly GameplayService gameplayService;
+
     public PlayerActionService(
-        IAbilityService abilityService,
         AttackService attackService,
-        ITriggeredAbilityStackService triggeredAbilityStackService,
-        IQueryCardService queryCardService,
-        IGameStateService gameStateService,
+        IActivateAbilityService activateAbilityService,
         IManualAbilityService manualAbilityService,
         IProcedureService procedureService,
-        GameplayService gameplayService,
-        IQueryFieldService queryFieldService)
+        IQueryAbilityService queryAbilityService,
+        IQueryCardService queryCardService,
+        IQueryFieldService queryFieldService,
+        ITriggeredAbilityStackService triggeredAbilityStackService,
+        IGameStateService gameStateService,
+        GameplayService gameplayService)
     {
-        this.abilityService = abilityService;
         this.attackService = attackService;
-        this.triggeredAbilityStackService = triggeredAbilityStackService;
-        this.queryCardService = queryCardService;
-        this.gameStateService = gameStateService;
+        this.activateAbilityService = activateAbilityService;
         this.manualAbilityService = manualAbilityService;
         this.procedureService = procedureService;
-        this.gameplayService = gameplayService;
+        this.queryAbilityService = queryAbilityService;
+        this.queryCardService = queryCardService;
         this.queryFieldService = queryFieldService;
+        this.triggeredAbilityStackService = triggeredAbilityStackService;
+        this.gameStateService = gameStateService;
+        this.gameplayService = gameplayService;
     }
 
     public bool ActivateManualAbility(RegisteredAbility ability)
     {
-        var result = abilityService.ActivateAbility(ability);
+        var result = activateAbilityService.ActivateAbility(ability);
         return result;
     }
 
     public bool ActivateTriggeredAbility(AbilityId abilityId)
     {
         // If an ability was successfully removed from the triggered ability stack, activate the ability.
-        var ability = abilityService.GetAbilityById(abilityId);
+        var ability = queryAbilityService.GetAbilityById(abilityId);
         var result = triggeredAbilityStackService.RemoveTriggeredAbilityFromStack(ability);
         if (result && ability is RegisteredAbility registeredAbility)
         {
-            abilityService.ActivateAbility(registeredAbility);
+            activateAbilityService.ActivateAbility(registeredAbility);
         }
         
         return result;
@@ -125,7 +129,7 @@ internal sealed class PlayerActionService
     
     public void PerformProcedure(ProcedureCardAction procedureAction)
     {
-        var ability = abilityService.GetAbilityById(procedureAction.ProcedureAbilityId);
+        var ability = queryAbilityService.GetAbilityById(procedureAction.ProcedureAbilityId);
         if (ability is not RegisteredAbility registeredAbility)
         {
             throw new InvalidOperationException($"The ability {procedureAction.ProcedureAbilityId} is not a registered procedure ability.");

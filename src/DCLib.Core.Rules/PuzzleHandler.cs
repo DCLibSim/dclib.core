@@ -14,7 +14,6 @@ using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Services;
-using DCLib.Core.Rules.Services.Ability;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,7 +23,6 @@ using Microsoft.Extensions.DependencyInjection;
 /// </summary>
 public sealed class PuzzleHandler
 {
-    private readonly IAbilityService abilityService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly IGameStateService gameStateService;
     private readonly PlayerActionService playerActionService;
@@ -49,7 +47,6 @@ public sealed class PuzzleHandler
     {
         this.gameMessageService = gameMessageService;
         this.queryCardService = serviceProvider.GetRequiredService<IQueryCardService>();
-        this.abilityService = serviceProvider.GetRequiredService<IAbilityService>();
         this.attackService = serviceProvider.GetRequiredService<AttackService>();
         this.moveZoneService = serviceProvider.GetRequiredService<MoveZoneService>();
         this.triggeredAbilityStackService = serviceProvider.GetRequiredService<ITriggeredAbilityStackService>();

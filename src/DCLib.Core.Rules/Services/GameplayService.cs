@@ -1,7 +1,6 @@
 namespace DCLib.Core.Rules.Services;
 
 using System;
-using Ability;
 using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
@@ -9,7 +8,6 @@ using Abstractions.Types;
 using AtomicActions;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
-using Models;
 
 /// <summary>
 /// Service for gameplay actions that involve orchestrating multiple services.
@@ -19,7 +17,6 @@ internal sealed class GameplayService
     private readonly IQueryCardService queryCardService;
     private readonly QueryCharacterService queryCharacterService;
     private readonly IGameStateService gameStateService;
-    private readonly IAbilityService abilityService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly MoveZoneService moveZoneService;
 
@@ -27,14 +24,12 @@ internal sealed class GameplayService
         IQueryCardService queryCardService,
         QueryCharacterService queryCharacterService,
         IGameStateService gameStateService,
-        IAbilityService abilityService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
         MoveZoneService moveZoneService)
     {
         this.queryCardService = queryCardService;
         this.queryCharacterService = queryCharacterService;
         this.gameStateService = gameStateService;
-        this.abilityService = abilityService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
         this.moveZoneService = moveZoneService;
     }
@@ -92,19 +87,5 @@ internal sealed class GameplayService
         });
 
         return successfulPlays;
-    }
-
-    private Reason GetEventReasonForAbility(RegisteredAbility? reasonAbility)
-    {
-        // If there is no ability specified, default to Rule to preserve existing behaviour.
-        // Some callers may return a default/empty AbilityId (struct default) which has an underlying Guid.Empty.
-        // Treat such values as "no ability" as well.
-        if (reasonAbility is null)
-        {
-            return Reason.Rule;
-        }
-
-        var modifier = abilityService.GetAbilityTypeModifier(reasonAbility);
-        return (modifier & AbilityTypeModifier.Rule) > 0 ? Reason.Rule : Reason.Effect;
     }
 }

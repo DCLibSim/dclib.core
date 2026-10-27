@@ -1,66 +1,118 @@
 namespace DCLib.Core.Rules.BaseQueryServices.Abilities;
 
+using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.EffectFlagRepository.Models;
 
+/// <summary>
+/// F1 read-only queries over abilities: where they are registered, who handles them,
+/// and the cards they come from. Never changes game state.
+/// </summary>
 internal interface IQueryAbilityService
 {
     /// <summary>
-    /// Checks that the activation count limit for an ability has been reached.
+    /// Checks whether the activation count limit for an ability has been reached.
     /// </summary>
     /// <param name="ability">The ability that has the activation count limit.</param>
-    /// <returns>If the activation count limit has been reached.</returns>
+    /// <returns><see langword="true"/> if the activation count limit has been reached; otherwise <see langword="false"/>.</returns>
     public bool CheckActivationCountLimit(RegisteredAbility ability);
-    
+
     /// <summary>
-    /// Gets all the abilities assigned to a handler, should be run after refreshing the applied effect service.
+    /// Gets all the abilities registered to a handler.
+    /// Refresh the applied effect service first if continuous abilities must be up to date.
     /// </summary>
     /// <param name="handler">The handler to check against.</param>
-    /// <returns>A list of abilities registered to the handler, including character abilities.</returns>
+    /// <returns>The abilities registered to the handler, including character abilities.</returns>
     public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler);
-    
+
     /// <summary>
-    /// An internal method, used for grabbing the ability activation count information for a registered ability.
+    /// Gets the activation count information for a registered ability.
     /// </summary>
-    /// <param name="ability">The ability to get the reset information for.</param>
-    /// <returns>The handler group or global group that it's attached to, the number of times the ability can be activated, and when the activation gets reset.</returns>
+    /// <param name="ability">The ability to get the activation count information for.</param>
+    /// <returns>
+    /// The handler group or global group the ability is attached to, the number of times the ability
+    /// can be activated, and the event that resets the count.
+    /// </returns>
     public (HandlerEffectGroup? HandlerGroup, GlobalEffectGroup? GlobalGroup, int Count, ResetEvent ResetEvent) GetAbilityActivationCountInformation(RegisteredAbility ability);
-    
+
     /// <summary>
-    /// Gets the actual handler of the ability, which isn't obfuscated by the ability type modifier.
+    /// Gets an ability by its identifier, whether or not it is registered.
     /// </summary>
-    /// <param name="ability">The ability that has already been registered to the repository.</param>
-    /// <returns>The actual handler of the ability with modifications applied based on the ability type modifier.</returns>
+    /// <param name="abilityId">The identifier of the ability.</param>
+    /// <returns>The registered ability if it is registered; otherwise the unregistered ability.</returns>
+    /// <exception cref="InvalidOperationException">No ability exists for the identifier.</exception>
+    public Ability GetAbilityById(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the event reason to use when an ability performs an action.
+    /// </summary>
+    /// <param name="reasonAbility">The ability performing the action, or <see langword="null"/> if there is none.</param>
+    /// <returns>
+    /// <see cref="Reason.Rule"/> if there is no ability or the ability has the rule modifier;
+    /// otherwise <see cref="Reason.Effect"/>.
+    /// </returns>
+    public Reason GetEventReasonForAbility(RegisteredAbility? reasonAbility);
+
+    /// <summary>
+    /// Gets the actual handler of an ability, with the ability type modifier applied.
+    /// </summary>
+    /// <param name="ability">An ability that has already been registered to the repository.</param>
+    /// <returns>The handler that actually handles the ability.</returns>
     public AbilityHandler GetHandler(RegisteredAbility ability);
-    
+
     /// <summary>
-    /// Gets the handler player of the ability, which is the player that is currently controlling the ability.
+    /// Gets the player currently controlling an ability.
     /// </summary>
     /// <param name="ability">An ability that has already been registered to the repository.</param>
-    /// <returns>The player that owns the ability.</returns>
+    /// <returns>The player that controls the ability.</returns>
     public Player GetHandlerPlayer(RegisteredAbility ability);
-    
+
     /// <summary>
-    /// Gets the reason player of the ability, which is the player that is currently controlling the reason ability.
+    /// Gets the card an ability was originally printed on or created from.
     /// </summary>
-    /// <param name="eventProperties">The event properties, that includes a reason ability.</param>
-    /// <returns>The player that owns the reason ability.</returns>
+    /// <param name="ability">An ability that has already been registered to the repository.</param>
+    /// <returns>The original source card, or <see langword="null"/> if it cannot be found.</returns>
+    public GameCard? GetOriginalSourceCard(RegisteredAbility ability);
+
+    /// <summary>
+    /// Gets the player responsible for an event, which is the controller of the reason ability if there is one.
+    /// </summary>
+    /// <param name="eventProperties">The event properties, which may include a reason ability.</param>
+    /// <returns>
+    /// The controller of the reason ability. If the event has no reason ability, or the ability no longer exists,
+    /// the event's reason player, which may be <see langword="null"/>.
+    /// </returns>
     public Player? GetReasonPlayer(EventProperties eventProperties);
-    
+
     /// <summary>
-    /// Checks if the handler of the ability is in the correct location to activate the ability.
+    /// Gets a registered ability by its identifier.
+    /// </summary>
+    /// <param name="abilityId">The identifier of the ability.</param>
+    /// <returns>The registered ability.</returns>
+    /// <exception cref="InvalidOperationException">The ability is not registered.</exception>
+    public RegisteredAbility GetRegisteredAbilityById(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the card an ability is sourced from.
     /// </summary>
     /// <param name="ability">An ability that has already been registered to the repository.</param>
-    /// <returns>If the handler of the ability is in the correct location.</returns>
+    /// <returns>The source card, or <see langword="null"/> if the source is a character or a player.</returns>
+    public GameCard? GetSourceCard(RegisteredAbility ability);
+
+    /// <summary>
+    /// Checks whether the handler of an ability is in the correct location to activate it.
+    /// </summary>
+    /// <param name="ability">An ability that has already been registered to the repository.</param>
+    /// <returns><see langword="true"/> if the handler is in the correct location; otherwise <see langword="false"/>.</returns>
     public bool IsHandlerInLocation(RegisteredAbility ability);
-    
+
     /// <summary>
-    /// Checks if the ability's condition is satisfied.
+    /// Checks whether an ability's condition is satisfied.
     /// </summary>
     /// <param name="ability">An ability that has already been registered to the repository.</param>
-    /// <param name="eventProperties">A set of event properties for an event that has just occurred.</param>
-    /// <returns>If the ability satisfies its conditions.</returns>
+    /// <param name="eventProperties">The properties of an event that has just occurred, if any.</param>
+    /// <returns><see langword="true"/> if the ability satisfies its condition; otherwise <see langword="false"/>.</returns>
     public bool IsSatisfyCondition(RegisteredAbility ability, EventProperties? eventProperties = null);
 }

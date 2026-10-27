@@ -1,5 +1,7 @@
 namespace DCLib.Core.Rules.Services;
 
+using AbilityActivationService;
+using AbilityStateServices.Activatable;
 using AbilityStateServices.AppliedEffect;
 using AbilityStateServices.Reset;
 using AbilityStateServices.TriggeredAbilityStack;
@@ -13,7 +15,6 @@ using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
-using StateServices;
 
 /// <summary>
 /// Provides the functionality to check what attacks are legal and begin attacks.
@@ -21,6 +22,8 @@ using StateServices;
 internal sealed class AttackService
 {
     private readonly IAppliedEffectService appliedEffectService;
+    private readonly IQuickAbilityService quickAbilityService;
+    private readonly IActivateAbilityService activateAbilityService;
     private readonly AtomicActionService atomicActionService;
     private readonly QueryCharacterService queryCharacterService;
     private readonly IQueryCardService queryCardService;
@@ -29,11 +32,12 @@ internal sealed class AttackService
     private readonly MoveZoneService moveZoneService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly IQueryFieldService queryFieldService;
-    private readonly QuickActivateService quickActivateService;
     private readonly ResetService resetService;
 
     public AttackService(
         IAppliedEffectService appliedEffectService,
+        IQuickAbilityService quickAbilityService,
+        IActivateAbilityService activateAbilityService,
         AtomicActionService atomicActionService,
         QueryCharacterService queryCharacterService,
         IQueryCardService queryCardService,
@@ -42,10 +46,11 @@ internal sealed class AttackService
         IQueryFieldService queryFieldService,
         MoveZoneService moveZoneService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
-        QuickActivateService quickActivateService,
         ResetService resetService)
     {
         this.appliedEffectService = appliedEffectService;
+        this.quickAbilityService = quickAbilityService;
+        this.activateAbilityService = activateAbilityService;
         this.atomicActionService = atomicActionService;
         this.queryCharacterService = queryCharacterService;
         this.queryCardService = queryCardService;
@@ -54,7 +59,6 @@ internal sealed class AttackService
         this.moveZoneService = moveZoneService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
         this.queryFieldService = queryFieldService;
-        this.quickActivateService = quickActivateService;
         this.resetService = resetService;
     }
 
@@ -70,13 +74,13 @@ internal sealed class AttackService
         };
         
         // Activate [Counter] abilities directly, only 1 [Counter] can be used per attack.
-        var counterAbilities = quickActivateService.GetCounterAbilities(defendingPlayer, counterProps);
+        var counterAbilities = quickAbilityService.GetCounterAbilities(defendingPlayer, counterProps);
         if (!counterAbilities.Any())
         {
             return Task.CompletedTask;
         }
         
-        return quickActivateService.ActivateSingleAbilityFromOptions(defendingPlayer, counterAbilities, counterProps, true, cancellationToken);
+        return activateAbilityService.ActivateSingleAbilityFromOptions(defendingPlayer, counterAbilities, counterProps, true, cancellationToken);
     }
     
     public void BlockWithTarget(GameCharacter blocker)
@@ -294,11 +298,11 @@ internal sealed class AttackService
             TargetPlayer = defendingPlayer,
             EventReason = Reason.Rule,
         };
-        var securityAbilities = quickActivateService.GetSecurityAbilitiesForCard(topSecurityCard.GlobalId, securityProps);
+        var securityAbilities = quickAbilityService.GetSecurityAbilitiesForCard(topSecurityCard.GlobalId, securityProps);
         if (securityAbilities.Any())
         {
             // Force the activation of all [Security] effects.
-            await quickActivateService.ActivateAbilities(defendingPlayer, securityAbilities, securityProps, cancellationToken);
+            await activateAbilityService.ActivateAbilities(defendingPlayer, securityAbilities, securityProps, cancellationToken);
         }
 
         return topSecurityCard;

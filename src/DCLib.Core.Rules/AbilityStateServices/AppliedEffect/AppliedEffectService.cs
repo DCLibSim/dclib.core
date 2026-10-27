@@ -323,6 +323,11 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
     private void AddGrantedAbilityByAbility(RegisteredAbility ability)
     {
+        if (ability.Target is null)
+        {
+            return;
+        }
+        
         if (ability.Effect is AppliedEffect.DuplicateAsStackAbility)
         {
             var handler = service.GetHandler(ability).AsCharacter;
