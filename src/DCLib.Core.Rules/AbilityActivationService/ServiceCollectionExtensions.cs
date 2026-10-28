@@ -1,8 +1,8 @@
 namespace DCLib.Core.Rules.AbilityActivationService;
 
+using Activate;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using QuickActivate;
 
 internal static class ServiceCollectionExtensions
 {

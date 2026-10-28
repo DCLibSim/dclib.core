@@ -1,6 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
-using AbilityActivationService.QuickActivate;
+using AbilityActivationService.Activate;
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.GameMessageService.Types;
 using BaseQueryServices.Abilities;

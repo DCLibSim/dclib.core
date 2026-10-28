@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.AtomicActions.Move;
 
+using Abstractions.Exceptions;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
@@ -169,7 +170,7 @@ internal sealed class MoveZoneService
         var character = gameCharacterRepository.Create(gameCard.GlobalId);
         gameFieldRepository.AddCharacter(toField, character.CharacterIdentifier, location);
         var card = gameCardRepository.Get(gameCard.GlobalId)
-                   ?? throw new InvalidOperationException($"Card with id {gameCard.GlobalId} not found when creating character {character.CharacterIdentifier}.");
+                   ?? throw new InvalidGameStateException($"Card with id {gameCard.GlobalId} not found when creating character {character.CharacterIdentifier}.");
         MoveCardBetweenZones(card, location | Location.TopCard);
         cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
         resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
@@ -487,7 +488,7 @@ internal sealed class MoveZoneService
         if (GetZone(oldLocation) != GetZone(newLocation)
             && !gameCardRepository.ResetFieldId(cardId))
         {
-            throw new InvalidOperationException($"Could not reset the field identifier for card {cardId} after moving it.");
+            throw new InvalidGameOperationException($"Could not reset the field identifier for card {cardId} after moving it.");
         }
 
         return true;
@@ -502,7 +503,7 @@ internal sealed class MoveZoneService
 
         if (!gameCardRepository.ResetFieldId(cardId))
         {
-            throw new InvalidOperationException($"Could not reset the field identifier for card {cardId} after removing it.");
+            throw new InvalidGameOperationException($"Could not reset the field identifier for card {cardId} after removing it.");
         }
 
         return true;

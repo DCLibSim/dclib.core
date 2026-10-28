@@ -1,7 +1,5 @@
 namespace DCLib.Core.Rules.AbilityStateServices.Procedures;
 
-using AtomicActions.Character;
-using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;

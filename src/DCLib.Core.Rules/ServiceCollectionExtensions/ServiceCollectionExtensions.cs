@@ -9,8 +9,16 @@ using GameplayServices;
 using Microsoft.Extensions.DependencyInjection;
 using Repositories;
 
+/// <summary>
+/// Service Collection Extensions for 'DCLib.Core.Rules' Game Handlers.
+/// </summary>
 public static class ServiceCollectionExtensions
 {
+    /// <summary>
+    /// Registers the puzzle handler alongside its dependencies.
+    /// </summary>
+    /// <param name="serviceBuilder">The service collection to add the services to.</param>
+    /// <returns>The service collection with the services added.</returns>
     public static IServiceCollection RegisterPuzzleHandler(this IServiceCollection serviceBuilder)
     {
         return serviceBuilder.RegisterHandlerServices()

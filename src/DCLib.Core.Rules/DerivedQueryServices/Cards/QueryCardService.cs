@@ -1,5 +1,6 @@
 ﻿namespace DCLib.Core.Rules.DerivedQueryServices.Cards;
 
+using Abstractions.Exceptions;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
@@ -25,7 +26,7 @@ internal sealed class QueryCardService : IQueryCardService
     public GameCard GetCardById(GameCardId gameCardId)
     {
         return gameCardRepository.Get(gameCardId)
-               ?? throw new InvalidOperationException($"Card was not found for {gameCardId}.");
+               ?? throw new InvalidGameStateException($"Card was not found for {gameCardId}.");
     }
 
     public int? GetCardPlayCost(GameCard gameCard)
@@ -47,7 +48,7 @@ internal sealed class QueryCardService : IQueryCardService
     public Player GetController(GameCard gameCard)
     {
         return gameFieldRepository.GetCardController(gameCard.GlobalId)
-               ?? throw new InvalidOperationException($"Card {gameCard.GlobalId} does not have a controller.");
+               ?? throw new InvalidGameStateException($"Card {gameCard.GlobalId} does not have a controller.");
     }
 
     public bool CardIsPlayable(GameCard gameCard)
@@ -60,7 +61,7 @@ internal sealed class QueryCardService : IQueryCardService
         }
         
         var player = gameFieldRepository.GetCardController(gameCard.GlobalId)
-                     ?? throw new InvalidOperationException($"Card {gameCard.GlobalId} does not have a controller.");
+                     ?? throw new InvalidGameStateException($"Card {gameCard.GlobalId} does not have a controller.");
         return gameStateRepository.CanPayCost(player, memoryCost);
     }
 }

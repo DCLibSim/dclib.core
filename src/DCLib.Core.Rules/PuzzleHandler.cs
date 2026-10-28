@@ -3,6 +3,7 @@
 using AbilityStateServices.Procedures;
 using AbilityStateServices.Reset;
 using AbilityStateServices.TriggeredAbilityStack;
+using Abstractions.Exceptions;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameStateService.Types;
 using AtomicActions.Move;
@@ -137,7 +138,7 @@ public sealed class PuzzleHandler
     {
         var gameCard = queryCardService.GetCardById(topCard);
         return moveZoneService.CreateCharacter(gameCard, player, location)?.CharacterIdentifier
-            ?? throw new InvalidOperationException($"Failed to create character from card {topCard}.");
+            ?? throw new InvalidGameOperationException($"Failed to create character from card {topCard}.");
     }
 
     private async Task<bool> HandleAttackTransition(CancellationToken cancellationToken)
@@ -321,10 +322,10 @@ public sealed class PuzzleHandler
                 break;
             case AttackAction attackAbilityAction:
                 var attacker = queryCharacterService.GetCharacter(attackAbilityAction.AttackerId)
-                    ?? throw new InvalidOperationException($"Character was not found for {attackAbilityAction.AttackerId}.");
+                    ?? throw new InvalidGameStateException($"Character was not found for {attackAbilityAction.AttackerId}.");
                 var attackTarget = attackAbilityAction.AttackTargetId is { } targetId
                     ? queryCharacterService.GetCharacter(targetId)
-                      ?? throw new InvalidOperationException($"Character was not found for {targetId}.")
+                      ?? throw new InvalidGameStateException($"Character was not found for {targetId}.")
                     : null;
                 playerActionService.DeclareAttack(turnPlayer, attacker, attackTarget);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);

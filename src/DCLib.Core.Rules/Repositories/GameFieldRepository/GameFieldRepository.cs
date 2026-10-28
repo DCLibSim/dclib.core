@@ -1,7 +1,7 @@
 namespace DCLib.Core.Rules.Repositories.GameFieldRepository;
 
-using System;
 using System.Collections.Generic;
+using Abstractions.Exceptions;
 using Abstractions.Models;
 using Abstractions.Types;
 using DCLib.Core.Data.Types;
@@ -20,7 +20,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
     {
         if (!playerFields.TryGetValue(player, out var field))
         {
-            throw new InvalidOperationException("Player field not found.");
+            throw new InvalidGameStateException("Player field not found.");
         }
 
         AddCardInternal(field, player, cardId, location);
@@ -30,7 +30,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
     {
         if (!playerFields.TryGetValue(player, out var field))
         {
-            throw new InvalidOperationException("Player field not found.");
+            throw new InvalidGameStateException("Player field not found.");
         }
 
         AddCharacterInternal(field, player, characterId, location);
@@ -124,7 +124,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
     {
         if (!cardControllers.TryGetValue(cardId, out var owner))
         {
-            throw new InvalidOperationException("Card owner not found.");
+            throw new InvalidGameStateException("Card owner not found.");
         }
 
         var field = playerFields[owner];
@@ -139,7 +139,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
     {
         if (!characterLocations.TryGetValue(characterId, out var oldLocation))
         {
-            throw new InvalidOperationException("Character not found.");
+            throw new InvalidGameStateException("Character not found.");
         }
 
         var owner = playerFields.Values
@@ -147,7 +147,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
             .Player;
         if (!owner.HasValue)
         {
-            throw new InvalidOperationException("Character owner not found.");
+            throw new InvalidGameStateException("Character owner not found.");
         }
 
         var field = playerFields[owner.Value];
@@ -224,7 +224,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
             case Location.Unknown:
             case Location.AllZones:
             default:
-                throw new InvalidOperationException($"Unknown card location: {location}");
+                throw new InvalidGameStateException($"Unknown card location: {location}");
         }
 
         cardControllers[cardId] = player;
@@ -238,7 +238,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
             case Location.BreedingArea:
                 if (field.BreedingArea.HasValue)
                 {
-                    throw new InvalidOperationException("Breeding area already occupied.");
+                    throw new InvalidGameStateException("Breeding area already occupied.");
                 }
 
                 field.BreedingArea = characterId;
@@ -250,7 +250,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
                 field.Removed.Add(characterId);
                 break;
             default:
-                throw new InvalidOperationException("Invalid character location.");
+                throw new InvalidGameStateException("Invalid character location.");
         }
 
         characterControllers.Add(characterId, controller);
@@ -284,7 +284,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
             case Location.Unknown:
             case Location.AllZones:
             default:
-                throw new InvalidOperationException($"Unknown card location: {location}");
+                throw new InvalidGameStateException($"Unknown card location: {location}");
         }
 
         cardControllers.Remove(cardId);

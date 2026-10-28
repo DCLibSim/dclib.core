@@ -1,6 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
-using AbilityActivationService.QuickActivate;
+using AbilityActivationService.Activate;
 using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService;

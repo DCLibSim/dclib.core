@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
 
+using Abstractions.Exceptions;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -492,7 +493,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
             if (!abilityRepository.UnregisterAbility(grantedAbility.AbilityIdentifier))
             {
-                throw new InvalidOperationException($"Could not unregister duplicated ability '{grantedAbility}' before updating its type modifier.");
+                throw new InvalidGameOperationException($"Could not unregister duplicated ability '{grantedAbility}' before updating its type modifier.");
             }
 
             abilityRepository.SetAbilityTypeModifier(grantedAbility.AbilityIdentifier, newTypeModifier.Value);

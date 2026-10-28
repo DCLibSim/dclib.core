@@ -1,6 +1,7 @@
-namespace DCLib.Core.Rules.AbilityActivationService.QuickActivate;
+namespace DCLib.Core.Rules.AbilityActivationService.Activate;
 
 using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
+using DCLib.Core.Rules.Abstractions.Exceptions;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
@@ -56,12 +57,12 @@ internal sealed class AbilityActivateService : IAbilityActivateService
     {
         if (abilitiesToActivate.Any(ability => !IsActivatableAbilityType(ability.AbilityType)))
         {
-            throw new InvalidOperationException("Attempting to activate an ability that cannot be activated.");
+            throw new InvalidGameOperationException("Attempting to activate an ability that cannot be activated.");
         }
 
         if (!abilitiesToActivate.Any())
         {
-            throw new InvalidOperationException("No abilities passed in to attempt activation.");
+            throw new InvalidGameOperationException("No abilities passed in to attempt activation.");
         }
 
         var activated = 0;
@@ -90,12 +91,12 @@ internal sealed class AbilityActivateService : IAbilityActivateService
     {
         if (abilitiesToActivate.Any(ability => !IsActivatableAbilityType(ability.AbilityType)))
         {
-            throw new InvalidOperationException("Attempting to activate an ability that cannot be activated.");
+            throw new InvalidGameOperationException("Attempting to activate an ability that cannot be activated.");
         }
 
         if (!abilitiesToActivate.Any())
         {
-            throw new InvalidOperationException("No abilities passed in to attempt activation.");
+            throw new InvalidGameOperationException("No abilities passed in to attempt activation.");
         }
 
         var optionsMap = abilitiesToActivate.ToDictionary(a => a.AbilityIdentifier);

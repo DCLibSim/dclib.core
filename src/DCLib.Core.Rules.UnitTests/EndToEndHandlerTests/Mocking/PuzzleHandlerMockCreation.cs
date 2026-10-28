@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests.Mocking;
 
+using Abstractions.Exceptions;
 using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
 using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Models;
@@ -87,9 +88,9 @@ internal sealed class PuzzleHandlerMockCreation
             }
 
             var digivolutionCard = gameCardRepository.Get(digivolutionCardId)
-                ?? throw new InvalidOperationException($"Digivolution card {digivolutionCardId} was not found.");
+                ?? throw new InvalidGameStateException($"Digivolution card {digivolutionCardId} was not found.");
             var targetCharacter = gameCharacterRepository.Get(targetIds[0])
-                ?? throw new InvalidOperationException($"Target character {targetIds[0]} was not found.");
+                ?? throw new InvalidGameStateException($"Target character {targetIds[0]} was not found.");
 
             if (appliedEffectService.GetAppliedEffectsForCharacter(targetCharacter.CharacterIdentifier, AppliedEffect.CannotDigivolve).Any())
             {

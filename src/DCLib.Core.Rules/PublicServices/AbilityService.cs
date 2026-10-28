@@ -1,7 +1,6 @@
 namespace DCLib.Core.Rules.PublicServices;
 
-using AbilityActivationService;
-using AbilityActivationService.QuickActivate;
+using AbilityActivationService.Activate;
 using Abstractions.Delegates;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService;

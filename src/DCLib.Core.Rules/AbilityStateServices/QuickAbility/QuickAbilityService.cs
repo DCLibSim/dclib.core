@@ -1,4 +1,4 @@
-namespace DCLib.Core.Rules.AbilityStateServices.Activatable;
+namespace DCLib.Core.Rules.AbilityStateServices.QuickAbility;
 
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;

@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.DerivedQueryServices.Characters;
 
 using AbilityStateServices.AppliedEffect;
+using Abstractions.Exceptions;
 using Abstractions.Models;
 using Abstractions.Types;
 using Data.Types;
@@ -45,7 +46,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
     public Player GetController(GameCharacter character)
     {
         return gameFieldRepository.GetCharacterController(character.CharacterIdentifier)
-               ?? throw new InvalidOperationException("Character not found or player for character not found.");
+               ?? throw new InvalidGameStateException("Character not found or player for character not found.");
     }
 
     public int GetDp(GameCharacter character)

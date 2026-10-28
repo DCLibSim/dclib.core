@@ -1,8 +1,8 @@
 ﻿namespace DCLib.Core.Rules.GameplayServices.PlayerAction;
 
 using System.Threading.Tasks;
-using AbilityActivationService.QuickActivate;
-using DCLib.Core.Rules.AbilityActivationService;
+using AbilityActivationService.Activate;
+using Abstractions.Exceptions;
 using DCLib.Core.Rules.AbilityStateServices.ManualAbility;
 using DCLib.Core.Rules.AbilityStateServices.Procedures;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
@@ -143,7 +143,7 @@ internal sealed class PlayerActionService
         var ability = queryAbilityService.GetAbilityById(procedureAction.ProcedureAbilityId);
         if (ability is not RegisteredAbility registeredAbility)
         {
-            throw new InvalidOperationException($"The ability {procedureAction.ProcedureAbilityId} is not a registered procedure ability.");
+            throw new InvalidGameOperationException($"The ability {procedureAction.ProcedureAbilityId} is not a registered procedure ability.");
         }
 
         procedureActionService.PerformProcedure(registeredAbility, procedureAction.GameCharacterId, payCost: true);

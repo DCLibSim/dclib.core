@@ -1,0 +1,28 @@
+namespace DCLib.Core.Rules.InterruptiveHandler.Models;
+
+using Abstractions.Types;
+
+/// <summary>
+/// The information about what has concluded after firing all interruptive abilities.
+/// </summary>
+/// <param name="triggerEvent">The event that this information is related.</param>
+/// <param name="cancelAction">Whether the action being interrupted was cancelled.</param>
+/// <param name="reducePaidCost">Whether the action being interrupted has its paid cost reduced.</param>
+/// <remarks>Use a struct instead of a record, because we need to maintain memory identity in the computer's RAM.</remarks>
+public struct InterruptInformation(TriggerEvent triggerEvent, bool cancelAction = false, int reducePaidCost = 0)
+{
+    /// <summary>
+    /// If the action that was interrupted got cancelled.
+    /// </summary>
+    public bool CancelAction { get; set; } = cancelAction;
+
+    /// <summary>
+    /// The paid cost that the event has been reduced by.
+    /// </summary>
+    public int ReducePaidCost { get; set; } = reducePaidCost;
+
+    /// <summary>
+    /// The event that was interrupted and contains this information.
+    /// </summary>
+    public TriggerEvent TriggerEvent { get; } = triggerEvent;
+}

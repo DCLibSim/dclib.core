@@ -4,8 +4,16 @@ using Abstractions.Services.AbilityService;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
+/// <summary>
+/// Service Collection Extensions for 'DCLib.Core.Rules' Public API interfaces.
+/// </summary>
 public static class ServiceCollectionExtensions
 {
+    /// <summary>
+    /// Registers the publicly used API Services for manipulating the Game.
+    /// </summary>
+    /// <param name="serviceBuilder">The service builder to add the service onto.</param>
+    /// <returns>The service builder with the services added.</returns>
     public static IServiceCollection RegisterPublicApiServices(this IServiceCollection serviceBuilder)
     {
         serviceBuilder.TryAddScoped<IAbilityService, AbilityService>();

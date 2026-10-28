@@ -1,9 +1,9 @@
-namespace DCLib.Core.Rules.AbilityStateServices.Activatable;
+namespace DCLib.Core.Rules.AbilityStateServices.QuickAbility;
 
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Types;
-using Models;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Models;
 
 /// <summary>
 /// Finds the abilities that can be quick-activated in response to an event
