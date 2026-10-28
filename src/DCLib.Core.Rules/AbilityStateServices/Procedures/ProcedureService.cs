@@ -18,27 +18,21 @@ using DCLib.Core.Rules.Repositories.GameStateRepository;
 /// </summary>
 internal sealed class ProcedureService : IProcedureService
 {
-    private readonly CharacterActionService characterActionService;
     private readonly IAbilityRepository abilityRepository;
     private readonly IGameStateRepository gameStateRepository;
     private readonly IQueryAbilityService queryAbilityService;
     private readonly IQueryFieldService queryFieldService;
-    private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public ProcedureService(
-        CharacterActionService characterActionService,
         IAbilityRepository abilityRepository,
         IGameStateRepository gameStateRepository,
         IQueryAbilityService queryAbilityService,
-        IQueryFieldService queryFieldService,
-        ITriggeredAbilityStackService triggeredAbilityStackService)
+        IQueryFieldService queryFieldService)
     {
-        this.characterActionService = characterActionService;
         this.abilityRepository = abilityRepository;
         this.gameStateRepository = gameStateRepository;
         this.queryAbilityService = queryAbilityService;
         this.queryFieldService = queryFieldService;
-        this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
     public bool CanPayMemoryCost(RegisteredAbility registeredAbility)

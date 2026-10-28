@@ -477,7 +477,7 @@ public sealed class AttackProcessShould
                 DP = power
             }, Location.BattleArea | Location.TopCard);
         var characterId = setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
-        return setup.GetRequiredService<QueryCharacterService>().GetCharacter(characterId);
+        return setup.GetRequiredService<IQueryCharacterService>().GetCharacter(characterId);
     }
 
     private static void AddBlockerEffect(PuzzleHandlerMockCreation setup, GameCharacter blocker)

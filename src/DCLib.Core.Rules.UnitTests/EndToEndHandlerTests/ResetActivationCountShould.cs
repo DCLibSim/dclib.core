@@ -115,7 +115,7 @@ public class ActivationCountResetShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var characterService = setup.GetRequiredService<QueryCharacterService>();
+        var characterService = setup.GetRequiredService<IQueryCharacterService>();
 
         puzzleHandler.InitializeDuelPuzzle();
 
@@ -181,7 +181,7 @@ public class ActivationCountResetShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var characterService = setup.GetRequiredService<QueryCharacterService>();
+        var characterService = setup.GetRequiredService<IQueryCharacterService>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         puzzleHandler.InitializeDuelPuzzle();
@@ -273,7 +273,7 @@ public class ActivationCountResetShould
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var cardQueryService = setup.GetRequiredService<IQueryCardService>();
-        var characterService = setup.GetRequiredService<QueryCharacterService>();
+        var characterService = setup.GetRequiredService<IQueryCharacterService>();
 
         puzzleHandler.InitializeDuelPuzzle();
 

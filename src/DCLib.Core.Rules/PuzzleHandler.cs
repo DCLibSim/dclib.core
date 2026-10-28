@@ -30,12 +30,12 @@ public sealed class PuzzleHandler
     private readonly PlayerActionService playerActionService;
     private readonly IGameMessageService gameMessageService;
     private readonly ITurnService turnService;
-    private readonly QueryCharacterService queryCharacterService;
+    private readonly IQueryCharacterService queryCharacterService;
     private readonly IQueryCardService queryCardService;
     private readonly AttackService attackService;
     private readonly MoveZoneService moveZoneService;
     private readonly IQueryFieldService queryFieldService;
-    private readonly ResetService resetService;
+    private readonly IResetService resetService;
     private readonly IProcedureService procedureService;
     private readonly SetUpService setUpService;
 
@@ -56,9 +56,9 @@ public sealed class PuzzleHandler
         this.triggeredAbilityStackService = serviceProvider.GetRequiredService<ITriggeredAbilityStackService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.procedureService = serviceProvider.GetRequiredService<IProcedureService>();
-        this.queryCharacterService = serviceProvider.GetRequiredService<QueryCharacterService>();
+        this.queryCharacterService = serviceProvider.GetRequiredService<IQueryCharacterService>();
         this.queryFieldService = serviceProvider.GetRequiredService<IQueryFieldService>();
-        this.resetService = serviceProvider.GetRequiredService<ResetService>();
+        this.resetService = serviceProvider.GetRequiredService<IResetService>();
         this.turnService = serviceProvider.GetRequiredService<ITurnService>();
     }
 

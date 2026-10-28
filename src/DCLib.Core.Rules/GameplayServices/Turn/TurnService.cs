@@ -10,14 +10,14 @@ using DCLib.Core.Rules.Repositories.GameStateRepository;
 /// </summary>
 internal sealed class TurnService : ITurnService
 {
-    private readonly CharacterActionService characterActionService;
-    private readonly IQueryFieldService queryFieldService;
+    private readonly ICharacterActionService characterActionService;
     private readonly IGameStateRepository gameStateRepository;
+    private readonly IQueryFieldService queryFieldService;
 
     public TurnService(
-        CharacterActionService characterActionService,
-        IQueryFieldService queryFieldService,
-        IGameStateRepository gameStateRepository)
+        ICharacterActionService characterActionService,
+        IGameStateRepository gameStateRepository,
+        IQueryFieldService queryFieldService)
     {
         this.characterActionService = characterActionService;
         this.queryFieldService = queryFieldService;

@@ -20,7 +20,7 @@ internal sealed class PlayCardService
 {
     private readonly IAbilityActivateService abilityActivateService;
     private readonly IQueryAbilityService queryAbilityService;
-    private readonly MemoryService memoryService;
+    private readonly IMemoryService memoryService;
     private readonly MoveZoneService moveZoneService;
     private readonly IQueryCardService queryCardService;
     private readonly IQueryCharacterService queryCharacterService;
@@ -29,7 +29,7 @@ internal sealed class PlayCardService
     public PlayCardService(
         IAbilityActivateService abilityActivateService,
         IQueryAbilityService queryAbilityService,
-        MemoryService memoryService,
+        IMemoryService memoryService,
         MoveZoneService moveZoneService,
         IQueryCardService queryCardService,
         IQueryCharacterService queryCharacterService,

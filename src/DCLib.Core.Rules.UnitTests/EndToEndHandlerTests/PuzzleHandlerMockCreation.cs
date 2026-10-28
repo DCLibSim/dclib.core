@@ -14,7 +14,9 @@ using DerivedQueryServices.Characters;
 using GameplayServices;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using PublicServices;
 using Rules.Repositories;
+using ServiceCollectionExtensions;
 
 /// <summary>
 /// Factory service for creating a PuzzleHandler with mocked game message service for unit tests.
@@ -115,7 +117,7 @@ internal sealed class PuzzleHandlerMockCreation
         var moveZoneService = this.GetRequiredService<MoveZoneService>();
         var gameCardRepository = this.GetRequiredService<IGameCardRepository>();
         var gameCharacterRepository = this.GetRequiredService<IGameCharacterRepository>();
-        var queryCharacterService = this.GetRequiredService<QueryCharacterService>();
+        var queryCharacterService = this.GetRequiredService<IQueryCharacterService>();
 
         var abilityId = abilityService.CreateAbility(linkedCardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Procedure);
@@ -234,8 +236,8 @@ internal sealed class PuzzleHandlerMockCreation
     private static IServiceProvider RegisterServices(IGameMessageService mockGameMessageService)
     {
         var services = new ServiceCollection();
-        services.RegisterGameRepositories();
-        services.RegisterGameplayServices();
+        services.RegisterPuzzleHandler();
+        services.RegisterPublicApiServices();
         services.AddSingleton(mockGameMessageService);
 
         return services.BuildServiceProvider();

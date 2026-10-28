@@ -30,9 +30,10 @@ public static class ServiceCollectionExtensions
     {
         serviceBuilder.TryAddScoped<AttackService>();
         serviceBuilder.TryAddScoped<PlayerActionService>();
+        serviceBuilder.TryAddScoped<PlayCardService>();
         serviceBuilder.TryAddScoped<IProcedureActionService, ProcedureActionService>();
         serviceBuilder.TryAddScoped<SetUpService>();
-        serviceBuilder.TryAddScoped<ITurnService,TurnService>();
+        serviceBuilder.TryAddScoped<ITurnService, TurnService>();
         return serviceBuilder;
     }
 }

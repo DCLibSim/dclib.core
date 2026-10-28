@@ -23,7 +23,7 @@ internal sealed class SetUpService
         
         // Set up Player 1.
         var player1GameCards = player1Cards.Select(c => gameCardRepository.Add(c, 0));
-        gameFieldRepository.AddPlayerField(0, player1GameCards);
+        gameFieldRepository.AddPlayerField(1, player1GameCards);
     }
 
     public void StartGame()

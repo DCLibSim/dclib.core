@@ -44,8 +44,8 @@ internal sealed class MoveZoneService
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
-    private readonly QueryCharacterService characterService;
-    private readonly ResetService resetService;
+    private readonly IQueryCharacterService characterService;
+    private readonly IResetService resetService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     private readonly List<GameCardId> cardsMovedSinceLastStackResolved = new();
@@ -56,8 +56,8 @@ internal sealed class MoveZoneService
         IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
-        QueryCharacterService characterService,
-        ResetService resetService,
+        IQueryCharacterService characterService,
+        IResetService resetService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.appliedEffectService = appliedEffectService;

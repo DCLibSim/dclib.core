@@ -26,29 +26,29 @@ internal sealed class AttackService
     private readonly IAppliedEffectService appliedEffectService;
     private readonly IQuickAbilityService quickAbilityService;
     private readonly IAbilityActivateService abilityActivateService;
-    private readonly CharacterActionService characterActionService;
-    private readonly QueryCharacterService queryCharacterService;
+    private readonly ICharacterActionService characterActionService;
+    private readonly IQueryCharacterService queryCharacterService;
     private readonly IQueryCardService queryCardService;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
     private readonly MoveZoneService moveZoneService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly IQueryFieldService queryFieldService;
-    private readonly ResetService resetService;
+    private readonly IResetService resetService;
 
     public AttackService(
         IAppliedEffectService appliedEffectService,
         IQuickAbilityService quickAbilityService,
         IAbilityActivateService abilityActivateService,
-        CharacterActionService characterActionService,
-        QueryCharacterService queryCharacterService,
+        ICharacterActionService characterActionService,
+        IQueryCharacterService queryCharacterService,
         IQueryCardService queryCardService,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
         IQueryFieldService queryFieldService,
         MoveZoneService moveZoneService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
-        ResetService resetService)
+        IResetService resetService)
     {
         this.appliedEffectService = appliedEffectService;
         this.quickAbilityService = quickAbilityService;

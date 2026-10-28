@@ -227,7 +227,7 @@ public class RulesProcessingShould
         await ProcessRules(scenario);
 
         var fieldRepository = scenario.Setup.GetRequiredService<IGameFieldRepository>();
-        var characterService = scenario.Setup.GetRequiredService<QueryCharacterService>();
+        var characterService = scenario.Setup.GetRequiredService<IQueryCharacterService>();
         Assert.Contains(scenario.CharacterId, fieldRepository.GetCharactersInBattleArea(new Player(0)));
         Assert.DoesNotContain(scenario.CardId, fieldRepository.GetCardsInTrash(new Player(0)));
         Assert.Equal(1000, characterService.GetDp(characterService.GetCharacter(scenario.CharacterId)!));
@@ -257,7 +257,7 @@ public class RulesProcessingShould
         await ProcessRules(scenario);
 
         var fieldRepository = scenario.Setup.GetRequiredService<IGameFieldRepository>();
-        var characterService = scenario.Setup.GetRequiredService<QueryCharacterService>();
+        var characterService = scenario.Setup.GetRequiredService<IQueryCharacterService>();
         Assert.Contains(scenario.CharacterId, fieldRepository.GetCharactersInBattleArea(new Player(0)));
         Assert.Equal(1000, characterService.GetDp(characterService.GetCharacter(scenario.CharacterId)!));
     }
@@ -324,7 +324,7 @@ public class RulesProcessingShould
             abilityService.SetValue(updateDpAbilityId, (_, _, _, _, _) => -1000);
             abilityService.RegisterAbility(updateDpAbilityId, reducedDpCharacterId);
 
-            var character = setup.GetRequiredService<QueryCharacterService>()
+            var character = setup.GetRequiredService<IQueryCharacterService>()
                 .GetCharacter(movedCharacterId)!;
             moveZoneService.DeleteCharacters([character], Reason.Effect);
         });
