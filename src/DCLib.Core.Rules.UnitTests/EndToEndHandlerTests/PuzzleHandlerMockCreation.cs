@@ -11,11 +11,9 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DerivedQueryServices.Characters;
-using GameplayServices;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using PublicServices;
-using Rules.Repositories;
 using ServiceCollectionExtensions;
 
 /// <summary>

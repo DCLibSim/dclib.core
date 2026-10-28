@@ -139,10 +139,11 @@ public class Ability
     public OperationFunc? Operation { get; set; }
     
     /// <summary>
-    /// Overrides the optional setting of an ability, if it evaluates to true.
+    /// Overrides the optional setting of an ability making it mandatory, if it evaluates to true.
     /// </summary>
     /// <remarks>
     /// Used in particular by effects that reduce memory cost, because if they were required for evaluating a legality pre-checks it is no longer optional.
+    /// Also, used for abilities that don't become mandatory until a specific condition is met (e.g. BT27 Dantemon, and BT26 Bacchusmon). 
     /// </remarks>
     public OptionalOverrideFunc? OptionalOverride { get; set; } = null;
 

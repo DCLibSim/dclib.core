@@ -2,12 +2,12 @@ namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
 using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Models;
+using Abstractions.Services.AbilityService;
 using AtomicActions.Move;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
@@ -24,7 +24,7 @@ public class OnDeletionTriggerShould
 {
     /// <summary>Registers a minimal TriggerEvent.Deleted ability whose operation increments <paramref name="operationRuns" />.</summary>
     private static AbilityId RegisterDeletedAbility(
-        IAbilityRepository abilityRepository,
+        IAbilityService abilityRepository,
         GameCardId source,
         AbilityHandler handler,
         AbilityTypeModifier modifier,
@@ -56,7 +56,7 @@ public class OnDeletionTriggerShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var abilityRepository = setup.GetRequiredService<IAbilityService>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var characterService = setup.GetRequiredService<IQueryCharacterService>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
@@ -104,7 +104,7 @@ public class OnDeletionTriggerShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var abilityRepository = setup.GetRequiredService<IAbilityService>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var characterService = setup.GetRequiredService<IQueryCharacterService>();
         var cardQueryService = setup.GetRequiredService<IQueryCardService>();
@@ -170,7 +170,7 @@ public class OnDeletionTriggerShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var abilityRepository = setup.GetRequiredService<IAbilityService>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var characterService = setup.GetRequiredService<IQueryCharacterService>();
         var cardQueryService = setup.GetRequiredService<IQueryCardService>();
@@ -242,7 +242,7 @@ public class OnDeletionTriggerShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var abilityRepository = setup.GetRequiredService<IAbilityService>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var characterService = setup.GetRequiredService<IQueryCharacterService>();
         var cardQueryService = setup.GetRequiredService<IQueryCardService>();
@@ -313,7 +313,7 @@ public class OnDeletionTriggerShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var abilityRepository = setup.GetRequiredService<IAbilityService>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var characterService = setup.GetRequiredService<IQueryCharacterService>();
         var cardQueryService = setup.GetRequiredService<IQueryCardService>();
@@ -385,7 +385,7 @@ public class OnDeletionTriggerShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var abilityRepository = setup.GetRequiredService<IAbilityService>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var characterService = setup.GetRequiredService<IQueryCharacterService>();
         var cardQueryService = setup.GetRequiredService<IQueryCardService>();
@@ -456,7 +456,7 @@ public class OnDeletionTriggerShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var abilityRepository = setup.GetRequiredService<IAbilityService>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var characterService = setup.GetRequiredService<IQueryCharacterService>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
@@ -480,7 +480,7 @@ public class OnDeletionTriggerShould
 
         var operationRuns = new Counter();
         var abilityId = RegisterDeletedAbility(abilityRepository, cardId, characterId, AbilityTypeModifier.None, operationRuns);
-        abilityRepository.SetResetInformation(abilityId, new ResetInformation(ResetEvent.LeaveZoneStackResolved));
+        abilityRepository.SetResetInformation(abilityId, ResetEvent.LeaveZoneStackResolved);
 
         gameMessageService
             .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
@@ -521,7 +521,7 @@ public class OnDeletionTriggerShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var abilityRepository = setup.GetRequiredService<IAbilityService>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var characterService = setup.GetRequiredService<IQueryCharacterService>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
@@ -593,7 +593,7 @@ public class OnDeletionTriggerShould
         var puzzleHandler = setup.PuzzleHandler;
         var gameMessageService = setup.MockGameMessageService;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var abilityRepository = setup.GetRequiredService<IAbilityService>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var characterService = setup.GetRequiredService<IQueryCharacterService>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
