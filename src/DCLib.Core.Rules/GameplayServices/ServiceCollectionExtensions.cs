@@ -1,14 +1,16 @@
-﻿namespace DCLib.Core.Rules.Services.ServiceCollectionExtensions;
+﻿namespace DCLib.Core.Rules.GameplayServices;
 
-using AbilityStateServices;
-using AbilityStateServices.Activatable;
-using AbilityStateServices.Procedures;
-using AtomicActions;
-using AtomicActions.Turn;
-using DerivedQueryServices;
-using DerivedQueryServices.Cards;
+using DCLib.Core.Rules.AbilityStateServices;
+using DCLib.Core.Rules.AbilityStateServices.Activatable;
+using DCLib.Core.Rules.AbilityStateServices.Procedures;
+using DCLib.Core.Rules.AtomicActions;
+using DCLib.Core.Rules.DerivedQueryServices;
+using DCLib.Core.Rules.DerivedQueryServices.Cards;
+using ManualAction;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Play;
+using Turn;
 
 /// <summary>
 /// A set of extension methods for related to registering game services.

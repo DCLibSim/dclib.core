@@ -1,14 +1,14 @@
-namespace DCLib.Core.Rules.Services;
+namespace DCLib.Core.Rules.GameplayServices.Procedure;
 
-using AbilityStateServices.Procedures;
-using AbilityStateServices.TriggeredAbilityStack;
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Types;
-using AtomicActions.Memory;
-using BaseQueryServices.Abilities;
-using Models;
-using Repositories.GameStateRepository;
+using DCLib.Core.Rules.AbilityStateServices.Procedures;
+using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.AtomicActions.Memory;
+using DCLib.Core.Rules.BaseQueryServices.Abilities;
+using DCLib.Core.Rules.Models;
+using DCLib.Core.Rules.Repositories.GameStateRepository;
 
 internal interface IProcedureActionService
 {

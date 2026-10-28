@@ -10,9 +10,8 @@ using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using DCLib.Core.Rules.Services;
-
 using DerivedQueryServices.Characters;
+using GameplayServices.Attack;
 using NSubstitute;
 
 public sealed class AttackProcessShould

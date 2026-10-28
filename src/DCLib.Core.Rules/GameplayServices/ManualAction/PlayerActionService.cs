@@ -1,19 +1,22 @@
-﻿namespace DCLib.Core.Rules.Services;
+﻿namespace DCLib.Core.Rules.GameplayServices.ManualAction;
 
 using System.Threading.Tasks;
-using AbilityActivationService;
-using AbilityStateServices.ManualAbility;
-using AbilityStateServices.Procedures;
-using AbilityStateServices.TriggeredAbilityStack;
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Services.GameMessageService.Types;
-using Abstractions.Types;
-using AtomicActions.Memory;
-using BaseQueryServices.Abilities;
-using BaseQueryServices.Field;
-using DerivedQueryServices.Cards;
-using Models;
+using Attack;
+using DCLib.Core.Rules.AbilityActivationService;
+using DCLib.Core.Rules.AbilityStateServices.ManualAbility;
+using DCLib.Core.Rules.AbilityStateServices.Procedures;
+using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.AtomicActions.Memory;
+using DCLib.Core.Rules.BaseQueryServices.Abilities;
+using DCLib.Core.Rules.BaseQueryServices.Field;
+using DCLib.Core.Rules.DerivedQueryServices.Cards;
+using DCLib.Core.Rules.Models;
+using Play;
+using Procedure;
 
 /// <summary>
 /// Defines the actions a player can do explicitly.
@@ -61,6 +64,7 @@ internal sealed class PlayerActionService
         var result = triggeredAbilityStackService.RemoveTriggeredAbilityFromStack(ability);
         if (result && ability is RegisteredAbility registeredAbility)
         {
+            // TODO: Check if Location checking of an ability should be moved here.
             activateAbilityService.ActivateAbility(registeredAbility);
         }
         
@@ -80,6 +84,7 @@ internal sealed class PlayerActionService
         }
 
         // Set abilities to 'pending activation' that triggered from playing the card(s).
+        // TODO: Check if this should be moved to the Attack Service.
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.AttackDeclaration,

@@ -1,21 +1,21 @@
-namespace DCLib.Core.Rules.Services;
+namespace DCLib.Core.Rules.GameplayServices.Attack;
 
-using AbilityActivationService;
-using AbilityStateServices.Activatable;
-using AbilityStateServices.AppliedEffect;
-using AbilityStateServices.Reset;
-using AbilityStateServices.TriggeredAbilityStack;
-using AtomicActions.Character;
-using AtomicActions.Move;
-using BaseQueryServices.Field;
+using DCLib.Core.Rules.AbilityActivationService;
+using DCLib.Core.Rules.AbilityStateServices.Activatable;
+using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
+using DCLib.Core.Rules.AbilityStateServices.Reset;
+using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameStateService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.AtomicActions.Character;
+using DCLib.Core.Rules.AtomicActions.Move;
+using DCLib.Core.Rules.BaseQueryServices.Field;
+using DCLib.Core.Rules.DerivedQueryServices.Cards;
+using DCLib.Core.Rules.DerivedQueryServices.Characters;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using DerivedQueryServices.Cards;
-using DerivedQueryServices.Characters;
 
 /// <summary>
 /// Provides the functionality to check what attacks are legal and begin attacks.

@@ -1,4 +1,4 @@
-namespace DCLib.Core.Rules.AtomicActions.Turn;
+namespace DCLib.Core.Rules.GameplayServices.Turn;
 
 using DCLib.Core.Rules.Abstractions.Types;
 

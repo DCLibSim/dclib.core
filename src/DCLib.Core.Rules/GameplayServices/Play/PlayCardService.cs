@@ -1,16 +1,16 @@
-namespace DCLib.Core.Rules.Services;
+namespace DCLib.Core.Rules.GameplayServices.Play;
 
 using System;
-using AbilityActivationService;
-using AbilityStateServices.TriggeredAbilityStack;
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Types;
-using AtomicActions.Memory;
-using AtomicActions.Move;
-using BaseQueryServices.Abilities;
-using DerivedQueryServices.Cards;
-using DerivedQueryServices.Characters;
+using DCLib.Core.Rules.AbilityActivationService;
+using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.AtomicActions.Memory;
+using DCLib.Core.Rules.AtomicActions.Move;
+using DCLib.Core.Rules.BaseQueryServices.Abilities;
+using DCLib.Core.Rules.DerivedQueryServices.Cards;
+using DCLib.Core.Rules.DerivedQueryServices.Characters;
 
 /// <summary>
 /// Service for gameplay actions that involve orchestrating multiple services.

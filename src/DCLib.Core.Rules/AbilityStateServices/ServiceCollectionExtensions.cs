@@ -1,7 +1,7 @@
 namespace DCLib.Core.Rules.AbilityStateServices;
 
 using AppliedEffect;
-using DCLib.Core.Rules.Services;
+using GameplayServices.Attack;
 using ManualAbility;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

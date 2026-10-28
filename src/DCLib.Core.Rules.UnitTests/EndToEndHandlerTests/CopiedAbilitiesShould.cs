@@ -16,9 +16,8 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using DCLib.Core.Rules.Services;
-
 using DerivedQueryServices.Cards;
+using GameplayServices.ManualAction;
 using NSubstitute;
 using Xunit;
 

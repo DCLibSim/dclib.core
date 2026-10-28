@@ -1,8 +1,8 @@
-namespace DCLib.Core.Rules.Services;
+namespace DCLib.Core.Rules.GameplayServices.SetUp;
 
-using Data;
-using Repositories.GameCardRepository;
-using Repositories.GameFieldRepository;
+using DCLib.Core.Data;
+using DCLib.Core.Rules.Repositories.GameCardRepository;
+using DCLib.Core.Rules.Repositories.GameFieldRepository;
 
 internal sealed class SetUpService
 {
