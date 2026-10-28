@@ -511,7 +511,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The reason modifier to set.</param>
-    public void SetReasonModifier(AbilityId abilityId, ulong value);
+    public void SetReasonModifier(AbilityId abilityId, Reason value);
 
     /// <summary>
     /// Sets the active location for the specified ability.

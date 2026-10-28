@@ -1,0 +1,238 @@
+namespace DCLib.Core.Rules.DerivedQueryServices.Characters;
+
+using AbilityStateServices.AppliedEffect;
+using Abstractions.Models;
+using Abstractions.Types;
+using Data.Types;
+using DCLib.Core.Rules.Repositories.GameCardRepository;
+using DCLib.Core.Rules.Repositories.GameCharacterRepository;
+using DCLib.Core.Rules.Repositories.GameFieldRepository;
+using DCLib.Core.Rules.Repositories.GameStateRepository;
+
+internal sealed class QueryCharacterService : IQueryCharacterService
+{
+    private readonly IAppliedEffectService appliedEffectService;
+    private readonly IGameCardRepository cardRepository;
+    private readonly IGameCharacterRepository characterRepository;
+    private readonly IGameFieldRepository gameFieldRepository;
+    private readonly IGameStateRepository gameStateRepository;
+
+    public QueryCharacterService(
+        IAppliedEffectService appliedEffectService,
+        IGameCardRepository cardRepository,
+        IGameCharacterRepository characterRepository,
+        IGameFieldRepository gameFieldRepository,
+        IGameStateRepository gameStateRepository)
+    {
+        this.appliedEffectService = appliedEffectService;
+        this.cardRepository = cardRepository;
+        this.characterRepository = characterRepository;
+        this.gameFieldRepository = gameFieldRepository;
+        this.gameStateRepository = gameStateRepository;
+    }
+
+    public GameCharacter GetCharacter(GameCharacterId characterId)
+    {
+        return characterRepository.Get(characterId)
+               ?? throw new NullReferenceException($"Character {characterId} not found");
+    }
+
+    public GameCharacter? GetCharacterWithCardInStack(GameCardId gameCardId)
+    {
+        return characterRepository.GetCharacterFromCard(gameCardId);
+    }
+
+    public Player GetController(GameCharacter character)
+    {
+        return gameFieldRepository.GetCharacterController(character.CharacterIdentifier)
+               ?? throw new InvalidOperationException("Character not found or player for character not found.");
+    }
+
+    public int GetDp(GameCharacter character)
+    {
+        // If the character is not a Digimon, then we simply return -1 as it won't ever have a DP value.
+        if (!IsDigimon(character))
+        {
+            return -1;
+        }
+
+        // Check if a new DP value is being created which overrides the existing DP value from the card.
+        var createDpEffect = appliedEffectService.GetLastAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.CreateOriginalDp);
+        var createDpValue = createDpEffect is not null && createDpEffect.Value is not null
+            ? appliedEffectService.GetAbilityValue(createDpEffect, null, character.CharacterIdentifier, null, null)
+            : null;
+
+        // If the evaluated value is less than 0, or null then we should not use it and just use the card's original DP instead. 
+        var originalDp = createDpValue is >= 0
+            ? createDpValue.Value
+            : cardRepository.Get(character.TopCard)?.CardData.DP ?? -1;
+
+        // If the card still has no original DP then we return -1 as its DP cannot be changed.
+        if (originalDp < 0)
+        {
+            return -1;
+        }
+
+        // Check if the Digimon has had its original DP changed.
+        // If the changeDpValue is null then we should use the card's original DP.
+        // If the changeDpValue is less than 0, then we treat it as having that much original DP.
+        var changeDpEffect = appliedEffectService.GetLastAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.ChangeOriginalDp);
+        var changeDpValue = changeDpEffect is not null
+            ? appliedEffectService.GetAbilityValue(changeDpEffect, null, character.CharacterIdentifier, null, null)
+            : null;
+        originalDp = changeDpValue ?? originalDp;
+
+        // Get all effects that add or subtract a DP value, and get the total sum.
+        // Abilities that don't return a value (have a no value function, or return null) should be treated as returning 0.
+        var updateDpEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.UpdateDp);
+        var total = updateDpEffects
+            .Select(a => appliedEffectService.GetAbilityValue(a, null, character.CharacterIdentifier, null, null) ?? 0)
+            .DefaultIfEmpty(0)
+            .Sum();
+
+        // Get all effects that set a minimum DP value, and the highest value.
+        var minimumDpEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.SetMinimumDp);
+        var minimumDp = minimumDpEffects
+            .Select(a => appliedEffectService.GetAbilityValue(
+                a, null, character.CharacterIdentifier, null, null) ?? 0)
+            .DefaultIfEmpty(0)
+            .Max();
+
+        // A character cannot have negative DP, as 0 DP is enough to delete it already.
+        return Math.Max(minimumDp, total + originalDp);
+    }
+
+    public int GetMaximumLinks(GameCharacter character)
+    {
+        // Only Digimon can have a maximum link number.
+        if (!IsDigimon(character))
+        {
+            return 0;
+        }
+
+        var updateLinkEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.UpdateMaximumLinks);
+        var updateLinkTotal = updateLinkEffects
+            .Select(a => appliedEffectService.GetAbilityValue(a, null, character.CharacterIdentifier, null, null) ?? 0)
+            .DefaultIfEmpty(0)
+            .Sum();
+
+        // A character cannot have negative links.
+        return Math.Max(0, 1 + updateLinkTotal);
+    }
+
+    public int? GetSecurityAttack(GameCharacter attacker)
+    {
+        if (!IsDigimon(attacker))
+        {
+            return null;
+        }
+
+        // TODO: Check the applied effects on the character that increase or decrease the security attack.
+        return 1;
+    }
+
+    public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true) =>
+        gameFieldRepository.GetCharacterController(character.CharacterIdentifier) == gameStateRepository.GetTurnPlayer()
+        && IsDigimon(character)
+        && (!checkAttackCost || IsAbleToPayAttackCost(character));
+
+    public bool IsAbleToPayAttackCost(GameCharacter character)
+    {
+        // TODO: Check against the applied effects, whether the 
+        return IsCanSuspend(character);
+    }
+
+    public bool IsCanBlock(GameCharacter character)
+    {
+        if (!appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.Block).Any()
+            || appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.CannotBlock).Any())
+        {
+            return false;
+        }
+
+        return IsCanSuspend(character);
+    }
+
+    public bool IsCanSuspend(GameCharacter character)
+    {
+        // Make sure character is either unsuspended and has no effects that prevent it from suspending.
+        return character.Suspended is Position.Unsuspended
+               && !appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.CannotSuspend).Any();
+    }
+
+    public bool IsDigimon(GameCharacter character)
+    {
+        // A Digimon is classified as a Character whose top card is either a Digimon card or Digi-Egg card.
+        var topCard = cardRepository.Get(character.TopCard)
+                      ?? throw new NullReferenceException($"Top card of character {character.CharacterIdentifier} not found");
+        var topCardType = topCard.CardData.CardType;
+        if ((topCardType & (CardTypes.DigiEgg | CardTypes.Digimon)) != 0)
+        {
+            return true;
+        }
+
+        // Otherwise, we check the applied effects to see if the Digimon type has been added.
+        // Simply loop through all of the applied effects to find the earliest return of a Digimon type as the return value.
+        var addTypeEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.AddCardTypes);
+        foreach (var addTypeEffect in addTypeEffects)
+        {
+            var evaluatedValue = appliedEffectService.GetAbilityValue(addTypeEffect, null, character.CharacterIdentifier, null, null);
+            if (evaluatedValue.HasValue && ((CardTypes) evaluatedValue.Value & CardTypes.Digimon) != 0)
+            {
+                return true;
+            }
+        }
+
+        // As no applied effects have provided an additional Digimon type, the character is not a Digimon.
+        return false;
+    }
+
+    public bool IsLocation(GameCharacter character, Location location)
+    {
+        // Check that the character is part of any passed in location.
+        return (gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier) & location) > 0;
+    }
+
+    public bool IsTamer(GameCharacter character)
+    {
+        var topCard = cardRepository.Get(character.TopCard)
+                      ?? throw new NullReferenceException($"Top card of character {character.CharacterIdentifier} not found");
+        if (topCard.CardData.CardType.HasFlag(CardTypes.Tamer))
+        {
+            return true;
+        }
+
+        // Otherwise, we check the applied effects to see if the Tamer type has been added.
+        // Simply loop through all of the applied effects to find the earliest return of a Digimon type as the return value.
+        var addTypeEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.AddCardTypes);
+        foreach (var addTypeEffect in addTypeEffects)
+        {
+            var evaluatedValue = appliedEffectService.GetAbilityValue(addTypeEffect, null, character.CharacterIdentifier, null, null);
+            if (evaluatedValue.HasValue && ((CardTypes) evaluatedValue.Value).HasFlag(CardTypes.Tamer))
+            {
+                return true;
+            }
+        }
+
+        // As no applied effects have provided an additional Digimon type, the character is not a Digimon.
+        return false;
+    }
+
+    public bool IsValidCharacter(GameCharacter character)
+    {
+        // Digimon must have a DP value, including Tamers that are treated as Digimon.
+        if (IsDigimon(character))
+        {
+            return GetDp(character) >= 0;
+        }
+
+        // Tamers do not need DP unless they are also treated as Digimon.
+        if (IsTamer(character))
+        {
+            return true;
+        }
+
+        // A character must be either a Digimon or Tamer.
+        return false;
+    }
+}

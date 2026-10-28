@@ -1,42 +1,43 @@
 ﻿namespace DCLib.Core.Rules;
 
+using AbilityStateServices.Procedures;
+using AbilityStateServices.Reset;
+using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameStateService.Types;
-using AtomicActions;
+using AtomicActions.Move;
+using BaseQueryServices.Field;
 using Data.Types;
 using DCLib.Core.Data;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.Services;
-using DCLib.Core.Rules.Services.Ability;
+using DerivedQueryServices.Cards;
+using DerivedQueryServices.Characters;
+using GameplayServices.Attack;
+using GameplayServices.PlayerAction;
+using GameplayServices.SetUp;
+using GameplayServices.Turn;
 using Microsoft.Extensions.DependencyInjection;
-using QueryServices.Cards;
-using QueryServices.Characters;
-using QueryServices.Field;
-using Services.Procedures;
-using StateServices.Reset;
-using StateServices.TriggeredAbilityStack;
 
 /// <summary>
 /// A game service handler for puzzles specifically.
 /// </summary>
 public sealed class PuzzleHandler
 {
-    private readonly IAbilityService abilityService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
-    private readonly IGameStateService gameStateService;
     private readonly PlayerActionService playerActionService;
     private readonly IGameMessageService gameMessageService;
     private readonly ITurnService turnService;
-    private readonly QueryCharacterService queryCharacterService;
+    private readonly IQueryCharacterService queryCharacterService;
     private readonly IQueryCardService queryCardService;
     private readonly AttackService attackService;
     private readonly MoveZoneService moveZoneService;
     private readonly IQueryFieldService queryFieldService;
-    private readonly ResetService resetService;
+    private readonly IResetService resetService;
     private readonly IProcedureService procedureService;
+    private readonly SetUpService setUpService;
 
     /// <summary>
     /// Default constructor for creating a puzzle handler.
@@ -48,17 +49,16 @@ public sealed class PuzzleHandler
         IGameMessageService gameMessageService)
     {
         this.gameMessageService = gameMessageService;
+        this.setUpService = serviceProvider.GetRequiredService<SetUpService>();
         this.queryCardService = serviceProvider.GetRequiredService<IQueryCardService>();
-        this.abilityService = serviceProvider.GetRequiredService<IAbilityService>();
         this.attackService = serviceProvider.GetRequiredService<AttackService>();
         this.moveZoneService = serviceProvider.GetRequiredService<MoveZoneService>();
         this.triggeredAbilityStackService = serviceProvider.GetRequiredService<ITriggeredAbilityStackService>();
-        this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.procedureService = serviceProvider.GetRequiredService<IProcedureService>();
-        this.queryCharacterService = serviceProvider.GetRequiredService<QueryCharacterService>();
+        this.queryCharacterService = serviceProvider.GetRequiredService<IQueryCharacterService>();
         this.queryFieldService = serviceProvider.GetRequiredService<IQueryFieldService>();
-        this.resetService = serviceProvider.GetRequiredService<ResetService>();
+        this.resetService = serviceProvider.GetRequiredService<IResetService>();
         this.turnService = serviceProvider.GetRequiredService<ITurnService>();
     }
 
@@ -111,7 +111,7 @@ public sealed class PuzzleHandler
     /// </summary>
     public void InitializeDuelPuzzle()
     {
-        gameStateService.InitializePlayerFields();
+        setUpService.InitializeFields([], []);
     }
 
     /// <summary>
@@ -140,26 +140,17 @@ public sealed class PuzzleHandler
             ?? throw new InvalidOperationException($"Failed to create character from card {topCard}.");
     }
 
-    /// <summary>
-    /// Registers an ability to a card.
-    /// </summary>
-    /// <param name="abilityId">The ability to register.</param>
-    /// <param name="handler">The card that handles the ability.</param>
-    /// <returns>The identifier of the registered ability.</returns>
-    public AbilityId RegisterAbility(AbilityId abilityId, GameCardId handler) =>
-        abilityService.RegisterAbility(abilityId, handler);
-
     private async Task<bool> HandleAttackTransition(CancellationToken cancellationToken)
     {
         // Get the step of the attack we are in.
-        var attackStep = gameStateService.GetAttackStep();
+        var attackStep = attackService.GetAttackStep();
         if (attackStep is null)
         {
             return false;
         }
         
         // Handle the step of the attack process we are in.
-        var (attackerId, attackTargetId, _, _, attackingPlayer, defendingPlayer) = gameStateService.GetAttackState();
+        var (attackerId, attackTargetId, _, _, attackingPlayer, defendingPlayer) = attackService.GetAttackState();
         var attacker = attackerId is not null ? queryCharacterService.GetCharacter(attackerId.Value) : null;
         var attackTarget = attackTargetId is not null ? queryCharacterService.GetCharacter(attackTargetId.Value) : null;
         switch (attackStep)
@@ -231,7 +222,7 @@ public sealed class PuzzleHandler
                 // until the number of security checks has matched the attacker's security attack value.
                 // Afterwards, skip to the end of attack step.
                 var securityAttack = attacker is not null ? queryCharacterService.GetSecurityAttack(attacker) : 0;
-                var securityCheckCount = gameStateService.GetAttackSecurityCheckCount();
+                var securityCheckCount = attackService.GetAttackSecurityCheckCount();
                 if (attacker is null || securityAttack <= securityCheckCount)
                 {
                     // If the character's security attack is less than or equal to the number of security cards already checked.
@@ -263,7 +254,7 @@ public sealed class PuzzleHandler
                     return true;
                 }
 
-                var revealedSecurityCard = gameStateService.GetAttackSecurityCheck();
+                var revealedSecurityCard = attackService.GetAttackSecurityCard();
                 if (revealedSecurityCard is not null)
                 {
                     // If the security card is a Digimon.
@@ -310,7 +301,7 @@ public sealed class PuzzleHandler
     private async Task<bool> HandlePlayerActionChoice(CancellationToken cancellationToken)
     {
         // Get all available gameplay actions.
-        var turnPlayer = gameStateService.GetTurnPlayer();
+        var turnPlayer = turnService.GetTurnPlayer();
         var openGameActions = await playerActionService.GetOpenGameActions(turnPlayer);
         var chosenGameAction = await gameMessageService.ChooseOpenGameStateAction(turnPlayer, openGameActions, cancellationToken);
         switch (chosenGameAction)
@@ -325,7 +316,7 @@ public sealed class PuzzleHandler
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
             case ActivateAbilityAction activateAbilityAction:
-                playerActionService.ActivateManualAbility(abilityService.GetRegisteredAbilityById(activateAbilityAction.AbilityId));
+                playerActionService.ActivateManualAbility(activateAbilityAction.AbilityId);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
             case AttackAction attackAbilityAction:
@@ -349,8 +340,8 @@ public sealed class PuzzleHandler
 
     private async Task<bool> HandlePhaseTransition(CancellationToken cancellationToken)
     {
-        var turnPlayer = gameStateService.GetTurnPlayer();
-        var (currentPhase, phaseStep) = gameStateService.GetTurnPhase();
+        var turnPlayer = turnService.GetTurnPlayer();
+        var (currentPhase, phaseStep) = turnService.GetTurnPhase();
         switch (currentPhase)
         {
             case TurnPhase.Unsuspend:
@@ -392,7 +383,7 @@ public sealed class PuzzleHandler
                         turnService.IncrementPhaseStep();
                         break;
                     case 1:
-                        gameStateService.DrawCards(turnPlayer, 1);
+                        moveZoneService.DrawCards(turnPlayer, 1);
                         await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                         turnService.IncrementPhaseStep();
                         break;
@@ -460,12 +451,7 @@ public sealed class PuzzleHandler
         // the turn should immediately end without progressing to the next phase.
         // As such, it is not possible to end the turn on Phase Step 0 of any Phase, because no effects have triggered upon ending the phase, but before the
         // next phase starts.
-        
-        // If the turn player's memory is less than 0, we should end the turn pre-emptively.
-        // Some effects may change the value to compare against (e.g. Fenriloogamon), so this needs to be handled by checking continuous abilities for the correct value.
-        var turnPlayer = gameStateService.GetTurnPlayer();
-        var turnEndCondition = -1; // TODO: Get this value from continuous abilities instead of hardcoding it, default to -1 if no continuous abilities exist.
-        if (gameStateService.GetMemory(turnPlayer) > turnEndCondition)
+        if (!turnService.IsTurnEndConditionMet())
         {
             // Cancel the turn ending step, as the condition is no longer met.
             // There is no player interaction between here and the unsuspend phase, so we don't need to return true to re-check the game state.
@@ -489,6 +475,7 @@ public sealed class PuzzleHandler
 
         // Immediately trigger any abilities trigger after entering "Turn End Step", the turn end step will be paused until they are resolved, and
         // if the turn end condition is no longer met after resolving those abilities, the turn will continue as normal.
+        var turnPlayer = turnService.GetTurnPlayer();
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.TurnEnd,

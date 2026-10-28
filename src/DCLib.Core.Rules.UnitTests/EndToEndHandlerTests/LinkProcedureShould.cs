@@ -1,21 +1,22 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
+using AbilityStateServices.AppliedEffect;
+using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Delegates;
+using Abstractions.Services.AbilityService;
+using AtomicActions.Move;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.AtomicActions;
-using DCLib.Core.Rules.QueryServices.Characters;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using DCLib.Core.Rules.Services.Ability;
+
+using DerivedQueryServices.Characters;
 using NSubstitute;
-using StateServices.AppliedEffect;
-using StateServices.TriggeredAbilityStack;
 
 public sealed class LinkProcedureShould
 {
@@ -86,7 +87,7 @@ public sealed class LinkProcedureShould
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
         var character = characterRepository.Get(characterId)!;
         var newTopCard = AddCardToHand(setup, player, "LINK-MAX-NEW-TOP", 3000, Colour.Blue);
-        Assert.Equal(2, setup.GetRequiredService<QueryCharacterService>().GetMaximumLinks(character));
+        Assert.Equal(2, setup.GetRequiredService<IQueryCharacterService>().GetMaximumLinks(character));
         var validLink = AddLinkedCard(setup, player, character, "LINK-MAX-VALID", 1000);
         var invalidLink = AddLinkedCard(setup, player, character, "LINK-MAX-INVALID", 1000);
         setup.CreateLinkAbility(
@@ -96,7 +97,7 @@ public sealed class LinkProcedureShould
             invalidLink,
             target: TargetCharacterColour(setup, Colour.Red));
         Assert.Equal(2, character.LinkedCards.Count);
-        Assert.Equal(2, setup.GetRequiredService<QueryCharacterService>()
+        Assert.Equal(2, setup.GetRequiredService<IQueryCharacterService>()
             .GetMaximumLinks(characterRepository.Get(characterId)!));
 
         var digivolveAbilityId = setup.CreateDigivolveAbility(newTopCard, memoryCost: 0);
@@ -145,13 +146,13 @@ public sealed class LinkProcedureShould
 
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
         var character = characterRepository.Get(characterId)!;
-        Assert.Equal(2, setup.GetRequiredService<QueryCharacterService>().GetMaximumLinks(character));
+        Assert.Equal(2, setup.GetRequiredService<IQueryCharacterService>().GetMaximumLinks(character));
         var firstLink = AddLinkedCard(setup, player, character, "LINK-CHOICE-FIRST", 1000);
         var secondLink = AddLinkedCard(setup, player, character, "LINK-CHOICE-SECOND", 1000);
         setup.CreateLinkAbility(firstLink);
         setup.CreateLinkAbility(secondLink);
         Assert.Equal(2, character.LinkedCards.Count);
-        Assert.Equal(2, setup.GetRequiredService<QueryCharacterService>()
+        Assert.Equal(2, setup.GetRequiredService<IQueryCharacterService>()
             .GetMaximumLinks(characterRepository.Get(characterId)!));
 
         var newTopCard = AddCardToHand(setup, player, "LINK-CHOICE-NEW-TOP", 3000);
@@ -205,7 +206,7 @@ public sealed class LinkProcedureShould
 
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
         var character = characterRepository.Get(characterId)!;
-        Assert.Equal(2, setup.GetRequiredService<QueryCharacterService>().GetMaximumLinks(character));
+        Assert.Equal(2, setup.GetRequiredService<IQueryCharacterService>().GetMaximumLinks(character));
         var firstLink = AddLinkedCard(setup, player, character, "LINK-CAPACITY-FIRST", 1000);
         var secondLink = AddLinkedCard(setup, player, character, "LINK-CAPACITY-SECOND", 1000);
         setup.CreateLinkAbility(firstLink);
@@ -319,7 +320,7 @@ public sealed class LinkProcedureShould
             AppliedEffect.UpdateDp,
             2000);
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
-        var characterService = setup.GetRequiredService<QueryCharacterService>();
+        var characterService = setup.GetRequiredService<IQueryCharacterService>();
         var initiallyActiveAbilities = appliedEffectService.GetActiveContinuousAbilities()
             .Select(ability => ability.AbilityIdentifier)
             .ToArray();
@@ -405,10 +406,8 @@ public sealed class LinkProcedureShould
         Assert.Equal(2, triggeredAbilityIds.Length);
         Assert.Contains(linkedCardAbility, triggeredAbilityIds);
         Assert.Contains(characterAbility, triggeredAbilityIds);
-        Assert.Equal(AbilityTypeModifier.Link, abilityService.GetAbilityTypeModifier(
-            abilityService.GetRegisteredAbilityById(linkedCardAbility)));
-        Assert.Equal(AbilityTypeModifier.None, abilityService.GetAbilityTypeModifier(
-            abilityService.GetRegisteredAbilityById(characterAbility)));
+        Assert.Equal(AbilityTypeModifier.Link, abilityService.GetAbilityTypeModifier(linkedCardAbility));
+        Assert.Equal(AbilityTypeModifier.None, abilityService.GetAbilityTypeModifier(characterAbility));
     }
 
     [Fact]

@@ -1,7 +1,8 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
+using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Models;
-using AtomicActions;
+using AtomicActions.Move;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
@@ -9,10 +10,9 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.EffectFlagRepository.Models;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using DerivedQueryServices.Cards;
+using DerivedQueryServices.Characters;
 using NSubstitute;
-using QueryServices.Cards;
-using QueryServices.Characters;
-using StateServices.TriggeredAbilityStack;
 using Xunit;
 
 public class ActivationCountResetShould
@@ -115,7 +115,7 @@ public class ActivationCountResetShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var characterService = setup.GetRequiredService<QueryCharacterService>();
+        var characterService = setup.GetRequiredService<IQueryCharacterService>();
 
         puzzleHandler.InitializeDuelPuzzle();
 
@@ -181,7 +181,7 @@ public class ActivationCountResetShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
-        var characterService = setup.GetRequiredService<QueryCharacterService>();
+        var characterService = setup.GetRequiredService<IQueryCharacterService>();
         var triggeredAbilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         puzzleHandler.InitializeDuelPuzzle();
@@ -273,7 +273,7 @@ public class ActivationCountResetShould
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var cardQueryService = setup.GetRequiredService<IQueryCardService>();
-        var characterService = setup.GetRequiredService<QueryCharacterService>();
+        var characterService = setup.GetRequiredService<IQueryCharacterService>();
 
         puzzleHandler.InitializeDuelPuzzle();
 

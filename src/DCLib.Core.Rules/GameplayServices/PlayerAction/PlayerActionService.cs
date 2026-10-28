@@ -1,0 +1,157 @@
+﻿namespace DCLib.Core.Rules.GameplayServices.PlayerAction;
+
+using System.Threading.Tasks;
+using AbilityActivationService.QuickActivate;
+using DCLib.Core.Rules.AbilityActivationService;
+using DCLib.Core.Rules.AbilityStateServices.ManualAbility;
+using DCLib.Core.Rules.AbilityStateServices.Procedures;
+using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.AtomicActions.Memory;
+using DCLib.Core.Rules.BaseQueryServices.Abilities;
+using DCLib.Core.Rules.BaseQueryServices.Field;
+using DCLib.Core.Rules.DerivedQueryServices.Cards;
+using DCLib.Core.Rules.GameplayServices.Attack;
+using DCLib.Core.Rules.GameplayServices.Play;
+using DCLib.Core.Rules.GameplayServices.Procedure;
+using DCLib.Core.Rules.Models;
+
+/// <summary>
+/// Defines the actions a player can do explicitly.
+/// </summary>
+internal sealed class PlayerActionService
+{
+    private readonly AttackService attackService;
+    private readonly IAbilityActivateService abilityActivateService;
+    private readonly IManualAbilityService manualAbilityService;
+    private readonly IMemoryService memoryService;
+    private readonly PlayCardService playCardService;
+    private readonly IProcedureActionService procedureActionService;
+    private readonly IProcedureService procedureService;
+    private readonly IQueryAbilityService queryAbilityService;
+    private readonly IQueryCardService queryCardService;
+    private readonly IQueryFieldService queryFieldService;
+    private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
+
+    public PlayerActionService(
+        AttackService attackService,
+        IAbilityActivateService abilityActivateService,
+        IManualAbilityService manualAbilityService,
+        IMemoryService memoryService,
+        PlayCardService playCardService,
+        IProcedureActionService procedureActionService,
+        IProcedureService procedureService,
+        IQueryAbilityService queryAbilityService,
+        IQueryCardService queryCardService,
+        IQueryFieldService queryFieldService,
+        ITriggeredAbilityStackService triggeredAbilityStackService)
+    {
+        this.attackService = attackService;
+        this.abilityActivateService = abilityActivateService;
+        this.manualAbilityService = manualAbilityService;
+        this.memoryService = memoryService;
+        this.playCardService = playCardService;
+        this.procedureActionService = procedureActionService;
+        this.procedureService = procedureService;
+        this.queryAbilityService = queryAbilityService;
+        this.queryCardService = queryCardService;
+        this.queryFieldService = queryFieldService;
+        this.triggeredAbilityStackService = triggeredAbilityStackService;
+    }
+
+    public bool ActivateManualAbility(AbilityId abilityId)
+    {
+        var ability = queryAbilityService.GetRegisteredAbilityById(abilityId);
+        var result = abilityActivateService.ActivateAbility(ability);
+        return result;
+    }
+
+    public bool ActivateTriggeredAbility(AbilityId abilityId)
+    {
+        // If an ability was successfully removed from the triggered ability stack, activate the ability.
+        var ability = queryAbilityService.GetAbilityById(abilityId);
+        var result = triggeredAbilityStackService.RemoveTriggeredAbilityFromStack(ability);
+        if (result && ability is RegisteredAbility registeredAbility)
+        {
+            // TODO: Check if Location checking of an ability should be moved here.
+            abilityActivateService.ActivateAbility(registeredAbility);
+        }
+        
+        return result;
+    }
+
+    public void DeclareAttack(Player turnPlayer, GameCharacter attacker, GameCharacter? attackTarget)
+    {
+        var result = attackTarget is not null
+            ? attackService.DeclareAttackOnCharacter(attacker, attackTarget)
+            : attackService.DeclareAttackOnPlayer(attacker, Player.InvertPlayer(turnPlayer));
+
+        // As no attack was declared we don't trigger anything.
+        if (!result)
+        {
+            return;
+        }
+
+        // Set abilities to 'pending activation' that triggered from playing the card(s).
+        // TODO: Check if this should be moved to the Attack Service.
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvent = TriggerEvent.AttackDeclaration,
+            EventReason = Reason.Rule, // If an effect declared the attack, we may need to add it here instead.
+            TargetCharacters = [attacker.CharacterIdentifier],
+            TargetPlayer = Player.InvertPlayer(turnPlayer),
+            ReasonPlayer = turnPlayer,
+        });
+    }
+
+    public IEnumerable<RegisteredAbility> GetAbilitiesToActivate()
+    {
+        return triggeredAbilityStackService.GetTriggeredAbilitiesToActivate().Abilities;
+    }
+
+    internal async Task<IEnumerable<IGameStateAction>> GetOpenGameActions(Player player)
+    {
+        // Get list of cards that can currently be played from hand.
+        var cardsToPlay = queryFieldService.GetMatchingCards(
+            filter: queryCardService.CardIsPlayable,
+            referencePlayer: player,
+            locationSelf: Location.Hand,
+            locationOpponent: Location.Unknown,
+            exclude: null);
+        var playableCards = cardsToPlay.Select(c => new PlayCardAction(c.GlobalId));
+
+        // Get list of abilities that can perform themselves and their target(s).
+        var procedures = procedureService.GetAvailableProcedures(player);
+        
+        // Get list of abilities that can be activated in the main phase.
+        var manualAbilities = manualAbilityService.GetActiveManualAbilities(player);
+        var manualAbiilityActions = manualAbilities.Select(a => new ActivateAbilityAction(a.AbilityIdentifier));
+        
+        return [new PassTurnAction(), ..playableCards, ..procedures, ..manualAbiilityActions];
+    }
+
+    public void PassTurn(Player turnPlayer)
+    {
+        memoryService.SetMemory(turnPlayer, -3);
+    }
+    
+    public void PerformProcedure(ProcedureCardAction procedureAction)
+    {
+        var ability = queryAbilityService.GetAbilityById(procedureAction.ProcedureAbilityId);
+        if (ability is not RegisteredAbility registeredAbility)
+        {
+            throw new InvalidOperationException($"The ability {procedureAction.ProcedureAbilityId} is not a registered procedure ability.");
+        }
+
+        procedureActionService.PerformProcedure(registeredAbility, procedureAction.GameCharacterId, payCost: true);
+    }
+
+    public bool PlayCard(Player actionPlayer, GameCard card)
+    {
+        var result = playCardService.PlayCards([card], actionPlayer, actionPlayer);
+        return result > 0;
+    }
+}

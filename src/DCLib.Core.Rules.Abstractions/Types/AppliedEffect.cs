@@ -10,7 +10,7 @@ public enum AppliedEffect
     /// </summary>
     None = 0,
     /// <summary>
-    /// A continuous effect that overrides the Value operation of <see cref="Digivolve"/>.
+    /// A continuous effect that overrides the Value operation of a Digivolve Procedure.
     /// </summary>
     DigivolveRequirementIgnore = 2,
     /// <summary>

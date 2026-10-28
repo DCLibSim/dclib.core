@@ -6,8 +6,9 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Rules;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.Repositories.ServiceCollectionExtensions;
-using DCLib.Core.Rules.Services.ServiceCollectionExtensions;
+using DCLib.Core.Rules.GameplayServices;
+using DCLib.Core.Rules.Repositories;
+using DCLib.Core.Rules.ServiceCollectionExtensions;
 using DCLib.Effects.Lua;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -46,9 +47,7 @@ var dummyCard = new Card
 };
 
 var serviceBuilder = new ServiceCollection();
-serviceBuilder.RegisterGameRepositories()
-    .RegisterGameServices()
-    .AddSingleton<PuzzleHandler>()
+serviceBuilder.RegisterPuzzleHandler()
     .TryAddScoped<IGameMessageService>(_ => new GameMessageService(CardNames, StringValues));
 var serviceProvider = serviceBuilder.BuildServiceProvider();
 var gameHandler = serviceProvider.GetRequiredService<PuzzleHandler>();

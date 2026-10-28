@@ -1,6 +1,6 @@
 namespace DCLib.Core.Rules.Repositories.GameStateChangeTracker;
 
-using StateServices.AppliedEffect;
+using AbilityStateServices.AppliedEffect;
 
 /// <summary>
 /// Tracks whether any repository-backed game state has changed, without any knowledge of

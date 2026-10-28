@@ -2,8 +2,6 @@ namespace DCLib.Core.Rules.Models;
 
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
-using DCLib.Core.Rules.Services.Ability;
-using Repositories.AbilityRepository;
 
 /// <summary>
 /// Represents an ability that has been registered and assigned to a handler.
@@ -49,11 +47,11 @@ internal sealed class RegisteredAbility : Ability
     /// </summary>
     /// <remarks>
     /// Shadows the nullable handler, its purpose is to allow us to safely ignore the nullability
-    /// and propagation when used in <see cref="IAbilityRepository"/> and <see cref="AbilityService"/>.
+    /// and propagation when used in the various internal services.
     /// </remarks>
     public new AbilityHandler Handler
     {
         get => base.Handler!.Value;
-        init => base.Handler = value;
+        private init => base.Handler = value;
     }
 }
