@@ -235,7 +235,7 @@ internal sealed class PuzzleHandlerMockCreation
     {
         var services = new ServiceCollection();
         services.RegisterGameRepositories();
-        services.RegisterGameServices();
+        services.RegisterGameplayServices();
         services.AddSingleton(mockGameMessageService);
 
         return services.BuildServiceProvider();

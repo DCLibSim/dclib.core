@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.PublicServices;
 
 using AbilityActivationService;
+using AbilityActivationService.QuickActivate;
 using Abstractions.Delegates;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService;
@@ -12,13 +13,13 @@ using Repositories.GameCharacterRepository;
 internal sealed class AbilityService : IAbilityService
 {
     private readonly IAbilityRepository abilityRepository;
-    private readonly IActivateAbilityService activateAbilityService;
+    private readonly IAbilityActivateService abilityActivateService;
     private readonly IGameCharacterRepository gameCharacterRepository;
 
-    public AbilityService(IAbilityRepository abilityRepository, IActivateAbilityService activateAbilityService, IGameCharacterRepository gameCharacterRepository)
+    public AbilityService(IAbilityRepository abilityRepository, IAbilityActivateService abilityActivateService, IGameCharacterRepository gameCharacterRepository)
     {
         this.abilityRepository = abilityRepository;
-        this.activateAbilityService = activateAbilityService;
+        this.abilityActivateService = abilityActivateService;
         this.gameCharacterRepository = gameCharacterRepository;
     }
 
@@ -27,7 +28,7 @@ internal sealed class AbilityService : IAbilityService
         return sourceId.Match(
             onCard: abilityRepository.CreateAbility,
             onCharacter: character => abilityRepository.CreateAbility(character, gameCharacterRepository.GetTopCard(character)!.Value),
-            onPlayer: player => abilityRepository.CreateAbility(player, activateAbilityService.GetCurrentlyActivatingAbility()!.OriginalSource)
+            onPlayer: player => abilityRepository.CreateAbility(player, abilityActivateService.GetCurrentlyActivatingAbility()!.OriginalSource)
         );
     }
 

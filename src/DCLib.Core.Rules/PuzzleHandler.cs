@@ -16,7 +16,7 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
 using GameplayServices.Attack;
-using GameplayServices.ManualAction;
+using GameplayServices.PlayerAction;
 using GameplayServices.SetUp;
 using GameplayServices.Turn;
 using Microsoft.Extensions.DependencyInjection;

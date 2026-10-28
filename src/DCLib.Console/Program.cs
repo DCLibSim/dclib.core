@@ -47,7 +47,7 @@ var dummyCard = new Card
 
 var serviceBuilder = new ServiceCollection();
 serviceBuilder.RegisterGameRepositories()
-    .RegisterGameServices()
+    .RegisterGameplayServices()
     .AddSingleton<PuzzleHandler>()
     .TryAddScoped<IGameMessageService>(_ => new GameMessageService(CardNames, StringValues));
 var serviceProvider = serviceBuilder.BuildServiceProvider();

@@ -17,7 +17,7 @@ using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DerivedQueryServices.Cards;
-using GameplayServices.ManualAction;
+using GameplayServices.PlayerAction;
 using NSubstitute;
 using Xunit;
 

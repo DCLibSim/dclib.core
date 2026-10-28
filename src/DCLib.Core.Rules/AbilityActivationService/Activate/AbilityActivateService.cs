@@ -1,15 +1,15 @@
-namespace DCLib.Core.Rules.AbilityActivationService;
+namespace DCLib.Core.Rules.AbilityActivationService.QuickActivate;
 
-using AbilityStateServices.AppliedEffect;
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Services.GameMessageService;
-using Abstractions.Types;
-using BaseQueryServices.Abilities;
-using Models;
-using Repositories.AbilityRepository;
+using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.BaseQueryServices.Abilities;
+using DCLib.Core.Rules.Models;
+using DCLib.Core.Rules.Repositories.AbilityRepository;
 
-internal sealed class ActivateAbilityService : IActivateAbilityService
+internal sealed class AbilityActivateService : IAbilityActivateService
 {
     private readonly IAbilityRepository abilityRepository;
     private readonly IAppliedEffectService appliedEffectService;
@@ -18,7 +18,7 @@ internal sealed class ActivateAbilityService : IActivateAbilityService
 
     private readonly List<AbilityId> activatingAbilities = new();
 
-    public ActivateAbilityService(
+    public AbilityActivateService(
         IAbilityRepository abilityRepository,
         IAppliedEffectService appliedEffectService,
         IGameMessageService gameMessageService,

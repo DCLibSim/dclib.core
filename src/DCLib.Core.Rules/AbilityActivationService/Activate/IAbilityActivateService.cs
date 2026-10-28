@@ -1,11 +1,11 @@
-namespace DCLib.Core.Rules.AbilityActivationService;
+namespace DCLib.Core.Rules.AbilityActivationService.QuickActivate;
 
-using Abstractions.Models;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Types;
-using Models;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.Models;
 
-internal interface IActivateAbilityService
+internal interface IAbilityActivateService
 {
     /// <summary>
     /// Attempts to activate a single ability by running its <c>Operation</c>.

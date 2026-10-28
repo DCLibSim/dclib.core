@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.GameplayServices.Play;
 
 using System;
+using AbilityActivationService.QuickActivate;
 using DCLib.Core.Rules.AbilityActivationService;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
 using DCLib.Core.Rules.Abstractions.Models;
@@ -17,7 +18,7 @@ using DCLib.Core.Rules.DerivedQueryServices.Characters;
 /// </summary>
 internal sealed class PlayCardService
 {
-    private readonly IActivateAbilityService activateAbilityService;
+    private readonly IAbilityActivateService abilityActivateService;
     private readonly IQueryAbilityService queryAbilityService;
     private readonly MemoryService memoryService;
     private readonly MoveZoneService moveZoneService;
@@ -26,7 +27,7 @@ internal sealed class PlayCardService
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public PlayCardService(
-        IActivateAbilityService activateAbilityService,
+        IAbilityActivateService abilityActivateService,
         IQueryAbilityService queryAbilityService,
         MemoryService memoryService,
         MoveZoneService moveZoneService,
@@ -34,7 +35,7 @@ internal sealed class PlayCardService
         IQueryCharacterService queryCharacterService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
-        this.activateAbilityService = activateAbilityService;
+        this.abilityActivateService = abilityActivateService;
         this.queryAbilityService = queryAbilityService;
         this.memoryService = memoryService;
         this.moveZoneService = moveZoneService;
@@ -45,7 +46,7 @@ internal sealed class PlayCardService
 
     public int PlayCards(IEnumerable<GameCard> gameCards, Player reasonPlayer, Player playToField, Location? location = null, bool? ignoreMemoryCost = false)
     {
-        var reasonAbility = activateAbilityService.GetCurrentlyActivatingAbility();
+        var reasonAbility = abilityActivateService.GetCurrentlyActivatingAbility();
         var successfulPlays = 0;
         var targets = new List<GameCharacterId>();
         var playableCards = gameCards.Where(queryCardService.CardIsPlayable);

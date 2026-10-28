@@ -1,7 +1,7 @@
-﻿namespace DCLib.Core.Rules.GameplayServices.ManualAction;
+﻿namespace DCLib.Core.Rules.GameplayServices.PlayerAction;
 
 using System.Threading.Tasks;
-using Attack;
+using AbilityActivationService.QuickActivate;
 using DCLib.Core.Rules.AbilityActivationService;
 using DCLib.Core.Rules.AbilityStateServices.ManualAbility;
 using DCLib.Core.Rules.AbilityStateServices.Procedures;
@@ -14,9 +14,10 @@ using DCLib.Core.Rules.AtomicActions.Memory;
 using DCLib.Core.Rules.BaseQueryServices.Abilities;
 using DCLib.Core.Rules.BaseQueryServices.Field;
 using DCLib.Core.Rules.DerivedQueryServices.Cards;
+using DCLib.Core.Rules.GameplayServices.Attack;
+using DCLib.Core.Rules.GameplayServices.Play;
+using DCLib.Core.Rules.GameplayServices.Procedure;
 using DCLib.Core.Rules.Models;
-using Play;
-using Procedure;
 
 /// <summary>
 /// Defines the actions a player can do explicitly.
@@ -24,7 +25,7 @@ using Procedure;
 internal sealed class PlayerActionService
 {
     private readonly AttackService attackService;
-    private readonly IActivateAbilityService activateAbilityService;
+    private readonly IAbilityActivateService abilityActivateService;
     private readonly IManualAbilityService manualAbilityService;
     private readonly MemoryService memoryService;
     private readonly PlayCardService playCardService;
@@ -35,10 +36,10 @@ internal sealed class PlayerActionService
     private readonly IQueryFieldService queryFieldService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
-    public PlayerActionService(AttackService attackService, IActivateAbilityService activateAbilityService, IManualAbilityService manualAbilityService, MemoryService memoryService, PlayCardService playCardService, IProcedureActionService procedureActionService, IProcedureService procedureService, IQueryAbilityService queryAbilityService, IQueryCardService queryCardService, IQueryFieldService queryFieldService, ITriggeredAbilityStackService triggeredAbilityStackService)
+    public PlayerActionService(AttackService attackService, IAbilityActivateService abilityActivateService, IManualAbilityService manualAbilityService, MemoryService memoryService, PlayCardService playCardService, IProcedureActionService procedureActionService, IProcedureService procedureService, IQueryAbilityService queryAbilityService, IQueryCardService queryCardService, IQueryFieldService queryFieldService, ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.attackService = attackService;
-        this.activateAbilityService = activateAbilityService;
+        this.abilityActivateService = abilityActivateService;
         this.manualAbilityService = manualAbilityService;
         this.memoryService = memoryService;
         this.playCardService = playCardService;
@@ -53,7 +54,7 @@ internal sealed class PlayerActionService
     public bool ActivateManualAbility(AbilityId abilityId)
     {
         var ability = queryAbilityService.GetRegisteredAbilityById(abilityId);
-        var result = activateAbilityService.ActivateAbility(ability);
+        var result = abilityActivateService.ActivateAbility(ability);
         return result;
     }
 
@@ -65,7 +66,7 @@ internal sealed class PlayerActionService
         if (result && ability is RegisteredAbility registeredAbility)
         {
             // TODO: Check if Location checking of an ability should be moved here.
-            activateAbilityService.ActivateAbility(registeredAbility);
+            abilityActivateService.ActivateAbility(registeredAbility);
         }
         
         return result;

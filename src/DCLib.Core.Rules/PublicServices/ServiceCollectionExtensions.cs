@@ -4,7 +4,7 @@ using Abstractions.Services.AbilityService;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-internal static class ServiceCollectionExtensions
+public static class ServiceCollectionExtensions
 {
     public static IServiceCollection RegisterPublicApiServices(this IServiceCollection serviceBuilder)
     {

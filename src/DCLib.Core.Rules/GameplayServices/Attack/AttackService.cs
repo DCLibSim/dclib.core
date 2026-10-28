@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.GameplayServices.Attack;
 
+using AbilityActivationService.QuickActivate;
 using DCLib.Core.Rules.AbilityActivationService;
 using DCLib.Core.Rules.AbilityStateServices.Activatable;
 using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
@@ -24,7 +25,7 @@ internal sealed class AttackService
 {
     private readonly IAppliedEffectService appliedEffectService;
     private readonly IQuickAbilityService quickAbilityService;
-    private readonly IActivateAbilityService activateAbilityService;
+    private readonly IAbilityActivateService abilityActivateService;
     private readonly CharacterActionService characterActionService;
     private readonly QueryCharacterService queryCharacterService;
     private readonly IQueryCardService queryCardService;
@@ -38,7 +39,7 @@ internal sealed class AttackService
     public AttackService(
         IAppliedEffectService appliedEffectService,
         IQuickAbilityService quickAbilityService,
-        IActivateAbilityService activateAbilityService,
+        IAbilityActivateService abilityActivateService,
         CharacterActionService characterActionService,
         QueryCharacterService queryCharacterService,
         IQueryCardService queryCardService,
@@ -51,7 +52,7 @@ internal sealed class AttackService
     {
         this.appliedEffectService = appliedEffectService;
         this.quickAbilityService = quickAbilityService;
-        this.activateAbilityService = activateAbilityService;
+        this.abilityActivateService = abilityActivateService;
         this.characterActionService = characterActionService;
         this.queryCharacterService = queryCharacterService;
         this.queryCardService = queryCardService;
@@ -81,7 +82,7 @@ internal sealed class AttackService
             return Task.CompletedTask;
         }
         
-        return activateAbilityService.ActivateSingleAbilityFromOptions(defendingPlayer, counterAbilities, counterProps, true, cancellationToken);
+        return abilityActivateService.ActivateSingleAbilityFromOptions(defendingPlayer, counterAbilities, counterProps, true, cancellationToken);
     }
     
     public void BlockWithTarget(GameCharacter blocker)
@@ -327,7 +328,7 @@ internal sealed class AttackService
         if (securityAbilities.Any())
         {
             // Force the activation of all [Security] effects.
-            await activateAbilityService.ActivateAbilities(defendingPlayer, securityAbilities, securityProps, cancellationToken);
+            await abilityActivateService.ActivateAbilities(defendingPlayer, securityAbilities, securityProps, cancellationToken);
         }
 
         return topSecurityCard;

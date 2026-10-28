@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 internal static class ServiceCollectionExtensions
 {
-    public static IServiceCollection RegisterObjectQueryUtilities(this IServiceCollection serviceBuilder)
+    public static IServiceCollection RegisterDerivedQueryUtilities(this IServiceCollection serviceBuilder)
     {
         serviceBuilder.TryAddScoped<IQueryCardService, QueryCardService>();
         serviceBuilder.TryAddScoped<IQueryCharacterService, QueryCharacterService>();
