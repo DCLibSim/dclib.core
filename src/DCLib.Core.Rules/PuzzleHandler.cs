@@ -25,7 +25,6 @@ using Microsoft.Extensions.DependencyInjection;
 public sealed class PuzzleHandler
 {
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
-    private readonly IGameStateService gameStateService;
     private readonly PlayerActionService playerActionService;
     private readonly IGameMessageService gameMessageService;
     private readonly ITurnService turnService;
@@ -51,7 +50,6 @@ public sealed class PuzzleHandler
         this.attackService = serviceProvider.GetRequiredService<AttackService>();
         this.moveZoneService = serviceProvider.GetRequiredService<MoveZoneService>();
         this.triggeredAbilityStackService = serviceProvider.GetRequiredService<ITriggeredAbilityStackService>();
-        this.gameStateService = serviceProvider.GetRequiredService<IGameStateService>();
         this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
         this.procedureService = serviceProvider.GetRequiredService<IProcedureService>();
         this.queryCharacterService = serviceProvider.GetRequiredService<QueryCharacterService>();
@@ -141,14 +139,14 @@ public sealed class PuzzleHandler
     private async Task<bool> HandleAttackTransition(CancellationToken cancellationToken)
     {
         // Get the step of the attack we are in.
-        var attackStep = gameStateService.GetAttackStep();
+        var attackStep = attackService.GetAttackStep();
         if (attackStep is null)
         {
             return false;
         }
         
         // Handle the step of the attack process we are in.
-        var (attackerId, attackTargetId, _, _, attackingPlayer, defendingPlayer) = gameStateService.GetAttackState();
+        var (attackerId, attackTargetId, _, _, attackingPlayer, defendingPlayer) = attackService.GetAttackState();
         var attacker = attackerId is not null ? queryCharacterService.GetCharacter(attackerId.Value) : null;
         var attackTarget = attackTargetId is not null ? queryCharacterService.GetCharacter(attackTargetId.Value) : null;
         switch (attackStep)
@@ -220,7 +218,7 @@ public sealed class PuzzleHandler
                 // until the number of security checks has matched the attacker's security attack value.
                 // Afterwards, skip to the end of attack step.
                 var securityAttack = attacker is not null ? queryCharacterService.GetSecurityAttack(attacker) : 0;
-                var securityCheckCount = gameStateService.GetAttackSecurityCheckCount();
+                var securityCheckCount = attackService.GetAttackSecurityCheckCount();
                 if (attacker is null || securityAttack <= securityCheckCount)
                 {
                     // If the character's security attack is less than or equal to the number of security cards already checked.
@@ -252,7 +250,7 @@ public sealed class PuzzleHandler
                     return true;
                 }
 
-                var revealedSecurityCard = gameStateService.GetAttackSecurityCheck();
+                var revealedSecurityCard = attackService.GetAttackSecurityCard();
                 if (revealedSecurityCard is not null)
                 {
                     // If the security card is a Digimon.
@@ -299,7 +297,7 @@ public sealed class PuzzleHandler
     private async Task<bool> HandlePlayerActionChoice(CancellationToken cancellationToken)
     {
         // Get all available gameplay actions.
-        var turnPlayer = gameStateService.GetTurnPlayer();
+        var turnPlayer = turnService.GetTurnPlayer();
         var openGameActions = await playerActionService.GetOpenGameActions(turnPlayer);
         var chosenGameAction = await gameMessageService.ChooseOpenGameStateAction(turnPlayer, openGameActions, cancellationToken);
         switch (chosenGameAction)
@@ -338,8 +336,8 @@ public sealed class PuzzleHandler
 
     private async Task<bool> HandlePhaseTransition(CancellationToken cancellationToken)
     {
-        var turnPlayer = gameStateService.GetTurnPlayer();
-        var (currentPhase, phaseStep) = gameStateService.GetTurnPhase();
+        var turnPlayer = turnService.GetTurnPlayer();
+        var (currentPhase, phaseStep) = turnService.GetTurnPhase();
         switch (currentPhase)
         {
             case TurnPhase.Unsuspend:
@@ -381,7 +379,7 @@ public sealed class PuzzleHandler
                         turnService.IncrementPhaseStep();
                         break;
                     case 1:
-                        gameStateService.DrawCards(turnPlayer, 1);
+                        moveZoneService.DrawCards(turnPlayer, 1);
                         await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                         turnService.IncrementPhaseStep();
                         break;
@@ -449,12 +447,7 @@ public sealed class PuzzleHandler
         // the turn should immediately end without progressing to the next phase.
         // As such, it is not possible to end the turn on Phase Step 0 of any Phase, because no effects have triggered upon ending the phase, but before the
         // next phase starts.
-        
-        // If the turn player's memory is less than 0, we should end the turn pre-emptively.
-        // Some effects may change the value to compare against (e.g. Fenriloogamon), so this needs to be handled by checking continuous abilities for the correct value.
-        var turnPlayer = gameStateService.GetTurnPlayer();
-        var turnEndCondition = -1; // TODO: Get this value from continuous abilities instead of hardcoding it, default to -1 if no continuous abilities exist.
-        if (gameStateService.GetMemory(turnPlayer) > turnEndCondition)
+        if (turnService.IsTurnEndConditionMet())
         {
             // Cancel the turn ending step, as the condition is no longer met.
             // There is no player interaction between here and the unsuspend phase, so we don't need to return true to re-check the game state.
@@ -478,6 +471,7 @@ public sealed class PuzzleHandler
 
         // Immediately trigger any abilities trigger after entering "Turn End Step", the turn end step will be paused until they are resolved, and
         // if the turn end condition is no longer met after resolving those abilities, the turn will continue as normal.
+        var turnPlayer = turnService.GetTurnPlayer();
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.TurnEnd,

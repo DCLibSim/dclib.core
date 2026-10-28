@@ -28,7 +28,6 @@ public static class ServiceCollectionExtensions
         
         serviceBuilder.TryAddScoped<IProcedureService, ProcedureService>();
         serviceBuilder.TryAddScoped<IQueryCardService, QueryCardService>();
-        serviceBuilder.TryAddScoped<IGameStateService, GameStateService>();
         serviceBuilder.TryAddScoped<PlayCardService>();
         serviceBuilder.TryAddScoped<ITurnService, TurnService>();
         serviceBuilder.TryAddScoped<PlayerActionService>();

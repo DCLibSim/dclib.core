@@ -22,7 +22,6 @@ internal sealed class PlayerActionService
 {
     private readonly AttackService attackService;
     private readonly IActivateAbilityService activateAbilityService;
-    private readonly IGameStateService gameStateService;
     private readonly IManualAbilityService manualAbilityService;
     private readonly MemoryService memoryService;
     private readonly PlayCardService playCardService;
@@ -33,11 +32,10 @@ internal sealed class PlayerActionService
     private readonly IQueryFieldService queryFieldService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
-    public PlayerActionService(AttackService attackService, IActivateAbilityService activateAbilityService, IGameStateService gameStateService, IManualAbilityService manualAbilityService, MemoryService memoryService, PlayCardService playCardService, IProcedureActionService procedureActionService, IProcedureService procedureService, IQueryAbilityService queryAbilityService, IQueryCardService queryCardService, IQueryFieldService queryFieldService, ITriggeredAbilityStackService triggeredAbilityStackService)
+    public PlayerActionService(AttackService attackService, IActivateAbilityService activateAbilityService, IManualAbilityService manualAbilityService, MemoryService memoryService, PlayCardService playCardService, IProcedureActionService procedureActionService, IProcedureService procedureService, IQueryAbilityService queryAbilityService, IQueryCardService queryCardService, IQueryFieldService queryFieldService, ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.attackService = attackService;
         this.activateAbilityService = activateAbilityService;
-        this.gameStateService = gameStateService;
         this.manualAbilityService = manualAbilityService;
         this.memoryService = memoryService;
         this.playCardService = playCardService;

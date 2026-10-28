@@ -24,6 +24,23 @@ internal sealed class TurnService : ITurnService
         this.gameStateRepository = gameStateRepository;
     }
 
+    public (TurnPhase currentPhase, int phaseStep) GetTurnPhase()
+    {
+        return (gameStateRepository.GetTurnPhase(), gameStateRepository.GetTurnPhaseStep());
+    }
+
+    public Player GetTurnPlayer()
+    {
+        return gameStateRepository.GetTurnPlayer();
+    }
+
+    public bool IsTurnEndConditionMet()
+    {
+        // TODO: Check the applied effects for if the turn ending condition has been changed.
+        var turnEndMemory = -1;
+        return gameStateRepository.GetMemory(gameStateRepository.GetTurnPlayer()) <= turnEndMemory;
+    }
+
     public void StartOfTurnUnsuspendCharacters(Player player)
     {
         // Unsuspend all characters for the player

@@ -160,6 +160,30 @@ internal sealed class AttackService
         }
     }
 
+    public GameCard? GetAttackSecurityCard()
+    {
+        return gameStateRepository.GetAttackState()?.CurrentSecurityCheck is { } securityCard
+            ? queryCardService.GetCardById(securityCard)
+            : null;
+    }
+    
+    public int? GetAttackSecurityCheckCount()
+    {
+        return gameStateRepository.GetAttackState()?.SecurityCheckCount;
+    }
+
+    public (GameCharacterId? Attacker, GameCharacterId? Target, Player? TargetPlayer, int SecurityCheckCount, Player AttackingPlayer, Player DefendingPlayer) GetAttackState()
+    {
+        return gameStateRepository.GetAttackState() is { } attackState
+            ? (attackState.Attacker, attackState.Target, attackState.TargetPlayer, attackState.SecurityCheckCount, attackState.AttackingPlayer, attackState.DefendingPlayer)
+            : throw new InvalidOperationException("Attack state is not set up.");
+    }
+
+    public AttackStep? GetAttackStep()
+    {
+        return gameStateRepository.GetAttackState()?.Step;
+    }
+
     public IEnumerable<GameCharacterId> GetBlockerOptions(Player targetPlayer)
     {
         var validBlockers = gameFieldRepository.GetCharactersInBattleArea(targetPlayer)

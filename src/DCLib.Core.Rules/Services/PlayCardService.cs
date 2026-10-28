@@ -18,7 +18,6 @@ using DerivedQueryServices.Characters;
 internal sealed class PlayCardService
 {
     private readonly IActivateAbilityService activateAbilityService;
-    private readonly IGameStateService gameStateService;
     private readonly IQueryAbilityService queryAbilityService;
     private readonly MemoryService memoryService;
     private readonly MoveZoneService moveZoneService;
@@ -26,10 +25,16 @@ internal sealed class PlayCardService
     private readonly IQueryCharacterService queryCharacterService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
-    public PlayCardService(IActivateAbilityService activateAbilityService, IGameStateService gameStateService, IQueryAbilityService queryAbilityService, MemoryService memoryService, MoveZoneService moveZoneService, IQueryCardService queryCardService, IQueryCharacterService queryCharacterService, ITriggeredAbilityStackService triggeredAbilityStackService)
+    public PlayCardService(
+        IActivateAbilityService activateAbilityService,
+        IQueryAbilityService queryAbilityService,
+        MemoryService memoryService,
+        MoveZoneService moveZoneService,
+        IQueryCardService queryCardService,
+        IQueryCharacterService queryCharacterService,
+        ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.activateAbilityService = activateAbilityService;
-        this.gameStateService = gameStateService;
         this.queryAbilityService = queryAbilityService;
         this.memoryService = memoryService;
         this.moveZoneService = moveZoneService;
