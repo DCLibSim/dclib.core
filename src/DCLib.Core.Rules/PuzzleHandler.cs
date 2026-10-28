@@ -451,7 +451,7 @@ public sealed class PuzzleHandler
         // the turn should immediately end without progressing to the next phase.
         // As such, it is not possible to end the turn on Phase Step 0 of any Phase, because no effects have triggered upon ending the phase, but before the
         // next phase starts.
-        if (turnService.IsTurnEndConditionMet())
+        if (!turnService.IsTurnEndConditionMet())
         {
             // Cancel the turn ending step, as the condition is no longer met.
             // There is no player interaction between here and the unsuspend phase, so we don't need to return true to re-check the game state.

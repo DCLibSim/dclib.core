@@ -38,7 +38,8 @@ internal sealed class TurnService : ITurnService
     {
         // TODO: Check the applied effects for if the turn ending condition has been changed.
         var turnEndMemory = -1;
-        return gameStateRepository.GetMemory(gameStateRepository.GetTurnPlayer()) <= turnEndMemory;
+        var player = gameStateRepository.GetTurnPlayer();
+        return gameStateRepository.GetMemory(player) <= turnEndMemory;
     }
 
     public void StartOfTurnUnsuspendCharacters(Player player)
