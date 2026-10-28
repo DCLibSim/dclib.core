@@ -28,7 +28,7 @@ internal sealed class PlayerActionService
     private readonly IQueryFieldService queryFieldService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly IGameStateService gameStateService;
-    private readonly GameplayService gameplayService;
+    private readonly PlayCardService playCardService;
 
     public PlayerActionService(
         AttackService attackService,
@@ -40,7 +40,7 @@ internal sealed class PlayerActionService
         IQueryFieldService queryFieldService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
         IGameStateService gameStateService,
-        GameplayService gameplayService)
+        PlayCardService playCardService)
     {
         this.attackService = attackService;
         this.activateAbilityService = activateAbilityService;
@@ -51,7 +51,7 @@ internal sealed class PlayerActionService
         this.queryFieldService = queryFieldService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
         this.gameStateService = gameStateService;
-        this.gameplayService = gameplayService;
+        this.playCardService = playCardService;
     }
 
     public bool ActivateManualAbility(RegisteredAbility ability)
@@ -140,7 +140,7 @@ internal sealed class PlayerActionService
 
     public bool PlayCard(Player actionPlayer, GameCard card)
     {
-        var result = gameplayService.PlayCards([card], actionPlayer, actionPlayer);
+        var result = playCardService.PlayCards([card], actionPlayer, actionPlayer);
         return result > 0;
     }
 }

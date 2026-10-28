@@ -1,32 +1,40 @@
 namespace DCLib.Core.Rules.Services;
 
 using System;
+using AbilityActivationService;
 using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using AtomicActions;
+using BaseQueryServices.Abilities;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
 
 /// <summary>
 /// Service for gameplay actions that involve orchestrating multiple services.
 /// </summary>
-internal sealed class GameplayService
+internal sealed class PlayCardService
 {
+    private readonly IActivateAbilityService activateAbilityService;
+    private readonly IQueryAbilityService queryAbilityService;
     private readonly IQueryCardService queryCardService;
-    private readonly QueryCharacterService queryCharacterService;
+    private readonly IQueryCharacterService queryCharacterService;
     private readonly IGameStateService gameStateService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly MoveZoneService moveZoneService;
 
-    public GameplayService(
+    public PlayCardService(
+        IActivateAbilityService activateAbilityService,
+        IQueryAbilityService queryAbilityService,
         IQueryCardService queryCardService,
-        QueryCharacterService queryCharacterService,
+        IQueryCharacterService queryCharacterService,
         IGameStateService gameStateService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
         MoveZoneService moveZoneService)
     {
+        this.activateAbilityService = activateAbilityService;
+        this.queryAbilityService = queryAbilityService;
         this.queryCardService = queryCardService;
         this.queryCharacterService = queryCharacterService;
         this.gameStateService = gameStateService;
@@ -36,7 +44,7 @@ internal sealed class GameplayService
     
     public int PlayCards(IEnumerable<GameCard> gameCards, Player reasonPlayer, Player playToField, Location? location = null, bool? ignoreMemoryCost = false)
     {
-        var reasonAbility = abilityService.GetCurrentActivatingAbility();
+        var reasonAbility = activateAbilityService.GetCurrentlyActivatingAbility();
         var successfulPlays = 0;
         var targets = new List<GameCharacterId>();
         var playableCards = gameCards.Where(queryCardService.CardIsPlayable);
@@ -83,7 +91,7 @@ internal sealed class GameplayService
             TargetPlayer = playToField,
             TargetCards = gameCards.Select(c => c.GlobalId),
             TargetCharacters = targets,
-            EventReason = GetEventReasonForAbility(reasonAbility)
+            EventReason = queryAbilityService.GetEventReasonForAbility(reasonAbility)
         });
 
         return successfulPlays;

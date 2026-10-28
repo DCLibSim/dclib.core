@@ -113,6 +113,8 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
         {
             return false;
         }
+        
+        // TODO: As ActivateAbilityService may not be able to check the Handler Location, and it may only affect triggered ability activation. Do a location check here.
 
         // Regardless of whether the activation was successful, the ability was successfully popped
         // from the stack.

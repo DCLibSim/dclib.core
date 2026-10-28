@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.AbilityActivationService;
 
+using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using Models;
@@ -76,4 +77,17 @@ internal interface IActivateAbilityService
     /// <returns><c>true</c> if the ability can be activated.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The ability's type cannot be activated.</exception>
     public bool CanActivateAbility(RegisteredAbility ability, EventProperties? properties = null);
+
+    /// <summary>
+    /// Gets the ability is currently being activated.
+    /// </summary>
+    /// <returns>The ability that is currently being activated, or no ability if no abilities are being activated.</returns>
+    public RegisteredAbility? GetCurrentlyActivatingAbility();
+    
+    /// <summary>
+    /// Checks if a specific ability is being activated at any point in the interruptive queue.
+    /// </summary>
+    /// <param name="abilityId">The ability that we want to check is being activated.</param>
+    /// <returns>If the ability is being activated.</returns>
+    public bool IsActivating(AbilityId abilityId);
 }

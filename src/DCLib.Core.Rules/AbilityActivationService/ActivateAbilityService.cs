@@ -16,6 +16,8 @@ internal sealed class ActivateAbilityService : IActivateAbilityService
     private readonly IGameMessageService gameMessageService;
     private readonly IQueryAbilityService queryAbilityService;
 
+    private readonly List<AbilityId> activatingAbilities = new();
+
     public ActivateAbilityService(
         IAbilityRepository abilityRepository,
         IAppliedEffectService appliedEffectService,
@@ -36,6 +38,7 @@ internal sealed class ActivateAbilityService : IActivateAbilityService
             return false;
         }
 
+        activatingAbilities.Add(ability.AbilityIdentifier);
         ability.Operation(
             ability.AbilityIdentifier,
             handlerPlayer,
@@ -44,6 +47,7 @@ internal sealed class ActivateAbilityService : IActivateAbilityService
             properties?.TargetPlayer,
             properties?.ReasonAbility,
             properties is not null ? queryAbilityService.GetReasonPlayer(properties) : null);
+        activatingAbilities.Remove(ability.AbilityIdentifier);
         
         return true;
     }
@@ -193,6 +197,22 @@ internal sealed class ActivateAbilityService : IActivateAbilityService
 
         // If there is no operation to activate, then we simply return false.
         return ability.Operation is not null;
+    }
+
+    public RegisteredAbility? GetCurrentlyActivatingAbility()
+    {
+        if (activatingAbilities.Count == 0)
+        {
+            return null;
+        }
+        
+        var currentAbility = activatingAbilities.Last();
+        return queryAbilityService.GetRegisteredAbilityById(currentAbility);
+    }
+    
+    public bool IsActivating(AbilityId abilityId)
+    {
+        return activatingAbilities.Contains(abilityId);
     }
 
     private bool IsActivatableAbilityType(AbilityType abilityType)
