@@ -1,6 +1,6 @@
-namespace DCLib.Core.Rules.Services;
+namespace DCLib.Core.Rules.AtomicActions.Turn;
 
-using Abstractions.Types;
+using DCLib.Core.Rules.Abstractions.Types;
 
 /// <summary>
 /// Provides internal turn operations.

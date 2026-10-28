@@ -1,9 +1,9 @@
-namespace DCLib.Core.Rules.Services;
+namespace DCLib.Core.Rules.AtomicActions.Turn;
 
-using Abstractions.Types;
-using AtomicActions.Character;
-using BaseQueryServices.Field;
-using Repositories.GameStateRepository;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.AtomicActions.Character;
+using DCLib.Core.Rules.BaseQueryServices.Field;
+using DCLib.Core.Rules.Repositories.GameStateRepository;
 
 /// <summary>
 /// Service for managing turn-related operations.
