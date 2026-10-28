@@ -571,6 +571,8 @@ public class AppliedEffectsShould
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
 
+        appliedEffectService.GetActiveContinuousAbilities();
+        
         var copiedAbilities = queryAbilityService
             .GetAbilitiesRegisteredToHandler(copySourceCharacterId)
             .Where(ability => ability.Effect == AppliedEffect.CannotDigivolve && ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Inherited));
