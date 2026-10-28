@@ -7,7 +7,7 @@ using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.EffectFlagRepository.Models;
 
 /// <summary>
-/// F1 read-only queries over abilities: where they are registered, who handles them,
+/// Read-only queries over abilities: where they are registered, who handles them,
 /// and the cards they come from. Never changes game state.
 /// </summary>
 internal interface IQueryAbilityService
