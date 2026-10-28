@@ -8,6 +8,7 @@ using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using GameplayServices.Turn;
 using NSubstitute;
 
 public class TurnAndPhaseTransitionShould
@@ -19,7 +20,7 @@ public class TurnAndPhaseTransitionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var mockGameMessageService = setup.MockGameMessageService;
         var puzzleHandler = setup.PuzzleHandler;
-        var gameStateService = setup.GetRequiredService<IGameStateService>();
+        var gameStateService = setup.GetRequiredService<ITurnService>();
 
         // Initialize duel
         puzzleHandler.InitializeDuelPuzzle();
@@ -200,7 +201,7 @@ public class TurnAndPhaseTransitionShould
         var setup = PuzzleHandlerMockCreation.Create();
         var mockGameMessageService = setup.MockGameMessageService;
         var puzzleHandler = setup.PuzzleHandler;
-        var gameStateService = setup.GetRequiredService<IGameStateService>();
+        var gameStateService = setup.GetRequiredService<ITurnService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
@@ -249,7 +250,7 @@ public class TurnAndPhaseTransitionShould
         var mockGameMessageService = setup.MockGameMessageService;
         var puzzleHandler = setup.PuzzleHandler;
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
-        var gameStateService = setup.GetRequiredService<IGameStateService>();
+        var gameStateService = setup.GetRequiredService<ITurnService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 

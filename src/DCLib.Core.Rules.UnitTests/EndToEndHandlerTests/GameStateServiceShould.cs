@@ -4,6 +4,7 @@ using Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
+using GameplayServices.Turn;
 using NSubstitute;
 
 public class GameStateServiceShould
@@ -16,7 +17,7 @@ public class GameStateServiceShould
         var mockGameMessageService = setup.MockGameMessageService;
         var puzzleHandler = setup.PuzzleHandler;
 
-        var gameStateService = setup.GetRequiredService<IGameStateService>();
+        var gameStateService = setup.GetRequiredService<ITurnService>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
 
         // Initialize duel

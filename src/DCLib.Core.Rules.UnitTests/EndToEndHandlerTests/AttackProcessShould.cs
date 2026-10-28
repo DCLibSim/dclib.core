@@ -28,7 +28,7 @@ public sealed class AttackProcessShould
         var attackService = setup.GetRequiredService<AttackService>();
         Assert.True(attackService.DeclareAttackOnCharacter(attacker, target));
 
-        await AssertAttackSteps(setup.PuzzleHandler, setup.GetRequiredService<IGameStateService>(), [
+        await AssertAttackSteps(setup.PuzzleHandler, setup.GetRequiredService<AttackService>(), [
             AttackStep.Counter,
             AttackStep.Blocker,
             AttackStep.Battle,
@@ -38,7 +38,7 @@ public sealed class AttackProcessShould
         ]);
 
         await setup.PuzzleHandler.HandleAsync();
-        Assert.Null(setup.GetRequiredService<IGameStateService>().GetAttackStep());
+        Assert.Null(setup.GetRequiredService<AttackService>().GetAttackStep());
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public sealed class AttackProcessShould
         Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(attacker, target));
         Assert.NotNull(abilityRepository.GetRegisteredAbilityById(abilityId));
 
-        for (var i = 0; i < 30 && setup.GetRequiredService<IGameStateService>().GetAttackStep() is not null; i++)
+        for (var i = 0; i < 30 && setup.GetRequiredService<AttackService>().GetAttackStep() is not null; i++)
         {
             await setup.PuzzleHandler.HandleAsync();
         }
@@ -195,7 +195,7 @@ public sealed class AttackProcessShould
         await setup.PuzzleHandler.HandleAsync();
 
         Assert.True(activated);
-        Assert.Equal(AttackStep.Blocker, setup.GetRequiredService<IGameStateService>().GetAttackStep());
+        Assert.Equal(AttackStep.Blocker, setup.GetRequiredService<AttackService>().GetAttackStep());
     }
 
     [Fact]
@@ -223,7 +223,7 @@ public sealed class AttackProcessShould
         abilityService.RegisterAbility(abilityId, securityCardId);
 
         Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnPlayer(attacker, new Player(1)));
-        var gameStateService = setup.GetRequiredService<IGameStateService>();
+        var gameStateService = setup.GetRequiredService<AttackService>();
         await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
             AttackStep.Counter,
             AttackStep.Blocker,
@@ -248,7 +248,7 @@ public sealed class AttackProcessShould
         var attackService = setup.GetRequiredService<AttackService>();
         Assert.True(attackService.DeclareAttackOnCharacter(attacker, target));
 
-        var gameStateService = setup.GetRequiredService<IGameStateService>();
+        var gameStateService = setup.GetRequiredService<AttackService>();
         await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
             AttackStep.Counter,
             AttackStep.Blocker,
@@ -287,7 +287,7 @@ public sealed class AttackProcessShould
         var attackService = setup.GetRequiredService<AttackService>();
         Assert.True(attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
 
-        var gameStateService = setup.GetRequiredService<IGameStateService>();
+        var gameStateService = setup.GetRequiredService<AttackService>();
         await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
             AttackStep.Counter,
             AttackStep.Blocker,
@@ -301,7 +301,7 @@ public sealed class AttackProcessShould
         ]);
 
         await setup.PuzzleHandler.HandleAsync();
-        Assert.Null(setup.GetRequiredService<IGameStateService>().GetAttackStep());
+        Assert.Null(setup.GetRequiredService<AttackService>().GetAttackStep());
     }
 
     [Fact]
@@ -323,7 +323,7 @@ public sealed class AttackProcessShould
         var attackService = setup.GetRequiredService<AttackService>();
         Assert.True(attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
 
-        var gameStateService = setup.GetRequiredService<IGameStateService>();
+        var gameStateService = setup.GetRequiredService<AttackService>();
         await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
             AttackStep.Counter,
             AttackStep.Blocker,
@@ -331,7 +331,7 @@ public sealed class AttackProcessShould
             AttackStep.SecurityBattle
         ]);
 
-        Assert.Same(attacker, gameStateService.GetAttacker());
+        Assert.Equal(attacker.CharacterIdentifier, gameStateService.GetAttackState().Attacker);
 
         await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
             AttackStep.SecurityChecksFinished,
@@ -364,7 +364,7 @@ public sealed class AttackProcessShould
         var attackService = setup.GetRequiredService<AttackService>();
         Assert.True(attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
 
-        var gameStateService = setup.GetRequiredService<IGameStateService>();
+        var gameStateService = setup.GetRequiredService<AttackService>();
         await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
             AttackStep.Counter,
             AttackStep.Blocker,
@@ -408,7 +408,7 @@ public sealed class AttackProcessShould
         var attackService = setup.GetRequiredService<AttackService>();
         Assert.True(attackService.DeclareAttackOnCharacter(attacker, target));
 
-        await AssertAttackSteps(setup.PuzzleHandler, setup.GetRequiredService<IGameStateService>(), [
+        await AssertAttackSteps(setup.PuzzleHandler, setup.GetRequiredService<AttackService>(), [
             AttackStep.Counter,
             AttackStep.Blocker,
             AttackStep.Battle,
@@ -418,7 +418,7 @@ public sealed class AttackProcessShould
         ]);
 
         await setup.PuzzleHandler.HandleAsync();
-        Assert.Null(setup.GetRequiredService<IGameStateService>().GetAttackStep());
+        Assert.Null(setup.GetRequiredService<AttackService>().GetAttackStep());
     }
 
     [Fact]
@@ -438,7 +438,7 @@ public sealed class AttackProcessShould
                 Arg.Any<CancellationToken>())
             .Returns(blocker.CharacterIdentifier);
 
-        await AssertAttackSteps(setup.PuzzleHandler, setup.GetRequiredService<IGameStateService>(), [
+        await AssertAttackSteps(setup.PuzzleHandler, setup.GetRequiredService<AttackService>(), [
             AttackStep.Counter,
             AttackStep.Blocker,
             AttackStep.Battle,
@@ -448,7 +448,7 @@ public sealed class AttackProcessShould
         ]);
 
         await setup.PuzzleHandler.HandleAsync();
-        Assert.Null(setup.GetRequiredService<IGameStateService>().GetAttackStep());
+        Assert.Null(setup.GetRequiredService<AttackService>().GetAttackStep());
     }
 
     private static PuzzleHandlerMockCreation CreateAttackSetup()
@@ -508,13 +508,13 @@ public sealed class AttackProcessShould
 
     private static async Task AssertAttackSteps(
         PuzzleHandler puzzleHandler,
-        IGameStateService gameStateService,
+        AttackService attackService,
         IEnumerable<AttackStep> expectedSteps)
     {
         foreach (var expectedStep in expectedSteps)
         {
             await puzzleHandler.HandleAsync();
-            Assert.Equal(expectedStep, gameStateService.GetAttackStep());
+            Assert.Equal(expectedStep, attackService.GetAttackStep());
         }
     }
 }
