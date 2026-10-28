@@ -1,9 +1,12 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
+using AbilityActivationService.QuickActivate;
 using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService;
+using Abstractions.Services.GameMessageService.Types;
 using AtomicActions.Move;
+using BaseQueryServices.Abilities;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
@@ -11,7 +14,9 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
+using Mocking;
 using NSubstitute;
+using Rules.Repositories.GameFieldRepository;
 using Rules.Repositories.GameStateRepository;
 using Xunit;
 
@@ -46,6 +51,92 @@ public class OnDeletionTriggerShould
         });
         abilityRepository.RegisterAbility(abilityId, handler);
         return abilityId;
+    }
+
+    [Fact]
+    public async Task ForceActivateOnDeletionWhileDigimonIsInBattleArea()
+    {
+        // Arrange
+        var setup = PuzzleHandlerMockCreation.Create();
+        var puzzleHandler = setup.PuzzleHandler;
+        var gameMessageService = setup.MockGameMessageService;
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var abilityRepository = setup.GetRequiredService<IAbilityService>();
+        var queryAbilityService = setup.GetRequiredService<IQueryAbilityService>();
+        var activateAbilityService = setup.GetRequiredService<IAbilityActivateService>();
+        var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+
+        puzzleHandler.InitializeDuelPuzzle();
+
+        var player = new Player(0);
+        gameStateRepository.SetMemory(player, 10);
+
+        var card = new Card
+        {
+            SetId = "BT1-001",
+            CardType = CardTypes.Digimon,
+            Colour = Colour.Red,
+            CardName = 1,
+            PlayCost = 2,
+            DP = 1000,
+        };
+
+        var cardId = puzzleHandler.AddCardToLocation(
+            player,
+            card,
+            Location.BattleArea | Location.TopCard);
+
+        var characterId = puzzleHandler.CreateCharacterOnField(
+            player,
+            cardId,
+            Location.BattleArea);
+
+        var deletionEffectRuns = new Counter();
+        var deletionAbilityId = RegisterDeletedAbility(
+            abilityRepository,
+            cardId,
+            cardId,
+            AbilityTypeModifier.Character,
+            deletionEffectRuns);
+
+        // Activating Ability.
+        var activatorEffectRuns = new Counter();
+        var activatorAbilityId = abilityRepository.CreateAbility(cardId);
+        abilityRepository.SetAbilityType(activatorAbilityId, AbilityType.Activated);
+        abilityRepository.SetAbilityTypeModifier(activatorAbilityId, AbilityTypeModifier.Character);
+        abilityRepository.SetLocation(activatorAbilityId, Location.BattleArea);
+        abilityRepository.SetOperation(
+            activatorAbilityId,
+            (_, _, _, _, _, _, _) =>
+            {
+                activatorEffectRuns.Value++;
+
+                // Trigger the on deletion ability.
+                var registeredAbility = queryAbilityService.GetRegisteredAbilityById(deletionAbilityId);
+                activateAbilityService.ActivateAbility(registeredAbility);
+                return 0;
+            });
+        abilityRepository.RegisterAbility(activatorAbilityId, cardId);
+        
+        gameMessageService
+            .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
+                return actions.OfType<ActivateAbilityAction>()
+                           .FirstOrDefault(action => action.AbilityId == activatorAbilityId) as IGameStateAction
+                       ?? new PassTurnAction();
+            });
+
+        // Act
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.IncrementPhaseStep();
+        await puzzleHandler.HandleAsync();
+
+        // Assert
+        Assert.Equal(1, activatorEffectRuns.Value);
+        Assert.Equal(1, deletionEffectRuns.Value);
+        Assert.Equal(Location.BattleArea, gameFieldRepository.GetCharacterLocation(characterId));
     }
 
     [Fact]
@@ -654,10 +745,5 @@ public class OnDeletionTriggerShould
 
         // Assert
         Assert.Equal(0, operationRuns.Value);
-    }
-
-    private sealed class Counter
-    {
-        public int Value;
     }
 }

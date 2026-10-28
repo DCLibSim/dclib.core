@@ -13,6 +13,7 @@ using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DerivedQueryServices.Cards;
+using Mocking;
 using Xunit;
 
 public class AppliedEffectsShould

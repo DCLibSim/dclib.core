@@ -16,6 +16,7 @@ using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 
 using DerivedQueryServices.Characters;
+using Mocking;
 using NSubstitute;
 
 public sealed class LinkProcedureShould

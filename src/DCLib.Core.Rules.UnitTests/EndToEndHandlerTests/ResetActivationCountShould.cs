@@ -12,6 +12,7 @@ using DCLib.Core.Rules.Repositories.EffectFlagRepository.Models;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
+using Mocking;
 using NSubstitute;
 using Xunit;
 
