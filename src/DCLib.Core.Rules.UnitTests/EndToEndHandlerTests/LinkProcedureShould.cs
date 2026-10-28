@@ -3,6 +3,7 @@ namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 using AbilityStateServices.AppliedEffect;
 using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Delegates;
+using Abstractions.Services.AbilityService;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
@@ -13,7 +14,7 @@ using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using DCLib.Core.Rules.Services.Ability;
+
 using DerivedQueryServices.Characters;
 using NSubstitute;
 
@@ -405,10 +406,8 @@ public sealed class LinkProcedureShould
         Assert.Equal(2, triggeredAbilityIds.Length);
         Assert.Contains(linkedCardAbility, triggeredAbilityIds);
         Assert.Contains(characterAbility, triggeredAbilityIds);
-        Assert.Equal(AbilityTypeModifier.Link, abilityService.GetAbilityTypeModifier(
-            abilityService.GetRegisteredAbilityById(linkedCardAbility)));
-        Assert.Equal(AbilityTypeModifier.None, abilityService.GetAbilityTypeModifier(
-            abilityService.GetRegisteredAbilityById(characterAbility)));
+        Assert.Equal(AbilityTypeModifier.Link, abilityService.GetAbilityTypeModifier(linkedCardAbility));
+        Assert.Equal(AbilityTypeModifier.None, abilityService.GetAbilityTypeModifier(characterAbility));
     }
 
     [Fact]

@@ -1,6 +1,8 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
 using AbilityStateServices.AppliedEffect;
+using Abstractions.Services.AbilityService;
+using BaseQueryServices.Abilities;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
@@ -11,7 +13,6 @@ using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DerivedQueryServices.Cards;
-using Services.Ability;
 using Xunit;
 
 public class AppliedEffectsShould
@@ -487,6 +488,7 @@ public class AppliedEffectsShould
         var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
         var moveZoneService = setup.GetRequiredService<MoveZoneService>();
         var cardQueryService = setup.GetRequiredService<IQueryCardService>();
+        var queryAbilityService = setup.GetRequiredService<IQueryAbilityService>();
 
         puzzleHandler.InitializeDuelPuzzle();
 
@@ -569,7 +571,7 @@ public class AppliedEffectsShould
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
 
-        var copiedAbilities = abilityService
+        var copiedAbilities = queryAbilityService
             .GetAbilitiesRegisteredToHandler(copySourceCharacterId)
             .Where(ability => ability.Effect == AppliedEffect.CannotDigivolve && ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Inherited));
         var copiedAbility = Assert.Single(copiedAbilities);

@@ -3,6 +3,8 @@ namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 using AbilityStateServices.AppliedEffect;
 using AbilityStateServices.Procedures;
 using AbilityStateServices.TriggeredAbilityStack;
+using Abstractions.Services.AbilityService;
+using BaseQueryServices.Abilities;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
@@ -11,7 +13,6 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using DCLib.Core.Rules.Services.Ability;
 using NSubstitute;
 using Xunit;
 
@@ -151,6 +152,7 @@ public class DigivolutionPlayerActionShould
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var procedureService = setup.GetRequiredService<IProcedureService>();
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
+        var queryAbilityService = setup.GetRequiredService<IQueryAbilityService>();
 
         // Initialize game state
         puzzleHandler.InitializeDuelPuzzle();
@@ -188,11 +190,11 @@ public class DigivolutionPlayerActionShould
             digivolutionCardId,
             target: (_, _, _, _, _) => false); // Target condition always fails
 
-        var registeredAbility = abilityService.GetRegisteredAbilityById(digivolveAbilityId);
+        var registeredAbility = queryAbilityService.GetRegisteredAbilityById(digivolveAbilityId);
         Assert.True(procedureService.IsActive(registeredAbility));
         Assert.True(procedureService.CanPayMemoryCost(registeredAbility));
         Assert.Empty(appliedEffectService.GetAppliedEffectsForCharacter(baseCharacterId, AppliedEffect.CannotDigivolve));
-        Assert.False(abilityService.GetTarget(registeredAbility)(
+        Assert.False(abilityService.GetTarget(registeredAbility.AbilityIdentifier)(
             digivolveAbilityId,
             targetCard: null,
             targetCharacter: baseCharacterId,
@@ -222,6 +224,7 @@ public class DigivolutionPlayerActionShould
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var procedureService = setup.GetRequiredService<IProcedureService>();
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
+        var queryAbilityService = setup.GetRequiredService<IQueryAbilityService>();
 
         // Initialize game state
         puzzleHandler.InitializeDuelPuzzle();
@@ -269,11 +272,11 @@ public class DigivolutionPlayerActionShould
 
         // The ability itself is otherwise eligible; CannotDigivolve is the only
         // reason its target predicate rejects this character.
-        var registeredAbility = abilityService.GetRegisteredAbilityById(digivolveAbilityId);
+        var registeredAbility = queryAbilityService.GetRegisteredAbilityById(digivolveAbilityId);
         Assert.True(procedureService.IsActive(registeredAbility));
         Assert.True(procedureService.CanPayMemoryCost(registeredAbility));
         Assert.NotEmpty(appliedEffectService.GetAppliedEffectsForCharacter(baseCharacterId, AppliedEffect.CannotDigivolve));
-        Assert.False(abilityService.GetTarget(registeredAbility)(
+        Assert.False(abilityService.GetTarget(registeredAbility.AbilityIdentifier)(
             digivolveAbilityId,
             targetCard: null,
             targetCharacter: baseCharacterId,
@@ -416,6 +419,7 @@ public class DigivolutionPlayerActionShould
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var procedureService = setup.GetRequiredService<IProcedureService>();
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
+        var queryAbilityService = setup.GetRequiredService<IQueryAbilityService>();
 
         // Initialize duel with insufficient memory
         puzzleHandler.InitializeDuelPuzzle();
@@ -450,11 +454,11 @@ public class DigivolutionPlayerActionShould
 
         // Register digivolution condition ability that requires memory
         var digivolveAbilityId = setup.CreateDigivolveAbility(digivolutionCardId, memoryCost: 10);
-        var registeredAbility = abilityService.GetRegisteredAbilityById(digivolveAbilityId);
+        var registeredAbility = queryAbilityService.GetRegisteredAbilityById(digivolveAbilityId);
         Assert.True(procedureService.IsActive(registeredAbility));
         Assert.False(procedureService.CanPayMemoryCost(registeredAbility));
         Assert.Empty(appliedEffectService.GetAppliedEffectsForCharacter(baseCharacterId, AppliedEffect.CannotDigivolve));
-        Assert.True(abilityService.GetTarget(registeredAbility)(
+        Assert.True(abilityService.GetTarget(registeredAbility.AbilityIdentifier)(
             digivolveAbilityId,
             targetCard: null,
             targetCharacter: baseCharacterId,

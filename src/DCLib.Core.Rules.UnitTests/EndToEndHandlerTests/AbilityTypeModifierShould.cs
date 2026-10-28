@@ -1,12 +1,12 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
+using Abstractions.Services.AbilityService;
 using BaseQueryServices.Abilities;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
-using DCLib.Core.Rules.Services.Ability;
 using DerivedQueryServices.Cards;
 using Xunit;
 
