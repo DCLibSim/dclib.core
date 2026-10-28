@@ -137,15 +137,6 @@ public sealed class PuzzleHandler
             ?? throw new InvalidOperationException($"Failed to create character from card {topCard}.");
     }
 
-    /// <summary>
-    /// Registers an ability to a card.
-    /// </summary>
-    /// <param name="abilityId">The ability to register.</param>
-    /// <param name="handler">The card that handles the ability.</param>
-    /// <returns>The identifier of the registered ability.</returns>
-    public AbilityId RegisterAbility(AbilityId abilityId, GameCardId handler) =>
-        abilityService.RegisterAbility(abilityId, handler);
-
     private async Task<bool> HandleAttackTransition(CancellationToken cancellationToken)
     {
         // Get the step of the attack we are in.
@@ -322,7 +313,7 @@ public sealed class PuzzleHandler
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
             case ActivateAbilityAction activateAbilityAction:
-                playerActionService.ActivateManualAbility(abilityService.GetRegisteredAbilityById(activateAbilityAction.AbilityId));
+                playerActionService.ActivateManualAbility(activateAbilityAction.AbilityId);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
             case AttackAction attackAbilityAction:

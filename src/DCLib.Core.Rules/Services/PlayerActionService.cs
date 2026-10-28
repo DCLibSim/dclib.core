@@ -54,8 +54,9 @@ internal sealed class PlayerActionService
         this.playCardService = playCardService;
     }
 
-    public bool ActivateManualAbility(RegisteredAbility ability)
+    public bool ActivateManualAbility(AbilityId abilityId)
     {
+        var ability = queryAbilityService.GetRegisteredAbilityById(abilityId);
         var result = activateAbilityService.ActivateAbility(ability);
         return result;
     }
