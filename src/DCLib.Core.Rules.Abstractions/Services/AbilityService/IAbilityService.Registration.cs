@@ -29,7 +29,7 @@ public partial interface IAbilityService
     /// </summary>
     /// <param name="abilityId">The ability to retrieve the target function for.</param>
     /// <returns>The target function currently set on the ability.</returns>
-    public TargetFunc GetTarget(AbilityId abilityId);
+    public TargetFunc? GetTarget(AbilityId abilityId);
 
     /// <summary>
     /// Registers an ability to a new handler.

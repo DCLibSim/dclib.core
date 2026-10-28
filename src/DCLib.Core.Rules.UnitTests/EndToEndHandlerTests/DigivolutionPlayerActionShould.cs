@@ -194,7 +194,7 @@ public class DigivolutionPlayerActionShould
         Assert.True(procedureService.IsActive(registeredAbility));
         Assert.True(procedureService.CanPayMemoryCost(registeredAbility));
         Assert.Empty(appliedEffectService.GetAppliedEffectsForCharacter(baseCharacterId, AppliedEffect.CannotDigivolve));
-        Assert.False(abilityService.GetTarget(registeredAbility.AbilityIdentifier)(
+        Assert.False(abilityService.GetTarget(registeredAbility.AbilityIdentifier)?.Invoke(
             digivolveAbilityId,
             targetCard: null,
             targetCharacter: baseCharacterId,
