@@ -132,6 +132,13 @@ The planned Public API is the ID-based interface that Lua scripts use. Lua scrip
 
 The Public API uses Foundation services for lookups and queries, A0 and A1 services to perform actions, and `IGameMessageService` when player input is required. It does not call `PlayerActionService`, which is reserved for actions the player chooses directly. Scripted and ability-driven actions use the gameplay services instead.
 
+## Top-Level Handlers
+We should have 3 Handlers, 2 top-level handlers, and 1 base handler that establishes the rules.
+
+The puzzle handler is meant to be used for Duel Puzzles, where we can create and set up the initial field state with characters from the beginning. It is also used for Unit Testing, as it is much easier to test scenarios with a specific board and field.
+
+The game handler is meant to be used for the main game, and requires the normal set up of usual games, including mulligan, etc.
+
 ## Design Goals
 
 The architecture aims to:

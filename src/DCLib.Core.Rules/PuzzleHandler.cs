@@ -35,6 +35,7 @@ public sealed class PuzzleHandler
     private readonly IQueryFieldService queryFieldService;
     private readonly ResetService resetService;
     private readonly IProcedureService procedureService;
+    private readonly SetUpService setUpService;
 
     /// <summary>
     /// Default constructor for creating a puzzle handler.
@@ -46,6 +47,7 @@ public sealed class PuzzleHandler
         IGameMessageService gameMessageService)
     {
         this.gameMessageService = gameMessageService;
+        this.setUpService = serviceProvider.GetRequiredService<SetUpService>();
         this.queryCardService = serviceProvider.GetRequiredService<IQueryCardService>();
         this.attackService = serviceProvider.GetRequiredService<AttackService>();
         this.moveZoneService = serviceProvider.GetRequiredService<MoveZoneService>();
@@ -107,7 +109,7 @@ public sealed class PuzzleHandler
     /// </summary>
     public void InitializeDuelPuzzle()
     {
-        gameStateService.InitializePlayerFields();
+        setUpService.InitializeFields([], []);
     }
 
     /// <summary>
