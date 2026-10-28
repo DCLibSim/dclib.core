@@ -1,11 +1,11 @@
 namespace DCLib.Core.Rules.AbilityStateServices.Procedures;
 
+using AtomicActions.Character;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.AtomicActions;
 using DCLib.Core.Rules.BaseQueryServices.Abilities;
 using DCLib.Core.Rules.BaseQueryServices.Field;
 using DCLib.Core.Rules.Models;
@@ -18,7 +18,7 @@ using DCLib.Core.Rules.Repositories.GameStateRepository;
 /// </summary>
 internal sealed class ProcedureService : IProcedureService
 {
-    private readonly AtomicActionService atomicActionService;
+    private readonly CharacterActionService characterActionService;
     private readonly IAbilityRepository abilityRepository;
     private readonly IGameStateRepository gameStateRepository;
     private readonly IQueryAbilityService queryAbilityService;
@@ -26,14 +26,14 @@ internal sealed class ProcedureService : IProcedureService
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public ProcedureService(
-        AtomicActionService atomicActionService,
+        CharacterActionService characterActionService,
         IAbilityRepository abilityRepository,
         IGameStateRepository gameStateRepository,
         IQueryAbilityService queryAbilityService,
         IQueryFieldService queryFieldService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
-        this.atomicActionService = atomicActionService;
+        this.characterActionService = characterActionService;
         this.abilityRepository = abilityRepository;
         this.gameStateRepository = gameStateRepository;
         this.queryAbilityService = queryAbilityService;
@@ -127,47 +127,6 @@ internal sealed class ProcedureService : IProcedureService
     public bool IsValidLinkTarget(GameCard gameCard, GameCharacter gameCharacter)
     {
         return CanProcedureOnTarget(gameCard, gameCharacter, TriggerEvent.Linked, Reason.None, null, false);
-    }
-
-    public void PerformProcedure(RegisteredAbility ability, GameCharacterId? targetCharacter, bool payCost = true)
-    {
-        if (ability.Operation is null || ability.Value is null
-            || (ability.Target is not null && !ability.Target(ability.AbilityIdentifier, null, targetCharacter, null, null)))
-        {
-            return;
-        }
-        
-        var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
-        GameCharacterId[] targetCharacters = targetCharacter.HasValue ? [targetCharacter.Value] : [];
-        
-        // TODO: Perform interruptive effects for the trigger event.
-        
-        // Pay the memory cost.
-        if (payCost)
-        {
-            var cost = ability.Value(ability.AbilityIdentifier, null, null, null, null);
-            if (gameStateRepository.CanPayCost(handlerPlayer, cost))
-            {
-                atomicActionService.PayCost(handlerPlayer, cost);
-            }
-        }
-        
-        var result = ability.Operation(ability.AbilityIdentifier, handlerPlayer, [], targetCharacters, handlerPlayer, null, null);
-        if (result > 0)
-        {
-            // If the result is positive, the procedure is considered successful meaning we trigger the event(s).
-            var eventReason = (Reason) ability.ReasonModifier;
-            
-            triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
-            {
-                TriggerEvent = ability.Event,
-                TargetCards = [ability.Handler.AsCard],
-                TargetCharacters = targetCharacters,
-                TargetPlayer = handlerPlayer,
-                EventReason = eventReason,
-                ReasonPlayer = handlerPlayer,
-            });
-        }
     }
 
     private IEnumerable<ProcedureCardAction> GetProcedureActionsFromTarget(RegisteredAbility ability)

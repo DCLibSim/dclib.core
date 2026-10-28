@@ -2,12 +2,12 @@ namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
 using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Services.AbilityService;
+using AtomicActions.Move;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.AtomicActions;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DerivedQueryServices.Characters;

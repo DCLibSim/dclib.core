@@ -9,6 +9,7 @@ using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService.Types;
 using Abstractions.Types;
+using AtomicActions.Memory;
 using BaseQueryServices.Abilities;
 using BaseQueryServices.Field;
 using DerivedQueryServices.Cards;
@@ -21,37 +22,31 @@ internal sealed class PlayerActionService
 {
     private readonly AttackService attackService;
     private readonly IActivateAbilityService activateAbilityService;
+    private readonly IGameStateService gameStateService;
     private readonly IManualAbilityService manualAbilityService;
+    private readonly MemoryService memoryService;
+    private readonly PlayCardService playCardService;
+    private readonly IProcedureActionService procedureActionService;
     private readonly IProcedureService procedureService;
     private readonly IQueryAbilityService queryAbilityService;
     private readonly IQueryCardService queryCardService;
     private readonly IQueryFieldService queryFieldService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
-    private readonly IGameStateService gameStateService;
-    private readonly PlayCardService playCardService;
 
-    public PlayerActionService(
-        AttackService attackService,
-        IActivateAbilityService activateAbilityService,
-        IManualAbilityService manualAbilityService,
-        IProcedureService procedureService,
-        IQueryAbilityService queryAbilityService,
-        IQueryCardService queryCardService,
-        IQueryFieldService queryFieldService,
-        ITriggeredAbilityStackService triggeredAbilityStackService,
-        IGameStateService gameStateService,
-        PlayCardService playCardService)
+    public PlayerActionService(AttackService attackService, IActivateAbilityService activateAbilityService, IGameStateService gameStateService, IManualAbilityService manualAbilityService, MemoryService memoryService, PlayCardService playCardService, IProcedureActionService procedureActionService, IProcedureService procedureService, IQueryAbilityService queryAbilityService, IQueryCardService queryCardService, IQueryFieldService queryFieldService, ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.attackService = attackService;
         this.activateAbilityService = activateAbilityService;
+        this.gameStateService = gameStateService;
         this.manualAbilityService = manualAbilityService;
+        this.memoryService = memoryService;
+        this.playCardService = playCardService;
+        this.procedureActionService = procedureActionService;
         this.procedureService = procedureService;
         this.queryAbilityService = queryAbilityService;
         this.queryCardService = queryCardService;
         this.queryFieldService = queryFieldService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
-        this.gameStateService = gameStateService;
-        this.playCardService = playCardService;
     }
 
     public bool ActivateManualAbility(AbilityId abilityId)
@@ -113,7 +108,7 @@ internal sealed class PlayerActionService
             exclude: null);
         var playableCards = cardsToPlay.Select(c => new PlayCardAction(c.GlobalId));
 
-        // Get list of abilities that can perform theimselves and their target(s).
+        // Get list of abilities that can perform themselves and their target(s).
         var procedures = procedureService.GetAvailableProcedures(player);
         
         // Get list of abilities that can be activated in the main phase.
@@ -125,7 +120,7 @@ internal sealed class PlayerActionService
 
     public void PassTurn(Player turnPlayer)
     {
-        gameStateService.SetMemory(turnPlayer, -3);
+        memoryService.SetMemory(turnPlayer, -3);
     }
     
     public void PerformProcedure(ProcedureCardAction procedureAction)
@@ -136,7 +131,7 @@ internal sealed class PlayerActionService
             throw new InvalidOperationException($"The ability {procedureAction.ProcedureAbilityId} is not a registered procedure ability.");
         }
 
-        procedureService.PerformProcedure(registeredAbility, procedureAction.GameCharacterId, payCost: true);
+        procedureActionService.PerformProcedure(registeredAbility, procedureAction.GameCharacterId, payCost: true);
     }
 
     public bool PlayCard(Player actionPlayer, GameCard card)

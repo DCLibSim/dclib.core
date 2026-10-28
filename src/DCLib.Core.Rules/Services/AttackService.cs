@@ -5,12 +5,13 @@ using AbilityStateServices.Activatable;
 using AbilityStateServices.AppliedEffect;
 using AbilityStateServices.Reset;
 using AbilityStateServices.TriggeredAbilityStack;
+using AtomicActions.Character;
+using AtomicActions.Move;
 using BaseQueryServices.Field;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameStateService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.AtomicActions;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DerivedQueryServices.Cards;
@@ -24,7 +25,7 @@ internal sealed class AttackService
     private readonly IAppliedEffectService appliedEffectService;
     private readonly IQuickAbilityService quickAbilityService;
     private readonly IActivateAbilityService activateAbilityService;
-    private readonly AtomicActionService atomicActionService;
+    private readonly CharacterActionService characterActionService;
     private readonly QueryCharacterService queryCharacterService;
     private readonly IQueryCardService queryCardService;
     private readonly IGameFieldRepository gameFieldRepository;
@@ -38,7 +39,7 @@ internal sealed class AttackService
         IAppliedEffectService appliedEffectService,
         IQuickAbilityService quickAbilityService,
         IActivateAbilityService activateAbilityService,
-        AtomicActionService atomicActionService,
+        CharacterActionService characterActionService,
         QueryCharacterService queryCharacterService,
         IQueryCardService queryCardService,
         IGameFieldRepository gameFieldRepository,
@@ -51,7 +52,7 @@ internal sealed class AttackService
         this.appliedEffectService = appliedEffectService;
         this.quickAbilityService = quickAbilityService;
         this.activateAbilityService = activateAbilityService;
-        this.atomicActionService = atomicActionService;
+        this.characterActionService = characterActionService;
         this.queryCharacterService = queryCharacterService;
         this.queryCardService = queryCardService;
         this.gameFieldRepository = gameFieldRepository;
@@ -328,7 +329,7 @@ internal sealed class AttackService
         && target.Suspended is Position.Suspended;
 
     private bool PayAttackCost(GameCharacter character) =>
-        queryCharacterService.IsAbleToPayAttackCost(character) && atomicActionService.Suspend(character);
+        queryCharacterService.IsAbleToPayAttackCost(character) && characterActionService.Suspend(character);
 
     private void AddAttackTriggers(
         GameCharacter attacker,

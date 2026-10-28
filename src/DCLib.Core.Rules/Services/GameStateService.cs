@@ -4,7 +4,8 @@ using System;
 using Abstractions.Models;
 using Abstractions.Services.GameStateService.Types;
 using Abstractions.Types;
-using AtomicActions;
+using AtomicActions.Character;
+using AtomicActions.Move;
 using DerivedQueryServices.Characters;
 using Repositories.GameCardRepository;
 using Repositories.GameFieldRepository;
@@ -16,7 +17,7 @@ internal sealed class GameStateService : IGameStateService
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
-    private readonly AtomicActionService atomicActionService;
+    private readonly CharacterActionService characterActionService;
     private readonly MoveZoneService moveZoneService;
 
     public GameStateService(
@@ -24,14 +25,14 @@ internal sealed class GameStateService : IGameStateService
         IGameCardRepository gameCardRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
-        AtomicActionService atomicActionService,
+        CharacterActionService characterActionService,
         MoveZoneService moveZoneService)
     {
         this.queryCharacterService = queryCharacterService;
         this.gameCardRepository = gameCardRepository;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
-        this.atomicActionService = atomicActionService;
+        this.characterActionService = characterActionService;
         this.moveZoneService = moveZoneService;
     }
 
@@ -101,8 +102,4 @@ internal sealed class GameStateService : IGameStateService
 
     public (TurnPhase phase, int phaseStep) GetTurnPhase() =>
         (gameStateRepository.GetTurnPhase(), gameStateRepository.GetTurnPhaseStep());
-
-    public bool PayCost(Player player, int cost) => atomicActionService.PayCost(player, cost);
-
-    public bool SetMemory(Player player, int newMemory) => atomicActionService.SetMemory(player, newMemory);
 }

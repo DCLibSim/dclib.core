@@ -6,7 +6,8 @@ using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
-using AtomicActions;
+using AtomicActions.Memory;
+using AtomicActions.Move;
 using BaseQueryServices.Abilities;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
@@ -17,31 +18,26 @@ using DerivedQueryServices.Characters;
 internal sealed class PlayCardService
 {
     private readonly IActivateAbilityService activateAbilityService;
+    private readonly IGameStateService gameStateService;
     private readonly IQueryAbilityService queryAbilityService;
+    private readonly MemoryService memoryService;
+    private readonly MoveZoneService moveZoneService;
     private readonly IQueryCardService queryCardService;
     private readonly IQueryCharacterService queryCharacterService;
-    private readonly IGameStateService gameStateService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
-    private readonly MoveZoneService moveZoneService;
 
-    public PlayCardService(
-        IActivateAbilityService activateAbilityService,
-        IQueryAbilityService queryAbilityService,
-        IQueryCardService queryCardService,
-        IQueryCharacterService queryCharacterService,
-        IGameStateService gameStateService,
-        ITriggeredAbilityStackService triggeredAbilityStackService,
-        MoveZoneService moveZoneService)
+    public PlayCardService(IActivateAbilityService activateAbilityService, IGameStateService gameStateService, IQueryAbilityService queryAbilityService, MemoryService memoryService, MoveZoneService moveZoneService, IQueryCardService queryCardService, IQueryCharacterService queryCharacterService, ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.activateAbilityService = activateAbilityService;
+        this.gameStateService = gameStateService;
         this.queryAbilityService = queryAbilityService;
+        this.memoryService = memoryService;
+        this.moveZoneService = moveZoneService;
         this.queryCardService = queryCardService;
         this.queryCharacterService = queryCharacterService;
-        this.gameStateService = gameStateService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
-        this.moveZoneService = moveZoneService;
     }
-    
+
     public int PlayCards(IEnumerable<GameCard> gameCards, Player reasonPlayer, Player playToField, Location? location = null, bool? ignoreMemoryCost = false)
     {
         var reasonAbility = activateAbilityService.GetCurrentlyActivatingAbility();
@@ -62,7 +58,7 @@ internal sealed class PlayCardService
         // TODO: Perform DigiXros and/or Assembly to reduce play cost.
 
         // Pay memory cost, if the memory cost is not ignored.
-        if (ignoreMemoryCost != true && !gameStateService.PayCost(reasonPlayer, Math.Max(0, totalMemoryCost)))
+        if (ignoreMemoryCost != true && !memoryService.PayCost(reasonPlayer, Math.Max(0, totalMemoryCost)))
         {
             // Because the cost was not successfully paid, cancel the entire action and do not play any cards.
             return 0;

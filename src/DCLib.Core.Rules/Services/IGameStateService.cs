@@ -23,6 +23,4 @@ internal interface IGameStateService
     public bool ShuffleDeck(Player player);
     public Player GetTurnPlayer();
     public (TurnPhase phase, int phaseStep) GetTurnPhase();
-    public bool PayCost(Player player, int cost);
-    public bool SetMemory(Player player, int newMemory);
 }

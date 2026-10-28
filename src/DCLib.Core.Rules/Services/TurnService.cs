@@ -1,7 +1,7 @@
 namespace DCLib.Core.Rules.Services;
 
 using Abstractions.Types;
-using AtomicActions;
+using AtomicActions.Character;
 using BaseQueryServices.Field;
 using Repositories.GameStateRepository;
 
@@ -10,16 +10,16 @@ using Repositories.GameStateRepository;
 /// </summary>
 internal sealed class TurnService : ITurnService
 {
-    private readonly AtomicActionService atomicActionService;
+    private readonly CharacterActionService characterActionService;
     private readonly IQueryFieldService queryFieldService;
     private readonly IGameStateRepository gameStateRepository;
 
     public TurnService(
-        AtomicActionService atomicActionService,
+        CharacterActionService characterActionService,
         IQueryFieldService queryFieldService,
         IGameStateRepository gameStateRepository)
     {
-        this.atomicActionService = atomicActionService;
+        this.characterActionService = characterActionService;
         this.queryFieldService = queryFieldService;
         this.gameStateRepository = gameStateRepository;
     }
@@ -35,7 +35,7 @@ internal sealed class TurnService : ITurnService
             null,
             null);
 
-        atomicActionService.Unsuspend(allCharacters);
+        characterActionService.Unsuspend(allCharacters);
     }
 
     public int IncrementPhaseStep()

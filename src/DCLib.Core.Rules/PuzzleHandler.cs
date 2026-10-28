@@ -5,7 +5,7 @@ using AbilityStateServices.Reset;
 using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameStateService.Types;
-using AtomicActions;
+using AtomicActions.Move;
 using BaseQueryServices.Field;
 using Data.Types;
 using DCLib.Core.Data;

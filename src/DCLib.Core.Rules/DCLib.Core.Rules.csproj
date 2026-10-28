@@ -19,8 +19,4 @@
     <InternalsVisibleTo Include="DCLib.Core.Rules.UnitTests" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="StateServices\" />
-  </ItemGroup>
-
 </Project>
