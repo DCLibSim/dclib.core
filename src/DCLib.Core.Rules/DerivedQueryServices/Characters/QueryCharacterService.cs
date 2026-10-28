@@ -9,10 +9,6 @@ using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 
-/// <summary>
-/// A service for querying information about a character.
-/// It uses information from a <see cref="IAppliedEffectService" /> in order to get information.
-/// </summary>
 internal sealed class QueryCharacterService : IQueryCharacterService
 {
     private readonly IAppliedEffectService appliedEffectService;
