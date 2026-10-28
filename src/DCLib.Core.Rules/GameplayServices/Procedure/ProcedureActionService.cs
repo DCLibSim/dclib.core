@@ -10,6 +10,9 @@ using DCLib.Core.Rules.BaseQueryServices.Abilities;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 
+/// <summary>
+/// A service for performing the procedure ability.
+/// </summary>
 internal interface IProcedureActionService
 {
     /// <summary>
