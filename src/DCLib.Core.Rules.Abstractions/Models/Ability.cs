@@ -164,7 +164,7 @@ public class Ability
     /// Used by applied effects to provide a dynamic value based on what is changing.
     /// Also used by triggered abilities that specifically reduce memory cost, so that it can be used for pre-checking legality of an action.
     /// </remarks>
-    public ValueFunc? Value { get; set; } = (_, _, _, _, _) => 0;
+    public ValueFunc? Value { get; set; } = (_, _, _, _, _, _) => 0;
 
     /// <summary>
     /// A reason modifier that is passed to a rules operation, when a <see cref="AbilityType.Continuous"/> <see cref="AppliedEffect"/> has changed the rules for it.

@@ -232,7 +232,7 @@ public class ActivationCountResetShould
         // Location.Removed) and queues the Deleted trigger, but does not resolve the stack yet.
         var character = characterService.GetCharacter(characterId)
                         ?? throw new InvalidOperationException($"Character {characterId} not found.");
-        moveZoneService.DeleteCharacters([character], Reason.None);
+        await moveZoneService.DeleteCharacters([character], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
 
         // Assert - LeaveZone already fired (synchronously, inside DeleteCharacters), but
@@ -331,7 +331,7 @@ public class ActivationCountResetShould
         // Act - delete character A, then create a brand new character from the *same* card.
         var character = characterService.GetCharacter(characterId)
                         ?? throw new InvalidOperationException($"Character {characterId} not found.");
-        moveZoneService.DeleteCharacters([character], Reason.None);
+        await moveZoneService.DeleteCharacters([character], Reason.None);
 
         // Clear out the character information after deleting the character.
         await puzzleHandler.HandleAsync();

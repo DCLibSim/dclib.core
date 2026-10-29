@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.InterruptiveHandler.Models;
 
+using Abstractions.Models;
 using Abstractions.Types;
 
 /// <summary>
@@ -12,9 +13,19 @@ using Abstractions.Types;
 public struct InterruptInformation(TriggerEvent triggerEvent, bool cancelAction = false, int reducePaidCost = 0)
 {
     /// <summary>
-    /// If the action that was interrupted got cancelled.
+    /// If the action that was interrupted got cancelled for all targets.
     /// </summary>
     public bool CancelAction { get; set; } = cancelAction;
+    
+    /// <summary>
+    /// If we are cancelling the operation on specific card targets.
+    /// </summary>
+    public List<GameCardId> CancelledOnCards { get; init; } = [];
+
+    /// <summary>
+    /// If we are cancelling the operation on specific character targets.
+    /// </summary>
+    public List<GameCharacterId> CancelledOnCharacters { get; init; } = [];
 
     /// <summary>
     /// The paid cost that the event has been reduced by.

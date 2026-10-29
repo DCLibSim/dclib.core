@@ -77,7 +77,7 @@ internal sealed class PuzzleHandlerMockCreation
             return appliedEffectService.GetLastAppliedEffectsForCharacter(character.Value, AppliedEffect.CannotDigivolve) is null
                 && (target is null || target(self, card, character, player, targetEffect));
         }));
-        abilityService.SetValue(abilityId, (_, _, _, _, _) => memoryCost);
+        abilityService.SetValue(abilityId, (_, _, _, _, _, _) => memoryCost);
 
         abilityService.SetOperation(abilityId, (_, user, _, targetCharacters, _, _, _) =>
         {
@@ -129,7 +129,7 @@ internal sealed class PuzzleHandlerMockCreation
             && gameCharacterRepository.Get(characterId.Value) is { } character
             && !queryCharacterService.IsTamer(character)
             && (target is null || target(self, cardId, characterId, player, targetAbility)));
-        abilityService.SetValue(abilityId, (_, _, _, _, _) => memoryCost);
+        abilityService.SetValue(abilityId, (_, _, _, _, _, _) => memoryCost);
         abilityService.SetOperation(abilityId, (_, _, _, targetCharacters, _, _, _) =>
         {
             if (targetCharacters.Count() != 1)

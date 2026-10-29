@@ -163,7 +163,7 @@ internal sealed class ProcedureService : IProcedureService
 
         // TODO: Check immediate abilities for changes in memory cost.
         
-        var cost = ability.Value(ability.AbilityIdentifier, null, null, null, null);
+        var cost = ability.Value(ability.AbilityIdentifier, ability.Handler.AsCard, null, null, null, Reason.None);
         return gameStateRepository.CanPayCost(queryAbilityService.GetHandlerPlayer(ability), cost);
     }
 }

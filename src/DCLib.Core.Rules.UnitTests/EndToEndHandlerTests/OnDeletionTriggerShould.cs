@@ -179,7 +179,7 @@ public class OnDeletionTriggerShould
         // Act
         var character = characterService.GetCharacter(characterId)
                         ?? throw new InvalidOperationException($"Character {characterId} not found.");
-        moveZoneService.DeleteCharacters([character], Reason.None);
+        await moveZoneService.DeleteCharacters([character], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         await puzzleHandler.HandleAsync();
 
@@ -245,7 +245,7 @@ public class OnDeletionTriggerShould
         // Act - re-fetch the character, since digivolving may have changed its state.
         var digivolvedCharacter = characterService.GetCharacter(characterId)
                                   ?? throw new InvalidOperationException($"Character {characterId} not found after digivolving.");
-        moveZoneService.DeleteCharacters([digivolvedCharacter], Reason.None);
+        await moveZoneService.DeleteCharacters([digivolvedCharacter], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         await puzzleHandler.HandleAsync();
 
@@ -313,7 +313,7 @@ public class OnDeletionTriggerShould
         // Act
         var digivolvedCharacter = characterService.GetCharacter(characterId)
                                   ?? throw new InvalidOperationException($"Character {characterId} not found after digivolving.");
-        moveZoneService.DeleteCharacters([digivolvedCharacter], Reason.None);
+        await moveZoneService.DeleteCharacters([digivolvedCharacter], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         moveZoneService.AddToHand([cardQueryService.GetCardById(baseCardId)], Reason.Effect);
 
@@ -384,7 +384,7 @@ public class OnDeletionTriggerShould
         // Act
         var character = characterService.GetCharacter(characterId)
                         ?? throw new InvalidOperationException($"Character {characterId} not found.");
-        moveZoneService.DeleteCharacters([character], Reason.None);
+        await moveZoneService.DeleteCharacters([character], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         moveZoneService.AddToHand([cardQueryService.GetCardById(linkedCardId)], Reason.Effect);
 
@@ -456,7 +456,7 @@ public class OnDeletionTriggerShould
         // Act
         var digivolvedCharacter = characterService.GetCharacter(characterId)
                                   ?? throw new InvalidOperationException($"Character {characterId} not found after digivolving.");
-        moveZoneService.DeleteCharacters([digivolvedCharacter], Reason.None);
+        await moveZoneService.DeleteCharacters([digivolvedCharacter], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         moveZoneService.AddToHand([cardQueryService.GetCardById(topCardId)], Reason.Effect);
 
@@ -527,7 +527,7 @@ public class OnDeletionTriggerShould
         // Act
         var character = characterService.GetCharacter(characterId)
                         ?? throw new InvalidOperationException($"Character {characterId} not found.");
-        moveZoneService.DeleteCharacters([character], Reason.None);
+        await moveZoneService.DeleteCharacters([character], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         moveZoneService.AddToHand([cardQueryService.GetCardById(topCardId)], Reason.Effect);
 
@@ -580,7 +580,7 @@ public class OnDeletionTriggerShould
         // Act
         var character = characterService.GetCharacter(characterId)
                         ?? throw new InvalidOperationException($"Character {characterId} not found.");
-        moveZoneService.DeleteCharacters([character], Reason.None);
+        await moveZoneService.DeleteCharacters([character], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         await puzzleHandler.HandleAsync();
 
@@ -652,7 +652,7 @@ public class OnDeletionTriggerShould
 
         // Act - delete the character, then move the top card out of the trash before resolving.
         var character = characterService.GetCharacter(characterId);
-        moveZoneService.DeleteCharacters([character], Reason.None);
+        await moveZoneService.DeleteCharacters([character], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
 
         // TODO: Change this to use the MoveZoneService's other public methods to return to hand.
@@ -739,7 +739,7 @@ public class OnDeletionTriggerShould
         // Act
         var character = characterService.GetCharacter(characterId)
                         ?? throw new InvalidOperationException($"Character {characterId} not found.");
-        moveZoneService.DeleteCharacters([character], Reason.None);
+        await moveZoneService.DeleteCharacters([character], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
         await puzzleHandler.HandleAsync();
 

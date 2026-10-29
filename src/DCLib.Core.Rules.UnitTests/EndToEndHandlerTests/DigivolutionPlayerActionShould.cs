@@ -268,7 +268,7 @@ public class DigivolutionPlayerActionShould
         var cannotDigivolveId = abilityService.CreateAbility(baseCardId);
         abilityService.SetAbilityType(cannotDigivolveId, AbilityType.Continuous);
         abilityService.SetEffect(cannotDigivolveId, AppliedEffect.CannotDigivolve);
-        abilityService.SetValue(cannotDigivolveId, (_, _, _, _, _) => 1); // Applies "Cannot Digivolve" effect
+        abilityService.SetValue(cannotDigivolveId, (_, _, _, _, _, _) => 1); // Applies "Cannot Digivolve" effect
         abilityService.RegisterAbility(cannotDigivolveId, baseCharacterId);
 
         // The ability itself is otherwise eligible; CannotDigivolve is the only

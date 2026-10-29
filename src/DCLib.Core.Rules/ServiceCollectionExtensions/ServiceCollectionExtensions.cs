@@ -6,6 +6,7 @@ using AtomicActions;
 using BaseQueryServices;
 using DerivedQueryServices;
 using GameplayServices;
+using InterruptiveHandler;
 using Microsoft.Extensions.DependencyInjection;
 using Repositories;
 
@@ -32,6 +33,7 @@ public static class ServiceCollectionExtensions
             .RegisterAbilityStateServices()
             .RegisterDerivedQueryUtilities()
             .RegisterAbilityActivatingServices()
+            .RegisterInterruptiveHandler()
             .RegisterAtomicActionServices()
             .RegisterGameplayServices();
     }

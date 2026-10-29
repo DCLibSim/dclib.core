@@ -101,7 +101,7 @@ public class CopiedAbilitiesShould
         abilityService.SetLocation(copyAbilityId, Location.BattleArea);
         abilityService.SetTargetLocation(copyAbilityId, Location.DigivolutionCard, Location.Unknown);
         abilityService.SetEffect(copyAbilityId, AppliedEffect.DuplicateAsStackAbility);
-        abilityService.SetValue(copyAbilityId, (_, _, _, _, _) => (int) AbilityTypeModifier.Inherited);
+        abilityService.SetValue(copyAbilityId, (_, _, _, _, _, _) => (int) AbilityTypeModifier.Inherited);
         abilityService.SetCondition(copyAbilityId, (_, _, _, _, _, _, _, _) => copyEffectActive.IsActive);
         abilityService.SetTarget(copyAbilityId, (_, card, _, _, _) => card == copiedFromCardId);
         abilityService.RegisterAbility(copyAbilityId, copySourceCardId);
@@ -208,7 +208,7 @@ public class CopiedAbilitiesShould
         abilityService.SetLocation(copyAbilityId, Location.BattleArea | Location.TopCard);
         abilityService.SetTargetLocation(copyAbilityId, Location.DigivolutionCard, Location.Unknown);
         abilityService.SetEffect(copyAbilityId, AppliedEffect.DuplicateAsStackAbility);
-        abilityService.SetValue(copyAbilityId, (_, _, _, _, _) => (int) AbilityTypeModifier.Inherited);
+        abilityService.SetValue(copyAbilityId, (_, _, _, _, _, _) => (int) AbilityTypeModifier.Inherited);
         abilityService.SetCondition(copyAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(copyAbilityId, (_, card, _, _, _) => card == copiedFromCardId);
         abilityService.RegisterAbility(copyAbilityId, copierCardId);
@@ -373,7 +373,7 @@ public class CopiedAbilitiesShould
         abilityService.SetLocation(copyAbilityId, Location.BattleArea);
         abilityService.SetTargetLocation(copyAbilityId, Location.DigivolutionCard, Location.Unknown);
         abilityService.SetEffect(copyAbilityId, AppliedEffect.DuplicateAsStackAbility);
-        abilityService.SetValue(copyAbilityId, (_, _, _, _, _) => (int) AbilityTypeModifier.Inherited);
+        abilityService.SetValue(copyAbilityId, (_, _, _, _, _, _) => (int) AbilityTypeModifier.Inherited);
         abilityService.SetCondition(copyAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(copyAbilityId, (_, card, _, _, _) =>
         {
@@ -508,7 +508,7 @@ public class CopiedAbilitiesShould
         abilityService.SetLocation(copyAbilityId, Location.BattleArea);
         abilityService.SetTargetLocation(copyAbilityId, Location.DigivolutionCard, Location.Unknown);
         abilityService.SetEffect(copyAbilityId, AppliedEffect.DuplicateAsStackAbility);
-        abilityService.SetValue(copyAbilityId, (_, _, _, _, _) => (int) AbilityTypeModifier.Inherited);
+        abilityService.SetValue(copyAbilityId, (_, _, _, _, _, _) => (int) AbilityTypeModifier.Inherited);
         abilityService.SetCondition(copyAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(copyAbilityId, (_, card, _, _, _) => card == copiedFromCardId);
         abilityService.RegisterAbility(copyAbilityId, sourceTopCardId);
@@ -632,7 +632,7 @@ public class CopiedAbilitiesShould
         abilityService.SetLocation(copyAbilityId, Location.BattleArea | Location.TopCard);
         abilityService.SetTargetLocation(copyAbilityId, Location.DigivolutionCard, Location.Unknown);
         abilityService.SetEffect(copyAbilityId, AppliedEffect.DuplicateAsStackAbility);
-        abilityService.SetValue(copyAbilityId, (_, _, _, _, _) => (int) AbilityTypeModifier.Inherited);
+        abilityService.SetValue(copyAbilityId, (_, _, _, _, _, _) => (int) AbilityTypeModifier.Inherited);
         abilityService.SetCondition(copyAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(copyAbilityId, (_, card, _, _, _) => card == copiedFromCardId);
         abilityService.RegisterAbility(copyAbilityId, copierCardId);
@@ -899,7 +899,7 @@ public class CopiedAbilitiesShould
         abilityService.SetLocation(copyAbilityId, Location.BattleArea);
         abilityService.SetTargetLocation(copyAbilityId, Location.DigivolutionCard, Location.Unknown);
         abilityService.SetEffect(copyAbilityId, AppliedEffect.DuplicateAsStackAbility);
-        abilityService.SetValue(copyAbilityId, (_, _, _, _, _) => (int) AbilityTypeModifier.Inherited);
+        abilityService.SetValue(copyAbilityId, (_, _, _, _, _, _) => (int) AbilityTypeModifier.Inherited);
         abilityService.SetCondition(copyAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(copyAbilityId, (_, card, _, _, _) => card == copiedFromCardId);
         abilityService.RegisterAbility(copyAbilityId, copySourceCardId);
@@ -1006,7 +1006,7 @@ public class CopiedAbilitiesShould
         abilityService.SetLocation(copyAbilityId, Location.BattleArea);
         abilityService.SetTargetLocation(copyAbilityId, Location.DigivolutionCard, Location.Unknown);
         abilityService.SetEffect(copyAbilityId, AppliedEffect.DuplicateAsStackAbility);
-        abilityService.SetValue(copyAbilityId, (_, _, _, _, _) => (int) AbilityTypeModifier.Inherited);
+        abilityService.SetValue(copyAbilityId, (_, _, _, _, _, _) => (int) AbilityTypeModifier.Inherited);
         abilityService.SetCondition(copyAbilityId, copyEffectCondition ?? ((_, _, _, _, _, _, _, _) => true));
         abilityService.SetTarget(copyAbilityId, (_, card, _, _, _) => card == copiedFromCardId);
         abilityService.RegisterAbility(copyAbilityId, copySourceCardId);

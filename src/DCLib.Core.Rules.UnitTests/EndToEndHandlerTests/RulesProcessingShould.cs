@@ -322,7 +322,7 @@ public class RulesProcessingShould
             abilityService.SetLocation(updateDpAbilityId, Location.BattleArea);
             abilityService.SetEffect(updateDpAbilityId, AppliedEffect.UpdateDp);
             abilityService.SetCondition(updateDpAbilityId, (_, _, _, _, _, _, _, _) => true);
-            abilityService.SetValue(updateDpAbilityId, (_, _, _, _, _) => -1000);
+            abilityService.SetValue(updateDpAbilityId, (_, _, _, _, _, _) => -1000);
             abilityService.RegisterAbility(updateDpAbilityId, reducedDpCharacterId);
 
             var character = setup.GetRequiredService<IQueryCharacterService>()
@@ -432,7 +432,7 @@ public class RulesProcessingShould
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetEffect(abilityId, effect);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetValue(abilityId, (_, _, _, _, _) => value);
+        abilityService.SetValue(abilityId, (_, _, _, _, _, _) => value);
         abilityService.RegisterAbility(abilityId, scenario.CharacterId);
         return abilityId;
     }

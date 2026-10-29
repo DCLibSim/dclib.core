@@ -518,7 +518,7 @@ public sealed class PuzzleHandler
                 Location.BattleArea,
                 Location.BattleArea,
                 c => queryCharacterService.IsDigimon(c) && queryCharacterService.GetDp(c) == 0);
-            changes += moveZoneService.DeleteCharacters(charactersToDelete, Reason.Rule);
+            changes += await moveZoneService.DeleteCharacters(charactersToDelete, Reason.Rule, cancellationToken);
 
             // Trash linked cards from characters whose linked cards exceed their maximum links.
             var charactersToTrashLinkedCards = queryFieldService.GetMatchingCharacters(

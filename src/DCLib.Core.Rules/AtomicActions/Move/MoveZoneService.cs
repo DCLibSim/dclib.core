@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.AtomicActions.Move;
 
+using AbilityActivationService.Activate;
 using Abstractions.Exceptions;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
@@ -14,6 +15,7 @@ using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using InterruptiveHandler;
 
 /// <summary>
 /// A set of atomic actions related to moving cards between zones, and the rules related to that.
@@ -41,10 +43,12 @@ internal sealed class MoveZoneService
     }
 
     private readonly IAppliedEffectService appliedEffectService;
+    private readonly IAbilityActivateService abilityActivateService;
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IGameFieldRepository gameFieldRepository;
     private readonly IGameStateRepository gameStateRepository;
+    private readonly IInterruptiveHandler interruptiveHandler;
     private readonly IQueryCharacterService characterService;
     private readonly IResetService resetService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
@@ -53,19 +57,23 @@ internal sealed class MoveZoneService
 
     public MoveZoneService(
         IAppliedEffectService appliedEffectService,
+        IAbilityActivateService abilityActivateService,
         IGameCardRepository gameCardRepository,
         IGameCharacterRepository gameCharacterRepository,
         IGameFieldRepository gameFieldRepository,
         IGameStateRepository gameStateRepository,
+        IInterruptiveHandler interruptiveHandler,
         IQueryCharacterService characterService,
         IResetService resetService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.appliedEffectService = appliedEffectService;
+        this.abilityActivateService = abilityActivateService;
         this.gameCardRepository = gameCardRepository;
         this.gameCharacterRepository = gameCharacterRepository;
         this.gameFieldRepository = gameFieldRepository;
         this.gameStateRepository = gameStateRepository;
+        this.interruptiveHandler = interruptiveHandler;
         this.characterService = characterService;
         this.resetService = resetService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
@@ -211,17 +219,46 @@ internal sealed class MoveZoneService
         }
     }
 
-    public int DeleteCharacters(IEnumerable<GameCharacter> gameCharacters, Reason eventReason)
+    public async Task<int> DeleteCharacters(IEnumerable<GameCharacter> gameCharacters, Reason eventReason, CancellationToken cancellationToken = default)
     {
+        // Build event properties from activating ability
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        var compiledReason = (eventReason > Reason.None ? eventReason : reason) | Reason.Deleted;
+        var initialEvent = new EventProperties
+        {
+            EventReason = compiledReason,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
+            ReasonPlayer = reasonPlayer,
+            TargetCards = [],
+            TargetCharacters = gameCharacters.Select(c => c.CharacterIdentifier),
+            TargetPlayer = null,
+            TriggerEvent = TriggerEvent.Deleted,
+        };
+        
+        // Remove characters that cannot be deleted, leave the field, or are immune to the effect.
+        gameCharacters = gameCharacters.Where(c => CanBeAffectedByAction(c, initialEvent, AppliedEffect.CannotDelete, AppliedEffect.CannotLeaveField));
+        var filteredEvent = initialEvent with { TargetCharacters = gameCharacters.Select(c => c.CharacterIdentifier) };
+        
+        // Trigger interruptive effects and resolve the result of the interruption.
+        var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(filteredEvent, cancellationToken);
+        if (interruptResult.CancelAction)
+        {
+            // As the entire action was cancelled, nothing happens.
+            return 0;
+        }
+        
+        if (interruptResult.CancelledOnCharacters.Count > 0)
+        {
+            // If some characters were cancelled, then we should only delete the remaining characters.
+            gameCharacters = gameCharacters.ExceptBy(interruptResult.CancelledOnCharacters, c => c.CharacterIdentifier);
+            filteredEvent = filteredEvent with { TargetCharacters = gameCharacters.Select(c => c.CharacterIdentifier) };
+        }
+        
+        // Perform Deletion of the Character(s).
         var results = gameCharacters.Select(c => (GameCharacter: c, Result: TrashCharacter(c))) 
             .Where(r => r.Result);
         resetService.ResetEventForCharacters(results.Select(r => r.GameCharacter.CharacterIdentifier), ResetEvent.LeaveZone);
-        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
-        {
-            TriggerEvent = TriggerEvent.Deleted,
-            TargetCharacters = results.Select(cr => cr.GameCharacter.CharacterIdentifier),
-            EventReason = eventReason
-        });
+        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent);
         return results.Count();
     }
 
@@ -304,6 +341,23 @@ internal sealed class MoveZoneService
         var gameCard = gameCardRepository.Add(card, player);
         gameFieldRepository.AddCard(player, gameCard.GlobalId, location);
         return gameCard.GlobalId;
+    }
+    
+    private bool CanBeAffectedByAction(GameCharacter c, EventProperties eventProperties, params AppliedEffect[] additionalAppliedEffects)
+    {
+        // Check that the character has no applied effects that would prevent a Deletion from happening.
+        if (eventProperties.EventReason.HasFlag(Reason.Effect))
+        {
+            additionalAppliedEffects = [.. additionalAppliedEffects, AppliedEffect.ImmuneToEffect];
+        }
+        
+        var appliedEffects = appliedEffectService.GetAppliedEffectsForCharacter(
+            c.CharacterIdentifier,
+            additionalAppliedEffects);
+        return !appliedEffects.Any() || appliedEffects.All(a =>
+            // If the Value Func is null, we ignore it because it doesn't have a valid Value Function to execute.
+            // As these Applied Effects are preventing actions, we make sure that they have a value resolution of 0 (that they aren't affecting this action).
+            appliedEffectService.GetAbilityValue(a, null, c.CharacterIdentifier, null, eventProperties.ReasonAbility, eventProperties.EventReason) == 0);
     }
 
     /// <summary>

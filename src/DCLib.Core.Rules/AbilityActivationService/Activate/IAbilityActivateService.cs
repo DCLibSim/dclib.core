@@ -84,6 +84,12 @@ internal interface IAbilityActivateService
     /// </summary>
     /// <returns>The ability that is currently being activated, or no ability if no abilities are being activated.</returns>
     public RegisteredAbility? GetCurrentlyActivatingAbility();
+
+    /// <summary>
+    /// Gets the reason properties for an Event Property based on the currently activating ability.
+    /// </summary>
+    /// <returns>The ability that is activating, the player that activated it, and the whether it's a rule or effect.</returns>
+    public (RegisteredAbility? reasonAbility, Player? reasonPlayer, Reason reason) GetCurrentlyActivatingReasonProperties();
     
     /// <summary>
     /// Checks if a specific ability is being activated at any point in the interruptive queue.

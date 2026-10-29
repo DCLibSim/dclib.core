@@ -53,7 +53,8 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         GameCardId? TargetCard,
         GameCharacterId? TargetCharacter,
         Player? TargetPlayer,
-        AbilityId? TargetAbility);
+        AbilityId? TargetAbility,
+        Reason targetReason);
     private readonly Dictionary<ValueCacheKey, int?> abilityValueCache = new();
 
     public AppliedEffectService(
@@ -80,23 +81,23 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         return previouslyActiveAbilities;
     }
     
-    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCard(GameCardId card, AppliedEffect appliedEffect)
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCard(GameCardId card, params AppliedEffect[] appliedEffects)
     {
         UpdateAppliedEffects();
         return appliedEffectsToCards.TryGetValue(card, out var effects)
             ? effects.Select(abilityRepository.GetRegisteredAbilityById)
                 .OfType<RegisteredAbility>()
-                .Where(ability => ability.Effect == appliedEffect)
+                .Where(ability => appliedEffects.Contains(ability.Effect))
             : [];
     }
     
-    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCharacter(GameCharacterId character, AppliedEffect appliedEffect)
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCharacter(GameCharacterId character, params AppliedEffect[] appliedEffects)
     {
         UpdateAppliedEffects();
         return appliedEffectsToCharacters.TryGetValue(character, out var effects)
             ? effects.Select(abilityRepository.GetRegisteredAbilityById)
                 .OfType<RegisteredAbility>()
-                .Where(ability => ability.Effect == appliedEffect)
+                .Where(ability => appliedEffects.Contains(ability.Effect))
             : [];
     }
     
@@ -184,11 +185,17 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         }
     }
 
-    public int? GetAbilityValue(RegisteredAbility ability, GameCardId? targetCard, GameCharacterId? targetCharacter, Player? targetPlayer, AbilityId? targetAbility)
+    public int? GetAbilityValue(
+        RegisteredAbility ability,
+        GameCardId? targetCard,
+        GameCharacterId? targetCharacter,
+        Player? targetPlayer,
+        AbilityId? targetAbility,
+        Reason targetReason)
     {
         // Implemented caching, if the caching is not efficient or causes issues we can swap to a straight run evaluation method.
         // For now the cache is implemented in case a value function calls Game Functions to retrieve other information.
-        var cacheKey = new ValueCacheKey(ability.AbilityIdentifier,  targetCard, targetCharacter, targetPlayer, targetAbility);
+        var cacheKey = new ValueCacheKey(ability.AbilityIdentifier,  targetCard, targetCharacter, targetPlayer, targetAbility, targetReason);
         if (abilityValueCache.TryGetValue(cacheKey, out var value))
         {
             return value;
@@ -200,7 +207,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             return null;
         }
 
-        var evaluatedValue = ability.Value(ability.AbilityIdentifier, targetCard, targetCharacter, targetPlayer, targetAbility);
+        var evaluatedValue = ability.Value(ability.AbilityIdentifier, targetCard, targetCharacter, targetPlayer, targetAbility, targetReason);
         abilityValueCache[cacheKey] = evaluatedValue;
         return evaluatedValue;
     }
@@ -357,7 +364,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             var abilitiesToCopy = cardsToCopyFrom
                 .SelectMany(card => abilityRepository.GetAbilitiesRegisteredToOriginalHandler(card.GlobalId)
                     // If the ability evaluates to null because it has no ability function, then the ability will always be copied.
-                    .Where(a  => (GetAbilityValue(ability, card.GlobalId, handler, null, a.AbilityIdentifier) ?? 1) > 0)
+                    .Where(a  => (GetAbilityValue(ability, card.GlobalId, handler, null, a.AbilityIdentifier, Reason.None) ?? 1) > 0)
                     .Select(a => (Card: card, Ability: a)))
                 .Where(a => (a.Ability.Location & ability.Location & Location.Field) > 0)
                 .Where(a => a.Ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Character))

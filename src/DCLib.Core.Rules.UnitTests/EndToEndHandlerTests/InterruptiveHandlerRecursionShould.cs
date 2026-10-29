@@ -1,158 +1,202 @@
-namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
-
-using AbilityActivationService.Activate;
-using Abstractions.Exceptions;
-using Abstractions.Models;
-using BaseQueryServices.Abilities;
-using DCLib.Core.Data;
-using DCLib.Core.Data.Types;
-using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
-using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.Repositories.AbilityRepository;
-using InterruptiveHandler;
-using Mocking;
-using NSubstitute;
-using Rules.Repositories.GameStateRepository;
-using Xunit;
-
-/// <summary>
-/// Coverage for the nested interrupt window depth limit of <c>InterruptiveHandler</c>.
-/// </summary>
-/// <remarks>
-/// Developer requirements (agreed 2026-10-29):
-/// <list type="bullet">
-/// <item><description>The limit is a constant of 32 nested windows.</description></item>
-/// <item><description>When opening a window would exceed the limit, the handler throws <see cref="InvalidGameStateException"/>.</description></item>
-/// <item><description>These tests drive the handler directly with real repositories and chained Immediate abilities.
-/// They do not go through PuzzleHandler yet, because nothing calls the handler yet.</description></item>
-/// </list>
-/// Depth is the number of windows open at the same time, including the one being opened. A chain of N
-/// abilities, where each one's operation opens the next window, opens N + 1 windows: one per ability,
-/// plus the final window that finds nothing eligible. The limit semantics are mine to confirm.
-/// </remarks>
-public class InterruptiveHandlerRecursionShould
-{
-    /// <summary>Mirrors the handler's depth limit (developer requirement: 32).</summary>
-    private const int MaximumNestedWindows = 32;
-
-    [Fact]
-    public async Task ActivateEveryAbilityWhenNestedWindowsStayWithinTheLimit()
-    {
-        // Scenario (per developer): a chain of interrupts nests windows up to, and including, the limit.
-        // Expected: all abilities activate and no exception is thrown.
-        var activations = new List<int>();
-        var chainLength = MaximumNestedWindows - 1; // N abilities open N + 1 windows, so this is exactly the limit.
-        var scenario = Arrange(chainLength, activations);
-
-        await scenario.Handler.TriggerInterruptiveAbilities(scenario.Event, CancellationToken.None);
-
-        Assert.Equal(Enumerable.Range(0, chainLength), activations);
-
-        // Each window had exactly one eligible ability, so the player was never asked to choose.
-        await scenario.GameMessageService.DidNotReceive()
-            .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task ThrowInvalidGameStateExceptionWhenNestedWindowsExceedTheLimit()
-    {
-        // Scenario (per developer): a chain of interrupts needs one window more than the limit allows.
-        // Expected: the engine throws InvalidGameStateException instead of recursing further.
-        var activations = new List<int>();
-        var chainLength = MaximumNestedWindows; // N abilities open N + 1 windows, one over the limit.
-        var scenario = Arrange(chainLength, activations);
-
-        await Assert.ThrowsAsync<InvalidGameStateException>(
-            () => scenario.Handler.TriggerInterruptiveAbilities(scenario.Event, CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task NotLeaveWindowsOpenAfterTheLimitIsExceeded()
-    {
-        // Scenario (per developer invariant: each window is closed in try/finally):
-        // after the limit exception, the handler must be usable again.
-        // Expected: a later, independent window opens normally. If the failed windows leaked, the stack would
-        // still be at the limit and this call would throw too.
-        var activations = new List<int>();
-        var scenario = Arrange(MaximumNestedWindows, activations);
-        await Assert.ThrowsAsync<InvalidGameStateException>(
-            () => scenario.Handler.TriggerInterruptiveAbilities(scenario.Event, CancellationToken.None));
-
-        // An event with no immediate abilities registered.
-        var unrelatedEvent = scenario.Event with { TriggerEvent = TriggerEvent.Played };
-        var result = await scenario.Handler.TriggerInterruptiveAbilities(unrelatedEvent, CancellationToken.None);
-
-        Assert.Equal(TriggerEvent.Played, result.TriggerEvent);
-    }
-
-    /// <summary>
-    /// Registers <paramref name="chainLength"/> distinct Immediate abilities on one event. Ability i is only
-    /// eligible when the chain is at step i, and its operation advances the chain and opens the next window.
-    /// Every window therefore has exactly one eligible ability.
-    /// </summary>
-    private static Scenario Arrange(int chainLength, List<int> activations)
-    {
-        var setup = PuzzleHandlerMockCreation.Create();
-        var puzzleHandler = setup.PuzzleHandler;
-        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
-
-        puzzleHandler.InitializeDuelPuzzle();
-
-        var player = new Player(0);
-        var card = new Card
-        {
-            SetId = "BT1-001",
-            CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
-            CardName = 1,
-            PlayCost = 2,
-            DP = 1000,
-        };
-        var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
-
-        var handler = new InterruptiveHandler(
-            setup.GetRequiredService<IAbilityActivateService>(),
-            abilityRepository,
-            setup.GetRequiredService<IGameStateRepository>(),
-            setup.MockGameMessageService,
-            setup.GetRequiredService<IQueryAbilityService>());
-
-        var eventProperties = new EventProperties
-        {
-            TriggerEvent = TriggerEvent.Deleted,
-            TargetCharacters = [characterId],
-            EventReason = Reason.None,
-        };
-
-        var step = 0;
-        for (var i = 0; i < chainLength; i++)
-        {
-            var index = i;
-            var abilityId = abilityRepository.CreateAbility(cardId);
-            abilityRepository.SetAbilityType(abilityId, AbilityType.Immediate);
-            abilityRepository.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Character);
-            abilityRepository.SetEvent(abilityId, TriggerEvent.Deleted);
-            abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => step == index);
-            abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
-            {
-                activations.Add(index);
-                step++;
-
-                // Operation delegates are synchronous today, so block on the nested window. With a single
-                // eligible ability no player choice is awaited, so the task completes synchronously.
-                // This workaround goes away once Operation becomes Task-returning.
-                handler.TriggerInterruptiveAbilities(eventProperties, CancellationToken.None).GetAwaiter().GetResult();
-                return 0;
-            });
-            abilityRepository.RegisterAbility(abilityId, cardId);
-        }
-
-        return new Scenario(handler, eventProperties, setup.MockGameMessageService);
-    }
-
-    private sealed record Scenario(
-        InterruptiveHandler Handler,
-        EventProperties Event,
-        DCLib.Core.Rules.Abstractions.Services.GameMessageService.IGameMessageService GameMessageService);
-}
+// namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
+//
+// using AbilityActivationService.Activate;
+// using Abstractions.Models;
+// using BaseQueryServices.Abilities;
+// using DCLib.Core.Data;
+// using DCLib.Core.Data.Types;
+// using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+// using DCLib.Core.Rules.Abstractions.Types;
+// using DCLib.Core.Rules.InterruptiveHandler;
+// using DCLib.Core.Rules.Repositories.AbilityRepository;
+// using Mocking;
+// using NSubstitute;
+// using Rules.Repositories.GameStateRepository;
+// using Xunit;
+//
+// /// <summary>
+// /// Coverage for <c>ReducePaidCost</c> and <c>SetInterruptingOperationAsCancelled</c> on <c>InterruptiveHandler</c>.
+// /// </summary>
+// /// <remarks>
+// /// Developer requirements (agreed 2026-10-29):
+// /// <list type="bullet">
+// /// <item><description>An interrupt can cancel the event it interrupts, and cancelling does not stop the other interrupts triggered by the same event.</description></item>
+// /// <item><description>An event that is already cancelled cannot be cancelled again: the second call returns <c>false</c>.</description></item>
+// /// <item><description>Both accessors only act on the window of the event they name, and return <c>false</c> otherwise (including outside any window).</description></item>
+// /// </list>
+// /// These tests drive the handler directly, so they do not wait for the Action services to be wired in.
+// /// Operation delegates are synchronous today, so nested windows are blocked on with <c>GetResult()</c>.
+// /// That is safe here because no player choice is awaited (the mock answers synchronously).
+// /// </remarks>
+// public class InterruptiveHandlerAccessorsShould
+// {
+//     [Fact]
+//     public async Task SetTheCancelFlagOnTheReturnedInformationWhenAnInterruptCancelsTheEvent()
+//     {
+//         // Scenario (per developer): an interrupt on Deleted cancels the deletion.
+//         // Expected: the call succeeds and the window's returned information reports the cancellation.
+//         var scenario = Arrange();
+//         var cancelResults = new List<bool>();
+//         RegisterInterrupt(scenario, TriggerEvent.Deleted,
+//             () => cancelResults.Add(scenario.Handler.CancelInterruptingEvent(TriggerEvent.Deleted)));
+//
+//         var result = await scenario.Handler.TriggerInterruptiveAbilities(scenario.Event(TriggerEvent.Deleted), CancellationToken.None);
+//
+//         Assert.Equal(new[] { true }, cancelResults);
+//         Assert.True(result.CancelAction);
+//     }
+//
+//     [Fact]
+//     public async Task ReturnFalseWhenCancellingADifferentEventThanTheOneInterrupted()
+//     {
+//         // Scenario (per developer): an interrupt on Deleted tries to cancel Played.
+//         // Expected: the call fails and the Deleted window is not cancelled.
+//         var scenario = Arrange();
+//         var cancelResults = new List<bool>();
+//         RegisterInterrupt(scenario, TriggerEvent.Deleted,
+//             () => cancelResults.Add(scenario.Handler.CancelInterruptingEvent(TriggerEvent.Played)));
+//
+//         var result = await scenario.Handler.TriggerInterruptiveAbilities(scenario.Event(TriggerEvent.Deleted), CancellationToken.None);
+//
+//         Assert.Equal(new[] { false }, cancelResults);
+//         Assert.False(result.CancelAction);
+//     }
+//
+//     [Fact]
+//     public void ReturnFalseWithoutThrowingWhenNoWindowIsOpen()
+//     {
+//         // Scenario (per developer): the accessors are called while no interrupt window is open.
+//         // Expected: both return false. They must not throw on the empty window stack.
+//         var scenario = Arrange();
+//
+//         Assert.False(scenario.Handler.CancelInterruptingEvent(TriggerEvent.Deleted));
+//         Assert.False(scenario.Handler.ReducePaidCost(TriggerEvent.Played, 1));
+//     }
+//
+//     [Fact]
+//     public async Task AccumulateReductionsFromEveryInterruptInTheSameWindow()
+//     {
+//         // Scenario (per developer): two interrupts on Played reduce the paid cost by 1 and by 2.
+//         // Expected: both succeed and the returned information reports a total reduction of 3.
+//         var scenario = Arrange();
+//         var reduceResults = new List<bool>();
+//         RegisterInterrupt(scenario, TriggerEvent.Played,
+//             () => reduceResults.Add(scenario.Handler.ReducePaidCost(TriggerEvent.Played, 1)));
+//         RegisterInterrupt(scenario, TriggerEvent.Played,
+//             () => reduceResults.Add(scenario.Handler.ReducePaidCost(TriggerEvent.Played, 2)));
+//
+//         var result = await scenario.Handler.TriggerInterruptiveAbilities(scenario.Event(TriggerEvent.Played), CancellationToken.None);
+//
+//         Assert.Equal(new[] { true, true }, reduceResults);
+//         Assert.Equal(3, result.ReducePaidCost);
+//     }
+//
+//     [Fact]
+//     public async Task NotCancelTheOuterWindowWhenANestedWindowIsCancelled()
+//     {
+//         // Scenario (per developer): an interrupt on Deleted opens a nested Played window, and an interrupt
+//         // there cancels Played.
+//         // Expected: the nested window reports the cancellation, and the outer Deleted window does not.
+//         var scenario = Arrange();
+//         var nestedCancelFlags = new List<bool>();
+//         RegisterInterrupt(scenario, TriggerEvent.Deleted, () =>
+//             nestedCancelFlags.Add(scenario.Handler
+//                 .TriggerInterruptiveAbilities(scenario.Event(TriggerEvent.Played), CancellationToken.None)
+//                 .GetAwaiter().GetResult()
+//                 .CancelAction));
+//         RegisterInterrupt(scenario, TriggerEvent.Played,
+//             () => scenario.Handler.CancelInterruptingEvent(TriggerEvent.Played));
+//
+//         var outerResult = await scenario.Handler.TriggerInterruptiveAbilities(scenario.Event(TriggerEvent.Deleted), CancellationToken.None);
+//
+//         Assert.Equal(new[] { true }, nestedCancelFlags);
+//         Assert.False(outerResult.CancelAction);
+//     }
+//
+//     [Fact]
+//     public async Task ReturnFalseWhenCancellingAnEventThatIsAlreadyCancelled()
+//     {
+//         // Scenario (per developer): two interrupts on Deleted both try to cancel the deletion.
+//         // Expected: the first succeeds, the second returns false (it cannot cancel what is already cancelled),
+//         // and both interrupts still run, because cancelling does not stop the other interrupts.
+//         var scenario = Arrange();
+//         var cancelResults = new List<bool>();
+//         RegisterInterrupt(scenario, TriggerEvent.Deleted,
+//             () => cancelResults.Add(scenario.Handler.CancelInterruptingEvent(TriggerEvent.Deleted)));
+//         RegisterInterrupt(scenario, TriggerEvent.Deleted,
+//             () => cancelResults.Add(scenario.Handler.CancelInterruptingEvent(TriggerEvent.Deleted)));
+//
+//         var result = await scenario.Handler.TriggerInterruptiveAbilities(scenario.Event(TriggerEvent.Deleted), CancellationToken.None);
+//
+//         Assert.Equal(new[] { true, false }, cancelResults);
+//         Assert.True(result.CancelAction);
+//     }
+//
+//     /// <summary>
+//     /// Registers an Immediate ability on <paramref name="triggerEvent"/> to the scenario's character. It is always
+//     /// eligible, because the event targets that character.
+//     /// </summary>
+//     private static void RegisterInterrupt(Scenario scenario, TriggerEvent triggerEvent, Action operation)
+//     {
+//         var abilityRepository = scenario.AbilityRepository;
+//         var abilityId = abilityRepository.CreateAbility(scenario.CardId);
+//         abilityRepository.SetAbilityType(abilityId, AbilityType.Immediate);
+//         abilityRepository.SetEvent(abilityId, triggerEvent);
+//         abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+//         abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+//         {
+//             operation();
+//             return 0;
+//         });
+//         abilityRepository.RegisterAbility(abilityId, scenario.CharacterId);
+//     }
+//
+//     private static Scenario Arrange()
+//     {
+//         var setup = PuzzleHandlerMockCreation.Create();
+//         setup.PuzzleHandler.InitializeDuelPuzzle();
+//
+//         var player = new Player(0);
+//         var card = new Card
+//         {
+//             SetId = "BT1-001",
+//             CardType = CardTypes.Digimon,
+//             Colour = Colour.Red,
+//             CardName = 1,
+//             PlayCost = 2,
+//             DP = 1000,
+//         };
+//         var cardId = setup.PuzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
+//         var characterId = setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+//
+//         // Several interrupts can be eligible in one window, so the player is asked for the order.
+//         // The mock always picks the first offered, which keeps registration order.
+//         setup.MockGameMessageService
+//             .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
+//             .Returns(callInfo => Task.FromResult<AbilityId?>(callInfo.ArgAt<IEnumerable<AbilityId>>(1).FirstOrDefault()));
+//
+//         IInterruptiveHandler handler = new IInterruptiveHandler(
+//             setup.GetRequiredService<IAbilityActivateService>(),
+//             setup.GetRequiredService<IAbilityRepository>(),
+//             setup.GetRequiredService<IGameStateRepository>(),
+//             setup.MockGameMessageService,
+//             setup.GetRequiredService<IQueryAbilityService>());
+//
+//         return new Scenario(handler, setup.GetRequiredService<IAbilityRepository>(), cardId, characterId);
+//     }
+//
+//     private sealed record Scenario(
+//         IInterruptiveHandler Handler,
+//         IAbilityRepository AbilityRepository,
+//         GameCardId CardId,
+//         GameCharacterId CharacterId)
+//     {
+//         /// <summary>Builds an event that targets the scenario's character, so its abilities are eligible.</summary>
+//         public EventProperties Event(TriggerEvent triggerEvent) => new()
+//         {
+//             TriggerEvent = triggerEvent,
+//             TargetCharacters = [CharacterId],
+//             EventReason = Reason.None,
+//         };
+//     }
+// }

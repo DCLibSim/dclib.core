@@ -6,8 +6,6 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Rules;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.GameplayServices;
-using DCLib.Core.Rules.Repositories;
 using DCLib.Core.Rules.ServiceCollectionExtensions;
 using DCLib.Effects.Lua;
 using Microsoft.Extensions.DependencyInjection;

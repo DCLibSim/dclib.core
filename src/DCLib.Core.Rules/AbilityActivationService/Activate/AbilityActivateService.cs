@@ -126,7 +126,7 @@ internal sealed class AbilityActivateService : IAbilityActivateService
         var handler = queryAbilityService.GetHandler(ability);
         var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
         var playerCannotActivate = appliedEffectService.GetAppliedEffectsForPlayer(handlerPlayer, AppliedEffect.CannotActivate)
-            .Any(effect => appliedEffectService.GetAbilityValue(effect, null, null, handlerPlayer, ability.AbilityIdentifier) is > 0);
+            .Any(effect => appliedEffectService.GetAbilityValue(effect, null, null, handlerPlayer, ability.AbilityIdentifier, Reason.None) is > 0);
         if (playerCannotActivate)
         {
             return false;
@@ -135,10 +135,10 @@ internal sealed class AbilityActivateService : IAbilityActivateService
         // Check that the specific handler is allowed to activate the ability, and there is no applied effect that prevents activation for that handler.s
         var handlerCannotActivate = handler.Match(
             onCharacter: character => appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.CannotActivate)
-                .Any(effect => appliedEffectService.GetAbilityValue(effect, null, character, handlerPlayer, ability.AbilityIdentifier) is > 0),
+                .Any(effect => appliedEffectService.GetAbilityValue(effect, null, character, handlerPlayer, ability.AbilityIdentifier, Reason.None) is > 0),
             onPlayer: _ => false,
             onCard: card => appliedEffectService.GetAppliedEffectsForCard(card, AppliedEffect.CannotActivate)
-                .Any(effect => appliedEffectService.GetAbilityValue(effect, card, null, handlerPlayer, ability.AbilityIdentifier) is > 0));
+                .Any(effect => appliedEffectService.GetAbilityValue(effect, card, null, handlerPlayer, ability.AbilityIdentifier, Reason.None) is > 0));
         if (handlerCannotActivate)
         {
             return false;
@@ -209,6 +209,18 @@ internal sealed class AbilityActivateService : IAbilityActivateService
         
         var currentAbility = activatingAbilities.Last();
         return queryAbilityService.GetRegisteredAbilityById(currentAbility);
+    }
+    
+    public (RegisteredAbility? reasonAbility, Player? reasonPlayer, Reason reason) GetCurrentlyActivatingReasonProperties()
+    {
+        var currentAbility = GetCurrentlyActivatingAbility();
+        if (currentAbility is null)
+        {
+            return (null, null, Reason.None);
+        }
+
+        var reason = queryAbilityService.GetEventReasonForAbility(currentAbility);
+        return (currentAbility, queryAbilityService.GetHandlerPlayer(currentAbility), reason);
     }
     
     public bool IsActivating(AbilityId abilityId)

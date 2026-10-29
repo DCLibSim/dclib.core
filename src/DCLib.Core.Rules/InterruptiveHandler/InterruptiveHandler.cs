@@ -1,7 +1,7 @@
 namespace DCLib.Core.Rules.InterruptiveHandler;
 
 using AbilityActivationService.Activate;
-using Abstractions.Exceptions;
+using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService;
 using Abstractions.Types;
@@ -11,7 +11,33 @@ using Repositories.AbilityRepository;
 using Repositories.GameStateRepository;
 using Rules.Models;
 
-internal sealed class InterruptiveHandler
+internal interface IInterruptiveHandler
+{
+    /// <summary>
+    /// Cancel the interrupting event without cancelling other interruptive abilities triggered by it.
+    /// </summary>
+    /// <param name="eventToCancel">The event we are intending to cancel.</param>
+    /// <returns>If the event was successfully cancelled.</returns>
+    public bool CancelInterruptingEvent(TriggerEvent eventToCancel);
+    
+    /// <summary>
+    /// Reduce the paid memory cost of an event.
+    /// </summary>
+    /// <param name="eventToReduce">The event we are intending to reduce.</param>
+    /// <param name="reduceBy">The value to reduce the memory cost by.</param>
+    /// <returns>If the memory cost was reduced.</returns>
+    public bool ReducePaidCost(TriggerEvent eventToReduce, int reduceBy);
+    
+    /// <summary>
+    /// Triggers all the immediate abilities for a particular event.
+    /// </summary>
+    /// <param name="eventProperties">The event occurring to trigger immediate abilities.</param>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <returns></returns>
+    public Task<InterruptInformation> TriggerInterruptiveAbilities(EventProperties eventProperties, CancellationToken cancellationToken);
+}
+
+internal sealed class InterruptiveHandler : IInterruptiveHandler
 {
     private readonly IAbilityActivateService abilityActivateService;
     private readonly IAbilityRepository abilityRepository;
@@ -32,6 +58,67 @@ internal sealed class InterruptiveHandler
         this.gameStateRepository = gameStateRepository;
         this.gameMessageService = gameMessageService;
         this.queryAbilityService = queryAbilityService;
+    }
+    
+    public bool CancelInterruptingEvent(TriggerEvent eventToCancel)
+    {
+        if (!CurrentEventIs(eventToCancel) || interruptData.First().CancelAction)
+        {
+            return false;
+        }
+
+        var interruptInfo = interruptData.Pop();
+        interruptInfo.CancelAction = true;
+        interruptData.Push(interruptInfo);
+        return true;
+    }
+
+    public bool CancelInterruptingEventForTarget(TriggerEvent eventToCancel, GameCardId gameCardId)
+    {
+        if (!CurrentEventIs(eventToCancel))
+        {
+            return false;
+        }
+
+        var interruptInfo = interruptData.First();
+        if (interruptInfo.CancelAction || interruptInfo.CancelledOnCards.Contains(gameCardId))
+        {
+            return false;
+        }
+        
+        interruptInfo.CancelledOnCards.Add(gameCardId);
+        return true;
+    }
+
+    public bool CancelInterruptingEventForTarget(TriggerEvent eventToCancel, GameCharacterId gameCharacterId)
+    {
+        if (!CurrentEventIs(eventToCancel))
+        {
+            return false;
+        }
+
+        var interruptInfo = interruptData.First();
+        if (interruptInfo.CancelAction || interruptInfo.CancelledOnCharacters.Contains(gameCharacterId))
+        {
+            return false;
+        }
+        
+        interruptInfo.CancelledOnCharacters.Add(gameCharacterId);
+        return true;
+    }
+
+    public bool ReducePaidCost(TriggerEvent eventToReduce, int reduceBy)
+    {
+        // TODO: Check whether the applied effect to prevent reducing paid play costs, should be checked here or at the time memory cost is paid.
+        if (!CurrentEventIs(eventToReduce))
+        {
+            return false;
+        }
+        
+        var interruptInfo = interruptData.Pop();
+        interruptInfo.ReducePaidCost += reduceBy;
+        interruptData.Push(interruptInfo);
+        return true;
     }
 
     public async Task<InterruptInformation> TriggerInterruptiveAbilities(EventProperties eventProperties, CancellationToken cancellationToken)
@@ -93,7 +180,16 @@ internal sealed class InterruptiveHandler
         }
         
         // Return the last interrupt space since it matches.
-        return interruptData.Pop();
+        var interruptInfo = interruptData.Pop();
+        if (!interruptInfo.CancelAction)
+        {
+            return interruptInfo;
+        }
+
+        // Add all targets to the cancelled on if the entire operation was cancelled.
+        interruptInfo.CancelledOnCards.AddRange(eventProperties.TargetCards.Except(interruptInfo.CancelledOnCards));
+        interruptInfo.CancelledOnCharacters.AddRange(eventProperties.TargetCharacters.Except(interruptInfo.CancelledOnCharacters));
+        return interruptInfo;
     }
     
     private IEnumerable<RegisteredAbility> GetTriggeredImmediateAbilities(EventProperties eventProperties)
@@ -110,6 +206,16 @@ internal sealed class InterruptiveHandler
         return queryAbilityService.IsHandlerInLocation(registeredAbility)
                && queryAbilityService.IsSatisfyCondition(registeredAbility, eventProperties)
                && IsFieldOrSatisfySingle(registeredAbility, eventProperties);
+    }
+
+    private bool CurrentEventIs(TriggerEvent triggerEvent)
+    {
+        if (interruptData.Count == 0)
+        {
+            return false;
+        }
+        
+        return interruptData.First().TriggerEvent == triggerEvent;
     }
     
     private bool IsFieldOrSatisfySingle(RegisteredAbility ability, EventProperties properties)
