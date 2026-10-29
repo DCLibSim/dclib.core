@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests.Repositories.GameFieldRepositoryTests;
 
+using Abstractions.Exceptions;
 using Abstractions.Models;
 using Abstractions.Types;
 using Rules.Repositories.GameFieldRepository;
@@ -27,7 +28,7 @@ public sealed class MoveCardShould
     {
         var repo = new GameFieldRepository();
 
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<InvalidGameStateException>(() =>
             repo.MoveCard(new GameCardId(), Location.Hand));
     }
 }

@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests.Repositories.GameFieldRepositoryTests;
 
+using Abstractions.Exceptions;
 using Abstractions.Models;
 using Abstractions.Types;
 using Rules.Repositories.GameFieldRepository;
@@ -26,7 +27,7 @@ public sealed class AddCardShould
     {
         var repo = new GameFieldRepository();
 
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<InvalidGameStateException>(() =>
             repo.AddCard(new Player(), new GameCardId(), Location.Hand));
     }
 
@@ -38,7 +39,7 @@ public sealed class AddCardShould
 
         repo.AddPlayerField(player, Array.Empty<GameCard>());
 
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<InvalidGameStateException>(() =>
             repo.AddCard(player, new GameCardId(), Location.Unknown));
     }
 }

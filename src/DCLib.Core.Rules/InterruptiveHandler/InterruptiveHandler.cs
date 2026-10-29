@@ -34,29 +34,22 @@ internal sealed class InterruptiveHandler
         this.queryAbilityService = queryAbilityService;
     }
 
-    public InterruptInformation PopInterruptInformation(TriggerEvent triggerEvent)
+    public async Task<InterruptInformation> TriggerInterruptiveAbilities(EventProperties eventProperties, CancellationToken cancellationToken)
     {
-        if (interruptData.Last().TriggerEvent != triggerEvent)
-        {
-            throw new InvalidGameStateException( 
-                $"The last interrupt information is not for the trigger event {triggerEvent}. " +
-                $"The last interrupt information is for the trigger event {interruptData.Last().TriggerEvent}.");
-        }
+        var triggerEvent = eventProperties.TriggerEvent;
         
-        return interruptData.Pop();
-    }
-
-    public async Task TriggerInterruptiveAbilities(EventProperties eventProperties)
-    {
-        interruptData.Push(new InterruptInformation(eventProperties.TriggerEvent, false, 0));
+        // We need to push the interrupt data to the stack, so that it can be modified while activating this layer's interrupting abilities.
+        interruptData.Push(new InterruptInformation(triggerEvent, false, 0));
         
+        // Get abilities triggered by the interrupting event.
         var immediateAbilities = GetTriggeredImmediateAbilities(eventProperties);
         if (!immediateAbilities.Any())
         {
             // No interruptive effects to activate, so skip back.
-            return;
+            return interruptData.Pop();
         }
 
+        // Separate turn player's abilities from the opponent in terms of priority.
         var turnPlayer = gameStateRepository.GetTurnPlayer();
         var turnPlayerAbilities = immediateAbilities
             .Where(ability => queryAbilityService.GetHandlerPlayer(ability) == turnPlayer)
@@ -74,7 +67,7 @@ internal sealed class InterruptiveHandler
                 continue;
             }
             
-            var chosenAbilityId = await gameMessageService.ChooseAbility(turnPlayer, turnPlayerAbilities.Select(a => a.AbilityIdentifier));
+            var chosenAbilityId = await gameMessageService.ChooseAbility(turnPlayer, turnPlayerAbilities.Select(a => a.AbilityIdentifier), cancellationToken: cancellationToken);
             var chosenAbility = turnPlayerAbilities.First(a => a.AbilityIdentifier == chosenAbilityId);
             abilityActivateService.ActivateAbility(chosenAbility, eventProperties);
             turnPlayerAbilities.Remove(chosenAbility);
@@ -90,17 +83,26 @@ internal sealed class InterruptiveHandler
                 continue;
             }
             
-            var chosenAbilityId = await gameMessageService.ChooseAbility(turnPlayer, opponentAbilities.Select(a => a.AbilityIdentifier));
+            var chosenAbilityId = await gameMessageService.ChooseAbility(
+                Player.InvertPlayer(turnPlayer),
+                opponentAbilities.Select(a => a.AbilityIdentifier),
+                cancellationToken: cancellationToken);
             var chosenAbility = opponentAbilities.First(a => a.AbilityIdentifier == chosenAbilityId);
             abilityActivateService.ActivateAbility(chosenAbility, eventProperties);
             opponentAbilities.Remove(chosenAbility);
         }
+        
+        // Return the last interrupt space since it matches.
+        return interruptData.Pop();
     }
     
     private IEnumerable<RegisteredAbility> GetTriggeredImmediateAbilities(EventProperties eventProperties)
     {
         return abilityRepository.GetImmediateAbilitiesByEvent(eventProperties.TriggerEvent)
-            .Where(a => CanBeTriggered(a, eventProperties));
+            .Where(a => CanBeTriggered(a, eventProperties))
+            // Immediate abilities cannot be activated, while they're currently already activating.
+            // So skip these abilities for the trigger, as they won't finish activating until this interrupt stack layer has concluded.
+            .Where(a => !abilityActivateService.IsActivating(a.AbilityIdentifier));
     }
     
     private bool CanBeTriggered(RegisteredAbility registeredAbility, EventProperties eventProperties)
