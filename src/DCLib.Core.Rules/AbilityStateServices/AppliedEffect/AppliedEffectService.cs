@@ -88,6 +88,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             ? effects.Select(abilityRepository.GetRegisteredAbilityById)
                 .OfType<RegisteredAbility>()
                 .Where(ability => appliedEffects.Contains(ability.Effect))
+                .Where(a => IsApplicableDespiteImmunity(a, card))
             : [];
     }
     
@@ -98,9 +99,10 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             ? effects.Select(abilityRepository.GetRegisteredAbilityById)
                 .OfType<RegisteredAbility>()
                 .Where(ability => appliedEffects.Contains(ability.Effect))
+                .Where(a => IsApplicableDespiteImmunity(a, character))
             : [];
     }
-    
+
     public IEnumerable<RegisteredAbility> GetAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect)
     {
         UpdateAppliedEffects();
@@ -533,6 +535,40 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         return abilityRepository.GetContinuousAbilities()
             .Where(ability => IsActive(ability, eventProperties))
             .ToList();
+    }
+
+    private bool IsApplicableDespiteImmunity(RegisteredAbility ability, GameCardId card)
+    {
+        if (ability.Effect is AppliedEffect.ImmuneToEffect || ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Rule))
+        {
+            // If the ability is an immune to effect, or it has the rule modifier always bypasses immunity.
+            // No established ruling covers conflicting immunity effects.
+            // We allow immunity effects to bypass one another to prevent circular dependencies, allowing multiple immunity effects to coexist.
+            return true;
+        }
+
+        // Applied Effects evaluated should inherently be negating-style (prevention) effects, meaning a value of 1 means that it invalidates the ability.
+        // Check that all immunities resolve to 0.
+        var immuneEffectsForCard = GetAppliedEffectsForCard(card, AppliedEffect.ImmuneToEffect);
+        return immuneEffectsForCard.All(a =>
+            GetAbilityValue(a, card, null, null, ability.AbilityIdentifier, Reason.None) is null or 0);
+    }
+
+    private bool IsApplicableDespiteImmunity(RegisteredAbility ability, GameCharacterId character)
+    {
+        if (ability.Effect is AppliedEffect.ImmuneToEffect || ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Rule))
+        {
+            // If the ability is an immune to effect, or it has the rule modifier always bypasses immunity.
+            // No established ruling covers conflicting immunity effects.
+            // We allow immunity effects to bypass one another to prevent circular dependencies, allowing multiple immunity effects to coexist.
+            return true;
+        }
+
+        // Applied Effects evaluated should inherently be negating-style (prevention) effects, meaning a value of 1 means that it invalidates the ability.
+        // Check that all immunities resolve to 0.
+        var immuneEffectsForCard = GetAppliedEffectsForCharacter(character, AppliedEffect.ImmuneToEffect);
+        return immuneEffectsForCard.All(a =>
+            GetAbilityValue(a, null, character, null, ability.AbilityIdentifier, Reason.None) is null or 0);
     }
 
     private void RemoveAppliedEffectsByAbility(RegisteredAbility ability)

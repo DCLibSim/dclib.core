@@ -354,10 +354,20 @@ internal sealed class MoveZoneService
         var appliedEffects = appliedEffectService.GetAppliedEffectsForCharacter(
             c.CharacterIdentifier,
             additionalAppliedEffects);
-        return !appliedEffects.Any() || appliedEffects.All(a =>
-            // If the Value Func is null, we ignore it because it doesn't have a valid Value Function to execute.
-            // As these Applied Effects are preventing actions, we make sure that they have a value resolution of 0 (that they aren't affecting this action).
-            appliedEffectService.GetAbilityValue(a, null, c.CharacterIdentifier, null, eventProperties.ReasonAbility, eventProperties.EventReason) == 0);
+        
+        // The listed applied effects evaluated should inherently be negating-style (prevention) effects, meaning a value of 1 means that it invalidates the action.
+        // If there are no elements, or all elements evaluate to 0 (ignored by effect) then the action is allowed.
+        return appliedEffects.All(a =>
+        {
+            var resolvedValue = appliedEffectService.GetAbilityValue(
+                a,
+                null,
+                c.CharacterIdentifier,
+                null,
+                eventProperties.ReasonAbility,
+                eventProperties.EventReason);
+            return resolvedValue is null or 0;
+        });
     }
 
     /// <summary>
