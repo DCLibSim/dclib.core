@@ -54,7 +54,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         GameCharacterId? TargetCharacter,
         Player? TargetPlayer,
         AbilityId? TargetAbility,
-        Reason targetReason);
+        Reason TargetReason);
     private readonly Dictionary<ValueCacheKey, int?> abilityValueCache = new();
 
     public AppliedEffectService(
