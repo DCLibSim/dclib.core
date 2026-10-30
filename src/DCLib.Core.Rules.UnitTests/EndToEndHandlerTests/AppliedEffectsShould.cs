@@ -2,18 +2,18 @@ namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
 using AbilityStateServices.AppliedEffect;
 using Abstractions.Services.AbilityService;
+using Abstractions.Services.GameMessageService.Types;
+using Abstractions.Types;
 using AtomicActions.Move;
 using BaseQueryServices.Abilities;
-using DCLib.Core.Data;
-using DCLib.Core.Data.Types;
-using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
-using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.Repositories.AbilityRepository;
-using DCLib.Core.Rules.Repositories.GameCharacterRepository;
-using DCLib.Core.Rules.Repositories.GameFieldRepository;
-using DCLib.Core.Rules.Repositories.GameStateRepository;
+using Data;
+using Data.Types;
 using DerivedQueryServices.Cards;
 using Mocking;
+using Rules.Repositories.AbilityRepository;
+using Rules.Repositories.GameCharacterRepository;
+using Rules.Repositories.GameFieldRepository;
+using Rules.Repositories.GameStateRepository;
 using Xunit;
 
 public class AppliedEffectsShould
