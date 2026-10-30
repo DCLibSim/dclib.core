@@ -62,7 +62,15 @@ public sealed class MandatoryAbilitiesShould
         var (cardId, characterId) = AddDigimon(setup, player, "MW-TRIGGERED");
 
         var operationRuns = 0;
-        var abilityId = CreateAbility(setup, cardId, AbilityType.Triggered, optional, mode, () => operationRuns++);
+        var abilityId = CreateAbility(
+            setup,
+            cardId,
+            AbilityType.Triggered,
+            optional,
+            mode,
+            () => operationRuns++,
+            null,
+            AbilityTypeModifier.Character);
         var abilityService = setup.GetRequiredService<IAbilityService>();
         abilityService.SetEvent(abilityId, TriggerEvent.Deleted);
         abilityService.RegisterAbility(abilityId, cardId);
@@ -267,15 +275,13 @@ public sealed class MandatoryAbilitiesShould
         bool optional,
         Override mode,
         Action operation,
-        Action? onMandatoryWhenCalled = null)
+        Action? onMandatoryWhenCalled = null,
+        AbilityTypeModifier otherModifiers = AbilityTypeModifier.None)
     {
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityId = abilityService.CreateAbility(source);
         abilityService.SetAbilityType(abilityId, type);
-        if (optional)
-        {
-            abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Optional);
-        }
+        abilityService.SetAbilityTypeModifier(abilityId, otherModifiers | (optional ? AbilityTypeModifier.Optional : AbilityTypeModifier.None));
 
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
