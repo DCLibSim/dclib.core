@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests.Repositories.GameFieldRepositoryTests;
 
+using Abstractions.Exceptions;
 using Abstractions.Models;
 using Abstractions.Types;
 using Rules.Repositories.GameFieldRepository;
@@ -26,7 +27,7 @@ public sealed class MoveCharacterShould
     {
         var repo = new GameFieldRepository();
 
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<InvalidGameStateException>(() =>
             repo.MoveCharacter(new GameCharacterId(), Location.BattleArea));
     }
 }

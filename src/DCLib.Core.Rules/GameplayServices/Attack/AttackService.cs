@@ -1,8 +1,8 @@
 namespace DCLib.Core.Rules.GameplayServices.Attack;
 
-using AbilityActivationService.QuickActivate;
-using DCLib.Core.Rules.AbilityActivationService;
-using DCLib.Core.Rules.AbilityStateServices.Activatable;
+using AbilityActivationService.Activate;
+using AbilityStateServices.QuickAbility;
+using Abstractions.Exceptions;
 using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
 using DCLib.Core.Rules.AbilityStateServices.Reset;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
@@ -90,7 +90,7 @@ internal sealed class AttackService
         gameStateRepository.SetAttackTarget(blocker.CharacterIdentifier);
         
         var blockingPlayer = gameFieldRepository.GetCharacterController(blocker.CharacterIdentifier)
-            ?? throw new InvalidOperationException("Could not find controller of the blocking character.");
+            ?? throw new InvalidGameStateException("Could not find controller of the blocking character.");
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Block,
@@ -109,9 +109,9 @@ internal sealed class AttackService
         }
 
         var attackingPlayer = gameFieldRepository.GetCharacterController(attacker.CharacterIdentifier) 
-            ?? throw new InvalidOperationException("Could not find controller for character.");
+            ?? throw new InvalidGameStateException("Could not find controller for character.");
         var defendingPlayer = gameFieldRepository.GetCharacterController(attackTarget.CharacterIdentifier) 
-            ?? throw new InvalidOperationException("Could not find controller for character.");
+            ?? throw new InvalidGameStateException("Could not find controller for character.");
         if (!gameStateRepository.StartAttack(attacker.CharacterIdentifier, attackingPlayer, attackTarget.CharacterIdentifier, defendingPlayer))
         {
             return false;
@@ -129,7 +129,7 @@ internal sealed class AttackService
         }
 
         var attackingPlayer = gameFieldRepository.GetCharacterController(attacker.CharacterIdentifier)
-            ?? throw new InvalidOperationException("Could not find controller for character.");
+            ?? throw new InvalidGameStateException("Could not find controller for character.");
         if (!gameStateRepository.StartAttack(attacker.CharacterIdentifier, attackingPlayer, targetPlayer))
         {
             return false;
@@ -177,7 +177,7 @@ internal sealed class AttackService
     {
         return gameStateRepository.GetAttackState() is { } attackState
             ? (attackState.Attacker, attackState.Target, attackState.TargetPlayer, attackState.SecurityCheckCount, attackState.AttackingPlayer, attackState.DefendingPlayer)
-            : throw new InvalidOperationException("Attack state is not set up.");
+            : throw new InvalidGameStateException("Attack state is not set up.");
     }
 
     public AttackStep? GetAttackStep()
@@ -443,7 +443,7 @@ internal sealed class AttackService
     {
         var securityAttack = attacker is not null ? queryCharacterService.GetSecurityAttack(attacker) : 0;
         var securityCheckCount = gameStateRepository.GetAttackState()?.SecurityCheckCount
-            ?? throw new InvalidOperationException("Attack state is not set up.");
+            ?? throw new InvalidGameStateException("Attack state is not set up.");
 
         if (securityAttack < securityCheckCount && HasSecurity(defendingPlayer))
         {

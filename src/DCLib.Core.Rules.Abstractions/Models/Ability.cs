@@ -139,10 +139,11 @@ public class Ability
     public OperationFunc? Operation { get; set; }
     
     /// <summary>
-    /// Overrides the optional setting of an ability, if it evaluates to true.
+    /// Overrides the optional setting of an ability making it mandatory, if it evaluates to true.
     /// </summary>
     /// <remarks>
     /// Used in particular by effects that reduce memory cost, because if they were required for evaluating a legality pre-checks it is no longer optional.
+    /// Also, used for abilities that don't become mandatory until a specific condition is met (e.g. BT27 Dantemon, and BT26 Bacchusmon). 
     /// </remarks>
     public OptionalOverrideFunc? OptionalOverride { get; set; } = null;
 
@@ -163,7 +164,7 @@ public class Ability
     /// Used by applied effects to provide a dynamic value based on what is changing.
     /// Also used by triggered abilities that specifically reduce memory cost, so that it can be used for pre-checking legality of an action.
     /// </remarks>
-    public ValueFunc? Value { get; set; } = (_, _, _, _, _) => 0;
+    public ValueFunc? Value { get; set; } = (_, _, _, _, _, _) => 0;
 
     /// <summary>
     /// A reason modifier that is passed to a rules operation, when a <see cref="AbilityType.Continuous"/> <see cref="AppliedEffect"/> has changed the rules for it.

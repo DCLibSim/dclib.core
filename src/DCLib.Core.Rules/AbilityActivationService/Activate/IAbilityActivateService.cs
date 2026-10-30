@@ -1,5 +1,6 @@
-namespace DCLib.Core.Rules.AbilityActivationService.QuickActivate;
+namespace DCLib.Core.Rules.AbilityActivationService.Activate;
 
+using DCLib.Core.Rules.Abstractions.Exceptions;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -29,7 +30,7 @@ internal interface IAbilityActivateService
     /// <param name="eventProperties">Event properties to pass into the event.</param>
     /// <param name="cancellationToken">Token used to cancel the player's choice.</param>
     /// <returns>The number of abilities that were actually activated. Abilities that fail activation still count as handled but are not counted here.</returns>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="InvalidGameOperationException">
     /// The list is empty, or contains an ability whose type cannot be activated.
     /// </exception>
     public Task<int> ActivateAbilities(Player player, IEnumerable<RegisteredAbility> abilitiesToActivate, EventProperties? eventProperties, CancellationToken cancellationToken = default);
@@ -47,7 +48,7 @@ internal interface IAbilityActivateService
     /// <c>true</c> if the player chose an ability; <c>false</c> if the player cancelled.
     /// This does not report whether the chosen ability's activation succeeded.
     /// </returns>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="InvalidGameOperationException">
     /// The list is empty, or contains an ability whose type cannot be activated.
     /// </exception>
     public Task<bool> ActivateSingleAbilityFromOptions(Player player,
@@ -83,6 +84,12 @@ internal interface IAbilityActivateService
     /// </summary>
     /// <returns>The ability that is currently being activated, or no ability if no abilities are being activated.</returns>
     public RegisteredAbility? GetCurrentlyActivatingAbility();
+
+    /// <summary>
+    /// Gets the reason properties for an Event Property based on the currently activating ability.
+    /// </summary>
+    /// <returns>The ability that is activating, the player that activated it, and the whether it's a rule or effect.</returns>
+    public (RegisteredAbility? reasonAbility, Player? reasonPlayer, Reason reason) GetCurrentlyActivatingReasonProperties();
     
     /// <summary>
     /// Checks if a specific ability is being activated at any point in the interruptive queue.

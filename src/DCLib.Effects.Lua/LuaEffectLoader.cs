@@ -2,7 +2,6 @@ namespace DCLib.Effects.Lua;
 
 using Core.Rules.Abstractions.Models;
 using Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules;
 
 /// <summary>
 /// Loads and registers Lua-based effects for cards.

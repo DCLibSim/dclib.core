@@ -1,22 +1,21 @@
-namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
+namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests.Mocking;
 
-using AbilityStateServices.AppliedEffect;
-using Abstractions.Services.AbilityService;
-using AtomicActions.Move;
-using DCLib.Core.Rules.Abstractions.Models;
+using Abstractions.Exceptions;
+using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
 using DCLib.Core.Rules.Abstractions.Delegates;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.AtomicActions.Move;
+using DCLib.Core.Rules.DerivedQueryServices.Characters;
+using DCLib.Core.Rules.PublicServices;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
-using DerivedQueryServices.Characters;
-using GameplayServices;
+using DCLib.Core.Rules.ServiceCollectionExtensions;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using PublicServices;
-using Rules.Repositories;
-using ServiceCollectionExtensions;
 
 /// <summary>
 /// Factory service for creating a PuzzleHandler with mocked game message service for unit tests.
@@ -78,7 +77,7 @@ internal sealed class PuzzleHandlerMockCreation
             return appliedEffectService.GetLastAppliedEffectsForCharacter(character.Value, AppliedEffect.CannotDigivolve) is null
                 && (target is null || target(self, card, character, player, targetEffect));
         }));
-        abilityService.SetValue(abilityId, (_, _, _, _, _) => memoryCost);
+        abilityService.SetValue(abilityId, (_, _, _, _, _, _) => memoryCost);
 
         abilityService.SetOperation(abilityId, (_, user, _, targetCharacters, _, _, _) =>
         {
@@ -89,9 +88,9 @@ internal sealed class PuzzleHandlerMockCreation
             }
 
             var digivolutionCard = gameCardRepository.Get(digivolutionCardId)
-                ?? throw new InvalidOperationException($"Digivolution card {digivolutionCardId} was not found.");
+                ?? throw new InvalidGameStateException($"Digivolution card {digivolutionCardId} was not found.");
             var targetCharacter = gameCharacterRepository.Get(targetIds[0])
-                ?? throw new InvalidOperationException($"Target character {targetIds[0]} was not found.");
+                ?? throw new InvalidGameStateException($"Target character {targetIds[0]} was not found.");
 
             if (appliedEffectService.GetAppliedEffectsForCharacter(targetCharacter.CharacterIdentifier, AppliedEffect.CannotDigivolve).Any())
             {
@@ -130,7 +129,7 @@ internal sealed class PuzzleHandlerMockCreation
             && gameCharacterRepository.Get(characterId.Value) is { } character
             && !queryCharacterService.IsTamer(character)
             && (target is null || target(self, cardId, characterId, player, targetAbility)));
-        abilityService.SetValue(abilityId, (_, _, _, _, _) => memoryCost);
+        abilityService.SetValue(abilityId, (_, _, _, _, _, _) => memoryCost);
         abilityService.SetOperation(abilityId, (_, _, _, targetCharacters, _, _, _) =>
         {
             if (targetCharacters.Count() != 1)

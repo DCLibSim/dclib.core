@@ -12,4 +12,5 @@ public delegate int ValueFunc(
     GameCardId? targetCard,
     GameCharacterId? targetCharacter,
     Player? targetPlayer,
-    AbilityId? targetAbility);
+    AbilityId? targetAbility,
+    Reason targetReason);

@@ -2,17 +2,18 @@ namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
 using AbilityStateServices.AppliedEffect;
 using Abstractions.Services.AbilityService;
+using Abstractions.Services.GameMessageService.Types;
+using Abstractions.Types;
 using AtomicActions.Move;
 using BaseQueryServices.Abilities;
-using DCLib.Core.Data;
-using DCLib.Core.Data.Types;
-using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
-using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.Repositories.AbilityRepository;
-using DCLib.Core.Rules.Repositories.GameCharacterRepository;
-using DCLib.Core.Rules.Repositories.GameFieldRepository;
-using DCLib.Core.Rules.Repositories.GameStateRepository;
+using Data;
+using Data.Types;
 using DerivedQueryServices.Cards;
+using Mocking;
+using Rules.Repositories.AbilityRepository;
+using Rules.Repositories.GameCharacterRepository;
+using Rules.Repositories.GameFieldRepository;
+using Rules.Repositories.GameStateRepository;
 using Xunit;
 
 public class AppliedEffectsShould
@@ -70,7 +71,7 @@ public class AppliedEffectsShould
         abilityService.SetAbilityType(cannotDigivolveId, AbilityType.Continuous);
         abilityService.SetEffect(cannotDigivolveId, AppliedEffect.CannotDigivolve);
         abilityService.SetCondition(cannotDigivolveId, (_, _, _, _, _, _, _, _) => cannotDigivolveState.IsActive);
-        abilityService.SetValue(cannotDigivolveId, (_, _, _, _, _) => 1);
+        abilityService.SetValue(cannotDigivolveId, (_, _, _, _, _, _) => 1);
         abilityService.RegisterAbility(cannotDigivolveId, baseCharacterId);
 
         // Advance to Main phase so digivolution action would be available
@@ -176,7 +177,7 @@ public class AppliedEffectsShould
         var cannotDigivolveId = abilityService.CreateAbility(cardIdA);
         abilityService.SetAbilityType(cannotDigivolveId, AbilityType.Continuous);
         abilityService.SetEffect(cannotDigivolveId, AppliedEffect.CannotDigivolve);
-        abilityService.SetValue(cannotDigivolveId, (_, _, _, _, _) => 1);
+        abilityService.SetValue(cannotDigivolveId, (_, _, _, _, _, _) => 1);
         abilityService.RegisterAbility(cannotDigivolveId, characterIdA);
 
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
@@ -245,7 +246,7 @@ public class AppliedEffectsShould
         abilityService.SetAbilityType(firstCannotDigivolveId, AbilityType.Continuous);
         abilityService.SetEffect(firstCannotDigivolveId, AppliedEffect.CannotDigivolve);
         abilityService.SetCondition(firstCannotDigivolveId, (_, _, _, _, _, _, _, _) => firstSource.IsActive);
-        abilityService.SetValue(firstCannotDigivolveId, (_, _, _, _, _) => 1);
+        abilityService.SetValue(firstCannotDigivolveId, (_, _, _, _, _, _) => 1);
         abilityService.RegisterAbility(firstCannotDigivolveId, baseCharacterId);
 
         var secondSource = new ConditionToggle();
@@ -253,7 +254,7 @@ public class AppliedEffectsShould
         abilityService.SetAbilityType(secondCannotDigivolveId, AbilityType.Continuous);
         abilityService.SetEffect(secondCannotDigivolveId, AppliedEffect.CannotDigivolve);
         abilityService.SetCondition(secondCannotDigivolveId, (_, _, _, _, _, _, _, _) => secondSource.IsActive);
-        abilityService.SetValue(secondCannotDigivolveId, (_, _, _, _, _) => 1);
+        abilityService.SetValue(secondCannotDigivolveId, (_, _, _, _, _, _) => 1);
         abilityService.RegisterAbility(secondCannotDigivolveId, baseCharacterId);
 
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
@@ -353,7 +354,7 @@ public class AppliedEffectsShould
         abilityService.SetAbilityType(blockAbilityId, AbilityType.Continuous);
         abilityService.SetEffect(blockAbilityId, AppliedEffect.Block);
         abilityService.SetCondition(blockAbilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetValue(blockAbilityId, (_, _, _, _, _) => 1);
+        abilityService.SetValue(blockAbilityId, (_, _, _, _, _, _) => 1);
         abilityService.RegisterAbility(blockAbilityId, baseCharacterId);
 
         // CannotDigivolve is only active once Block has actually been applied -
@@ -367,7 +368,7 @@ public class AppliedEffectsShould
             (_, _, _, _, _, _, _, _) => appliedEffectService
                 .GetActiveContinuousAbilities()
                 .Any(a => a.AbilityIdentifier == blockAbilityId));
-        abilityService.SetValue(cannotDigivolveId, (_, _, _, _, _) => 1);
+        abilityService.SetValue(cannotDigivolveId, (_, _, _, _, _, _) => 1);
         abilityService.RegisterAbility(cannotDigivolveId, baseCharacterId);
 
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
@@ -442,7 +443,7 @@ public class AppliedEffectsShould
         abilityService.SetAbilityTypeModifier(cannotDigivolveId, AbilityTypeModifier.Field);
         abilityService.SetEffect(cannotDigivolveId, AppliedEffect.CannotDigivolve);
         abilityService.SetCondition(cannotDigivolveId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetValue(cannotDigivolveId, (_, _, _, _, _) => 1);
+        abilityService.SetValue(cannotDigivolveId, (_, _, _, _, _, _) => 1);
         abilityService.RegisterAbility(cannotDigivolveId, targetCharacterId);
 
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
@@ -536,7 +537,7 @@ public class AppliedEffectsShould
         abilityService.SetLocation(copiedAbilityId, Location.BattleArea);
         abilityService.SetEffect(copiedAbilityId, AppliedEffect.CannotDigivolve);
         abilityService.SetCondition(copiedAbilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetValue(copiedAbilityId, (_, _, _, _, _) => 1);
+        abilityService.SetValue(copiedAbilityId, (_, _, _, _, _, _) => 1);
         abilityService.RegisterAbility(copiedAbilityId, copiedSourceCardId);
 
         var registeredCopiedAbility = abilityRepository.GetRegisteredAbilityById(copiedAbilityId)!;
@@ -565,7 +566,7 @@ public class AppliedEffectsShould
         abilityService.SetEffect(copyAbilitiesId, AppliedEffect.DuplicateAsStackAbility);
         abilityService.SetCondition(copyAbilitiesId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(copyAbilitiesId, (_, card, _, _, _) => card == copiedSourceCardId);
-        abilityService.SetValue(copyAbilitiesId, (_, _, _, _, _) => 1);
+        abilityService.SetValue(copyAbilitiesId, (_, _, _, _, _, _) => 1);
         abilityService.RegisterAbility(copyAbilitiesId, copySourceCardId);
 
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
@@ -644,7 +645,7 @@ public class AppliedEffectsShould
         abilityService.SetLocation(grantedAbilityId, Location.BattleArea);
         abilityService.SetEffect(grantedAbilityId, AppliedEffect.CannotDigivolve);
         abilityService.SetCondition(grantedAbilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetValue(grantedAbilityId, (_, _, _, _, _) => 1);
+        abilityService.SetValue(grantedAbilityId, (_, _, _, _, _, _) => 1);
         abilityService.RegisterAbility(grantedAbilityId, targetCardId);
 
         var grantSourceCard = new Card
@@ -681,7 +682,7 @@ public class AppliedEffectsShould
         abilityService.SetEffect(grantAbilityId, AppliedEffect.GrantAbilities);
         abilityService.SetCondition(grantAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(grantAbilityId, (_, _, character, _, _) => character == targetCharacterId);
-        abilityService.SetValue(grantAbilityId, (_, _, _, _, _) => 1);
+        abilityService.SetValue(grantAbilityId, (_, _, _, _, _, _) => 1);
         abilityRepository.SetLabelObject(grantAbilityId, grantedAbilityId.ToGuid());
         abilityService.RegisterAbility(grantAbilityId, grantSourceCharacterId);
 

@@ -16,6 +16,7 @@ using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 
 using DerivedQueryServices.Characters;
+using Mocking;
 using NSubstitute;
 
 public sealed class LinkProcedureShould
@@ -530,7 +531,7 @@ public sealed class LinkProcedureShould
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetEffect(abilityId, effect);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetValue(abilityId, (_, _, _, _, _) => value);
+        abilityService.SetValue(abilityId, (_, _, _, _, _, _) => value);
         abilityService.RegisterAbility(abilityId, sourceCard);
         return abilityId;
     }
@@ -548,7 +549,7 @@ public sealed class LinkProcedureShould
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetEffect(abilityId, effect);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetValue(abilityId, (_, _, _, _, _) => value);
+        abilityService.SetValue(abilityId, (_, _, _, _, _, _) => value);
         abilityService.RegisterAbility(abilityId, characterId);
         return abilityId;
     }

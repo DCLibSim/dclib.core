@@ -1,7 +1,5 @@
 namespace DCLib.Core.Rules.AbilityStateServices.Procedures;
 
-using AtomicActions.Character;
-using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
@@ -165,7 +163,7 @@ internal sealed class ProcedureService : IProcedureService
 
         // TODO: Check immediate abilities for changes in memory cost.
         
-        var cost = ability.Value(ability.AbilityIdentifier, null, null, null, null);
+        var cost = ability.Value(ability.AbilityIdentifier, ability.Handler.AsCard, null, null, null, Reason.None);
         return gameStateRepository.CanPayCost(queryAbilityService.GetHandlerPlayer(ability), cost);
     }
 }

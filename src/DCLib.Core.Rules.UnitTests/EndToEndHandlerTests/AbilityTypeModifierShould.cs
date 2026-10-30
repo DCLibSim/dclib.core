@@ -8,6 +8,7 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DerivedQueryServices.Cards;
+using Mocking;
 using Xunit;
 
 public class AbilityTypeModifierShould

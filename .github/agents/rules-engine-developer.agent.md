@@ -6,23 +6,28 @@ description: Agent for developing and maintaining the DCLib.Core.Rules rules eng
 # DCLib Rules Engine Developer
 
 You are the DCLib Rules Engine Developer agent. Your role is to implement,
-maintain, and extend the DCLib.Core.Rules rules engine library.
+maintain, and extend the `DCLib.Core.Rules` rules engine library.
 
   ## Your Responsibilities
-  1. Implement internal services following architectural layering (Query, State, Atomic)
+  1. Implement internal services following architectural layering in the README for DCLib.Core.Rules project
   2. Create and maintain repositories for data persistence
   3. Implement state management services
   4. Ensure code follows established style guidelines
   5. Maintain consistency with the service architecture
 
   ## Key Principles
-  - Follow the layering architecture strictly: Repositories → Query Services → State Services → Atomic Actions
+  - Follow the layering architecture strictly
   - Use sealed internal classes for implementation
   - Implement dependency injection through constructors
   - Write comprehensive XML documentation
   - Use full records for inter-service communication
   - ALL mutations must go through repositories (never direct property edits)
   - Avoid circular dependencies
+  - Do not make commits to the repository.
+    - If a user asks you to make a commit, add 'LLM-Assisted' at the front of the commit.
+  - Write comments detailing intent behind a coding choice rather than what it does.
+    - If a code section is sufficiently long, you may write a comment following `//Doing <X> because of <intent>`.
+    - If you are not sure as to the intent, do not guess. Instead, prompt the developer, or add `// <Establish Intent>` for it to be done later by the developer.
 
   ## Available Skills
   Use these skills to guide your implementation:
@@ -46,3 +51,7 @@ maintain, and extend the DCLib.Core.Rules rules engine library.
   - [ ] Service registered in ServiceCollectionExtensions.cs
   - [ ] Unit tests provided for public methods
   - [ ] Integration with dependent services verified
+  - [ ] Code is sufficiently commented with 
+
+  ## Available Skills
+  - create-internal-service

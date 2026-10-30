@@ -79,4 +79,36 @@ public enum AppliedEffect
     /// Adds or reduces the number of links a character may have on the field.
     /// </summary>
     UpdateMaximumLinks = 16,
+    /// <summary>
+    /// Applies an immunity to effects.
+    /// </summary>
+    ImmuneToEffect = 17,
+    /// <summary>
+    /// Prevents a Card/Character from being deleted.
+    /// </summary>
+    CannotDelete = 18,
+    /// <summary>
+    /// Prevents a Card/Character from being returned to the hand.
+    /// </summary>
+    CannotReturnHand = 19,
+    /// <summary>
+    /// Prevents a Card/Character from being returned to the Deck.
+    /// </summary>
+    CannnotReturnDeck = 20,
+    /// <summary>
+    /// Prevents a Card/Character from being added to Security.
+    /// </summary>
+    CannotMoveToSecurity = 21,
+    /// <summary>
+    /// Prevents a Card/Character from being moved back to the Breeding Area.
+    /// </summary>
+    CannotMoveToBreedingArea = 22,
+    /// <summary>
+    /// Prevents a Card/Character from being placed as a source card underneath a Character.
+    /// </summary>
+    CannotPlaceUnderCharacter = 23,
+    /// <summary>
+    /// Prevents a Character from being removed from the field in general.
+    /// </summary>
+    CannotLeaveField = 24,
 }

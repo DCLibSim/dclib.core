@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests.Repositories.GameFieldRepositoryTests;
 
+using Abstractions.Exceptions;
 using Abstractions.Models;
 using Abstractions.Types;
 using Rules.Repositories.GameFieldRepository;
@@ -29,7 +30,7 @@ public sealed class AddCharacterShould
         repo.AddPlayerField(player, Array.Empty<GameCard>());
         repo.AddCharacter(player, new GameCharacterId(), Location.BreedingArea);
 
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<InvalidGameStateException>(() =>
             repo.AddCharacter(player, new GameCharacterId(), Location.BreedingArea));
     }
 
@@ -41,7 +42,7 @@ public sealed class AddCharacterShould
 
         repo.AddPlayerField(player, Array.Empty<GameCard>());
 
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<InvalidGameStateException>(() =>
             repo.AddCharacter(player, new GameCharacterId(), Location.Hand));
     }
 }

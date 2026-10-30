@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.DerivedQueryServices.Characters;
 
 using AbilityStateServices.AppliedEffect;
+using Abstractions.Exceptions;
 using Abstractions.Models;
 using Abstractions.Types;
 using Data.Types;
@@ -45,7 +46,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
     public Player GetController(GameCharacter character)
     {
         return gameFieldRepository.GetCharacterController(character.CharacterIdentifier)
-               ?? throw new InvalidOperationException("Character not found or player for character not found.");
+               ?? throw new InvalidGameStateException("Character not found or player for character not found.");
     }
 
     public int GetDp(GameCharacter character)
@@ -59,7 +60,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
         // Check if a new DP value is being created which overrides the existing DP value from the card.
         var createDpEffect = appliedEffectService.GetLastAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.CreateOriginalDp);
         var createDpValue = createDpEffect is not null && createDpEffect.Value is not null
-            ? appliedEffectService.GetAbilityValue(createDpEffect, null, character.CharacterIdentifier, null, null)
+            ? appliedEffectService.GetAbilityValue(createDpEffect, null, character.CharacterIdentifier, null, null, Reason.None)
             : null;
 
         // If the evaluated value is less than 0, or null then we should not use it and just use the card's original DP instead. 
@@ -78,7 +79,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
         // If the changeDpValue is less than 0, then we treat it as having that much original DP.
         var changeDpEffect = appliedEffectService.GetLastAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.ChangeOriginalDp);
         var changeDpValue = changeDpEffect is not null
-            ? appliedEffectService.GetAbilityValue(changeDpEffect, null, character.CharacterIdentifier, null, null)
+            ? appliedEffectService.GetAbilityValue(changeDpEffect, null, character.CharacterIdentifier, null, null, Reason.None)
             : null;
         originalDp = changeDpValue ?? originalDp;
 
@@ -86,7 +87,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
         // Abilities that don't return a value (have a no value function, or return null) should be treated as returning 0.
         var updateDpEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.UpdateDp);
         var total = updateDpEffects
-            .Select(a => appliedEffectService.GetAbilityValue(a, null, character.CharacterIdentifier, null, null) ?? 0)
+            .Select(a => appliedEffectService.GetAbilityValue(a, null, character.CharacterIdentifier, null, null, Reason.None) ?? 0)
             .DefaultIfEmpty(0)
             .Sum();
 
@@ -94,7 +95,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
         var minimumDpEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.SetMinimumDp);
         var minimumDp = minimumDpEffects
             .Select(a => appliedEffectService.GetAbilityValue(
-                a, null, character.CharacterIdentifier, null, null) ?? 0)
+                a, null, character.CharacterIdentifier, null, null, Reason.None) ?? 0)
             .DefaultIfEmpty(0)
             .Max();
 
@@ -112,7 +113,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
 
         var updateLinkEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.UpdateMaximumLinks);
         var updateLinkTotal = updateLinkEffects
-            .Select(a => appliedEffectService.GetAbilityValue(a, null, character.CharacterIdentifier, null, null) ?? 0)
+            .Select(a => appliedEffectService.GetAbilityValue(a, null, character.CharacterIdentifier, null, null, Reason.None) ?? 0)
             .DefaultIfEmpty(0)
             .Sum();
 
@@ -176,7 +177,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
         var addTypeEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.AddCardTypes);
         foreach (var addTypeEffect in addTypeEffects)
         {
-            var evaluatedValue = appliedEffectService.GetAbilityValue(addTypeEffect, null, character.CharacterIdentifier, null, null);
+            var evaluatedValue = appliedEffectService.GetAbilityValue(addTypeEffect, null, character.CharacterIdentifier, null, null, Reason.None);
             if (evaluatedValue.HasValue && ((CardTypes) evaluatedValue.Value & CardTypes.Digimon) != 0)
             {
                 return true;
@@ -207,7 +208,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
         var addTypeEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier, AppliedEffect.AddCardTypes);
         foreach (var addTypeEffect in addTypeEffects)
         {
-            var evaluatedValue = appliedEffectService.GetAbilityValue(addTypeEffect, null, character.CharacterIdentifier, null, null);
+            var evaluatedValue = appliedEffectService.GetAbilityValue(addTypeEffect, null, character.CharacterIdentifier, null, null, Reason.None);
             if (evaluatedValue.HasValue && ((CardTypes) evaluatedValue.Value).HasFlag(CardTypes.Tamer))
             {
                 return true;

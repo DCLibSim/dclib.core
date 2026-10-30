@@ -1,8 +1,8 @@
 namespace DCLib.Core.Rules.GameplayServices.Play;
 
 using System;
-using AbilityActivationService.QuickActivate;
-using DCLib.Core.Rules.AbilityActivationService;
+using AbilityActivationService.Activate;
+using Abstractions.Exceptions;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
@@ -77,7 +77,7 @@ internal sealed class PlayCardService
             
             // Play the card to a location.
             var character = moveZoneService.CreateCharacter(gameCard, reasonPlayer, location ?? Location.BattleArea)
-                ?? throw new InvalidOperationException($"Failed to create character from card {gameCard.GlobalId}.");
+                ?? throw new InvalidGameOperationException($"Failed to create character from card {gameCard.GlobalId}.");
 
             // Increment the cards played by this action.
             targets.Add(character.CharacterIdentifier);

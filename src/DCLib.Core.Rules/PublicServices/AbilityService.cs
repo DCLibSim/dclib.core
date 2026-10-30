@@ -1,7 +1,6 @@
 namespace DCLib.Core.Rules.PublicServices;
 
-using AbilityActivationService;
-using AbilityActivationService.QuickActivate;
+using AbilityActivationService.Activate;
 using Abstractions.Delegates;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService;
@@ -64,6 +63,11 @@ internal sealed class AbilityService : IAbilityService
             });
 
     public void SetReasonModifier(AbilityId abilityId, Reason reasonModifier) => abilityRepository.SetReasonModifier(abilityId, reasonModifier);
+    
+    public void SetResetInformation(AbilityId abilityId, ResetEvent resetEvent, int countdown)
+    {
+        abilityRepository.SetResetInformation(abilityId, new ResetInformation(resetEvent, countdown));
+    }
 
     public void SetTarget(AbilityId abilityId, TargetFunc func) => abilityRepository.SetTarget(abilityId, func);
 

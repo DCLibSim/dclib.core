@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.Repositories.AbilityRepository;
 
+using Abstractions.Exceptions;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
@@ -103,7 +104,7 @@ internal partial class AbilityRepository
                 if (!handler.IsCard)
                 {
                     // TODO: Check whether this should be an error message, warning, or script error instead of a Rules Engine error, or Log Error.
-                    throw new InvalidOperationException($"Cannot register a procedure ability '{abilityId}' to a non-card handler '{handler}'.");
+                    throw new InvalidGameOperationException($"Cannot register a procedure ability '{abilityId}' to a non-card handler '{handler}'.");
                 }
                 
                 digivolveAbilities.Add(registeredAbility);
@@ -125,7 +126,7 @@ internal partial class AbilityRepository
                 if (!handler.IsCard)
                 {
                     // TODO: Check whether this should be an error message, warning, or script error instead of a Rules Engine error, or Log Error.
-                    throw new InvalidOperationException($"Cannot register a security ability '{abilityId}' to a non-card handler '{handler}'.");
+                    throw new InvalidGameOperationException($"Cannot register a security ability '{abilityId}' to a non-card handler '{handler}'.");
                 }
                 
                 securityAbilities.Add(registeredAbility);

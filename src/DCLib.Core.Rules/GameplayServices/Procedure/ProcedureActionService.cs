@@ -53,7 +53,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
         // Pay the memory cost.
         if (payCost)
         {
-            var cost = ability.Value(ability.AbilityIdentifier, null, null, null, null);
+            var cost = ability.Value(ability.AbilityIdentifier, ability.Handler.AsCard, targetCharacter, null, null, Reason.None);
             if (gameStateRepository.CanPayCost(handlerPlayer, cost))
             {
                 memoryService.PayCost(handlerPlayer, cost);

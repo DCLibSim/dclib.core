@@ -8,7 +8,7 @@ using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-
+using Mocking;
 using NSubstitute;
 
 public class ManualAbilityActivationShould

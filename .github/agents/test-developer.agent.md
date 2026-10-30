@@ -15,6 +15,7 @@ through PuzzleHandler based on developer-specified test cases.
   3. Test complete game flows based on specified requirements, not code assumptions
   4. Validate that the implementation matches the developer's stated behavior
   5. Keep tests maintainable, readable, and well-documented
+  6. Write comments for sufficiently long test cases, separating sections. 
 
   ## Critical: Ask First, Test After
   **ALWAYS ask the developer to clarify the test scenario before writing tests.**

@@ -13,6 +13,7 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using Mocking;
 using NSubstitute;
 using Xunit;
 
@@ -267,7 +268,7 @@ public class DigivolutionPlayerActionShould
         var cannotDigivolveId = abilityService.CreateAbility(baseCardId);
         abilityService.SetAbilityType(cannotDigivolveId, AbilityType.Continuous);
         abilityService.SetEffect(cannotDigivolveId, AppliedEffect.CannotDigivolve);
-        abilityService.SetValue(cannotDigivolveId, (_, _, _, _, _) => 1); // Applies "Cannot Digivolve" effect
+        abilityService.SetValue(cannotDigivolveId, (_, _, _, _, _, _) => 1); // Applies "Cannot Digivolve" effect
         abilityService.RegisterAbility(cannotDigivolveId, baseCharacterId);
 
         // The ability itself is otherwise eligible; CannotDigivolve is the only

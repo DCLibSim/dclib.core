@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.BaseQueryServices.Abilities;
 
+using Abstractions.Exceptions;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -114,13 +115,13 @@ internal sealed class QueryAbilityService : IQueryAbilityService
     {
         return abilityRepository.GetRegisteredAbilityById(abilityId)
                ?? abilityRepository.GetAbilityById(abilityId)
-               ?? throw new InvalidOperationException($"Could not find an ability for {abilityId}");
+               ?? throw new InvalidGameStateException($"Could not find an ability for {abilityId}");
     }
     
     public RegisteredAbility GetRegisteredAbilityById(AbilityId abilityId)
     {
         return abilityRepository.GetRegisteredAbilityById(abilityId)
-               ?? throw new InvalidOperationException($"Could not find a registered ability for {abilityId}");
+               ?? throw new InvalidGameStateException($"Could not find a registered ability for {abilityId}");
     }
 
     public Reason GetEventReasonForAbility(RegisteredAbility? reasonAbility)

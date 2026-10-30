@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.BaseQueryServices.Abilities;
 
+using Abstractions.Exceptions;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -42,7 +43,7 @@ internal interface IQueryAbilityService
     /// </summary>
     /// <param name="abilityId">The identifier of the ability.</param>
     /// <returns>The registered ability if it is registered; otherwise the unregistered ability.</returns>
-    /// <exception cref="InvalidOperationException">No ability exists for the identifier.</exception>
+    /// <exception cref="InvalidGameStateException">No ability exists for the identifier.</exception>
     public Ability GetAbilityById(AbilityId abilityId);
 
     /// <summary>
@@ -91,7 +92,7 @@ internal interface IQueryAbilityService
     /// </summary>
     /// <param name="abilityId">The identifier of the ability.</param>
     /// <returns>The registered ability.</returns>
-    /// <exception cref="InvalidOperationException">The ability is not registered.</exception>
+    /// <exception cref="InvalidGameStateException">The ability is not registered.</exception>
     public RegisteredAbility GetRegisteredAbilityById(AbilityId abilityId);
 
     /// <summary>

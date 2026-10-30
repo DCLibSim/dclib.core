@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
 
+using Abstractions.Exceptions;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -52,7 +53,8 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         GameCardId? TargetCard,
         GameCharacterId? TargetCharacter,
         Player? TargetPlayer,
-        AbilityId? TargetAbility);
+        AbilityId? TargetAbility,
+        Reason targetReason);
     private readonly Dictionary<ValueCacheKey, int?> abilityValueCache = new();
 
     public AppliedEffectService(
@@ -79,26 +81,28 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         return previouslyActiveAbilities;
     }
     
-    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCard(GameCardId card, AppliedEffect appliedEffect)
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCard(GameCardId card, params AppliedEffect[] appliedEffects)
     {
         UpdateAppliedEffects();
         return appliedEffectsToCards.TryGetValue(card, out var effects)
             ? effects.Select(abilityRepository.GetRegisteredAbilityById)
                 .OfType<RegisteredAbility>()
-                .Where(ability => ability.Effect == appliedEffect)
+                .Where(ability => appliedEffects.Contains(ability.Effect))
+                .Where(a => IsApplicableDespiteImmunity(a, card))
             : [];
     }
     
-    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCharacter(GameCharacterId character, AppliedEffect appliedEffect)
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCharacter(GameCharacterId character, params AppliedEffect[] appliedEffects)
     {
         UpdateAppliedEffects();
         return appliedEffectsToCharacters.TryGetValue(character, out var effects)
             ? effects.Select(abilityRepository.GetRegisteredAbilityById)
                 .OfType<RegisteredAbility>()
-                .Where(ability => ability.Effect == appliedEffect)
+                .Where(ability => appliedEffects.Contains(ability.Effect))
+                .Where(a => IsApplicableDespiteImmunity(a, character))
             : [];
     }
-    
+
     public IEnumerable<RegisteredAbility> GetAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect)
     {
         UpdateAppliedEffects();
@@ -183,11 +187,17 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         }
     }
 
-    public int? GetAbilityValue(RegisteredAbility ability, GameCardId? targetCard, GameCharacterId? targetCharacter, Player? targetPlayer, AbilityId? targetAbility)
+    public int? GetAbilityValue(
+        RegisteredAbility ability,
+        GameCardId? targetCard,
+        GameCharacterId? targetCharacter,
+        Player? targetPlayer,
+        AbilityId? targetAbility,
+        Reason targetReason)
     {
         // Implemented caching, if the caching is not efficient or causes issues we can swap to a straight run evaluation method.
         // For now the cache is implemented in case a value function calls Game Functions to retrieve other information.
-        var cacheKey = new ValueCacheKey(ability.AbilityIdentifier,  targetCard, targetCharacter, targetPlayer, targetAbility);
+        var cacheKey = new ValueCacheKey(ability.AbilityIdentifier,  targetCard, targetCharacter, targetPlayer, targetAbility, targetReason);
         if (abilityValueCache.TryGetValue(cacheKey, out var value))
         {
             return value;
@@ -199,7 +209,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             return null;
         }
 
-        var evaluatedValue = ability.Value(ability.AbilityIdentifier, targetCard, targetCharacter, targetPlayer, targetAbility);
+        var evaluatedValue = ability.Value(ability.AbilityIdentifier, targetCard, targetCharacter, targetPlayer, targetAbility, targetReason);
         abilityValueCache[cacheKey] = evaluatedValue;
         return evaluatedValue;
     }
@@ -356,7 +366,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             var abilitiesToCopy = cardsToCopyFrom
                 .SelectMany(card => abilityRepository.GetAbilitiesRegisteredToOriginalHandler(card.GlobalId)
                     // If the ability evaluates to null because it has no ability function, then the ability will always be copied.
-                    .Where(a  => (GetAbilityValue(ability, card.GlobalId, handler, null, a.AbilityIdentifier) ?? 1) > 0)
+                    .Where(a  => (GetAbilityValue(ability, card.GlobalId, handler, null, a.AbilityIdentifier, Reason.None) ?? 1) > 0)
                     .Select(a => (Card: card, Ability: a)))
                 .Where(a => (a.Ability.Location & ability.Location & Location.Field) > 0)
                 .Where(a => a.Ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Character))
@@ -492,7 +502,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
             if (!abilityRepository.UnregisterAbility(grantedAbility.AbilityIdentifier))
             {
-                throw new InvalidOperationException($"Could not unregister duplicated ability '{grantedAbility}' before updating its type modifier.");
+                throw new InvalidGameOperationException($"Could not unregister duplicated ability '{grantedAbility}' before updating its type modifier.");
             }
 
             abilityRepository.SetAbilityTypeModifier(grantedAbility.AbilityIdentifier, newTypeModifier.Value);
@@ -525,6 +535,40 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         return abilityRepository.GetContinuousAbilities()
             .Where(ability => IsActive(ability, eventProperties))
             .ToList();
+    }
+
+    private bool IsApplicableDespiteImmunity(RegisteredAbility ability, GameCardId card)
+    {
+        if (ability.Effect is AppliedEffect.ImmuneToEffect || ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Rule))
+        {
+            // If the ability is an immune to effect, or it has the rule modifier always bypasses immunity.
+            // No established ruling covers conflicting immunity effects.
+            // We allow immunity effects to bypass one another to prevent circular dependencies, allowing multiple immunity effects to coexist.
+            return true;
+        }
+
+        // Applied Effects evaluated should inherently be negating-style (prevention) effects, meaning a value of 1 means that it invalidates the ability.
+        // Check that all immunities resolve to 0.
+        var immuneEffectsForCard = GetAppliedEffectsForCard(card, AppliedEffect.ImmuneToEffect);
+        return immuneEffectsForCard.All(a =>
+            GetAbilityValue(a, card, null, null, ability.AbilityIdentifier, Reason.None) is null or 0);
+    }
+
+    private bool IsApplicableDespiteImmunity(RegisteredAbility ability, GameCharacterId character)
+    {
+        if (ability.Effect is AppliedEffect.ImmuneToEffect || ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Rule))
+        {
+            // If the ability is an immune to effect, or it has the rule modifier always bypasses immunity.
+            // No established ruling covers conflicting immunity effects.
+            // We allow immunity effects to bypass one another to prevent circular dependencies, allowing multiple immunity effects to coexist.
+            return true;
+        }
+
+        // Applied Effects evaluated should inherently be negating-style (prevention) effects, meaning a value of 1 means that it invalidates the ability.
+        // Check that all immunities resolve to 0.
+        var immuneEffectsForCard = GetAppliedEffectsForCharacter(character, AppliedEffect.ImmuneToEffect);
+        return immuneEffectsForCard.All(a =>
+            GetAbilityValue(a, null, character, null, ability.AbilityIdentifier, Reason.None) is null or 0);
     }
 
     private void RemoveAppliedEffectsByAbility(RegisteredAbility ability)
