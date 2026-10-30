@@ -31,12 +31,10 @@ using Xunit;
 /// Operation delegates are synchronous today, so nested windows are blocked on with <c>GetResult()</c>.
 /// That is safe here because no player choice is awaited (the mock answers synchronously).
 /// </remarks>
-public class InterruptiveHandlerAccessorsShould
+public class InterruptiveCancelingShould
 {
-    // ---- Whole-event cancel ----
-
     [Fact]
-    public async Task CancelTheWholeEventAndMarkEveryTargetCancelledWhenAnInterruptCancelsTheEvent()
+    public async Task CancelEntireEventShould_MarkEveryTargetCancelled()
     {
         // Scenario (per developer): an interrupt on Deleted cancels the whole deletion, which targets two Digimon.
         // Expected: the call succeeds, the window reports the cancellation, and both targets are marked cancelled.
@@ -54,7 +52,7 @@ public class InterruptiveHandlerAccessorsShould
     }
 
     [Fact]
-    public async Task ReturnFalseWhenCancellingTheWholeEventAgain()
+    public async Task CancelWholeEventShould_ReturnFalse()
     {
         // Scenario (per developer): two interrupts on Deleted both try to cancel the whole deletion.
         // Expected: the first succeeds, the second returns false (it cannot cancel what is already cancelled),
@@ -73,7 +71,7 @@ public class InterruptiveHandlerAccessorsShould
     }
 
     [Fact]
-    public async Task NotCancelTheOuterWindowWhenANestedWindowIsCancelled()
+    public async Task CancelWholeEventShould_NotCancelWhenEventDoesNotMatch()
     {
         // Scenario (per developer): an interrupt on Deleted opens a nested Played window, and an interrupt
         // there cancels Played.
@@ -90,15 +88,13 @@ public class InterruptiveHandlerAccessorsShould
 
         var outerResult = await scenario.Handler.TriggerInterruptiveAbilities(scenario.Event(TriggerEvent.Deleted), CancellationToken.None);
 
-        Assert.Equal(new[] { true }, nestedCancelFlags);
+        Assert.Equal([true], nestedCancelFlags);
         Assert.False(outerResult.CancelAction);
         Assert.Empty(outerResult.CancelledOnCharacters);
     }
 
-    // ---- Per-target cancel ----
-
     [Fact]
-    public async Task CancelOnlyTheNamedCharacterWhenAnInterruptCancelsOneTarget()
+    public async Task CancelInterruptForTargetShould_CancelOnlyNamedCharacter()
     {
         // Scenario (per developer): the deletion targets Digimon A and B, and an interrupt cancels it for A only.
         // Expected: the call succeeds, only A is marked cancelled, and the whole event is not cancelled.
@@ -109,14 +105,14 @@ public class InterruptiveHandlerAccessorsShould
 
         var result = await scenario.Handler.TriggerInterruptiveAbilities(scenario.Event(TriggerEvent.Deleted), CancellationToken.None);
 
-        Assert.Equal(new[] { true }, cancelResults);
+        Assert.Equal([true], cancelResults);
         Assert.False(result.CancelAction);
         Assert.Equivalent(new[] { scenario.CharacterA }, result.CancelledOnCharacters);
         Assert.Empty(result.CancelledOnCards);
     }
 
     [Fact]
-    public async Task CancelOnlyTheNamedCardWhenAnInterruptCancelsOneTarget()
+    public async Task CancelInterruptForTargetShould_CancelOnlyNamedCard()
     {
         // Scenario (per developer): the event targets cards A and B, and an interrupt cancels it for card A only.
         // Expected: the call succeeds, only card A is marked cancelled, and the whole event is not cancelled.
@@ -127,14 +123,14 @@ public class InterruptiveHandlerAccessorsShould
 
         var result = await scenario.Handler.TriggerInterruptiveAbilities(scenario.Event(TriggerEvent.Deleted), CancellationToken.None);
 
-        Assert.Equal(new[] { true }, cancelResults);
+        Assert.Equal([true], cancelResults);
         Assert.False(result.CancelAction);
         Assert.Equivalent(new[] { scenario.CardA }, result.CancelledOnCards);
         Assert.Empty(result.CancelledOnCharacters);
     }
 
     [Fact]
-    public async Task ReturnFalseWhenCancellingTheSameTargetAgain()
+    public async Task CancelInterruptForTarget_ShouldReturnFalseWhenCancelSameTarget()
     {
         // Scenario (per developer): two interrupts both cancel the deletion for Digimon A.
         // Expected: the first succeeds, the second returns false, and A is recorded once.
@@ -147,12 +143,12 @@ public class InterruptiveHandlerAccessorsShould
 
         var result = await scenario.Handler.TriggerInterruptiveAbilities(scenario.Event(TriggerEvent.Deleted), CancellationToken.None);
 
-        Assert.Equal(new[] { true, false }, cancelResults);
+        Assert.Equal([true, false], cancelResults);
         Assert.Equal(1, result.CancelledOnCharacters.Count(id => id.Equals(scenario.CharacterA)));
     }
 
     [Fact]
-    public async Task RecordEachTargetWhenDifferentInterruptsCancelDifferentTargets()
+    public async Task CancelInterruptForTargetShould_CancelMultipleTargets()
     {
         // Scenario (per developer): one interrupt cancels the deletion for A and another cancels it for B.
         // Expected: both calls succeed, both targets are marked cancelled, and the whole event is not cancelled.
@@ -165,13 +161,13 @@ public class InterruptiveHandlerAccessorsShould
 
         var result = await scenario.Handler.TriggerInterruptiveAbilities(scenario.Event(TriggerEvent.Deleted), CancellationToken.None);
 
-        Assert.Equal(new[] { true, true }, cancelResults);
+        Assert.Equal([true, true], cancelResults);
         Assert.False(result.CancelAction);
         Assert.Equivalent(new[] { scenario.CharacterA, scenario.CharacterB }, result.CancelledOnCharacters);
     }
 
     [Fact]
-    public async Task ReturnFalseWhenCancellingATargetAfterTheWholeEventWasCancelled()
+    public async Task CancelTargetShould_ReturnFalseAfterWholeEventCancelled()
     {
         // Scenario (per developer): an interrupt cancels the whole deletion, then another tries to cancel it for A.
         // Expected: the per-target cancel returns false (there is nothing left to cancel), and each target is
@@ -186,14 +182,14 @@ public class InterruptiveHandlerAccessorsShould
 
         var result = await scenario.Handler.TriggerInterruptiveAbilities(scenario.Event(TriggerEvent.Deleted), CancellationToken.None);
 
-        Assert.Equal(new[] { true }, wholeResults);
-        Assert.Equal(new[] { false }, targetResults);
+        Assert.Equal([true], wholeResults);
+        Assert.Equal([false], targetResults);
         Assert.Equal(1, result.CancelledOnCharacters.Count(id => id.Equals(scenario.CharacterA)));
         Assert.Equal(1, result.CancelledOnCharacters.Count(id => id.Equals(scenario.CharacterB)));
     }
 
     [Fact]
-    public async Task CancelTheRemainingTargetsWhenTheWholeEventIsCancelledAfterATargetWas()
+    public async Task CancelWholeEventShould_CancelAllTargets()
     {
         // Scenario (per developer): an interrupt cancels the deletion for A, then another cancels the whole deletion.
         // Expected: both succeed, the whole event is cancelled, and A is recorded once alongside B (no duplicate).
@@ -207,17 +203,15 @@ public class InterruptiveHandlerAccessorsShould
 
         var result = await scenario.Handler.TriggerInterruptiveAbilities(scenario.Event(TriggerEvent.Deleted), CancellationToken.None);
 
-        Assert.Equal(new[] { true }, targetResults);
-        Assert.Equal(new[] { true }, wholeResults);
+        Assert.Equal([true], targetResults);
+        Assert.Equal([true], wholeResults);
         Assert.True(result.CancelAction);
         Assert.Equal(1, result.CancelledOnCharacters.Count(id => id.Equals(scenario.CharacterA)));
         Assert.Equal(1, result.CancelledOnCharacters.Count(id => id.Equals(scenario.CharacterB)));
     }
 
-    // ---- Wrong event, or no window ----
-
     [Fact]
-    public async Task ReturnFalseWhenCancellingADifferentEventThanTheOneInterrupted()
+    public async Task CancelEventsShould_ReturnFalseWhenCancellingDifferentEvent()
     {
         // Scenario (per developer): an interrupt on Deleted tries to cancel Played, for the whole event and for a target.
         // Expected: both calls fail and nothing in the Deleted window is cancelled.
@@ -232,14 +226,14 @@ public class InterruptiveHandlerAccessorsShould
 
         var result = await scenario.Handler.TriggerInterruptiveAbilities(scenario.Event(TriggerEvent.Deleted), CancellationToken.None);
 
-        Assert.Equal(new[] { false, false, false }, cancelResults);
+        Assert.Equal([false, false, false], cancelResults);
         Assert.False(result.CancelAction);
         Assert.Empty(result.CancelledOnCharacters);
         Assert.Empty(result.CancelledOnCards);
     }
 
     [Fact]
-    public void ReturnFalseWithoutThrowingWhenNoWindowIsOpen()
+    public void CancelEventMethodsShould_ReturnFalseWhenNoWindowOpen()
     {
         // Scenario (per developer): the accessors are called while no interrupt window is open.
         // Expected: all return false. They must not throw on the empty window stack.
@@ -251,10 +245,8 @@ public class InterruptiveHandlerAccessorsShould
         Assert.False(scenario.Handler.ReducePaidCost(TriggerEvent.Played, 1));
     }
 
-    // ---- Cost reduction ----
-
     [Fact]
-    public async Task AccumulateReductionsFromEveryInterruptInTheSameWindow()
+    public async Task ReduceMemoryCostShould_AccumulateReductions()
     {
         // Scenario (per developer): two interrupts on Played reduce the paid cost by 1 and by 2.
         // Expected: both succeed and the returned information reports a total reduction of 3.
@@ -267,7 +259,7 @@ public class InterruptiveHandlerAccessorsShould
 
         var result = await scenario.Handler.TriggerInterruptiveAbilities(scenario.Event(TriggerEvent.Played), CancellationToken.None);
 
-        Assert.Equal(new[] { true, true }, reduceResults);
+        Assert.Equal([true, true], reduceResults);
         Assert.Equal(3, result.ReducePaidCost);
     }
 
