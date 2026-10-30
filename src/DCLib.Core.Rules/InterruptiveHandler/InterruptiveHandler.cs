@@ -19,6 +19,22 @@ internal interface IInterruptiveHandler
     /// <param name="eventToCancel">The event we are intending to cancel.</param>
     /// <returns>If the event was successfully cancelled.</returns>
     public bool CancelInterruptingEvent(TriggerEvent eventToCancel);
+
+    /// <summary>
+    /// Cancels the targeting of a card during an interruption.
+    /// </summary>
+    /// <param name="eventToCancel">The event we are intending to cancel.</param>
+    /// <param name="gameCardId">The card we're cancelling for.</param>
+    /// <returns>If the event for the card was cancelled.</returns>
+    public bool CancelInterruptingEventForTarget(TriggerEvent eventToCancel, GameCardId gameCardId);
+    
+    /// <summary>
+    /// Cancels the targeting of a character during an interruption.
+    /// </summary>
+    /// <param name="eventToCancel">The event we are intending to cancel.</param>
+    /// <param name="gameCharacterId">The character we're cancelling for.</param>
+    /// <returns>If the event for the character was cancelled.</returns>
+    public bool CancelInterruptingEventForTarget(TriggerEvent eventToCancel, GameCharacterId gameCharacterId);
     
     /// <summary>
     /// Reduce the paid memory cost of an event.
