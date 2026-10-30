@@ -10,6 +10,8 @@
     <None Include="..\..\LICENSE" />
     <None Include="..\..\.github\**\*" Link="/github/%(RecursiveDir)/%(Filename)%(Extension)" />
     <None Include="..\..\*.md" />
+    <None Include="..\Directory.Build.props" />
+    <None Include="..\Directory.Packages.props" />
   </ItemGroup>
 
 </Project>

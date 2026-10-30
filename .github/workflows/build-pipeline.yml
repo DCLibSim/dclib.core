@@ -1,3 +1,4 @@
+
 name: Build Validation
 
 on:
@@ -11,30 +12,49 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v2
-      
-    - name: Setup .NET Core
-      uses: actions/setup-dotnet@v2
-      with:
-        dotnet-version: '10.0.x'
-        
-    - name: Restore dependencies
-      run: dotnet restore
-      working-directory: src/
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-    - name: Build the project
-      run: >
-        dotnet build
-        --configuration Release
-        --no-restore
-        /p:TreatWarningsAsErrors=true
-      working-directory: src/
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
 
-    - name: Run tests
-      run: >
-        dotnet test
-        --configuration Release
-        --no-build
-        --verbosity normal
-      working-directory: src/
+      - name: Restore dependencies
+        run: dotnet restore
+        working-directory: src/
+
+      - name: Build the project
+        run: >
+          dotnet build
+          --configuration Release
+          --no-restore
+          /p:TreatWarningsAsErrors=true
+        working-directory: src/
+
+      - name: Run tests
+        run: >
+          dotnet test
+          --configuration Release
+          --no-build
+          --verbosity normal
+        working-directory: src/
+
+      - name: Pack NuGet package
+        # Only publish a NuGet Package if this is a commit made to main.
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: >
+          dotnet pack PATH_TO_LIBRARY_CSPROJ
+          --configuration Release
+          --no-build
+          --output ./artifacts
+        working-directory: src/
+
+      - name: Upload NuGet artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-package
+          path: src/artifacts/*.nupkg
+          if-no-files-found: error
+          retention-days: 7

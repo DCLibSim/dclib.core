@@ -262,7 +262,7 @@ public sealed class PuzzleHandler
                     // TODO: Replace with card query service.
                     if (revealedSecurityCard.CardData.CardType.HasFlag(CardTypes.Digimon))
                     {
-                        attackService.PerformSecurityBattle(attacker, revealedSecurityCard);
+                        await attackService.PerformSecurityBattle(attacker, revealedSecurityCard, cancellationToken);
                     }
                     
                     // Trash the security card after the battle has concluded.
