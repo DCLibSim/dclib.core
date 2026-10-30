@@ -1,13 +1,13 @@
-namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
+namespace DCLib.Core.Rules.UnitTests.Services;
 
-using Abstractions.Models;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
+using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.InterruptiveHandler;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
-using Mocking;
+using DCLib.Core.Rules.UnitTests.EndToEndHandlerTests.Mocking;
 using NSubstitute;
 using Xunit;
 
