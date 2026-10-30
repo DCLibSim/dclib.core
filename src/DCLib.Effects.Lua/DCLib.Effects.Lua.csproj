@@ -8,4 +8,9 @@
     <ProjectReference Include="..\DCLib.Core.Rules.Abstractions\DCLib.Core.Rules.Abstractions.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="LuaCSharp" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
 </Project>
