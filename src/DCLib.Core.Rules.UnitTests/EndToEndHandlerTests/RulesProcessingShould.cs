@@ -310,7 +310,7 @@ public class RulesProcessingShould
             observedDeletionEvents);
 
         var effectAbilityId = abilityService.CreateAbility(effectCardId);
-        abilityService.SetAbilityType(effectAbilityId, AbilityType.Activated);
+        abilityService.SetAbilityType(effectAbilityId, AbilityType.Manual);
         abilityService.SetLocation(effectAbilityId, Location.BattleArea);
         abilityService.SetActivation(effectAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetOperation(effectAbilityId, (_, _, _, _, _, _, _) =>
@@ -338,7 +338,7 @@ public class RulesProcessingShould
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<IGameStateAction>>(),
                 Arg.Any<CancellationToken>())
-            .Returns(new ActivateAbilityAction(effectAbilityId));
+            .Returns(new ManualAbilityAction(effectAbilityId));
         setup.MockGameMessageService
             .ChooseAbility(
                 Arg.Any<Player>(),

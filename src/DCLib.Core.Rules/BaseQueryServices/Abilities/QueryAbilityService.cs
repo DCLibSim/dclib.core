@@ -271,6 +271,32 @@ internal sealed class QueryAbilityService : IQueryAbilityService
         }
     }
 
+    public bool IsMandatory(RegisteredAbility ability, EventProperties? eventProperties = null)
+    {
+        var isMandatoryByDefault = !ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Optional);
+        if (isMandatoryByDefault)
+        {
+            return true;
+        }
+
+        if (ability.MandatoryWhen is null)
+        {
+            // If there is no override function, then it is always optional.
+            return false;
+        }
+        
+        // Execute the overriding function, if it returns true then it overrides 
+        return ability.MandatoryWhen(
+            ability.AbilityIdentifier,
+            GetHandlerPlayer(ability),
+            eventProperties?.TargetCards ?? [],
+            eventProperties?.TargetCharacters ?? [],
+            eventProperties?.TargetPlayer,
+            eventProperties?.TriggerEvent,
+            eventProperties?.ReasonAbility,
+            eventProperties?.ReasonPlayer);
+    }
+
     public bool IsSatisfyCondition(RegisteredAbility ability, EventProperties? eventProperties = null)
     {
         // Checks that the condition is satisfied, or that there is no condition as part of the ability.

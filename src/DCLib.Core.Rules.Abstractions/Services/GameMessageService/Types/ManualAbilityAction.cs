@@ -3,10 +3,10 @@
 using Models;
 
 /// <summary>
-/// An action that defines an Ability that the player can activate in an open game state.
+/// An action that defines an Ability that the player can activate in an open game state (Main Phase).
 /// </summary>
 /// <param name="AbilityId">The ability that the player can activate.</param>
-public sealed record ActivateAbilityAction(AbilityId AbilityId) : IGameStateAction
+public sealed record ManualAbilityAction(AbilityId AbilityId) : IGameStateAction
 {
     /// <inheritdoc/>
     public GameStateActionType ActionType { get; init; } = GameStateActionType.Procedure;

@@ -96,7 +96,7 @@ internal partial class AbilityRepository
             case AbilityType.Continuous:
                 continuousAbilities.Remove(registered);  
                 break;
-            case AbilityType.Activated:
+            case AbilityType.Manual:
                 activatedAbilities.Remove(registered);  
                 break;
             case AbilityType.Triggered:
@@ -129,7 +129,7 @@ internal partial class AbilityRepository
             case AbilityType.Continuous:
                 continuousAbilities.Add(registered);
                 break;
-            case AbilityType.Activated:
+            case AbilityType.Manual:
                 activatedAbilities.Add(registered);
                 break;
             case AbilityType.Triggered:
@@ -438,13 +438,13 @@ internal partial class AbilityRepository
         ability?.Operation = value;
     }
 
-    public OptionalOverrideFunc? GetOptionalOverride(AbilityId abilityId)
-        => ResolveAbility(abilityId)?.OptionalOverride;
+    public ConditionFunc? GetMandatoryWhen(AbilityId abilityId)
+        => ResolveAbility(abilityId)?.MandatoryWhen;
 
-    public void SetOperationalOverride(AbilityId abilityId, OptionalOverrideFunc value)
+    public void SetMandatoryWhen(AbilityId abilityId, ConditionFunc value)
     {
         var ability = ResolveAbility(abilityId);
-        ability?.OptionalOverride = value;
+        ability?.MandatoryWhen = value;
     }
     
     public TargetFunc? GetTarget(AbilityId abilityId)

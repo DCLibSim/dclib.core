@@ -109,7 +109,7 @@ internal partial class AbilityRepository
                 
                 digivolveAbilities.Add(registeredAbility);
                 break;
-            case AbilityType.Activated:
+            case AbilityType.Manual:
                 activatedAbilities.Add(registeredAbility);
                 break;
             case AbilityType.Triggered:
@@ -263,7 +263,7 @@ internal partial class AbilityRepository
         return ability.AbilityType switch
         {
             AbilityType.Continuous => continuousAbilities.Remove(ability),
-            AbilityType.Activated => activatedAbilities.Remove(ability),
+            AbilityType.Manual => activatedAbilities.Remove(ability),
             AbilityType.Triggered => triggeredAbilities.Remove(ability),
             AbilityType.Immediate => immediateAbilities.Remove(ability),
             AbilityType.Procedure => digivolveAbilities.Remove(ability),

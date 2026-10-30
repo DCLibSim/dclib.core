@@ -206,7 +206,7 @@ public sealed class PuzzleHandler
                     return true;
                 }
                 
-                attackService.PerformBattle(attacker, attackTarget);
+                await attackService.PerformBattle(attacker, attackTarget, cancellationToken);
                 attackService.ProceedToPiercingCheck();
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
@@ -316,8 +316,8 @@ public sealed class PuzzleHandler
                 playerActionService.PlayCard(turnPlayer, playCard);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
-            case ActivateAbilityAction activateAbilityAction:
-                playerActionService.ActivateManualAbility(activateAbilityAction.AbilityId);
+            case ManualAbilityAction activateAbilityAction:
+                await playerActionService.ActivateManualAbility(activateAbilityAction.AbilityId, cancellationToken);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
             case AttackAction attackAbilityAction:

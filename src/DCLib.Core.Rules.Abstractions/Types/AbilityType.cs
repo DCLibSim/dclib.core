@@ -18,7 +18,7 @@ public enum AbilityType
     /// <summary>
     /// An ability that can be activated during the Main Phase as long as the activation condition is met.
     /// </summary>
-    Activated = 2,
+    Manual = 2,
     /// <summary>
     /// An ability that gets triggered before it can be chosen for activation.
     /// It can only be activated if there is no currently resolving action.
@@ -36,7 +36,7 @@ public enum AbilityType
     Procedure = 5,
     /// <summary>
     /// A counter ability that a player may choose to manually activate during the [Counter] timing of the attack.
-    /// This is most similar to a <see cref="Activated"/>, but is activated in the attack and not the Main Phase,
+    /// This is most similar to a <see cref="Manual"/>, but is activated in the attack and not the Main Phase,
     /// and only 1 [Counter] ability can be activated during one attack.
     /// </summary>
     Counter = 6,

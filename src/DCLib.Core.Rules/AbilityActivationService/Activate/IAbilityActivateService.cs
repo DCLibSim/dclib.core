@@ -15,12 +15,13 @@ internal interface IAbilityActivateService
     /// </summary>
     /// <param name="ability">The ability to activate.</param>
     /// <param name="properties">Event properties (targets, trigger event, reason) to pass into the ability, if any.</param>
+    /// <param name="cancellationToken">Token used to cancel the player's choice.</param>
     /// <returns>
     /// <c>true</c> if the ability's <c>Operation</c> was run; <c>false</c> if the ability could not be
     /// activated or has no <c>Operation</c>.
     /// </returns>
     /// <exception cref="ArgumentOutOfRangeException">The ability's type cannot be activated.</exception>
-    public bool ActivateAbility(RegisteredAbility ability, EventProperties? properties = null);
+    public Task<bool> ActivateAbility(RegisteredAbility ability, EventProperties? properties = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Asks the player to activate all abilities in the list in any order.

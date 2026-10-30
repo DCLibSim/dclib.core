@@ -54,7 +54,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         GameCharacterId? TargetCharacter,
         Player? TargetPlayer,
         AbilityId? TargetAbility,
-        Reason targetReason);
+        Reason TargetReason);
     private readonly Dictionary<ValueCacheKey, int?> abilityValueCache = new();
 
     public AppliedEffectService(
@@ -362,7 +362,6 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             
             // Get all abilities from the target cards with the 'Character' modifier and registered to those cards.
             // These abilities should be changed to have no modifier, and be registered to the character.
-            // TODO: Get all abilities from the ability repository based on the conditions.
             var abilitiesToCopy = cardsToCopyFrom
                 .SelectMany(card => abilityRepository.GetAbilitiesRegisteredToOriginalHandler(card.GlobalId)
                     // If the ability evaluates to null because it has no ability function, then the ability will always be copied.
@@ -443,9 +442,13 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                     character.CharacterIdentifier,
                     null,
                     null));
+
+            var abilityToCopy = new AbilityId(ability.LabelObject);
+            if (abilityRepository.GetAbilityById(abilityToCopy) == null)
+            {
+                throw new InvalidGameStateException($"Ability '{abilityToCopy}' was not found.");
+            }
             
-            // TODO: Replace this placeholder, by using the Ability's Label Object instead.
-            var abilityToCopy = new AbilityId();
             foreach (var character in characters)
             {
                 RegisterOrReactivateAbility(character.CharacterIdentifier, abilityToCopy);

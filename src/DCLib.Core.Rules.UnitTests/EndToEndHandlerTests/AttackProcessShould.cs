@@ -73,7 +73,7 @@ public sealed class AttackProcessShould
         // Activating Ability.
         var activatorEffectRuns = new Counter();
         var activatorAbilityId = abilityService.CreateAbility(cardId);
-        abilityService.SetAbilityType(activatorAbilityId, AbilityType.Activated);
+        abilityService.SetAbilityType(activatorAbilityId, AbilityType.Manual);
         abilityService.SetAbilityTypeModifier(activatorAbilityId, AbilityTypeModifier.Character);
         abilityService.SetLocation(activatorAbilityId, Location.BattleArea);
         abilityService.SetOperation(
@@ -94,7 +94,7 @@ public sealed class AttackProcessShould
             .Returns(callInfo =>
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
-                return actions.OfType<ActivateAbilityAction>()
+                return actions.OfType<ManualAbilityAction>()
                            .FirstOrDefault(action => action.AbilityId == activatorAbilityId) as IGameStateAction
                        ?? new PassTurnAction();
             });

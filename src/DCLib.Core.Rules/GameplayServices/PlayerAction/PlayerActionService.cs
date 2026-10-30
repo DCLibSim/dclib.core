@@ -62,11 +62,10 @@ internal sealed class PlayerActionService
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
-    public bool ActivateManualAbility(AbilityId abilityId)
+    public Task<bool> ActivateManualAbility(AbilityId abilityId, CancellationToken cancellationToken = default)
     {
         var ability = queryAbilityService.GetRegisteredAbilityById(abilityId);
-        var result = abilityActivateService.ActivateAbility(ability);
-        return result;
+        return abilityActivateService.ActivateAbility(ability, null, cancellationToken);
     }
 
     public bool ActivateTriggeredAbility(AbilityId abilityId)
@@ -128,7 +127,7 @@ internal sealed class PlayerActionService
         
         // Get list of abilities that can be activated in the main phase.
         var manualAbilities = manualAbilityService.GetActiveManualAbilities(player);
-        var manualAbiilityActions = manualAbilities.Select(a => new ActivateAbilityAction(a.AbilityIdentifier));
+        var manualAbiilityActions = manualAbilities.Select(a => new ManualAbilityAction(a.AbilityIdentifier));
         
         return [new PassTurnAction(), ..playableCards, ..procedures, ..manualAbiilityActions];
     }

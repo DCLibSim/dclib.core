@@ -60,7 +60,7 @@ public class ActivationCountResetShould
 
         // A manual ability capped at 1 activation per turn.
         var abilityId = abilityRepository.CreateAbility(baseCardId);
-        abilityRepository.SetAbilityType(abilityId, AbilityType.Activated);
+        abilityRepository.SetAbilityType(abilityId, AbilityType.Manual);
         abilityRepository.SetEffect(abilityId, AppliedEffect.None);
         abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityRepository.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
@@ -78,7 +78,7 @@ public class ActivationCountResetShould
             .Returns(callInfo =>
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
-                var activateAction = actions.OfType<ActivateAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId);
+                var activateAction = actions.OfType<ManualAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId);
                 return activateAction ?? actions.First();
             });
 
@@ -295,7 +295,7 @@ public class ActivationCountResetShould
 
         // Registered to the card, not the character, with the Character ability type modifier.
         var abilityId = abilityRepository.CreateAbility(cardId);
-        abilityRepository.SetAbilityType(abilityId, AbilityType.Activated);
+        abilityRepository.SetAbilityType(abilityId, AbilityType.Manual);
         abilityRepository.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Character);
         abilityRepository.SetEffect(abilityId, AppliedEffect.None);
         abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
@@ -314,7 +314,7 @@ public class ActivationCountResetShould
             .Returns(callInfo =>
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
-                var activateAction = actions.OfType<ActivateAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId);
+                var activateAction = actions.OfType<ManualAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId);
                 return activateAction ?? actions.First();
             });
 
