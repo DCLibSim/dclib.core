@@ -143,9 +143,10 @@ public class Ability
     /// </summary>
     /// <remarks>
     /// Used in particular by effects that reduce memory cost, because if they were required for evaluating a legality pre-checks it is no longer optional.
-    /// Also, used for abilities that don't become mandatory until a specific condition is met (e.g. BT27 Dantemon, and BT26 Bacchusmon). 
+    /// Also, used for abilities that don't become mandatory until a specific condition is met (e.g. BT27 Dantemon, and BT26 Bacchusmon).
+    /// Re-use ConditionFunc, as it should be able to check against the event being performed. 
     /// </remarks>
-    public MandatoryWhenFunc? MandatoryWhen { get; set; }
+    public ConditionFunc? MandatoryWhen { get; set; }
 
     /// <summary>
     /// Used by continuous abilities to check if applies to a specific card, character, player, or ability.

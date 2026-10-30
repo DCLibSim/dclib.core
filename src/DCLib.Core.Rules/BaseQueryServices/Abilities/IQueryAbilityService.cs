@@ -108,6 +108,14 @@ internal interface IQueryAbilityService
     /// <param name="ability">An ability that has already been registered to the repository.</param>
     /// <returns><see langword="true"/> if the handler is in the correct location; otherwise <see langword="false"/>.</returns>
     public bool IsHandlerInLocation(RegisteredAbility ability);
+    
+    /// <summary>
+    /// Checks whether an ability is mandatory.
+    /// </summary>
+    /// <param name="ability">The ability that we want to check.</param>
+    /// <param name="eventProperties">As it's generally used within a trigger-stack, check the event properties.</param>
+    /// <returns>If the ability is mandatory.</returns>
+    public bool IsMandatory(RegisteredAbility ability, EventProperties? eventProperties = null);
 
     /// <summary>
     /// Checks whether an ability's condition is satisfied.

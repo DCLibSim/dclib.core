@@ -438,10 +438,10 @@ internal partial class AbilityRepository
         ability?.Operation = value;
     }
 
-    public MandatoryWhenFunc? GetMandatoryWhen(AbilityId abilityId)
+    public ConditionFunc? GetMandatoryWhen(AbilityId abilityId)
         => ResolveAbility(abilityId)?.MandatoryWhen;
 
-    public void SetMandatoryWhen(AbilityId abilityId, MandatoryWhenFunc value)
+    public void SetMandatoryWhen(AbilityId abilityId, ConditionFunc value)
     {
         var ability = ResolveAbility(abilityId);
         ability?.MandatoryWhen = value;

@@ -242,7 +242,7 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The operational override function, or null if not set.</returns>
-    public MandatoryWhenFunc? GetMandatoryWhen(AbilityId abilityId);
+    public ConditionFunc? GetMandatoryWhen(AbilityId abilityId);
 
     /// <summary>
     /// Gets all procedure condition abilities in the repository.
@@ -535,7 +535,7 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The operational override function to set.</param>
     /// <remarks>As effects cannot analyse the operation for checking conditions, this is generally not mutating the game state.</remarks>
-    public void SetMandatoryWhen(AbilityId abilityId, MandatoryWhenFunc value);
+    public void SetMandatoryWhen(AbilityId abilityId, ConditionFunc value);
 
     /// <summary>
     /// Sets the properties for the specified ability.
