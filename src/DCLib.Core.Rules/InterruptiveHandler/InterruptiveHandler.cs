@@ -55,6 +55,8 @@ internal interface IInterruptiveHandler
 
 internal sealed class InterruptiveHandler : IInterruptiveHandler
 {
+    private const int MaximumInterruptiveWindows = 50;
+    
     private readonly IAbilityActivateService abilityActivateService;
     private readonly IAbilityRepository abilityRepository;
     private readonly IGameStateRepository gameStateRepository;
@@ -139,6 +141,14 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
 
     public async Task<InterruptInformation> TriggerInterruptiveAbilities(EventProperties eventProperties, CancellationToken cancellationToken)
     {
+        if (interruptData.Count == MaximumInterruptiveWindows)
+        {
+            // In the special case, where there are 50 immediate abilities interrupting each other, we should limit it to 50 to avoid
+            // a memory overflow or leak.
+            // As this is not a game state error or exception, we should silently fail here instead of throw an exception.
+            return new InterruptInformation(eventProperties.TriggerEvent);
+        }
+        
         var triggerEvent = eventProperties.TriggerEvent;
         
         // We need to push the interrupt data to the stack, so that it can be modified while activating this layer's interrupting abilities.
