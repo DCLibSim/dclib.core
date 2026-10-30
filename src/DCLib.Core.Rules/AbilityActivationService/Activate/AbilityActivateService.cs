@@ -244,6 +244,6 @@ internal sealed class AbilityActivateService : IAbilityActivateService
 
     private bool IsActivatableAbilityType(AbilityType abilityType)
     {
-        return abilityType is AbilityType.Activated or AbilityType.Triggered or AbilityType.Counter or AbilityType.Immediate or AbilityType.Security;
+        return abilityType is AbilityType.Manual or AbilityType.Triggered or AbilityType.Counter or AbilityType.Immediate or AbilityType.Security;
     }
 }

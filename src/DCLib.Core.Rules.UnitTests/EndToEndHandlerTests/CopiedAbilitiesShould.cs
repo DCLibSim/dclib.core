@@ -80,7 +80,7 @@ public class CopiedAbilitiesShould
         Assert.Equal(copiedFromCardId, Assert.Single(characterRepository.Get(copySourceCharacterId)!.DigivolutionCards));
 
         var copiedAbilityId = abilityService.CreateAbility(copiedFromCardId);
-        abilityService.SetAbilityType(copiedAbilityId, AbilityType.Activated);
+        abilityService.SetAbilityType(copiedAbilityId, AbilityType.Manual);
         abilityService.SetAbilityTypeModifier(copiedAbilityId, AbilityTypeModifier.Character);
         abilityService.SetLocation(copiedAbilityId, Location.BattleArea);
         abilityService.SetCondition(copiedAbilityId, (_, _, _, _, _, _, _, _) => true);
@@ -1023,7 +1023,7 @@ public class CopiedAbilitiesShould
         Action operation)
     {
         var abilityId = abilityService.CreateAbility(sourceCardId);
-        abilityService.SetAbilityType(abilityId, AbilityType.Activated);
+        abilityService.SetAbilityType(abilityId, AbilityType.Manual);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Character);
         abilityService.SetLocation(abilityId, Location.Field);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);

@@ -102,7 +102,7 @@ public class OnDeletionTriggerShould
         // Activating Ability.
         var activatorEffectRuns = new Counter();
         var activatorAbilityId = abilityRepository.CreateAbility(cardId);
-        abilityRepository.SetAbilityType(activatorAbilityId, AbilityType.Activated);
+        abilityRepository.SetAbilityType(activatorAbilityId, AbilityType.Manual);
         abilityRepository.SetAbilityTypeModifier(activatorAbilityId, AbilityTypeModifier.Character);
         abilityRepository.SetLocation(activatorAbilityId, Location.BattleArea);
         abilityRepository.SetOperation(

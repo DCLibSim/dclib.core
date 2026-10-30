@@ -34,7 +34,7 @@ public sealed class AddAbilityShould
         repository.AddAbility(new Ability
         {
             AbilityIdentifier = abilityId,
-            AbilityType = AbilityType.Activated,
+            AbilityType = AbilityType.Manual,
             Source = new GameCardId(),
             OriginalSource = new GameCardId(),
             Handler = new GameCharacterId(),

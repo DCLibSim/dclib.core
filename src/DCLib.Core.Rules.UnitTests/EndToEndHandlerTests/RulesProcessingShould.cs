@@ -310,7 +310,7 @@ public class RulesProcessingShould
             observedDeletionEvents);
 
         var effectAbilityId = abilityService.CreateAbility(effectCardId);
-        abilityService.SetAbilityType(effectAbilityId, AbilityType.Activated);
+        abilityService.SetAbilityType(effectAbilityId, AbilityType.Manual);
         abilityService.SetLocation(effectAbilityId, Location.BattleArea);
         abilityService.SetActivation(effectAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetOperation(effectAbilityId, (_, _, _, _, _, _, _) =>

@@ -39,7 +39,7 @@ public class ManualAbilityActivationShould
         // Create activated ability registered to the character
         var activated = false;
         var abilityId = abilityService.CreateAbility(topCard);
-        abilityService.SetAbilityType(abilityId, AbilityType.Activated);
+        abilityService.SetAbilityType(abilityId, AbilityType.Manual);
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => activated = true);
         abilityService.RegisterAbility(abilityId, characterId);
@@ -104,7 +104,7 @@ public class ManualAbilityActivationShould
 
         // Ability is registered to the under-card but has CharacterFromCard.Inherited modifier
         var abilityId = abilityService.CreateAbility(underCard);
-        abilityService.SetAbilityType(abilityId, AbilityType.Activated);
+        abilityService.SetAbilityType(abilityId, AbilityType.Manual);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Inherited);
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) => gameStateRepository.AddMemory(player, 4));
@@ -168,7 +168,7 @@ public class ManualAbilityActivationShould
         characterRepository.AddLinkedCard(characterId, linkedCard);
 
         var abilityId = abilityService.CreateAbility(linkedCard);
-        abilityService.SetAbilityType(abilityId, AbilityType.Activated);
+        abilityService.SetAbilityType(abilityId, AbilityType.Manual);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Link);
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) => gameStateRepository.AddMemory(player, 5));
@@ -220,7 +220,7 @@ public class ManualAbilityActivationShould
 
         var activated = false;
         var abilityId = abilityService.CreateAbility(topCard);
-        abilityService.SetAbilityType(abilityId, AbilityType.Activated);
+        abilityService.SetAbilityType(abilityId, AbilityType.Manual);
         // Set Condition to false - manual offering currently respects Condition
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => false);
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
@@ -271,7 +271,7 @@ public class ManualAbilityActivationShould
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), topCard, Location.BattleArea);
 
         var abilityId = abilityService.CreateAbility(topCard);
-        abilityService.SetAbilityType(abilityId, AbilityType.Activated);
+        abilityService.SetAbilityType(abilityId, AbilityType.Manual);
         // Do NOT set Activation (defaults to a predicate that returns true)
         abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) => setup.GetRequiredService<IGameStateRepository>().AddMemory(player, 7));
         abilityService.RegisterAbility(abilityId, characterId);
@@ -307,7 +307,7 @@ public class ManualAbilityActivationShould
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), topCard, Location.BattleArea);
 
         var abilityId = abilityService.CreateAbility(topCard);
-        abilityService.SetAbilityType(abilityId, AbilityType.Activated);
+        abilityService.SetAbilityType(abilityId, AbilityType.Manual);
         // Activation explicitly returns false - offering should still include the ability
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => false);
         abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) => gameStateRepository.AddMemory(player, 9));
