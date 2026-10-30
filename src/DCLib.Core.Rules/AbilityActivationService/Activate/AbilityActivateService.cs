@@ -166,7 +166,8 @@ internal sealed class AbilityActivateService : IAbilityActivateService
 
         // Check the ability's handler is in its correct location.
         // It should not check its condition, as direct activation will skip the trigger condition check.
-        // TODO: Check whether this should be removed, after securing tests for "Activate [Security], and Activate [On Deletion] abilities".
+        // [Security] and [On Deletion] effects should have a Location value of Location.AllZones to allow them to work when self-deleting or self-removing.
+        // So this should not affect force activating these abilities.
         if (!queryAbilityService.IsHandlerInLocation(ability))
         {
             return false;
