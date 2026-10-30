@@ -7,7 +7,7 @@ using Types;
 /// A method that is called to evaluate if an optional ability should be treated as mandatory instead.
 /// Used specifically by abilities that reduce memory costs, and were required for the legality pre-check of digivolving/playing a card.
 /// </summary>
-public delegate bool OptionalOverrideFunc(
+public delegate bool MandatoryWhenFunc(
     AbilityId self,
     GameCardId? targetCard,
     GameCharacterId? targetCharacter,

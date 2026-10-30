@@ -438,13 +438,13 @@ internal partial class AbilityRepository
         ability?.Operation = value;
     }
 
-    public OptionalOverrideFunc? GetOptionalOverride(AbilityId abilityId)
-        => ResolveAbility(abilityId)?.OptionalOverride;
+    public MandatoryWhenFunc? GetMandatoryWhen(AbilityId abilityId)
+        => ResolveAbility(abilityId)?.MandatoryWhen;
 
-    public void SetOperationalOverride(AbilityId abilityId, OptionalOverrideFunc value)
+    public void SetMandatoryWhen(AbilityId abilityId, MandatoryWhenFunc value)
     {
         var ability = ResolveAbility(abilityId);
-        ability?.OptionalOverride = value;
+        ability?.MandatoryWhen = value;
     }
     
     public TargetFunc? GetTarget(AbilityId abilityId)
