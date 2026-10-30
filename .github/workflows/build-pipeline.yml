@@ -28,7 +28,7 @@ jobs:
         dotnet build
         --configuration Release
         --no-restore
-        /p:TreatWarningsAsErrors
+        /p:TreatWarningsAsErrors=true
       working-directory: src/
 
     - name: Run tests

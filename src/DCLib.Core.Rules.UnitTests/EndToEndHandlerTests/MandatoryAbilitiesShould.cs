@@ -120,10 +120,10 @@ public sealed class MandatoryAbilitiesShould
     {
         // Requirement: Counter is a quick-activate ability. Yes/No is asked after choosing it, unless it is mandatory.
         var setup = CreateAttackSetup();
-        var attacker = AddDigimon(setup, new Player(0), "MW-COUNTER-ATK", 2000);
-        var target = AddDigimon(setup, new Player(1), "MW-COUNTER-DEF", 1000);
+        var (_, characterId) = AddDigimon(setup, new Player(0), "MW-COUNTER-ATK", 2000);
+        var (_, gameCharacterId) = AddDigimon(setup, new Player(1), "MW-COUNTER-DEF", 1000);
         setup.GetRequiredService<IGameCharacterRepository>()
-            .SetSuspended(target.CharacterId, Position.Suspended);
+            .SetSuspended(gameCharacterId, Position.Suspended);
         var counterCardId = setup.PuzzleHandler.AddCardToLocation(new Player(1), new Card
         {
             SetId = "MW-COUNTER", CardType = CardTypes.Tamer, Colour = Colour.Red, CardName = 5, PlayCost = 5,
@@ -140,8 +140,8 @@ public sealed class MandatoryAbilitiesShould
         setup.MockGameMessageService.ChooseYesNo(Arg.Any<Player>(), Arg.Any<int>()).Returns(true);
 
         Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(
-            setup.GetRequiredService<IQueryCharacterService>().GetCharacter(attacker.CharacterId)!,
-            setup.GetRequiredService<IQueryCharacterService>().GetCharacter(target.CharacterId)!));
+            setup.GetRequiredService<IQueryCharacterService>().GetCharacter(characterId)!,
+            setup.GetRequiredService<IQueryCharacterService>().GetCharacter(gameCharacterId)!));
 
         // Act: declaration step, then the counter step.
         await setup.PuzzleHandler.HandleAsync();
@@ -157,7 +157,7 @@ public sealed class MandatoryAbilitiesShould
     {
         // Requirement: Security is a quick-activate ability. Yes/No is asked after choosing it, unless it is mandatory.
         var setup = CreateAttackSetup();
-        var attacker = AddDigimon(setup, new Player(0), "MW-SECURITY-ATK", 2000);
+        var (_, characterId) = AddDigimon(setup, new Player(0), "MW-SECURITY-ATK", 2000);
         var securityCardId = setup.PuzzleHandler.AddCardToLocation(new Player(1), new Card
         {
             SetId = "MW-SECURITY", CardType = CardTypes.Tamer, Colour = Colour.Red, CardName = 6, PlayCost = 6,
@@ -172,7 +172,7 @@ public sealed class MandatoryAbilitiesShould
         setup.MockGameMessageService.ChooseYesNo(Arg.Any<Player>(), Arg.Any<int>()).Returns(true);
 
         Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnPlayer(
-            setup.GetRequiredService<IQueryCharacterService>().GetCharacter(attacker.CharacterId)!, new Player(1)));
+            setup.GetRequiredService<IQueryCharacterService>().GetCharacter(characterId)!, new Player(1)));
         for (var i = 0; i < 30 && operationRuns == 0; i++)
         {
             await setup.PuzzleHandler.HandleAsync();
