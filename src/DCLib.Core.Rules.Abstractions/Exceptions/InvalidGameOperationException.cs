@@ -23,5 +23,4 @@ public sealed class InvalidGameOperationException : Exception
     /// Gets or sets the name of the action that could not be performed.
     /// </summary>
     public string ActionName { get; set; }
-    
 }

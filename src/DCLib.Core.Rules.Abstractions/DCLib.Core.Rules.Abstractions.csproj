@@ -1,8 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
@@ -13,7 +11,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="DCLib.Core.Rules.Abstractions.UnitTests" />
-      <InternalsVisibleTo Include="DCLib.Core.Rules.UnitTests" />
+    <InternalsVisibleTo Include="DCLib.Core.Rules.UnitTests" />
   </ItemGroup>
 
 </Project>

@@ -166,7 +166,6 @@ public class DeleteCharactersInterruptionScenarios
         AssertOnField(scenario, MaximumNestedWindows + 1);
     }
 
-
     private static void AssertOnField(Scenario scenario, int index)
     {
         var fieldRepository = scenario.Setup.GetRequiredService<IGameFieldRepository>();

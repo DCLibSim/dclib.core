@@ -1,3 +1,4 @@
+
 name: Build Validation
 
 on:
@@ -11,30 +12,55 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v2
-      
-    - name: Setup .NET Core
-      uses: actions/setup-dotnet@v2
-      with:
-        dotnet-version: '10.0.x'
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore
+        working-directory: src/
+
+      - name: Build the project
+        run: >
+          dotnet build
+          --configuration Release
+          --no-restore
+          /p:TreatWarningsAsErrors
+        # Add back /p:TreatWarningsAsErrors=true, when all warnings are resolved
+        working-directory: src/
+
+      - name: Run tests
+        run: >
+          dotnet test
+          --configuration Release
+          --no-build
+          --verbosity normal
+        working-directory: src/
         
-    - name: Restore dependencies
-      run: dotnet restore
-      working-directory: src/
-
-    - name: Build the project
-      run: >
-        dotnet build
-        --configuration Release
-        --no-restore
-        /p:TreatWarningsAsErrors
-      working-directory: src/
-
-    - name: Run tests
-      run: >
-        dotnet test
-        --configuration Release
-        --no-build
-        --verbosity normal
-      working-directory: src/
+      - name: Pack NuGet packages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p artifacts
+          
+          dotnet pack DCLib.Core.Rules.Abstraction/DCLib.Core.Rules.Abstraction.csproj \
+            --configuration Release --no-build --output ./artifacts
+          
+          dotnet pack DCLib.Core.Data/DCLib.Core.Data.csproj \
+            --configuration Release --no-build --output ./artifacts
+          
+          dotnet pack DCLib.Core.Rules/DCLib.Core.Rules.csproj \
+            --configuration Release --no-build --output ./artifacts
+        working-directory: src/
+        
+      - name: Upload NuGet artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-package
+          path: src/artifacts/*.nupkg
+          if-no-files-found: error
+          retention-days: 7
