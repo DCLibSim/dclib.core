@@ -90,6 +90,13 @@ public partial interface IAbilityService
     public void SetLocation(AbilityId abilityId, Location location);
 
     /// <summary>
+    /// Sets the mandatory override function of the ability. So that an optional ability becomes mandatory.
+    /// </summary>
+    /// <param name="abilityId">The ability that needs to be updated.</param>
+    /// <param name="func">The function that determines whether it becomes mandatory again.</param>
+    public void SetMandatoryWhen(AbilityId abilityId, ConditionFunc func);
+
+    /// <summary>
     /// Sets the operation of an ability using a function that returns a result.
     /// This is what runs when the ability is activated.
     /// </summary>

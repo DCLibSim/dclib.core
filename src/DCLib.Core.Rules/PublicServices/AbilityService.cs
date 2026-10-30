@@ -51,6 +51,8 @@ internal sealed class AbilityService : IAbilityService
     public void SetEvent(AbilityId abilityId, TriggerEvent triggerEvent) => abilityRepository.SetEvent(abilityId, triggerEvent);
 
     public void SetLocation(AbilityId abilityId, Location location) => abilityRepository.SetLocation(abilityId, location);
+    
+    public void SetMandatoryWhen(AbilityId abilityId, ConditionFunc func) => abilityRepository.SetMandatoryWhen(abilityId, func);
 
     public void SetOperation(AbilityId abilityId, OperationFunc func) => abilityRepository.SetOperation(abilityId, func);
 
