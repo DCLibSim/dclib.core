@@ -31,7 +31,7 @@ using Xunit;
 /// Operation delegates are synchronous today, so nested windows are blocked on with <c>GetResult()</c>.
 /// That is safe here because no player choice is awaited (the mock answers synchronously).
 /// </remarks>
-public class InterruptiveCancelingShould
+public class InterruptiveHandlerInformationShould
 {
     [Fact]
     public async Task CancelEntireEventShould_MarkEveryTargetCancelled()
