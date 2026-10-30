@@ -316,7 +316,7 @@ public sealed class PuzzleHandler
                 playerActionService.PlayCard(turnPlayer, playCard);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
-            case ActivateAbilityAction activateAbilityAction:
+            case ManualAbilityAction activateAbilityAction:
                 await playerActionService.ActivateManualAbility(activateAbilityAction.AbilityId, cancellationToken);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;

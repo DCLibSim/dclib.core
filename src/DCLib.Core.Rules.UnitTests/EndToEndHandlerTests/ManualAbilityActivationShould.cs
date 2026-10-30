@@ -54,7 +54,7 @@ public class ManualAbilityActivationShould
             .Returns(ci =>
             {
                 offered = ci.ArgAt<IEnumerable<IGameStateAction>>(1);
-                var act = offered.OfType<ActivateAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId) as IGameStateAction;
+                var act = offered.OfType<ManualAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId) as IGameStateAction;
                 return Task.FromResult(act ?? new PassTurnAction());
             });
 
@@ -62,7 +62,7 @@ public class ManualAbilityActivationShould
         await puzzleHandler.HandleAsync();
 
         // Assert - operation should have executed and changed memory
-        Assert.Contains(offered!, a => a is ActivateAbilityAction act && act.AbilityId == abilityId);
+        Assert.Contains(offered!, a => a is ManualAbilityAction act && act.AbilityId == abilityId);
         Assert.True(activated, "Activated ability's operation should have executed");
     }
 
@@ -119,7 +119,7 @@ public class ManualAbilityActivationShould
             .Returns(ci =>
             {
                 offered = ci.ArgAt<IEnumerable<IGameStateAction>>(1);
-                var act = offered.OfType<ActivateAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId) as IGameStateAction;
+                var act = offered.OfType<ManualAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId) as IGameStateAction;
                 return Task.FromResult(act ?? new PassTurnAction());
             });
 
@@ -127,7 +127,7 @@ public class ManualAbilityActivationShould
         await puzzleHandler.HandleAsync();
 
         // Assert
-        Assert.Contains(offered!, a => a is ActivateAbilityAction act && act.AbilityId == abilityId);
+        Assert.Contains(offered!, a => a is ManualAbilityAction act && act.AbilityId == abilityId);
         Assert.Equal(4, gameStateRepository.GetMemory(new Player(0)));
     }
 
@@ -183,7 +183,7 @@ public class ManualAbilityActivationShould
             .Returns(ci =>
             {
                 offered = ci.ArgAt<IEnumerable<IGameStateAction>>(1);
-                var act = offered.OfType<ActivateAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId) as IGameStateAction;
+                var act = offered.OfType<ManualAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId) as IGameStateAction;
                 return Task.FromResult(act ?? new PassTurnAction());
             });
 
@@ -191,7 +191,7 @@ public class ManualAbilityActivationShould
         await puzzleHandler.HandleAsync();
 
         // Assert
-        Assert.Contains(offered!, a => a is ActivateAbilityAction act && act.AbilityId == abilityId);
+        Assert.Contains(offered!, a => a is ManualAbilityAction act && act.AbilityId == abilityId);
         Assert.Equal(5, gameStateRepository.GetMemory(new Player(0)));
     }
 
@@ -236,7 +236,7 @@ public class ManualAbilityActivationShould
             .Returns(ci =>
             {
                 offered = ci.ArgAt<IEnumerable<IGameStateAction>>(1);
-                var act = offered.OfType<ActivateAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId) as IGameStateAction;
+                var act = offered.OfType<ManualAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId) as IGameStateAction;
                 return Task.FromResult(act ?? new PassTurnAction());
             });
 
@@ -244,7 +244,7 @@ public class ManualAbilityActivationShould
         await puzzleHandler.HandleAsync();
 
         // Assert - Condition is respected, so operation should not have executed
-        Assert.DoesNotContain(offered!, a => a is ActivateAbilityAction act && act.AbilityId == abilityId);
+        Assert.DoesNotContain(offered!, a => a is ManualAbilityAction act && act.AbilityId == abilityId);
         Assert.False(activated, "Activated ability's operation should not have executed when Condition is false");
     }
 
@@ -330,6 +330,6 @@ public class ManualAbilityActivationShould
 
         // Assert - the offered actions should include an ActivateAbilityAction for our ability
         Assert.NotNull(offered);
-        Assert.Contains(offered!, a => a is ActivateAbilityAction act && act.AbilityId == abilityId);
+        Assert.Contains(offered!, a => a is ManualAbilityAction act && act.AbilityId == abilityId);
     }
 }

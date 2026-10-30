@@ -127,7 +127,7 @@ internal sealed class PlayerActionService
         
         // Get list of abilities that can be activated in the main phase.
         var manualAbilities = manualAbilityService.GetActiveManualAbilities(player);
-        var manualAbiilityActions = manualAbilities.Select(a => new ActivateAbilityAction(a.AbilityIdentifier));
+        var manualAbiilityActions = manualAbilities.Select(a => new ManualAbilityAction(a.AbilityIdentifier));
         
         return [new PassTurnAction(), ..playableCards, ..procedures, ..manualAbiilityActions];
     }

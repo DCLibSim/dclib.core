@@ -119,7 +119,7 @@ public class CopiedAbilitiesShould
             .Returns(callInfo =>
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
-                return actions.OfType<ActivateAbilityAction>()
+                return actions.OfType<ManualAbilityAction>()
                            .FirstOrDefault(action => action.AbilityId == copiedGrantedAbilityId)
                        ?? actions.First();
             });
@@ -226,7 +226,7 @@ public class CopiedAbilitiesShould
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
                 offeredActions = actions.ToArray();
-                return actions.OfType<ActivateAbilityAction>()
+                return actions.OfType<ManualAbilityAction>()
                            .FirstOrDefault(action => action.AbilityId == selectedGrantId) as IGameStateAction
                        ?? new PassTurnAction();
             });
@@ -235,7 +235,7 @@ public class CopiedAbilitiesShould
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
         await puzzleHandler.HandleAsync();
-        Assert.Contains(offeredActions, action => action is ActivateAbilityAction activateAction
+        Assert.Contains(offeredActions, action => action is ManualAbilityAction activateAction
                                                   && activateAction.AbilityId == copiedGrantId);
         Assert.Equal(1, operationRuns);
 
@@ -282,7 +282,7 @@ public class CopiedAbilitiesShould
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
         await puzzleHandler.HandleAsync();
-        Assert.DoesNotContain(offeredActions, action => action is ActivateAbilityAction activateAction
+        Assert.DoesNotContain(offeredActions, action => action is ManualAbilityAction activateAction
                                                         && activateAction.AbilityId == copiedGrantId);
         Assert.Equal(1, operationRuns);
     }
@@ -399,7 +399,7 @@ public class CopiedAbilitiesShould
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
                 offeredActions = actions.ToArray();
-                return actions.OfType<ActivateAbilityAction>()
+                return actions.OfType<ManualAbilityAction>()
                            .FirstOrDefault(action => action.AbilityId == selectedGrantId) as IGameStateAction
                        ?? new PassTurnAction();
             });
@@ -408,7 +408,7 @@ public class CopiedAbilitiesShould
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
         await puzzleHandler.HandleAsync();
-        Assert.Contains(offeredActions, action => action is ActivateAbilityAction activateAction
+        Assert.Contains(offeredActions, action => action is ManualAbilityAction activateAction
                                                   && activateAction.AbilityId == originalGrantId);
         Assert.Equal(1, operationRuns);
         Assert.Equal(copiedCardFieldId, cardQueryService.GetCardById(firstCardId).FieldId);
@@ -443,7 +443,7 @@ public class CopiedAbilitiesShould
         gameStateRepository.IncrementPhaseStep();
         await puzzleHandler.HandleAsync();
         Assert.True(manualAbilityService.IsActive(reactivatedGrant));
-        Assert.DoesNotContain(offeredActions, action => action is ActivateAbilityAction activateAction
+        Assert.DoesNotContain(offeredActions, action => action is ManualAbilityAction activateAction
                                                         && activateAction.AbilityId == reactivatedGrant.AbilityIdentifier);
         Assert.Equal(1, operationRuns);
     }
@@ -527,7 +527,7 @@ public class CopiedAbilitiesShould
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
                 offeredActions = actions.ToArray();
-                return actions.OfType<ActivateAbilityAction>()
+                return actions.OfType<ManualAbilityAction>()
                            .FirstOrDefault(action => action.AbilityId == currentGrantId) as IGameStateAction
                        ?? new PassTurnAction();
             });
@@ -536,7 +536,7 @@ public class CopiedAbilitiesShould
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
         await puzzleHandler.HandleAsync();
-        Assert.Contains(offeredActions, action => action is ActivateAbilityAction activateAction
+        Assert.Contains(offeredActions, action => action is ManualAbilityAction activateAction
                                                   && activateAction.AbilityId == copiedGrant.AbilityIdentifier);
         Assert.Equal(1, operationRuns);
 
@@ -567,7 +567,7 @@ public class CopiedAbilitiesShould
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
         await puzzleHandler.HandleAsync();
-        Assert.Contains(offeredActions, action => action is ActivateAbilityAction activateAction
+        Assert.Contains(offeredActions, action => action is ManualAbilityAction activateAction
                                                   && activateAction.AbilityId == returnedGrant.AbilityIdentifier);
         Assert.Equal(2, operationRuns);
     }
@@ -653,7 +653,7 @@ public class CopiedAbilitiesShould
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
                 offeredActions = actions.ToArray();
-                return actions.OfType<ActivateAbilityAction>().FirstOrDefault() as IGameStateAction ?? new PassTurnAction();
+                return actions.OfType<ManualAbilityAction>().FirstOrDefault() as IGameStateAction ?? new PassTurnAction();
             });
 
         // 2. Activate the copied ability once through PuzzleHandler.
@@ -661,7 +661,7 @@ public class CopiedAbilitiesShould
         gameStateRepository.IncrementPhaseStep();
         Assert.True(manualAbilityService.IsActive(abilityRepository.GetRegisteredAbilityById(currentGrantId)!));
         await puzzleHandler.HandleAsync();
-        Assert.Contains(offeredActions, action => action is ActivateAbilityAction activateAction
+        Assert.Contains(offeredActions, action => action is ManualAbilityAction activateAction
                                                   && activateAction.AbilityId == copiedGrant.AbilityIdentifier);
         Assert.Equal(1, operationRuns);
 
@@ -698,7 +698,7 @@ public class CopiedAbilitiesShould
         Assert.NotEqual(copiedGrant.AbilityIdentifier, returnedGrant.AbilityIdentifier);
         Assert.True(manualAbilityService.IsActive(returnedGrant));
         await puzzleHandler.HandleAsync();
-        Assert.Contains(offeredActions, action => action is ActivateAbilityAction activateAction
+        Assert.Contains(offeredActions, action => action is ManualAbilityAction activateAction
                                                   && activateAction.AbilityId == returnedGrant.AbilityIdentifier);
         Assert.Equal(2, operationRuns);
     }

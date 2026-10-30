@@ -338,7 +338,7 @@ public class RulesProcessingShould
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<IGameStateAction>>(),
                 Arg.Any<CancellationToken>())
-            .Returns(new ActivateAbilityAction(effectAbilityId));
+            .Returns(new ManualAbilityAction(effectAbilityId));
         setup.MockGameMessageService
             .ChooseAbility(
                 Arg.Any<Player>(),

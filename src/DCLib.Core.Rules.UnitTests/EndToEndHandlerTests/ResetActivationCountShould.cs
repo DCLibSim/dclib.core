@@ -78,7 +78,7 @@ public class ActivationCountResetShould
             .Returns(callInfo =>
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
-                var activateAction = actions.OfType<ActivateAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId);
+                var activateAction = actions.OfType<ManualAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId);
                 return activateAction ?? actions.First();
             });
 
@@ -314,7 +314,7 @@ public class ActivationCountResetShould
             .Returns(callInfo =>
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
-                var activateAction = actions.OfType<ActivateAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId);
+                var activateAction = actions.OfType<ManualAbilityAction>().FirstOrDefault(a => a.AbilityId == abilityId);
                 return activateAction ?? actions.First();
             });
 

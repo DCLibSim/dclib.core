@@ -123,7 +123,7 @@ public class OnDeletionTriggerShould
             .Returns(callInfo =>
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
-                return actions.OfType<ActivateAbilityAction>()
+                return actions.OfType<ManualAbilityAction>()
                            .FirstOrDefault(action => action.AbilityId == activatorAbilityId) as IGameStateAction
                        ?? new PassTurnAction();
             });
