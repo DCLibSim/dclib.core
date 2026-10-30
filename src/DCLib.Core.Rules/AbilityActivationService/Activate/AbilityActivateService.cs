@@ -12,6 +12,9 @@ using DCLib.Core.Rules.Repositories.AbilityRepository;
 
 internal sealed class AbilityActivateService : IAbilityActivateService
 {
+    // TODO: Change the integer value to map to other engine text strings.
+    private const int ActivateAbilityString = 0; 
+    
     private readonly IAbilityRepository abilityRepository;
     private readonly IAppliedEffectService appliedEffectService;
     private readonly IGameMessageService gameMessageService;
@@ -31,12 +34,22 @@ internal sealed class AbilityActivateService : IAbilityActivateService
         this.queryAbilityService = queryAbilityService;
     }
     
-    public bool ActivateAbility(RegisteredAbility ability, EventProperties? properties = null)
+    public async Task<bool> ActivateAbility(RegisteredAbility ability, EventProperties? properties = null, CancellationToken cancellationToken = default)
     {
         var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
         if (!CanActivateAbility(ability, properties) || ability.Operation is null)
         {
             return false;
+        }
+
+        var isMandatory = queryAbilityService.IsMandatory(ability);
+        if (!isMandatory)
+        {
+            var accept = await gameMessageService.ChooseYesNo(handlerPlayer, ActivateAbilityString);
+            if (!accept)
+            {
+                return false;
+            }
         }
 
         activatingAbilities.Add(ability.AbilityIdentifier);
@@ -72,7 +85,8 @@ internal sealed class AbilityActivateService : IAbilityActivateService
             var abilityToActivate = toComplete.Count == 1
                 ? abilitiesToActivate.Single().AbilityIdentifier
                 : await gameMessageService.ChooseAbility(player, abilitiesToActivate.Select(a => a.AbilityIdentifier), cancellationToken: cancellationToken);
-            if (ActivateAbility(toComplete[abilityToActivate!.Value], eventProperties))
+            var completeActivate = await ActivateAbility(toComplete[abilityToActivate!.Value], eventProperties, cancellationToken);
+            if (completeActivate)
             {
                 activated++;
             }
@@ -110,7 +124,7 @@ internal sealed class AbilityActivateService : IAbilityActivateService
             return false;
         }
 
-        ActivateAbility(optionsMap[abilityToActivate!.Value], eventProperties);
+        await ActivateAbility(optionsMap[abilityToActivate!.Value], eventProperties, cancellationToken);
         return true;
     }
     

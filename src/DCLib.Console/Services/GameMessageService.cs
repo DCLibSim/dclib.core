@@ -85,4 +85,9 @@ internal sealed class GameMessageService : IGameMessageService
     {
         throw new NotImplementedException();
     }
+
+    public Task<bool> ChooseYesNo(Player player, int activateAbilityString)
+    {
+        throw new NotImplementedException();
+    }
 }

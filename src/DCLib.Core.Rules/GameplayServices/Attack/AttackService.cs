@@ -207,7 +207,7 @@ internal sealed class AttackService
         });
     }
 
-    public bool PerformBattle(GameCharacter attacker, GameCharacter attackTarget)
+    public async Task<bool> PerformBattle(GameCharacter attacker, GameCharacter attackTarget, CancellationToken cancellationToken = default)
     {
         // TODO: Allow comparing of other values, such as Digivolution Sources if any Digimon has Iceclad.
         // TODO: Create a GetDP method inside the CharacterQueryService.
@@ -216,17 +216,17 @@ internal sealed class AttackService
         var targetPower = GetCharacterPower(attackTarget);
         if (attackerPower < targetPower)
         {
-            moveZoneService.DeleteCharacters([attacker], Reason.Battle);
+            await moveZoneService.DeleteCharacters([attacker], Reason.Battle, cancellationToken);
             battleWinner = attackTarget;
         } 
         else if (targetPower < attackerPower)
         {
-            moveZoneService.DeleteCharacters([attackTarget], Reason.Battle);
+            await moveZoneService.DeleteCharacters([attackTarget], Reason.Battle, cancellationToken);
             battleWinner = attacker;
         }
         else
         {
-            moveZoneService.DeleteCharacters([attacker, attackTarget], Reason.Battle);
+            await moveZoneService.DeleteCharacters([attacker, attackTarget], Reason.Battle, cancellationToken);
         }
         
         if (battleWinner is not null)
@@ -252,13 +252,13 @@ internal sealed class AttackService
         return true;
     }
 
-    public bool PerformSecurityBattle(GameCharacter attacker, GameCard topSecurityCard)
+    public async Task<bool> PerformSecurityBattle(GameCharacter attacker, GameCard topSecurityCard, CancellationToken cancellationToken = default)
     {
         var attackerPower = GetCharacterPower(attacker);
         var targetPower = GetSecurityPower(topSecurityCard);
         if (attackerPower < targetPower)
         {
-            moveZoneService.DeleteCharacters([attacker], Reason.Battle);
+            await moveZoneService.DeleteCharacters([attacker], Reason.Battle, cancellationToken);
             triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
             {
                 TriggerEvent = TriggerEvent.WinBattle,
@@ -277,7 +277,7 @@ internal sealed class AttackService
         }
         else
         {
-            moveZoneService.DeleteCharacters([attacker], Reason.Battle);
+            await moveZoneService.DeleteCharacters([attacker], Reason.Battle, cancellationToken);
         }
         
         triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties

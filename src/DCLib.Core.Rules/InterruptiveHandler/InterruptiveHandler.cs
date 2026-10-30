@@ -175,14 +175,14 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
         {
             if (turnPlayerAbilities.Count == 1)
             {
-                abilityActivateService.ActivateAbility(turnPlayerAbilities[0], eventProperties);
+                await abilityActivateService.ActivateAbility(turnPlayerAbilities[0], eventProperties, cancellationToken);
                 turnPlayerAbilities.RemoveAt(0);
                 continue;
             }
             
             var chosenAbilityId = await gameMessageService.ChooseAbility(turnPlayer, turnPlayerAbilities.Select(a => a.AbilityIdentifier), cancellationToken: cancellationToken);
             var chosenAbility = turnPlayerAbilities.First(a => a.AbilityIdentifier == chosenAbilityId);
-            abilityActivateService.ActivateAbility(chosenAbility, eventProperties);
+            await abilityActivateService.ActivateAbility(chosenAbility, eventProperties, cancellationToken);
             turnPlayerAbilities.Remove(chosenAbility);
         }
         
@@ -191,7 +191,7 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
         {
             if (opponentAbilities.Count == 1)
             {
-                abilityActivateService.ActivateAbility(opponentAbilities[0], eventProperties);
+                await abilityActivateService.ActivateAbility(opponentAbilities[0], eventProperties, cancellationToken);
                 opponentAbilities.Remove(opponentAbilities[0]);
                 continue;
             }
@@ -201,7 +201,7 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
                 opponentAbilities.Select(a => a.AbilityIdentifier),
                 cancellationToken: cancellationToken);
             var chosenAbility = opponentAbilities.First(a => a.AbilityIdentifier == chosenAbilityId);
-            abilityActivateService.ActivateAbility(chosenAbility, eventProperties);
+            await abilityActivateService.ActivateAbility(chosenAbility, eventProperties, cancellationToken);
             opponentAbilities.Remove(chosenAbility);
         }
         

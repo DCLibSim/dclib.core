@@ -51,4 +51,12 @@ public interface IGameMessageService
     /// <returns>The player's chosen character.</returns>
     public Task<GameCharacterId?> ChooseCharacter(Player player, IEnumerable<GameCharacterId> characters, bool cancellable = false,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Asks the player to select 'Yes' or 'No' based on a prompt.
+    /// </summary>
+    /// <param name="player">The player that needs to make the decision.</param>
+    /// <param name="activateAbilityString">The mapped string identifier to the translation dictionaries.</param>
+    /// <returns>If the player selected 'Yes' to the prompt.</returns>
+    public Task<bool> ChooseYesNo(Player player, int activateAbilityString);
 }

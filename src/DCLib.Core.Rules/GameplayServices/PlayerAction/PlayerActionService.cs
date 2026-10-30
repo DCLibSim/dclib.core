@@ -62,11 +62,10 @@ internal sealed class PlayerActionService
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
-    public bool ActivateManualAbility(AbilityId abilityId)
+    public Task<bool> ActivateManualAbility(AbilityId abilityId, CancellationToken cancellationToken = default)
     {
         var ability = queryAbilityService.GetRegisteredAbilityById(abilityId);
-        var result = abilityActivateService.ActivateAbility(ability);
-        return result;
+        return abilityActivateService.ActivateAbility(ability, null, cancellationToken);
     }
 
     public bool ActivateTriggeredAbility(AbilityId abilityId)
