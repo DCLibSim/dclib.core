@@ -1,4 +1,4 @@
-namespace DCLib.Effects.Lua.UnitTests.ST1_03LuaScriptShould;
+namespace DCLib.Effects.LuaHost.UnitTests.ST1_03LuaScriptShould;
 
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
@@ -6,7 +6,7 @@ using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Effects.Lua.UnitTests.Helpers;
+using Helpers;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;

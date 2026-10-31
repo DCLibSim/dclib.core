@@ -1,4 +1,4 @@
-namespace DCLib.Effects.Lua.UnitTests.Helpers;
+namespace DCLib.Effects.LuaHost.UnitTests.Helpers;
 
 /// <summary>
 /// Reads the .lua files embedded in this test assembly (TestScripts\*.lua).

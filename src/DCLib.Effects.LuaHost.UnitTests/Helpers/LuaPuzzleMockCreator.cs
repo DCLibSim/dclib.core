@@ -1,4 +1,4 @@
-namespace DCLib.Effects.Lua.UnitTests.Helpers;
+namespace DCLib.Effects.LuaHost.UnitTests.Helpers;
 
 using DCLib.Core.Rules;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;

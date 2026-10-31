@@ -1,12 +1,12 @@
-namespace DCLib.Effects.Lua;
+namespace DCLib.Effects.LuaHost;
 
-// `global::` is needed: inside this namespace a plain `using Lua;` resolves to DCLib.Effects.Lua, not the library.
-using global::Lua;
-using global::Lua.Standard;
-using Core.Rules.Abstractions.Delegates;
-using Core.Rules.Abstractions.Models;
-using Core.Rules.Abstractions.Services.AbilityService;
-using Core.Rules.Abstractions.Types;
+// `global::` is needed: inside this namespace a plain `using Lua;` resolves to DCLib.Effects.LuaHost, not the library.
+using DCLib.Core.Rules.Abstractions.Delegates;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService;
+using DCLib.Core.Rules.Abstractions.Types;
+using Lua;
+using Lua.Standard;
 using Microsoft.Extensions.DependencyInjection;
 
 /// <summary>

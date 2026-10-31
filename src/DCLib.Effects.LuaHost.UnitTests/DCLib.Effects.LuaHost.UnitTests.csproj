@@ -2,6 +2,7 @@
 
 <PropertyGroup>
         <IsPackable>false</IsPackable>
+        <RootNamespace>DCLib.Effects.LuaHost.UnitTests</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>
@@ -18,7 +19,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\DCLib.Core.Rules\DCLib.Core.Rules.csproj" />
-      <ProjectReference Include="..\DCLib.Effects.Lua\DCLib.Effects.Lua.csproj" />
+      <ProjectReference Include="..\DCLib.Effects.LuaHost\DCLib.Effects.LuaHost.csproj" />
     </ItemGroup>
 
     <ItemGroup>
