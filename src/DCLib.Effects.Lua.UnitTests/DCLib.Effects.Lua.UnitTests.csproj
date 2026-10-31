@@ -26,5 +26,9 @@
         <HintPath>..\..\..\..\..\..\..\..\home\ere\.nuget\packages\nsubstitute\6.2.0\lib\net8.0\NSubstitute.dll</HintPath>
       </Reference>
     </ItemGroup>
+    
+    <ItemGroup>
+        <EmbeddedResource Include="TestScripts\*.lua" />
+    </ItemGroup>
 
 </Project>

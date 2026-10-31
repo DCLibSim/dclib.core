@@ -1,9 +1,9 @@
-namespace DCLib.Effects.Lua.UnitTests.Mock;
+namespace DCLib.Effects.Lua.UnitTests.Helpers;
 
-using Core.Rules.Abstractions.Services.GameMessageService;
-using Core.Rules.PublicServices;
-using Core.Rules.ServiceCollectionExtensions;
 using DCLib.Core.Rules;
+using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
+using DCLib.Core.Rules.PublicServices;
+using DCLib.Core.Rules.ServiceCollectionExtensions;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 
