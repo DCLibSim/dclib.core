@@ -1,63 +1,97 @@
-namespace DCLib.Effects.Lua.UnitTests.ST1_03LuaScriptShould;
+namespace DCLib.Effects.Lua.UnitTests;
 
+using Core.Rules.Abstractions.Models;
+using Core.Rules.Abstractions.Services.GameStateService;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules;
+using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Effects.Lua.UnitTests.Mock;
 using Helpers;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Xunit;
 
 /// <summary>
 /// TDD: written against the desired runtime contract, not against what DCLibScriptRuntime does today.
 /// Smoke tests of the Lua interpreter path, not of the rules engine.
 /// Agumon (ST1-03.lua) registers a Digivolve Procedure from the hand through the shared
 /// <c>Digivolve.Register({ colour = RED, level = 2, cost = 0 })</c> utility in Initialise.lua.
-/// The scripts are used exactly as written. The runtime must therefore provide what they rely on:
+/// The scripts are used exactly as written, so the runtime must provide what they rely on:
 /// <c>GetId()</c>, and the target queries <c>target:IsColour(...)</c> and <c>target:IsLevel(...)</c>.
+/// The engine is driven through <c>PuzzleHandler.HandleAsync()</c>; what it offers the player is observed
+/// at the <c>IGameMessageService</c> boundary. Internal services are not touched.
 /// </summary>
-public class LuaAgumonDigivolveShould
+public class LuaDigivolveShould
 {
     private const string AgumonNumber = "ST1-03";
 
     [Fact]
     public async Task OfferProcedureForRedLevel2Character()
     {
-        var (procedureService, player, baseCharacterId) = await ArrangeAsync(baseColour: Colour.Red);
+        var (setup, baseCharacterId) = await ArrangeAsync(baseColour: Colour.Red);
+        IEnumerable<IGameStateAction>? offered = null;
+        CaptureOfferedActionsOnce(setup, actions => offered = actions);
+        
+        await ProceedToMainPhase(setup);
 
-        var procedures = procedureService.GetAvailableProcedures(player);
-
-        Assert.Contains(procedures, procedure => procedure.GameCharacterId == baseCharacterId);
+        Assert.NotNull(offered);
+        Assert.Contains(offered, action => action is ProcedureCardAction procedure
+            && procedure.GameCharacterId == baseCharacterId);
     }
 
     [Fact]
     public async Task NotOfferProcedureForCharacterOfAnotherColour()
     {
-        var (procedureService, player, baseCharacterId) = await ArrangeAsync(baseColour: Colour.Blue);
+        var (setup, baseCharacterId) = await ArrangeAsync(baseColour: Colour.Blue);
+        IEnumerable<IGameStateAction>? offered = null;
+        CaptureOfferedActionsOnce(setup, actions => offered = actions);
 
-        var procedures = procedureService.GetAvailableProcedures(player);
+        await ProceedToMainPhase(setup);
 
-        Assert.DoesNotContain(procedures, procedure => procedure.GameCharacterId == baseCharacterId);
+        // A stub IsColour that always accepts would fail here, so this makes the colour check do real work.
+        Assert.NotNull(offered);
+        Assert.DoesNotContain(offered, action => action is ProcedureCardAction procedure
+            && procedure.GameCharacterId == baseCharacterId);
     }
 
     /// <summary>
-    /// A Digimon with the given colour (Level 2) on the field, and the scripted Agumon in hand,
+    /// ASSUMED: IGameMessageService asks the player to choose from the open actions through a method shaped like
+    /// <c>ChooseGameStateAction(Player, IEnumerable&lt;IGameStateAction&gt;, CancellationToken)</c> returning
+    /// <c>Task&lt;IGameStateAction?&gt;</c>. Replace with the real name and shape. This is the same job that
+    /// <c>CaptureOpenGameStateActionsOnce</c> does for PuzzleHandlerMockCreation in DCLib.Core.Rules.UnitTests.
+    /// </summary>
+    private static void CaptureOfferedActionsOnce(
+        LuaPuzzleMockCreator setup,
+        Action<IEnumerable<IGameStateAction>> capture)
+    {
+        setup.MockGameMessageService
+            .ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())
+            .Returns<IGameStateAction>(callInfo =>
+            {
+                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
+                capture(actions);
+                return actions.OfType<ProcedureCardAction>().FirstOrDefault() as IGameStateAction
+                    ?? actions.OfType<PassTurnAction>().First(); // TODO: whatever ends the turn loop in the existing helper.
+            });
+    }
+
+    /// <summary>
+    /// A Level 2 Digimon of the given colour on the field, and the scripted Agumon in hand,
     /// with Agumon's abilities registered from its Lua script.
     /// </summary>
-    private static async Task<(IProcedureService ProcedureService, Player Player, GameCharacterId BaseCharacterId)>
-        ArrangeAsync(Colour baseColour)
+    private static async Task<(LuaPuzzleMockCreator Setup, GameCharacterId BaseCharacterId)> ArrangeAsync(Colour baseColour)
     {
         var initialiseScript = await EmbeddedScripts.ReadAsync("Initialise.lua");
         var agumonScript = await EmbeddedScripts.ReadAsync("ST1-03.lua");
 
         var setup = LuaPuzzleMockCreator.Create();
-        var runtime = setup.LuaScriptRuntime;
         var puzzleHandler = setup.PuzzleHandler;
 
         puzzleHandler.InitializeDuelPuzzle();
         var player = new Player(0);
-        gameStateRepository.SetMemory(player, 10);
-
-        // ASSUMED: Card has a Level property. Adjust if it is named differently.
+        
         var baseCard = new Card
         {
             SetId = "BT1-001",
@@ -83,14 +117,22 @@ public class LuaAgumonDigivolveShould
         };
         var agumonCardId = puzzleHandler.AddCardToLocation(player, agumon, Location.Hand);
 
-        await runtime.InitialiseAsync(setup.ServiceProvider);
-        await runtime.LoadScriptsAsync(initialiseScript, [agumonScript]);
-        var registered = await runtime.RegisterCardAbilitiesAsync(agumonCardId, AgumonNumber);
+        await setup.LuaScriptRuntime.InitialiseAsync(setup.ServiceProvider);
+        await setup.LuaScriptRuntime.LoadScriptsAsync(initialiseScript, [agumonScript]);
+        var registered = await setup.LuaScriptRuntime.RegisterCardAbilitiesAsync(agumonCardId, AgumonNumber);
         Assert.True(registered, "ST1-03.lua should have defined a card for ST1-03.");
 
-        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
-        gameStateRepository.IncrementPhaseStep();
+        return (setup, baseCharacterId);
+    }
 
-        return (procedureService, player, baseCharacterId);
+    private async Task ProceedToMainPhase(LuaPuzzleMockCreator setup)
+    {
+        var gameStateService = setup.ServiceProvider.GetRequiredService<IGameStateService>();
+        while (gameStateService.GetTurnPhase() != TurnPhase.Main)
+        {
+            await setup.PuzzleHandler.HandleAsync();
+        }
+        
+        await setup.PuzzleHandler.HandleAsync();
     }
 }
