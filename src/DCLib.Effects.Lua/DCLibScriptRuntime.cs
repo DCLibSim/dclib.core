@@ -61,9 +61,6 @@ internal sealed class DCLibScriptRuntime
     /// </summary>
     private const int CustomEffectBase = 1000;
 
-    /// <summary>Script-defined applied effect names to their numbers.</summary>
-    private readonly Dictionary<string, int> _customEffects = new(StringComparer.Ordinal);
-
     private LuaState? _lua;
     private IAbilityService? _abilityService;
 
