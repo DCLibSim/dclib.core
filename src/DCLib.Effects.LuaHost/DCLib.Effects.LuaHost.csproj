@@ -15,7 +15,7 @@
   </ItemGroup>
     
   <ItemGroup>
-      <InternalsVisibleTo Include="DCLib.Effects.Lua.UnitTests" />
+      <InternalsVisibleTo Include="DCLib.Effects.LuaHost.UnitTests" />
   </ItemGroup>
 
 </Project>

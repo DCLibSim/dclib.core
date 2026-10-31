@@ -17,7 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 /// The Lua constants (ABILITY_TYPE_*, LOCATION_*, ...) are defined by Initialise.lua, not here.
 /// Every engine delegate is synchronous today, so script calls from the engine go through <see cref="InvokeSync"/>.
 /// </remarks>
-internal sealed class DCLibScriptRuntime
+internal sealed class DcLibScriptRuntime
 {
     private readonly Dictionary<string, LuaFunction> cardDefinitions = new();
 
