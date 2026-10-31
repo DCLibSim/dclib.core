@@ -25,7 +25,7 @@
     <ProjectReference Include="../DCLib.Core.Rules/DCLib.Core.Rules.csproj" />
     <ProjectReference Include="../DCLib.Core.Rules.Abstractions/DCLib.Core.Rules.Abstractions.csproj" />
     <ProjectReference Include="../DCLib.Core.Data/DCLib.Core.Data.csproj" />
-    <ProjectReference Include="..\DCLib.Effects.LuaHost\DCLib.Effects.LuaHost.csproj" />
+    <ProjectReference Include="../DCLib.Effects.LuaHost/DCLib.Effects.LuaHost.csproj" />
   </ItemGroup>
 
   <ItemGroup>
