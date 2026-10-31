@@ -4,8 +4,6 @@ using Core.Rules.Abstractions.Services.CharacterService;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.DerivedQueryServices.Characters;
-using DCLib.Core.Rules.Repositories.GameStateRepository;
 using Helpers;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
