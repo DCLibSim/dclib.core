@@ -46,7 +46,7 @@ jobs:
         run: |
           mkdir -p artifacts
           
-          dotnet pack DCLib.Core.Rules.Abstraction/DCLib.Core.Rules.Abstraction.csproj \
+          dotnet pack DCLib.Core.Rules.Abstractions/DCLib.Core.Rules.Abstractions.csproj \
             --configuration Release --no-build --output ./artifacts
           
           dotnet pack DCLib.Core.Data/DCLib.Core.Data.csproj \
