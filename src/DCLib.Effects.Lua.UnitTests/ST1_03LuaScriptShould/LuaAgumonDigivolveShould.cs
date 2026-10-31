@@ -1,14 +1,12 @@
-namespace DCLib.Effects.Lua.UnitTests;
+namespace DCLib.Effects.Lua.UnitTests.ST1_03LuaScriptShould;
 
-using Core.Rules.Abstractions.Models;
-using Core.Rules.Abstractions.Services.GameStateService;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Rules;
+using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
+using DCLib.Core.Rules.Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Effects.Lua.UnitTests.Mock;
-using Helpers;
+using DCLib.Effects.Lua.UnitTests.Helpers;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
@@ -73,7 +71,7 @@ public class LuaDigivolveShould
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1);
                 capture(actions);
                 return actions.OfType<ProcedureCardAction>().FirstOrDefault() as IGameStateAction
-                    ?? actions.OfType<PassTurnAction>().First(); // TODO: whatever ends the turn loop in the existing helper.
+                    ?? actions.OfType<PassTurnAction>().First();
             });
     }
 
