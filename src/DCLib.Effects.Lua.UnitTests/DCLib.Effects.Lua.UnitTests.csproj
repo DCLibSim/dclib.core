@@ -21,8 +21,4 @@
       <ProjectReference Include="..\DCLib.Effects.Lua\DCLib.Effects.Lua.csproj" />
     </ItemGroup>
 
-    <ItemGroup>
-      <Folder Include="TestScripts\" />
-    </ItemGroup>
-
 </Project>
