@@ -30,11 +30,6 @@ public class LuaAgumonDpShould
         var initialiseScript = await ReadEmbeddedScriptAsync("Initialise.lua");
         var agumonScript = await ReadEmbeddedScriptAsync("ST1-03.lua");
 
-        // ST1-03.lua starts with `local setId, id = GetId()`, but DCLibScriptRuntime does not define GetId yet.
-        // Until the contract provides it, the test supplies it, bound to the card number under test.
-        // Remove this line once the runtime exposes GetId.
-        initialiseScript += $"\nfunction GetId() return \"{AgumonNumber}\", 0 end\n";
-
         var setup = LuaPuzzleMockCreator.Create();
         var runtime = setup.LuaScriptRuntime;
         var puzzleHandler = setup.PuzzleHandler;
