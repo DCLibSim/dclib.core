@@ -1,4 +1,4 @@
--- EX1-001 (example card script)
+-- ST1-03 Agumon (example card script)
 -- Rules text: [Continuous] This Digimon gets +1000 DP.
 --
 -- Loaded by DCLibScriptRuntime.LoadScriptsAsync. Nothing is registered at load time;
@@ -7,21 +7,29 @@
 -- Constants are flat integer globals generated from the C# enums:
 --   ABILITY_TYPE_*  ABILITY_MODIFIER_*  EFFECT_*  LOCATION_*  EVENT_*  REASON_*
 -- e.g. BattleArea -> LOCATION_BATTLE_AREA, UpdateDp -> EFFECT_UPDATE_DP.
-
-Card.Define("EX1-001", function()
-  Ability.Register({
-    type     = ABILITY_TYPE_CONTINUOUS,
-    modifier = ABILITY_MODIFIER_CHARACTER,   -- a printed ability on the Digimon card itself
-    location = LOCATION_BATTLE_AREA,
-    effect   = EFFECT_UPDATE_DP,
-
-    -- No `target`: a Continuous ability targets its own handler unless the Field modifier is set.
-
-    -- The amount added by UpdateDp. A plain number is enough for a fixed amount...
-    value    = 1000,
-    -- ...or pass a function when it depends on the board, e.g. +1000 per link:
-    -- value = function(self, card, character, player, ability, reason) ... end   (needs future Public API queries)
-  })
+local setId, id = GetId()
+Card.Define(setId, function()
+    -- Use Digivolve Registration Utility Function
+    -- Colour
+    Digivolve.Register({
+        colour = COLOUR_RED,
+        level = 2,
+        cost = 0,
+    })
+    Ability.Register({
+        type     = ABILITY_TYPE_CONTINUOUS,
+        modifier = ABILITY_MODIFIER_INHERITED,   -- a printed ability on the Digimon card itself
+        location = LOCATION_BATTLE_AREA,
+        effect   = EFFECT_UPDATE_DP,
+        timing   = TIMING_YOURTURN,
+    
+        -- No `target`: a Continuous ability targets its own handler unless the Field modifier is set.
+    
+        -- The amount added by UpdateDp. A plain number is enough for a fixed amount...
+        value    = 1000,
+        -- ...or pass a function when it depends on the board, e.g. +1000 per link:
+        -- value = function(self, card, character, player, ability, reason) ... end   (needs future Public API queries)
+    })
 end)
 
 -- Field effects opt out of the default and say who they affect, e.g.
