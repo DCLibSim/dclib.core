@@ -1,0 +1,46 @@
+namespace DCLib.Effects.Lua.UnitTests.Mock;
+
+using Core.Rules.Abstractions.Services.GameMessageService;
+using Core.Rules.PublicServices;
+using Core.Rules.ServiceCollectionExtensions;
+using DCLib.Core.Rules;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+
+internal sealed class LuaPuzzleMockCreator
+{
+    private LuaPuzzleMockCreator(
+        IServiceProvider serviceProvider,
+        IGameMessageService mockGameMessageService)
+    {
+        ServiceProvider = serviceProvider;
+        MockGameMessageService = mockGameMessageService;
+        PuzzleHandler = new PuzzleHandler(serviceProvider, mockGameMessageService);
+        LuaScriptRuntime = new DCLibScriptRuntime();
+    }
+
+    public DCLibScriptRuntime LuaScriptRuntime { get; set; }
+
+    public PuzzleHandler PuzzleHandler { get; set; }
+
+    public IGameMessageService MockGameMessageService { get; set; }
+
+    public IServiceProvider ServiceProvider { get; set; }
+
+    public static LuaPuzzleMockCreator Create()
+    {
+        var gameMessageService = Substitute.For<IGameMessageService>();
+        var serviceProvider = RegisterServices(gameMessageService);
+        return new LuaPuzzleMockCreator(serviceProvider, gameMessageService);
+    }
+
+    private static IServiceProvider RegisterServices(IGameMessageService mockGameMessageService)
+    {
+        var services = new ServiceCollection();
+        services.RegisterPuzzleHandler();
+        services.RegisterPublicApiServices();
+        services.AddSingleton(mockGameMessageService);
+
+        return services.BuildServiceProvider();
+    }
+}

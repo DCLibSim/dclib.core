@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-    <PropertyGroup>
+<PropertyGroup>
         <IsPackable>false</IsPackable>
     </PropertyGroup>
 
@@ -19,6 +19,12 @@
     <ItemGroup>
       <ProjectReference Include="..\DCLib.Core.Rules\DCLib.Core.Rules.csproj" />
       <ProjectReference Include="..\DCLib.Effects.Lua\DCLib.Effects.Lua.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Reference Include="NSubstitute">
+        <HintPath>..\..\..\..\..\..\..\..\home\ere\.nuget\packages\nsubstitute\6.2.0\lib\net8.0\NSubstitute.dll</HintPath>
+      </Reference>
     </ItemGroup>
 
 </Project>
