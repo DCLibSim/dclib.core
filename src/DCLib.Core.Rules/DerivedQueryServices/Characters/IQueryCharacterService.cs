@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.DerivedQueryServices.Characters;
 
+using Data.Types;
 using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -24,6 +25,13 @@ internal interface IQueryCharacterService
     /// <param name="gameCardId">The identifier of the card to look for in character stacks.</param>
     /// <returns>The character whose stack contains the card, or <c>null</c> if no character has it.</returns>
     public GameCharacter? GetCharacterWithCardInStack(GameCardId gameCardId);
+    
+    /// <summary>
+    /// Gets the colour(s) of a character.
+    /// </summary>
+    /// <param name="character">The character we need to retrieve the colour for.</param>
+    /// <returns>The colour(s) of a character.</returns>
+    public Colour GetColour(GameCharacter character);
 
     /// <summary>
     /// Gets the controller of the character currently.
@@ -39,6 +47,13 @@ internal interface IQueryCharacterService
     /// <param name="character">The character we need to retrieve the DP for.</param>
     /// <returns>The effective DP of the character.</returns>
     public int GetDp(GameCharacter character);
+    
+    /// <summary>
+    /// Gets the level of a character.
+    /// </summary>
+    /// <param name="character">The character we need to retrieve the level for.</param>
+    /// <returns>The level of the character or <c>null</c> if there is no level.</returns>
+    public int? GetLevel(GameCharacter character);
 
     /// <summary>
     /// Gets the maximum number of links the character can currently have.

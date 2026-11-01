@@ -110,4 +110,11 @@ public readonly struct Player : IValueWrapper<Player>
     /// <param name="player">The player (0 or 1).</param>
     /// <returns>A boolean object.</returns>
     public static explicit operator bool(Player player) => player.value;
+
+    /// <summary>
+    /// An explicit conversion from a Player to an integer.
+    /// </summary>
+    /// <param name="player">The player (0 or 1)</param>
+    /// <returns>An int object.</returns>
+    public static explicit operator int(Player player) => player.value ? 1 : 0;
 }

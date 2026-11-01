@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <RootNamespace>DCLib.Effects.LuaHost</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DCLib.Core.Rules.Abstractions\DCLib.Core.Rules.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NuLua.Lua54" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+    
+  <ItemGroup>
+      <InternalsVisibleTo Include="DCLib.Effects.LuaHost.UnitTests" />
+  </ItemGroup>
+
+</Project>

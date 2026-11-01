@@ -128,6 +128,51 @@ public sealed class PuzzleHandler
     }
 
     /// <summary>
+    /// Creates a card underneath the character as a digivolution card.
+    /// </summary>
+    /// <param name="card">The card to create.</param>
+    /// <param name="characterId">The character to add it to.</param>
+    /// <param name="location">The location the card should be in.</param>
+    /// <returns>The card that was created.</returns>
+    public GameCardId AddCardToCharacter(Card card, GameCharacterId characterId, Location location)
+    {
+        var character = queryCharacterService.GetCharacter(characterId);
+        var player = queryCharacterService.GetController(character);
+        switch (location & Location.Character)
+        {
+            case Location.TopCard:
+                var cardId = moveZoneService.CreateCard(player, card, Location.Deck);
+                var gameCard = queryCardService.GetCardById(cardId);
+                moveZoneService.AddCardToCharacterTopCard(gameCard, character);
+                return cardId;
+            case Location.DigivolutionCard:
+                var digivolutionCardId = moveZoneService.CreateCard(player, card, Location.Deck);
+                var digivolutionGameCard = queryCardService.GetCardById(digivolutionCardId);
+                moveZoneService.AddCardToCharacterBottomDigivolutionCard(digivolutionGameCard, character);
+                return digivolutionCardId;
+            case Location.LinkedCard:
+                var linkedCardId = moveZoneService.CreateCard(player, card, Location.Deck);
+                var linkedGameCard = queryCardService.GetCardById(linkedCardId);
+                moveZoneService.LinkCardsToCharacter([linkedGameCard], character);
+                return linkedCardId;
+            case Location.Unknown:
+            case Location.Deck:
+            case Location.DigiEggDeck:
+            case Location.Hand:
+            case Location.BreedingArea:
+            case Location.BattleArea:
+            case Location.Field:
+            case Location.Character:
+            case Location.Security:
+            case Location.Trash:
+            case Location.AllZones:
+            case Location.Removed:
+            default:
+                throw new InvalidOperationException("Only TopCard, DigivolutionCard, and LinkedCard are valid locations for adding cards to a character.");
+        }
+    }
+
+    /// <summary>
     /// A method for use in puzzle creation and testing.
     /// Should not exist in the base GameHandler Service.
     /// </summary>

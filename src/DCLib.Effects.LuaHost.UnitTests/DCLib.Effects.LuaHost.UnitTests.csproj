@@ -1,0 +1,36 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+<PropertyGroup>
+        <IsPackable>false</IsPackable>
+        <RootNamespace>DCLib.Effects.LuaHost.UnitTests</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="coverlet.collector" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" />
+        <PackageReference Include="NSubstitute" />
+        <PackageReference Include="xunit" />
+        <PackageReference Include="xunit.runner.visualstudio" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="Xunit"/>
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\DCLib.Core.Rules\DCLib.Core.Rules.csproj" />
+      <ProjectReference Include="..\DCLib.Effects.LuaHost\DCLib.Effects.LuaHost.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Reference Include="NSubstitute">
+        <HintPath>..\..\..\..\..\..\..\..\home\ere\.nuget\packages\nsubstitute\6.2.0\lib\net8.0\NSubstitute.dll</HintPath>
+      </Reference>
+    </ItemGroup>
+    
+    <ItemGroup>
+        <EmbeddedResource Include="TestScripts\*.lua" />
+    </ItemGroup>
+
+</Project>

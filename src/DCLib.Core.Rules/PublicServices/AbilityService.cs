@@ -32,6 +32,8 @@ internal sealed class AbilityService : IAbilityService
     }
 
     public AbilityTypeModifier GetAbilityTypeModifier(AbilityId abilityId) => abilityRepository.GetAbilityTypeModifier(abilityId);
+    
+    public AbilityHandler? GetHandler(AbilityId abilityId) => abilityRepository.GetHandler(abilityId);
 
     public TargetFunc? GetTarget(AbilityId abilityId) => abilityRepository.GetTarget(abilityId);
 

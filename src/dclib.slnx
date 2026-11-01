@@ -6,9 +6,10 @@
     <Project Path="DCLib.Core.Data.UnitTests/DCLib.Core.Data.UnitTests.csproj" />
     <Project Path="DCLib.Core.Rules.Abstractions.UnitTests/DCLib.Core.Rules.Abstractions.UnitTests.csproj" />
     <Project Path="DCLib.Core.Rules.UnitTests/DCLib.Core.Rules.UnitTests.csproj" />
+    <Project Path="DCLib.Effects.LuaHost.UnitTests\DCLib.Effects.LuaHost.UnitTests.csproj" />
   </Folder>
   <Project Path="DCLib.Core.Data/DCLib.Core.Data.csproj" />
   <Project Path="DCLib.Core.Rules.Abstractions/DCLib.Core.Rules.Abstractions.csproj" />
   <Project Path="DCLib.Core.Rules/DCLib.Core.Rules.csproj" />
-  <Project Path="DCLib.Effects.Lua/DCLib.Effects.Lua.csproj" />
+  <Project Path="DCLib.Effects.LuaHost\DCLib.Effects.LuaHost.csproj" />
 </Solution>

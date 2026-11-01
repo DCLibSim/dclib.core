@@ -1,6 +1,8 @@
 namespace DCLib.Core.Rules.PublicServices;
 
 using Abstractions.Services.AbilityService;
+using Abstractions.Services.CharacterService;
+using Abstractions.Services.GameStateService;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -17,6 +19,8 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection RegisterPublicApiServices(this IServiceCollection serviceBuilder)
     {
         serviceBuilder.TryAddScoped<IAbilityService, AbilityService>();
+        serviceBuilder.TryAddScoped<ICharacterService, CharacterService>();
+        serviceBuilder.TryAddScoped<IGameStateService, GameStateService>();
         return serviceBuilder;
     }
 }

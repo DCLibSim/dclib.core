@@ -23,6 +23,13 @@ public partial interface IAbilityService
     /// <param name="abilityId">The ability to retrieve the modifier for.</param>
     /// <returns>The ability type modifier currently set on the ability.</returns>
     public AbilityTypeModifier GetAbilityTypeModifier(AbilityId abilityId);
+    
+    /// <summary>
+    /// Gets the handler for an ability that has been registered.
+    /// </summary>
+    /// <param name="abilityId">The ability to retrieve the handler for.</param>
+    /// <returns>The handler the ability is currently registered to.</returns>
+    public AbilityHandler? GetHandler(AbilityId abilityId);
 
     /// <summary>
     /// Gets the target function of an ability.
