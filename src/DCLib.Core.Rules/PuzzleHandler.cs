@@ -127,6 +127,13 @@ public sealed class PuzzleHandler
         return moveZoneService.CreateCard(player, card, location);
     }
 
+    /// <summary>
+    /// Creates a card underneath the character as a digivolution card.
+    /// </summary>
+    /// <param name="card">The card to create.</param>
+    /// <param name="characterId">The character to add it to.</param>
+    /// <param name="location">The location the card should be in.</param>
+    /// <returns>The card that was created.</returns>
     public GameCardId AddCardToCharacter(Card card, GameCharacterId characterId, Location location)
     {
         var character = queryCharacterService.GetCharacter(characterId);
