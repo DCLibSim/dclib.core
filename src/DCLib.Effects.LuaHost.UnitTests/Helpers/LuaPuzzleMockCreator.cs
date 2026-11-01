@@ -4,6 +4,7 @@ using DCLib.Core.Rules;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.PublicServices;
 using DCLib.Core.Rules.ServiceCollectionExtensions;
+using DCLib.Effects.LuaHost;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 
@@ -39,6 +40,7 @@ internal sealed class LuaPuzzleMockCreator
         var services = new ServiceCollection();
         services.RegisterPuzzleHandler();
         services.RegisterPublicApiServices();
+        services.AddLuaHostConverters();
         services.AddSingleton(mockGameMessageService);
 
         return services.BuildServiceProvider();

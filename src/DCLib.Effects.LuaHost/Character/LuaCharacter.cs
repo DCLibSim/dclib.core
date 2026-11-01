@@ -16,28 +16,36 @@ internal static class LuaCharacter
             .CreateFunction<IsColour, IsColour.Spec>("IsColour", characterId)
             .CreateFunction<IsLevel, IsLevel.Spec>("IsLevel", characterId);
 
-    internal sealed class IsColour(ICharacterService characterService, GameCharacterId characterId)
+    internal sealed class IsColour(
+        ICharacterService characterService,
+        LuaIntConverter intConverter,
+        LuaValueWriter valueWriter,
+        GameCharacterId characterId)
         : ILuaFunction<IsColour.Spec>
     {
         public Spec Decode(LuaFuncArguments args) =>
-            new((Colour)(LuaValueConverters.ReadInt(args[1])
+            new((Colour)(intConverter.Read(args[1])
                 ?? throw new ArgumentException("IsColour requires a colour value.")));
 
         public LuaValue Handle(Spec spec) =>
-            LuaValueConverters.ToLuaValue((characterService.GetColour(characterId) & spec.Colour) != 0);
+            valueWriter.ToLuaValue((characterService.GetColour(characterId) & spec.Colour) != 0);
 
         internal sealed record Spec(Colour Colour);
     }
 
-    internal sealed class IsLevel(ICharacterService characterService, GameCharacterId characterId)
+    internal sealed class IsLevel(
+        ICharacterService characterService,
+        LuaIntConverter intConverter,
+        LuaValueWriter valueWriter,
+        GameCharacterId characterId)
         : ILuaFunction<IsLevel.Spec>
     {
         public Spec Decode(LuaFuncArguments args) =>
-            new(LuaValueConverters.ReadInt(args[1])
+            new(intConverter.Read(args[1])
                 ?? throw new ArgumentException("IsLevel requires a level value."));
 
         public LuaValue Handle(Spec spec) =>
-            LuaValueConverters.ToLuaValue(characterService.GetLevel(characterId) == spec.Level);
+            valueWriter.ToLuaValue(characterService.GetLevel(characterId) == spec.Level);
 
         internal sealed record Spec(int Level);
     }

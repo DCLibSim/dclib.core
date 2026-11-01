@@ -26,6 +26,7 @@ public class LuaAbilityHandlerShould
         var serviceProvider = new ServiceCollection()
             .AddSingleton(abilityService)
             .AddSingleton(characterService)
+            .AddLuaHostConverters()
             .BuildServiceProvider();
         new LuaTableBuilder("Ability", state, serviceProvider)
             .MapAbilityFunctions(

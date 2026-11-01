@@ -2,6 +2,7 @@ namespace DCLib.Effects.LuaHost.Ability;
 
 using Builder;
 using Converters;
+using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -24,6 +25,8 @@ public static partial class LuaAbility
 
     internal sealed class Register(
         IAbilityService abilityService,
+        LuaValueWriter valueWriter,
+        LuaAbilityConverters abilityConverters,
         LuaFunctionInvoker invoker,
         NuLua.Lua54.Lua54State state,
         IServiceProvider serviceProvider,
@@ -31,20 +34,10 @@ public static partial class LuaAbility
     {
         private int nextFunctionId;
 
-        public Spec Decode(LuaFuncArguments args)
-        {
-            var table = args[0].Read<LuaTable>();
-            return new Spec(
-                LuaValueConverters.ReadAbilityHandler(table["source"]),
-                LuaValueConverters.ReadAbilityHandler(table["handler"]),
-                (AbilityType)(LuaValueConverters.ReadInt(table["type"])
-                    ?? throw new ArgumentException("An ability needs a 'type'.")),
-                LuaValueConverters.ReadInt(table["modifier"]),
-                LuaValueConverters.ReadInt(table["location"]),
-                LuaValueConverters.ReadInt(table["effect"]),
-                table["value"],
-                table["target"]);
-        }
+        public Spec Decode(LuaFuncArguments args) =>
+            LuaSpecDecoder.Decode<Spec>(
+                args[0].Read<LuaTable>(),
+                new LuaConversionContext(state, serviceProvider, invoker, functions));
 
         public LuaValue Handle(Spec spec)
         {
@@ -67,7 +60,7 @@ public static partial class LuaAbility
             }
 
             // TODO: apply timing after the public API adds the required setter.
-            if (LuaAbilityConverters.ToValueFunc(spec.Value) is { } value)
+            if (spec.Value is { } value)
             {
                 abilityService.SetValue(id, value);
             }
@@ -78,7 +71,7 @@ public static partial class LuaAbility
                 functions[functionId] = spec.Target;
                 abilityService.SetTarget(
                     id,
-                    LuaAbilityConverters.ToTargetFunc(
+                    abilityConverters.ToTargetFunc(
                         () => functions[functionId].Read<LuaFunction>(),
                         invoker,
                         state,
@@ -86,17 +79,17 @@ public static partial class LuaAbility
             }
 
             abilityService.RegisterAbility(id, spec.Handler);
-            return LuaValueConverters.ToLuaValue(id);
+            return valueWriter.ToLuaValue(id);
         }
 
         internal sealed record Spec(
-            AbilityHandler Source,
-            AbilityHandler Handler,
-            AbilityType Type,
-            int? Modifier,
-            int? Location,
-            int? Effect,
-            LuaValue Value,
-            LuaValue Target);
+            [property: LuaConverter("source", typeof(LuaAbilityHandlerConverter))] AbilityHandler Source,
+            [property: LuaConverter("handler", typeof(LuaAbilityHandlerConverter))] AbilityHandler Handler,
+            [property: LuaConverter("type", typeof(LuaAbilityTypeConverter))] AbilityType Type,
+            [property: LuaConverter("modifier", typeof(LuaIntConverter))] int? Modifier,
+            [property: LuaConverter("location", typeof(LuaIntConverter))] int? Location,
+            [property: LuaConverter("effect", typeof(LuaIntConverter))] int? Effect,
+            [property: LuaConverter("value", typeof(LuaAbilityConverters))] ValueFunc? Value,
+            [property: LuaConverter("target", typeof(LuaValuePassthroughConverter))] LuaValue Target);
     }
 }
