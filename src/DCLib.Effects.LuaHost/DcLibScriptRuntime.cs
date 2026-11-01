@@ -17,7 +17,6 @@ using NuLua.Lua54;
 internal sealed class DcLibScriptRuntime : IDisposable
 {
     private readonly IServiceProvider serviceProvider;
-    private readonly LuaStateBuilder<Lua54State> luaStateBuilder;
     private readonly LuaStateAccessor luaStateAccessor;
     private readonly CardScriptRegistry cardScriptRegistry;
 
@@ -29,7 +28,6 @@ internal sealed class DcLibScriptRuntime : IDisposable
         this.serviceProvider = serviceProvider;
         this.luaStateAccessor = serviceProvider.GetRequiredService<LuaStateAccessor>();
         this.cardScriptRegistry = serviceProvider.GetRequiredService<CardScriptRegistry>();
-        this.luaStateBuilder = new LuaStateBuilder<Lua54State>(serviceProvider, CreateState);
     }
 
     /// <summary>
@@ -49,13 +47,17 @@ internal sealed class DcLibScriptRuntime : IDisposable
         {
             throw new InvalidOperationException("The Lua script runtime has already been initialized.");
         }
+        
+        // Build the Lua State from a builder pattern.
+        var luaStateBuilder = new LuaStateBuilder<Lua54State>(serviceProvider, CreateState);
 
-        luaStateBuilder.RegisterAbilityTable();
-        luaStateBuilder.RegisterCardTable();
-        luaStateBuilder.RegisterCharacterTable();
+        RegisterTableFunctions(luaStateBuilder);
+        
+        // TODO: Look to clean up the LuaIdFactory initialisation. May ned to be renamed to a more approriate name, or handled differently.
         luaStateBuilder.AddInitializer(_ => serviceProvider.GetRequiredService<LuaIdFactory>().Initialize());
         luaStateBuilder.AddScript(initialiseScript);
 
+        // Load the individual card scripts, and register their initialisation functions with the registry.
         var cardScriptTables = new Dictionary<string, LuaTable>(StringComparer.Ordinal);
         foreach (var cardScript in individualCardScripts)
         {
@@ -78,6 +80,7 @@ internal sealed class DcLibScriptRuntime : IDisposable
             });
         }
         
+        // Build the lua state and store it for use in ability registration.
         luaState = await luaStateBuilder.BuildAsync(cancellationToken);
     }
 
@@ -96,9 +99,8 @@ internal sealed class DcLibScriptRuntime : IDisposable
         ArgumentNullException.ThrowIfNull(cardNumber);
         cancellationToken.ThrowIfCancellationRequested();
 
-        _ = luaState
-            ?? throw new InvalidOperationException("The Lua script runtime has not been initialized.");
-        if (!cardScriptRegistry.TryGetDefinition(cardNumber, out var definition))
+        // The Runtime is not initialised, or the card number has no script defining its abilities.
+        if (luaState is null || !cardScriptRegistry.TryGetDefinition(cardNumber, out var definition))
         {
             return Task.FromResult(false);
         }
@@ -122,5 +124,12 @@ internal sealed class DcLibScriptRuntime : IDisposable
         {
             luaStateAccessor.State = null;
         }
+    }
+
+    private static void RegisterTableFunctions(LuaStateBuilder<Lua54State> luaStateBuilder)
+    {
+        luaStateBuilder.RegisterAbilityTable();
+        luaStateBuilder.RegisterCardTable();
+        luaStateBuilder.RegisterCharacterTable();
     }
 }
