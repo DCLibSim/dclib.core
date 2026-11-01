@@ -53,15 +53,16 @@ You are NOT responsible for:
 - **write-script-test**: Use whenever asked to write, edit or fix a card script. Writes the test, never the script.
 
 ## Before You Start
-1. Read `README.md` in DCLib.Effects.LuaHost for the load, define, register and convert flow
+1. Read the LuaHost README for the load, define, register and convert flow
 2. Read the existing file for the Lua table or converter you are changing, and match it
 3. Check which engine service you need exists in `DCLib.Core.Rules.Abstractions`
-4. For a test, ask the developer to state the scenario and expected outcome first
+4. Do not assume file locations. The skills say where things currently live; if the layout looks different, mirror the nearest existing example
+5. For a test, ask the developer to state the scenario and expected outcome first
 
 ## Code Quality Checklist
 - [ ] No reference to `DCLib.Core.Rules` from LuaHost
 - [ ] Request record has one public constructor and an attribute on every parameter
-- [ ] Function or converter registered in DI and in the table or converter registration
+- [ ] Function or converter registered in DI and in its table or converter registration
 - [ ] Converters registered scoped
 - [ ] Lua-facing changes are reflected in the README "What Lua can call" table
 - [ ] Success and bad-input tests
