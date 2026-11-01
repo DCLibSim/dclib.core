@@ -3,6 +3,7 @@ namespace DCLib.Effects.LuaHost;
 using Ability;
 using Builder;
 using Card;
+using Character;
 using Converters;
 using DCLib.Core.Rules.Abstractions.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,6 +51,7 @@ internal sealed class DcLibScriptRuntime : IDisposable
 
         luaStateBuilder.RegisterAbilityTable();
         luaStateBuilder.RegisterCardTable();
+        luaStateBuilder.RegisterCharacterTable();
         luaStateBuilder.AddScript(initialiseScript);
 
         foreach (var cardScript in individualCardScripts)

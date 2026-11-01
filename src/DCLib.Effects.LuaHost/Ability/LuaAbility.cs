@@ -26,6 +26,7 @@ internal static partial class LuaAbility
         private readonly ILuaConverter<int> intLuaConverter;
         private readonly ILuaConverter<AbilityHandler> handlerLuaConverter;
         private readonly ILuaConverter<ValueFunc> valueLuaConverter;
+        private readonly ILuaConverter<TargetFunc> targetLuaConverter;
         private readonly ILuaConverter<AbilityId> abilityIdLuaConverter;
         private readonly IAbilityService abilityService;
 
@@ -36,7 +37,8 @@ internal static partial class LuaAbility
             AbilityTypeModifier Modifier,
             Location Location,
             AppliedEffect Effect,
-            ValueFunc Value);
+            ValueFunc Value,
+            TargetFunc? Target);
         
         public record Request(RegisterAbilityTable Table);
 
@@ -44,12 +46,14 @@ internal static partial class LuaAbility
             ILuaConverter<int> intLuaConverter,
             ILuaConverter<AbilityHandler> handlerLuaConverter,
             ILuaConverter<ValueFunc> valueLuaConverter,
+            ILuaConverter<TargetFunc> targetLuaConverter,
             ILuaConverter<AbilityId> abilityIdLuaConverter,
             IAbilityService abilityService)
         {
             this.intLuaConverter = intLuaConverter;
             this.handlerLuaConverter = handlerLuaConverter;
             this.valueLuaConverter = valueLuaConverter;
+            this.targetLuaConverter = targetLuaConverter;
             this.abilityIdLuaConverter = abilityIdLuaConverter;
             this.abilityService = abilityService;
         }
@@ -72,7 +76,10 @@ internal static partial class LuaAbility
                 Effect: table["effect"].Type is LuaValueType.Nil
                     ? AppliedEffect.None
                     : (AppliedEffect) intLuaConverter.ConvertToEngine(table["effect"]),
-                Value: valueLuaConverter.ConvertToEngine(table["value"]))
+                Value: valueLuaConverter.ConvertToEngine(table["value"]),
+                Target: table["target"].Type is LuaValueType.Nil
+                    ? null
+                    : targetLuaConverter.ConvertToEngine(table["target"]))
             );
         }
 
@@ -84,6 +91,11 @@ internal static partial class LuaAbility
             abilityService.SetLocation(abilityId, request.Table.Location);
             abilityService.SetEffect(abilityId, request.Table.Effect);
             abilityService.SetValue(abilityId, request.Table.Value);
+            if (request.Table.Target is { } target)
+            {
+                abilityService.SetTarget(abilityId, target);
+            }
+
             abilityService.RegisterAbility(abilityId, request.Table.Handler ?? request.Table.Source);
             return abilityIdLuaConverter.ConvertToScript(abilityId);
         }

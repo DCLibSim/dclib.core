@@ -10,15 +10,15 @@ internal sealed class LuaGameCharacterIdConverter(ILuaState state) : ILuaConvert
     {
         if (source.Type is not LuaValueType.UserData)
         {
-            throw new InvalidLuaDataTypeException<GameCardId>(source);
+            throw new InvalidLuaDataTypeException<GameCharacterId>(source);
         }
 
         var id = source.Read<LuaId>();
-        return id.Kind is LuaIdKind.Card
+        return id.Kind is LuaIdKind.Character
             ? new GameCharacterId(id.Value)
             : throw new InvalidLuaDataTypeException<GameCharacterId>(source); // wrong kind of ID
     }
 
     public LuaValue ConvertToScript(GameCharacterId target) =>
-        state.CreateUserData(new LuaId(LuaIdKind.Card, (Guid) target));
+        state.CreateUserData(new LuaId(LuaIdKind.Character, (Guid) target));
 }

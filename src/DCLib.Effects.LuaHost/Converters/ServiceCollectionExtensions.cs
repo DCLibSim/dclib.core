@@ -23,6 +23,7 @@ internal static class ServiceCollectionExtensions
         services.TryAddScoped<ILuaConverter<AbilityId>, LuaAbilityIdConverter>();
         services.TryAddScoped<ILuaConverter<AbilityHandler>, LuaAbilityHandlerConverter>();
         services.TryAddScoped<ILuaConverter<ValueFunc>, LuaValueFuncConverter>();
+        services.TryAddScoped<ILuaConverter<TargetFunc>, LuaTargetFuncConverter>();
         return services;
     }
 }
