@@ -3,6 +3,7 @@ namespace DCLib.Effects.LuaHost.UnitTests;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Services.CharacterService;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Effects.LuaHost;
 using NuLua;
@@ -20,7 +21,10 @@ public class LuaAbilityHandlerShould
         var abilityService = Substitute.For<IAbilityService>();
         var abilityRuntime = new LuaAbilityService(
             abilityService,
-            new LuaAbilityDelegates(new LuaFunctionInvoker()));
+            new LuaAbilityDelegates(
+                new LuaFunctionInvoker(),
+                state,
+                Substitute.For<ICharacterService>()));
         abilityRuntime.Install(state);
 
         var cardId = new GameCardId(Guid.NewGuid());

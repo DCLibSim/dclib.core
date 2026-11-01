@@ -5,6 +5,7 @@ using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Services.CharacterService;
 using DCLib.Core.Rules.Abstractions.Types;
 using Microsoft.Extensions.DependencyInjection;
 using NuLua;
@@ -45,7 +46,10 @@ internal sealed class DcLibScriptRuntime : IDisposable
         cards = new LuaCardService();
         abilities = new LuaAbilityService(
             serviceProvider.GetRequiredService<IAbilityService>(),
-            new LuaAbilityDelegates(invoker));
+            new LuaAbilityDelegates(
+                invoker,
+                state,
+                serviceProvider.GetRequiredService<ICharacterService>()));
 
         foreach (var publicService in new ILuaPublicService<Lua54State>[] { cards, abilities })
         {
@@ -301,7 +305,10 @@ internal sealed class LuaAbilityService(IAbilityService abilityService, LuaAbili
 /// Turns Lua functions and numbers into the engine's ability delegates, and the engine's arguments into Lua values.
 /// </summary>
 /// <remarks>Every engine delegate is synchronous today, so script calls from the engine go through InvokeSync.</remarks>
-internal sealed class LuaAbilityDelegates(LuaFunctionInvoker invoker)
+internal sealed class LuaAbilityDelegates(
+    LuaFunctionInvoker invoker,
+    Lua54State state,
+    ICharacterService characterService)
 {
     /// <summary>A number becomes a constant <see cref="ValueFunc"/>. Null when absent.</summary>
     public ValueFunc? ToValueFunc(LuaValue value)
@@ -326,13 +333,34 @@ internal sealed class LuaAbilityDelegates(LuaFunctionInvoker invoker)
                     self.ToString(),
                     targetCard?.ToString() ?? LuaValue.Nil,
 
-                    // TODO: the public API has no character colour/level query, so target cannot expose
-                    // IsColour/IsLevel yet. Add those API methods before wrapping this id as a Lua target object.
-                    targetCharacter?.ToString() ?? LuaValue.Nil,
+                    targetCharacter is { } characterId
+                        ? CreateCharacterTarget(characterId)
+                        : LuaValue.Nil,
 
                     targetPlayer is { } player ? ((bool)player ? 1 : 0) : LuaValue.Nil,
                     targetAbility?.ToString() ?? LuaValue.Nil,
                 ]));
+
+    private LuaTable CreateCharacterTarget(GameCharacterId characterId)
+    {
+        var target = state.CreateTable();
+        target["IsColour"] = state.CreateFunction((s, args) =>
+        {
+            var requestedColour = (DCLib.Core.Data.Types.Colour)ReadInt(args[1])!.Value;
+            s.Push((characterService.GetColour(characterId) & requestedColour) != 0);
+            return 1;
+        });
+        target["IsLevel"] = state.CreateFunction((s, args) =>
+        {
+            var requestedLevel = ReadInt(args[1])!.Value;
+            s.Push(characterService.GetLevel(characterId) == requestedLevel);
+            return 1;
+        });
+        return target;
+    }
+
+    private static int? ReadInt(LuaValue value) =>
+        value.Type == LuaValueType.Number ? (int)value.Read<double>() : null;
 
     /// <summary>Lua truthiness: everything except nil and false is true.</summary>
     private static bool IsTruthy(LuaValue value) =>
