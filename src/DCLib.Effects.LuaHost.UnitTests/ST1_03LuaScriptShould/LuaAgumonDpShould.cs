@@ -51,7 +51,11 @@ public class LuaAgumonDpShould
 
         // Act: run the Lua scripts, then register Agumon's abilities for this card instance.
         await runtime.InitialiseAsync(setup.ServiceProvider, cancellationToken);
-        await runtime.LoadScriptsAsync(initialiseScript, [agumonScript], cancellationToken);
+        var scriptDictionary = new Dictionary<string, string>
+        {
+            {AgumonNumber, agumonScript}
+        };
+        await runtime.LoadScriptsAsync(initialiseScript, scriptDictionary, cancellationToken);
         var registered = await runtime.RegisterCardAbilitiesAsync(cardId, AgumonNumber, cancellationToken);
 
         // Applied effects are recalculated when the tracked game state changes.

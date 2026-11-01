@@ -116,7 +116,11 @@ public class LuaDigivolveShould
         var agumonCardId = puzzleHandler.AddCardToLocation(player, agumon, Location.Hand);
 
         await setup.LuaScriptRuntime.InitialiseAsync(setup.ServiceProvider);
-        await setup.LuaScriptRuntime.LoadScriptsAsync(initialiseScript, [agumonScript]);
+        var scriptDictionary = new Dictionary<string, string>
+        {
+            {AgumonNumber, agumonScript}
+        };
+        await setup.LuaScriptRuntime.LoadScriptsAsync(initialiseScript, scriptDictionary);
         await setup.LuaScriptRuntime.RegisterCardAbilitiesAsync(agumonCardId, AgumonNumber);
         // Assert.True(registered, "ST1-03.lua should have defined a card for ST1-03.");
 

@@ -8,15 +8,18 @@
 --   ABILITY_TYPE_*  ABILITY_MODIFIER_*  EFFECT_*  LOCATION_*  EVENT_*  REASON_*
 -- e.g. BattleArea -> LOCATION_BATTLE_AREA, UpdateDp -> EFFECT_UPDATE_DP.
 local setId, id = GetId()
-Card.Define(setId, function()
+Card.Define(setId, function(card)
     -- Use Digivolve Registration Utility Function
     -- Colour
     Digivolve.Register({
+        card = card,
         colour = COLOUR_RED,
         level = 2,
         cost = 0,
     })
     Ability.Register({
+        source = card,
+        handler = card,
         type     = ABILITY_TYPE_CONTINUOUS,
         modifier = ABILITY_MODIFIER_INHERITED,   -- a printed ability on the Digimon card itself
         location = LOCATION_BATTLE_AREA,

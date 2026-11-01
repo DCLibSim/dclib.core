@@ -56,6 +56,8 @@ Digivolve.Register = function(spec)
         return target:IsColour(spec.colour) and target:IsLevel(spec.level)
     end
     return Ability.Register({
+        source = spec.card,
+        handler = spec.card,
         type = ABILITY_TYPE_PROCEDURE,
         modifier = ABILITY_MODIFIER_RULE,
         location = LOCATION_HAND,
