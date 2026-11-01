@@ -4,7 +4,6 @@ using Converters.TypeConverters;
 using Converters.TypeConverters.LuaUserData;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Effects.LuaHost.Builder;
-using DCLib.Effects.LuaHost.Converters;
 using Microsoft.Extensions.DependencyInjection;
 using NuLua;
 using NuLua.Lua54;
