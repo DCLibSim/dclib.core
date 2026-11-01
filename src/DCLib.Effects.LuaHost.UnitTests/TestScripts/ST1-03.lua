@@ -8,7 +8,7 @@
 --   ABILITY_TYPE_*  ABILITY_MODIFIER_*  EFFECT_*  LOCATION_*  EVENT_*  REASON_*
 -- e.g. BattleArea -> LOCATION_BATTLE_AREA, UpdateDp -> EFFECT_UPDATE_DP.
 local s, id = GetId()
-function s.setup_card(card)
+function s.initial_function(card)
     -- Use Digivolve Registration Utility Function
     -- Colour
     Digivolve.Register({

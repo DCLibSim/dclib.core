@@ -56,10 +56,26 @@ internal sealed class DcLibScriptRuntime : IDisposable
         luaStateBuilder.AddInitializer(_ => serviceProvider.GetRequiredService<LuaIdFactory>().Initialize());
         luaStateBuilder.AddScript(initialiseScript);
 
+        var cardScriptTables = new Dictionary<string, LuaTable>(StringComparer.Ordinal);
         foreach (var cardScript in individualCardScripts)
         {
-            luaStateBuilder.AddFunction("GetId", () => (cardScript.Key, 0));
+            luaStateBuilder.AddFunction("GetId", state =>
+            {
+                var scriptTable = state.CreateTable();
+                cardScriptTables.Add(cardScript.Key, scriptTable);
+                state.Push(scriptTable);
+                state.Push(cardScript.Key);
+                return 2;
+            });
             luaStateBuilder.AddScript(cardScript.Value);
+            luaStateBuilder.AddInitializer(_ =>
+            {
+                var definition = cardScriptTables[cardScript.Key]["initial_function"];
+                if (definition.Type is LuaValueType.Function)
+                {
+                    cardScriptRegistry.Register(cardScript.Key, definition.Read<LuaFunction>());
+                }
+            });
         }
         
         luaState = await luaStateBuilder.BuildAsync(cancellationToken);

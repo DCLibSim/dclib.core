@@ -39,20 +39,15 @@ internal sealed class LuaStateBuilder<TLuaState> where TLuaState : ILuaState<TLu
     /// Adds or Replaces a new base-level function to the Lua State.
     /// </summary>
     /// <param name="functionName">The name of the function.</param>
-    /// <param name="func">The delegate being executed.</param>
-    public void AddFunction(string functionName, Func<(string Key, int)> func)
+    /// <param name="func">The callback, which pushes its Lua return values and returns their count.</param>
+    public void AddFunction(string functionName, Func<ILuaState, int> func)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(functionName);
         ArgumentNullException.ThrowIfNull(func);
         registrations.Add((state, _) =>
         {
             state[functionName] = state.CreateFunction((luaState, _) =>
-            {
-                var (key, id) = func();
-                luaState.Push(key);
-                luaState.Push(id);
-                return 2;
-            });
+                func(luaState));
             return ValueTask.CompletedTask;
         });
     }

@@ -5,8 +5,8 @@ A Lua interpreter and registration layer for card scripts. It runs each card's L
 ## How it works
 
 1. **Load.** `DcLibScriptRuntime.InitialiseAsync` creates one Lua state and runs a shared initialisation script, then every card script.
-2. **Define.** A card script starts with `local s, id = GetId()`, which returns the card's own table. The script defines `function s.initial_function(card)` and any helper functions as fields on `s`, in any order. Nothing is registered at load time.
-3. **Register.** `RegisterCardAbilitiesAsync(cardId, cardNumber)` calls `s.initial_function(card)` for one physical card. It calls `Ability.Register({ ... })`, which creates the ability through `IAbilityService`. A card with no script is skipped and the call returns `false`. A script with no `initial_function` also returns `false` and logs a warning naming the card.
+2. **Define.** A card script starts with `local s, id = GetId()`: `s` is a fresh table associated with the set number in `id`. Define `s.initial_function(card)` and any helpers as fields on `s`; helpers can be declared after the entry point because it runs only after the script has loaded.
+3. **Register.** After the script loads, the runtime associates `s.initial_function` with the set number. `RegisterCardAbilitiesAsync(cardId, cardNumber)` invokes that function for one physical card. It calls `Ability.Register({ ... })`, which creates the ability through `IAbilityService`. A card with no script or no `initial_function` is skipped and the call returns `false`.
 4. **Convert.** Lua functions in an ability (`value`, `target`) are wrapped as the engine's `ValueFunc` and `TargetFunc` delegates. When the engine calls one, it calls back into Lua.
 
 ```lua
@@ -20,11 +20,11 @@ function s.initial_function(card)
         modifier = ABILITY_MODIFIER_INHERITED,
         location = LOCATION_BATTLE_AREA,
         effect   = EFFECT_UPDATE_DP,
-        value    = s.bonus,
+        value    = 1000,
     })
 end
 
--- Helpers live on `s`, so they can sit below the entry point.
+-- Helpers live on s, so they can be declared after the entry point.
 s.bonus = 1000
 ```
 
@@ -32,7 +32,7 @@ s.bonus = 1000
 
 | Lua | Purpose |
 |---|---|
-| `GetId()` | Returns the card's own table `s` and its id |
+| `GetId()` | Returns the card's own helper table `s` and set number `id` |
 | `Ability.Register({...})` | Register an ability; returns its id |
 | `character:IsColour(colour)`, `character:IsLevel(level)` | Query a character |
 
