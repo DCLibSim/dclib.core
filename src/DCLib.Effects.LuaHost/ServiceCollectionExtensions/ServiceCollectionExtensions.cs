@@ -1,10 +1,10 @@
 namespace DCLib.Effects.LuaHost.ServiceCollectionExtensions;
 
-using Ability;
 using Builder;
-using Card;
-using Character;
 using Converters;
+using Functions.Ability;
+using Functions.Card;
+using Functions.Character;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NuLua;

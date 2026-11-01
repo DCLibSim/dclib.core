@@ -1,11 +1,11 @@
-namespace DCLib.Effects.LuaHost.Character;
+namespace DCLib.Effects.LuaHost.Functions.Character;
 
-using Builder;
-using Converters.ParameterConverters;
-using Converters.TypeConverters;
-using Core.Data.Types;
-using Core.Rules.Abstractions.Models;
-using Core.Rules.Abstractions.Services.CharacterService;
+using DCLib.Core.Data.Types;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.CharacterService;
+using DCLib.Effects.LuaHost.Builder;
+using DCLib.Effects.LuaHost.Converters.ParameterConverters;
+using DCLib.Effects.LuaHost.Converters.TypeConverters;
 using NuLua;
 
 internal static class LuaCharacter

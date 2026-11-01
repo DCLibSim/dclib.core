@@ -1,14 +1,14 @@
-namespace DCLib.Effects.LuaHost.Ability;
+namespace DCLib.Effects.LuaHost.Functions.Ability;
 
-using Builder;
-using Core.Rules.Abstractions.Services.AbilityService;
-using Core.Rules.Abstractions.Delegates;
-using Core.Rules.Abstractions.Models;
-using Core.Rules.Abstractions.Services.AbilityService.Models;
-using Core.Rules.Abstractions.Types;
-using Converters.ParameterConverters;
-using Converters.TypeConverters;
-using Exceptions;
+using DCLib.Core.Rules.Abstractions.Delegates;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Effects.LuaHost.Builder;
+using DCLib.Effects.LuaHost.Converters.ParameterConverters;
+using DCLib.Effects.LuaHost.Converters.TypeConverters;
+using DCLib.Effects.LuaHost.Exceptions;
 using NuLua;
 
 internal static partial class LuaAbility

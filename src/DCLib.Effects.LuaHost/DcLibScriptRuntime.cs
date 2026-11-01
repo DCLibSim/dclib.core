@@ -1,12 +1,12 @@
 namespace DCLib.Effects.LuaHost;
 
-using Ability;
 using Builder;
-using Card;
-using Character;
 using Converters.TypeConverters;
 using Converters.TypeConverters.LuaUserData;
 using DCLib.Core.Rules.Abstractions.Models;
+using Functions.Ability;
+using Functions.Card;
+using Functions.Character;
 using Microsoft.Extensions.DependencyInjection;
 using NuLua;
 using NuLua.Lua54;

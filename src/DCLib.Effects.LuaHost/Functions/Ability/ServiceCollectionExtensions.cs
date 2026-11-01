@@ -1,4 +1,4 @@
-namespace DCLib.Effects.LuaHost.Ability;
+namespace DCLib.Effects.LuaHost.Functions.Ability;
 
 using Microsoft.Extensions.DependencyInjection;
 

@@ -1,6 +1,6 @@
-namespace DCLib.Effects.LuaHost.Card;
+namespace DCLib.Effects.LuaHost.Functions.Card;
 
-using Builder;
+using DCLib.Effects.LuaHost.Builder;
 using NuLua;
 
 internal static class LuaCard
