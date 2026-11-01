@@ -1,5 +1,6 @@
 namespace DCLib.Effects.LuaHost.Converters;
 
+using Builder;
 using Card;
 using Core.Rules.Abstractions.Delegates;
 using Core.Rules.Abstractions.Models;
@@ -15,16 +16,17 @@ internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddLuaConverters(this IServiceCollection services)
     {
-        services.TryAddSingleton<LuaStateAccessor>();
-        services.TryAddSingleton<CardScriptRegistry>();
-        services.TryAddScoped<ILuaState>(serviceProvider =>
-            serviceProvider.GetRequiredService<LuaStateAccessor>().State
-            ?? throw new InvalidOperationException("The Lua state has not been built."));
+        services.AddLuaParameterReader();
+        services.AddLuaTypeConverters();
+        return services;
+    }
+    
+    private static IServiceCollection AddLuaTypeConverters(this IServiceCollection services)
+    {
         services.TryAddScoped<LuaIdFactory>();
         services.TryAddScoped<ILuaConverter<int>, LuaIntConverter>();
         services.TryAddScoped<ILuaConverter<string>, LuaStringConverter>();
         services.TryAddScoped<ILuaConverter<LuaFunction>, LuaFunctionConverter>();
-        services.TryAddScoped<ILuaFuncArgumentsReader, LuaFuncArgumentsReader>();
         services.TryAddScoped<LuaGameCardIdConverter>();
         services.TryAddScoped<LuaGameCharacterIdConverter>();
         services.TryAddScoped<LuaAbilityIdConverter>();
@@ -46,6 +48,12 @@ internal static class ServiceCollectionExtensions
         services.TryAddScoped<ILuaConverter<AbilityHandler>, LuaAbilityHandlerConverter>();
         services.TryAddScoped<ILuaConverter<ValueFunc>, LuaValueFuncConverter>();
         services.TryAddScoped<ILuaConverter<TargetFunc>, LuaTargetFuncConverter>();
+        return services;
+    }
+    
+    private static IServiceCollection AddLuaParameterReader(this IServiceCollection services)
+    {
+        services.TryAddScoped<ILuaFuncArgumentsReader, LuaFuncArgumentsReader>();
         return services;
     }
 }

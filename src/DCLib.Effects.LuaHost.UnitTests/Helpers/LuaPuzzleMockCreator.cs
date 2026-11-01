@@ -11,6 +11,7 @@ using DCLib.Effects.LuaHost;
 using DCLib.Effects.LuaHost.Converters;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using ServiceCollectionExtensions;
 
 internal sealed class LuaPuzzleMockCreator
 {
@@ -44,10 +45,7 @@ internal sealed class LuaPuzzleMockCreator
         var services = new ServiceCollection();
         services.RegisterPuzzleHandler();
         services.RegisterPublicApiServices();
-        services.AddLuaConverters();
-        services.AddLuaAbilityFunctions();
-        services.AddLuaCardFunctions();
-        services.AddLuaCharacterFunctions();
+        services.AddDcLibLuaHost();
         services.AddSingleton(mockGameMessageService);
 
         return services.BuildServiceProvider();
