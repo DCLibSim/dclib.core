@@ -14,16 +14,8 @@ using NuLua.Lua54;
 internal sealed class LuaAbilityService(IAbilityService abilityService, LuaAbilityDelegates delegates)
     : ILuaPublicService<Lua54State>
 {
-    private GameCardId? registeringCard;
     private LuaTable? functions;
     private int nextFunctionId;
-
-    /// <summary>While the returned scope is open, Ability.Register attaches abilities to <paramref name="card"/>.</summary>
-    public IDisposable BeginRegistration(GameCardId card)
-    {
-        registeringCard = card;
-        return new CallScope(() => registeringCard = null);
-    }
 
     public void Install(Lua54State state)
     {
@@ -31,9 +23,6 @@ internal sealed class LuaAbilityService(IAbilityService abilityService, LuaAbili
         var ability = state.CreateTable();
         ability["Register"] = state.CreateFunction((s, args) =>
         {
-            var card = registeringCard
-                       ?? throw new InvalidOperationException("Ability.Register may only be called inside Card.Define.");
-
             var id = Register(args[0].Read<LuaTable>());
             s.Push(id.ToString());
             return 1;

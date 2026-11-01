@@ -39,10 +39,7 @@ public class LuaAbilityHandlerShould
 
         foreach (var (luaHandler, expectedHandler) in cases)
         {
-            using (abilityRuntime.BeginRegistration(new GameCardId(Guid.NewGuid())))
-            {
-                state.DoString($"Ability.Register({{ type = 1, source = {luaHandler}, handler = {luaHandler} }})");
-            }
+            state.DoString($"Ability.Register({{ type = 1, source = {luaHandler}, handler = {luaHandler} }})");
 
             abilityService.Received(1).RegisterAbility(
                 Arg.Any<AbilityId>(),

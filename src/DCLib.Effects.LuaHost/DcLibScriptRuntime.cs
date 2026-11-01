@@ -97,12 +97,9 @@ internal sealed class DcLibScriptRuntime : IDisposable
             return false;
         }
 
-        using (abilities!.BeginRegistration(card))
-        {
-            var cardHandler = lua!.CreateTable();
-            cardHandler["card"] = card.ToString();
-            await invoker!.InvokeAsync(define, [cardHandler], cancellationToken);
-        }
+        var cardHandler = lua!.CreateTable();
+        cardHandler["card"] = card.ToString();
+        await invoker!.InvokeAsync(define, [cardHandler], cancellationToken);
 
         return true;
     }
