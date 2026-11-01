@@ -26,6 +26,6 @@ public partial interface ICharacterService
     /// Gets the level of a character.
     /// </summary>
     /// <param name="characterId">The character to retrieve the level of.</param>
-    /// <returns>The level of the character.</returns>
+    /// <returns>The character's level, or <see langword="null"/> if the character has no level.</returns>
     public int? GetLevel(GameCharacterId characterId);
 }
