@@ -33,6 +33,7 @@ public class LuaDigivolveShould
         CaptureOfferedActionsOnce(setup, actions => offered = actions);
         
         await ProceedToMainPhase(setup);
+        await setup.PuzzleHandler.HandleAsync();
 
         Assert.NotNull(offered);
         Assert.Contains(offered, action => action is ProcedureCardAction procedure
@@ -47,6 +48,7 @@ public class LuaDigivolveShould
         CaptureOfferedActionsOnce(setup, actions => offered = actions);
 
         await ProceedToMainPhase(setup);
+        await setup.PuzzleHandler.HandleAsync();
 
         // A stub IsColour that always accepts would fail here, so this makes the colour check do real work.
         Assert.NotNull(offered);
