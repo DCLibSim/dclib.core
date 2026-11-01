@@ -76,6 +76,22 @@ internal sealed class LuaStateBuilder<TLuaState> where TLuaState : ILuaState<TLu
     }
 
     /// <summary>
+    /// Adds an initializer at this position in the build sequence.
+    /// </summary>
+    /// <param name="initialize">The initializer to run with the built Lua state.</param>
+    /// <returns>This state builder.</returns>
+    public LuaStateBuilder<TLuaState> AddInitializer(Action<TLuaState> initialize)
+    {
+        ArgumentNullException.ThrowIfNull(initialize);
+        registrations.Add((state, _) =>
+        {
+            initialize(state);
+            return ValueTask.CompletedTask;
+        });
+        return this;
+    }
+
+    /// <summary>
     /// Adds a previously created table configuration at this position in the build sequence.
     /// </summary>
     /// <param name="table">The table configuration to consume.</param>

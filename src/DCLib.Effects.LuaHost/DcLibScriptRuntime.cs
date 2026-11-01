@@ -52,6 +52,7 @@ internal sealed class DcLibScriptRuntime : IDisposable
         luaStateBuilder.RegisterAbilityTable();
         luaStateBuilder.RegisterCardTable();
         luaStateBuilder.RegisterCharacterTable();
+        luaStateBuilder.AddInitializer(_ => serviceProvider.GetRequiredService<LuaIdFactory>().Initialize());
         luaStateBuilder.AddScript(initialiseScript);
 
         foreach (var cardScript in individualCardScripts)

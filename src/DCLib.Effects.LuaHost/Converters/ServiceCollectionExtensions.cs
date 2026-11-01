@@ -17,10 +17,26 @@ internal static class ServiceCollectionExtensions
         services.TryAddScoped<ILuaState>(serviceProvider =>
             serviceProvider.GetRequiredService<LuaStateAccessor>().State
             ?? throw new InvalidOperationException("The Lua state has not been built."));
+        services.TryAddScoped<LuaIdFactory>();
         services.TryAddScoped<ILuaConverter<int>, LuaIntConverter>();
-        services.TryAddScoped<ILuaConverter<GameCardId>, LuaGameCardIdConverter>();
-        services.TryAddScoped<ILuaConverter<GameCharacterId>, LuaGameCharacterIdConverter>();
-        services.TryAddScoped<ILuaConverter<AbilityId>, LuaAbilityIdConverter>();
+        services.TryAddScoped<LuaGameCardIdConverter>();
+        services.TryAddScoped<LuaGameCharacterIdConverter>();
+        services.TryAddScoped<LuaAbilityIdConverter>();
+        services.TryAddScoped<ILuaConverter<GameCardId>>(serviceProvider =>
+            new LuaIdConverterDecorator<GameCardId>(
+                serviceProvider.GetRequiredService<LuaGameCardIdConverter>(),
+                LuaIdKind.Card,
+                serviceProvider.GetRequiredService<LuaIdFactory>()));
+        services.TryAddScoped<ILuaConverter<GameCharacterId>>(serviceProvider =>
+            new LuaIdConverterDecorator<GameCharacterId>(
+                serviceProvider.GetRequiredService<LuaGameCharacterIdConverter>(),
+                LuaIdKind.Character,
+                serviceProvider.GetRequiredService<LuaIdFactory>()));
+        services.TryAddScoped<ILuaConverter<AbilityId>>(serviceProvider =>
+            new LuaIdConverterDecorator<AbilityId>(
+                serviceProvider.GetRequiredService<LuaAbilityIdConverter>(),
+                LuaIdKind.Ability,
+                serviceProvider.GetRequiredService<LuaIdFactory>()));
         services.TryAddScoped<ILuaConverter<AbilityHandler>, LuaAbilityHandlerConverter>();
         services.TryAddScoped<ILuaConverter<ValueFunc>, LuaValueFuncConverter>();
         services.TryAddScoped<ILuaConverter<TargetFunc>, LuaTargetFuncConverter>();
