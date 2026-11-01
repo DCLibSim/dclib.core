@@ -1,4 +1,4 @@
-namespace DCLib.Effects.LuaHost.Converters;
+namespace DCLib.Effects.LuaHost.Converters.TypeConverters;
 
 using System.Runtime.CompilerServices;
 using DCLib.Core.Rules.Abstractions.Delegates;

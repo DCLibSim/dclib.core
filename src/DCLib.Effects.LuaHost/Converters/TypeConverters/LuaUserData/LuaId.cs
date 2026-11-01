@@ -1,4 +1,4 @@
-namespace DCLib.Effects.LuaHost.Converters;
+namespace DCLib.Effects.LuaHost.Converters.TypeConverters.LuaUserData;
 
 /// <summary>
 /// The one unmanaged struct used as userdata for every ID. Unmanaged is required for userdata,

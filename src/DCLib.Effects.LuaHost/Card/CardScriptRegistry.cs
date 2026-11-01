@@ -1,4 +1,4 @@
-namespace DCLib.Effects.LuaHost.Ability;
+namespace DCLib.Effects.LuaHost.Card;
 
 using NuLua;
 

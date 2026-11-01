@@ -1,12 +1,13 @@
 namespace DCLib.Effects.LuaHost.Ability;
 
 using Builder;
-using Converters;
 using Core.Rules.Abstractions.Services.AbilityService;
 using Core.Rules.Abstractions.Delegates;
 using Core.Rules.Abstractions.Models;
 using Core.Rules.Abstractions.Services.AbilityService.Models;
 using Core.Rules.Abstractions.Types;
+using Converters.ParameterConverters;
+using Converters.TypeConverters;
 using Exceptions;
 using NuLua;
 
@@ -23,37 +24,28 @@ internal static partial class LuaAbility
 
     public sealed class RegisterAbilityFunction : ILuaFunction<RegisterAbilityFunction.Request>
     {
-        private readonly ILuaConverter<int> intLuaConverter;
-        private readonly ILuaConverter<AbilityHandler> handlerLuaConverter;
-        private readonly ILuaConverter<ValueFunc> valueLuaConverter;
-        private readonly ILuaConverter<TargetFunc> targetLuaConverter;
+        private readonly ILuaFuncArgumentsReader argumentsReader;
         private readonly ILuaConverter<AbilityId> abilityIdLuaConverter;
         private readonly IAbilityService abilityService;
 
         public record RegisterAbilityTable(
-            AbilityHandler Source,
-            AbilityHandler? Handler,
-            AbilityType Type,
-            AbilityTypeModifier Modifier,
-            Location Location,
-            AppliedEffect Effect,
-            ValueFunc Value,
-            TargetFunc? Target);
+            [LuaTableField("source")] AbilityHandler Source,
+            [LuaTableField("handler", Required = false)] AbilityHandler? Handler,
+            [LuaTableField("type", typeof(ILuaConverter<int>))] AbilityType Type,
+            [LuaTableField("modifier", typeof(ILuaConverter<int>))] AbilityTypeModifier Modifier,
+            [LuaTableField("location", typeof(ILuaConverter<int>))] Location Location,
+            [LuaTableField("effect", typeof(ILuaConverter<int>), Required = false)] AppliedEffect Effect,
+            [LuaTableField("value")] ValueFunc Value,
+            [LuaTableField("target", Required = false)] TargetFunc? Target);
         
         public record Request(RegisterAbilityTable Table);
 
         public RegisterAbilityFunction(
-            ILuaConverter<int> intLuaConverter,
-            ILuaConverter<AbilityHandler> handlerLuaConverter,
-            ILuaConverter<ValueFunc> valueLuaConverter,
-            ILuaConverter<TargetFunc> targetLuaConverter,
+            ILuaFuncArgumentsReader argumentsReader,
             ILuaConverter<AbilityId> abilityIdLuaConverter,
             IAbilityService abilityService)
         {
-            this.intLuaConverter = intLuaConverter;
-            this.handlerLuaConverter = handlerLuaConverter;
-            this.valueLuaConverter = valueLuaConverter;
-            this.targetLuaConverter = targetLuaConverter;
+            this.argumentsReader = argumentsReader;
             this.abilityIdLuaConverter = abilityIdLuaConverter;
             this.abilityService = abilityService;
         }
@@ -65,22 +57,7 @@ internal static partial class LuaAbility
                 throw new InvalidLuaDataTypeException<Request>(args[0]);
             }
 
-            return new Request(new RegisterAbilityTable(
-                Source: handlerLuaConverter.ConvertToEngine(table["source"]),
-                Handler: table["handler"].Type is LuaValueType.Nil
-                    ? null
-                    : handlerLuaConverter.ConvertToEngine(table["handler"]),
-                Type: (AbilityType) intLuaConverter.ConvertToEngine(table["type"]),
-                Modifier: (AbilityTypeModifier) intLuaConverter.ConvertToEngine(table["modifier"]),
-                Location: (Location) intLuaConverter.ConvertToEngine(table["location"]),
-                Effect: table["effect"].Type is LuaValueType.Nil
-                    ? AppliedEffect.None
-                    : (AppliedEffect) intLuaConverter.ConvertToEngine(table["effect"]),
-                Value: valueLuaConverter.ConvertToEngine(table["value"]),
-                Target: table["target"].Type is LuaValueType.Nil
-                    ? null
-                    : targetLuaConverter.ConvertToEngine(table["target"]))
-            );
+            return new Request(argumentsReader.ReadTable<RegisterAbilityTable>(table));
         }
 
         public LuaValue Handle(Request request)

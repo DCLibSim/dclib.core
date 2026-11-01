@@ -7,8 +7,8 @@
 -- Constants are flat integer globals generated from the C# enums:
 --   ABILITY_TYPE_*  ABILITY_MODIFIER_*  EFFECT_*  LOCATION_*  EVENT_*  REASON_*
 -- e.g. BattleArea -> LOCATION_BATTLE_AREA, UpdateDp -> EFFECT_UPDATE_DP.
-local setId, id = GetId()
-Card.Define(setId, function(card)
+local s, id = GetId()
+function s.initial_function(card)
     -- Use Digivolve Registration Utility Function
     -- Colour
     Digivolve.Register({
@@ -33,7 +33,7 @@ Card.Define(setId, function(card)
         -- ...or pass a function when it depends on the board, e.g. +1000 per link:
         -- value = function(self, card, character, player, ability, reason) ... end   (needs future Public API queries)
     })
-end)
+end
 
 -- Field effects opt out of the default and say who they affect, e.g.
 -- "[Continuous] Your other Digimon get +1000 DP". Everything is an integer, so flags combine with bit32.bor

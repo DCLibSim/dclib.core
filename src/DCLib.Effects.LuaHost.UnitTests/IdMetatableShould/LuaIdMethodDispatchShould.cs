@@ -1,5 +1,7 @@
 namespace DCLib.Effects.LuaHost.UnitTests.IdMetatableShould;
 
+using Converters.TypeConverters;
+using Converters.TypeConverters.LuaUserData;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Effects.LuaHost.Builder;
 using DCLib.Effects.LuaHost.Converters;

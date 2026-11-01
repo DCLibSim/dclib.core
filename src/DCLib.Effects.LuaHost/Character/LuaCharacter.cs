@@ -1,7 +1,8 @@
 namespace DCLib.Effects.LuaHost.Character;
 
 using Builder;
-using Converters;
+using Converters.ParameterConverters;
+using Converters.TypeConverters;
 using Core.Data.Types;
 using Core.Rules.Abstractions.Models;
 using Core.Rules.Abstractions.Services.CharacterService;
@@ -21,28 +22,22 @@ internal static class LuaCharacter
 
     public sealed class IsColourFunction : ILuaFunction<IsColourFunction.Request>
     {
-        private readonly ILuaConverter<GameCharacterId> characterIdConverter;
-        private readonly ILuaConverter<int> intConverter;
+        private readonly ILuaFuncArgumentsReader argumentsReader;
         private readonly ICharacterService characterService;
 
-        public record Request(GameCharacterId CharacterId, Colour Colour);
+        public record Request(
+            [LuaFuncArgument(0)] GameCharacterId CharacterId,
+            [LuaFuncArgument(1, typeof(ILuaConverter<int>))] Colour Colour);
 
         public IsColourFunction(
-            ILuaConverter<GameCharacterId> characterIdConverter,
-            ILuaConverter<int> intConverter,
+            ILuaFuncArgumentsReader argumentsReader,
             ICharacterService characterService)
         {
-            this.characterIdConverter = characterIdConverter;
-            this.intConverter = intConverter;
+            this.argumentsReader = argumentsReader;
             this.characterService = characterService;
         }
 
-        public Request Decode(LuaFuncArguments args)
-        {
-            return new Request(
-                characterIdConverter.ConvertToEngine(args[0]),
-                (Colour)intConverter.ConvertToEngine(args[1]));
-        }
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
 
         public LuaValue Handle(Request request) =>
             (characterService.GetColour(request.CharacterId) & request.Colour) == request.Colour;
@@ -50,28 +45,22 @@ internal static class LuaCharacter
 
     public sealed class IsLevelFunction : ILuaFunction<IsLevelFunction.Request>
     {
-        private readonly ILuaConverter<GameCharacterId> characterIdConverter;
-        private readonly ILuaConverter<int> intConverter;
+        private readonly ILuaFuncArgumentsReader argumentsReader;
         private readonly ICharacterService characterService;
 
-        public record Request(GameCharacterId CharacterId, int Level);
+        public record Request(
+            [LuaFuncArgument(0)] GameCharacterId CharacterId,
+            [LuaFuncArgument(1)] int Level);
 
         public IsLevelFunction(
-            ILuaConverter<GameCharacterId> characterIdConverter,
-            ILuaConverter<int> intConverter,
+            ILuaFuncArgumentsReader argumentsReader,
             ICharacterService characterService)
         {
-            this.characterIdConverter = characterIdConverter;
-            this.intConverter = intConverter;
+            this.argumentsReader = argumentsReader;
             this.characterService = characterService;
         }
 
-        public Request Decode(LuaFuncArguments args)
-        {
-            return new Request(
-                characterIdConverter.ConvertToEngine(args[0]),
-                intConverter.ConvertToEngine(args[1]));
-        }
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
 
         public LuaValue Handle(Request request) =>
             characterService.GetLevel(request.CharacterId) == request.Level;

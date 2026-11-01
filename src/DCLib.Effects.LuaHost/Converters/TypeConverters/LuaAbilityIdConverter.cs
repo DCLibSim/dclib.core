@@ -1,7 +1,8 @@
-namespace DCLib.Effects.LuaHost.Converters;
+namespace DCLib.Effects.LuaHost.Converters.TypeConverters;
 
-using Core.Rules.Abstractions.Models;
-using Exceptions;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Effects.LuaHost.Exceptions;
+using LuaUserData;
 using NuLua;
 
 internal sealed class LuaAbilityIdConverter(ILuaState state) : ILuaConverter<AbilityId>
