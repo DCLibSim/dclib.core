@@ -1,5 +1,6 @@
 namespace DCLib.Effects.LuaHost.Converters.TypeConverters.LuaUserData;
 
+using Exceptions;
 using NuLua;
 
 /// <summary>Attaches the method table for an ID kind to existing Lua userdata.</summary>
@@ -22,14 +23,14 @@ internal sealed class LuaIdFactory(ILuaState state)
     {
         if (userData.Type is not LuaValueType.UserData)
         {
-            throw new ArgumentException("ID method dispatch requires userdata.", nameof(userData));
+            throw new InvalidLuaDataTypeException<LuaIdKind>(userData);
         }
 
         var idMetatables = metatables
-            ?? throw new InvalidOperationException("ID metatables must be initialized while building the Lua state.");
+            ?? throw new MissingLuaFieldException("ID metatables must be initialized while building the Lua state.");
         if (!idMetatables.TryGetValue(kind, out var metatable))
         {
-            throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown Lua ID kind.");
+            throw new InvalidLuaDataTypeException<LuaIdKind>(userData);
         }
 
         state.Push(userData);

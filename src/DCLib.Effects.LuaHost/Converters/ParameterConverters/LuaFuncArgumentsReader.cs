@@ -2,6 +2,7 @@ namespace DCLib.Effects.LuaHost.Converters.ParameterConverters;
 
 using System.Reflection;
 using System.Runtime.ExceptionServices;
+using Exceptions;
 using Microsoft.Extensions.DependencyInjection;
 using NuLua;
 using TypeConverters;
@@ -19,12 +20,12 @@ internal sealed class LuaFuncArgumentsReader(IServiceProvider serviceProvider) :
         {
             var parameter = parameters[index];
             var argument = parameter.GetCustomAttribute<LuaFuncArgumentAttribute>()
-                ?? throw new InvalidOperationException(
+                ?? throw new InvalidLuaDataTypeException<TRequest>(
                     $"Parameter '{parameter.Name}' on request type '{typeof(TRequest).FullName}' " +
                     $"must declare {nameof(LuaFuncArgumentAttribute)}.");
             if (argument.Index < 0 || !indexes.Add(argument.Index))
             {
-                throw new InvalidOperationException(
+                throw new InvalidLuaDataTypeException<TRequest>(
                     $"Request type '{typeof(TRequest).FullName}' has an invalid or duplicate Lua argument index {argument.Index}.");
             }
 
@@ -50,12 +51,12 @@ internal sealed class LuaFuncArgumentsReader(IServiceProvider serviceProvider) :
         {
             var parameter = parameters[index];
             var field = parameter.GetCustomAttribute<LuaTableFieldAttribute>()
-                ?? throw new InvalidOperationException(
+                ?? throw new InvalidLuaDataTypeException<TRequest>(
                     $"Parameter '{parameter.Name}' on request type '{typeof(TRequest).FullName}' " +
                     $"must declare {nameof(LuaTableFieldAttribute)}.");
             if (string.IsNullOrWhiteSpace(field.Key) || !keys.Add(field.Key))
             {
-                throw new InvalidOperationException(
+                throw new InvalidLuaDataTypeException<TRequest>(
                     $"Request type '{typeof(TRequest).FullName}' has an invalid or duplicate Lua table field '{field.Key}'.");
             }
 
