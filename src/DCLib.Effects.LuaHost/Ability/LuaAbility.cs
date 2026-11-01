@@ -6,7 +6,6 @@ using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using NuLua;
-using NuLua.Lua54;
 
 public static partial class LuaAbility
 {
