@@ -22,5 +22,10 @@ public partial interface ICharacterService
     /// <returns>The DP-value of the character.</returns>
     public int GetDp(GameCharacterId characterId);
     
+    /// <summary>
+    /// Gets the level of a character.
+    /// </summary>
+    /// <param name="characterId">The character to retrieve the level of.</param>
+    /// <returns>The level of the character.</returns>
     public int? GetLevel(GameCharacterId characterId);
 }
