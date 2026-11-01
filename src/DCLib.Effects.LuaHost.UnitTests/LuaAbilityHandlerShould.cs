@@ -1,12 +1,14 @@
 namespace DCLib.Effects.LuaHost.UnitTests;
 
 using Ability;
+using Builder;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Services.CharacterService;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Effects.LuaHost;
+using Microsoft.Extensions.DependencyInjection;
 using NuLua;
 using NuLua.Lua54;
 using NSubstitute;
@@ -20,13 +22,18 @@ public class LuaAbilityHandlerShould
         state.OpenLibraries();
 
         var abilityService = Substitute.For<IAbilityService>();
-        var abilityRuntime = new LuaAbilityService(
-            abilityService,
-            new LuaAbilityDelegates(
-                new LuaFunctionInvoker(),
-                state,
-                Substitute.For<ICharacterService>()));
-        abilityRuntime.Install(state);
+        var characterService = Substitute.For<ICharacterService>();
+        var serviceProvider = new ServiceCollection()
+            .AddSingleton(abilityService)
+            .AddSingleton(characterService)
+            .BuildServiceProvider();
+        new LuaTableBuilder("Ability", state, serviceProvider)
+            .MapAbilityFunctions(
+                new LuaAbilityDelegates(
+                    new LuaFunctionInvoker(),
+                    state,
+                    serviceProvider),
+                state.CreateTable());
 
         var cardId = new GameCardId(Guid.NewGuid());
         var characterId = new GameCharacterId(Guid.NewGuid());

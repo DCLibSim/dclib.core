@@ -1,10 +1,11 @@
 namespace DCLib.Effects.LuaHost;
 
-using System.Diagnostics.CodeAnalysis;
 using Ability;
+using Builder;
+using Card;
+using Character;
 using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Models;
-using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.CharacterService;
 using DCLib.Effects.LuaHost.Converters;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,9 +21,7 @@ using NuLua.Lua54;
 /// </summary>
 /// <remarks>
 /// It only creates the services below, installs them into the Lua state, and calls them in order.
-/// It does not read ability tables or know what an ability is: that belongs to <see cref="LuaAbilityService"/>.
-/// To add a public service, write an <see cref="ILuaPublicService"/> and add it to the list in
-/// <see cref="InitialiseAsync"/>.
+/// It does not read ability tables or know what an ability is: that belongs to the registered Lua functions.
 /// The Lua constants (ABILITY_TYPE_*, LOCATION_*, ...) are defined by Initialise.lua, not here.
 /// NuLua wraps the native Lua runtime, so the state must be disposed: this class owns it.
 /// </remarks>
@@ -30,8 +29,8 @@ internal sealed class DcLibScriptRuntime : IDisposable
 {
     private ILuaState? lua;
     private LuaFunctionInvoker? invoker;
-    private LuaCardService? cards;
-    private LuaAbilityService? abilities;
+    private LuaTable? cardDefinitions;
+    private string? loadingCardNumber;
 
     public Task InitialiseAsync(
         IServiceProvider serviceProvider,
@@ -43,18 +42,16 @@ internal sealed class DcLibScriptRuntime : IDisposable
         state.OpenLibraries();
 
         invoker = new LuaFunctionInvoker();
-        cards = new LuaCardService();
-        abilities = new LuaAbilityService(
-            serviceProvider.GetRequiredService<IAbilityService>(),
-            new LuaAbilityDelegates(
-                invoker,
-                state,
-                serviceProvider.GetRequiredService<ICharacterService>()));
+        InstallCardFunctions(state, serviceProvider);
 
-        foreach (var publicService in new ILuaPublicService<Lua54State>[] { cards, abilities })
-        {
-            publicService.Install(state);
-        }
+        var abilityFunctions = state.CreateTable();
+        new LuaTableBuilder("Ability", state, serviceProvider)
+            .MapAbilityFunctions(
+                new LuaAbilityDelegates(
+                    invoker,
+                    state,
+                    serviceProvider),
+                abilityFunctions);
 
         lua = state;
         return Task.CompletedTask;
@@ -73,10 +70,14 @@ internal sealed class DcLibScriptRuntime : IDisposable
 
         foreach (var card in individualCardScripts)
         {
-            // var cardNumber = CardNumberOfScript(index);
-            using (cards!.BeginLoading(card.Key))
+            loadingCardNumber = card.Key;
+            try
             {
                 await state.DoStringAsync(card.Value, cancellationToken: cancellationToken);
+            }
+            finally
+            {
+                loadingCardNumber = null;
             }
         }
     }
@@ -93,84 +94,38 @@ internal sealed class DcLibScriptRuntime : IDisposable
             throw NotInitialised();
         }
 
-        if (!cards!.TryGetDefinition(cardNumber, out var define))
+        var definition = cardDefinitions![cardNumber];
+        if (definition.Type != LuaValueType.Function)
         {
             return false;
         }
 
         var cardHandler = lua!.CreateTable();
         cardHandler["card"] = card.ToString();
-        await invoker!.InvokeAsync(define, [cardHandler], cancellationToken);
+        await invoker!.InvokeAsync(definition.Read<LuaFunction>(), [cardHandler], cancellationToken);
 
         return true;
     }
 
     public void Dispose() => lua?.Dispose();
 
-    private static InvalidOperationException NotInitialised() => new($"Call {nameof(InitialiseAsync)} first.");
-}
-
-/// <summary>
-/// A group of functions that scripts can call. Each public service installs its own Lua table or functions.
-/// </summary>
-internal interface ILuaPublicService<in TState> where TState : ILuaState
-{
-    /// <summary>Adds this service's functions to the Lua state's globals.</summary>
-    public void Install(TState state);
-}
-
-/// <summary>
-/// The Card table and GetId(): how a script says which card it defines, and where that definition is kept.
-/// </summary>
-internal sealed class LuaCardService : ILuaPublicService<Lua54State>
-{
-    private LuaTable? definitions;
-
-    private string? loadingCardNumber;
-
-    /// <summary>While the returned scope is open, GetId() returns <paramref name="cardNumber"/>.</summary>
-    public IDisposable BeginLoading(string cardNumber)
+    private void InstallCardFunctions(Lua54State state, IServiceProvider serviceProvider)
     {
-        loadingCardNumber = cardNumber;
-        return new CallScope(() => loadingCardNumber = null);
-    }
+        cardDefinitions = state.CreateTable();
+        new LuaTableBuilder("Card", state, serviceProvider).MapCardFunctions(cardDefinitions);
 
-    public bool TryGetDefinition(string cardNumber, [NotNullWhen(true)] out LuaFunction? define)
-    {
-        var value = definitions is { } table ? table[cardNumber] : LuaValue.Nil;
-        define = value.Type == LuaValueType.Function ? value.Read<LuaFunction>() : null;
-        return define is not null;
-    }
-
-    public void Install(Lua54State state)
-    {
-        // Keep definitions rooted in the runtime's Lua state beyond the callback that defines them.
-        definitions = state.CreateTable();
-
-        // local setId, id = GetId()
-        // NuLua functions take the state and the arguments, push their results, and return how many they pushed.
-        state.RegisterFunction("GetId", (s, args) =>
+        state.RegisterFunction("GetId", (s, _) =>
         {
             var cardNumber = loadingCardNumber
                 ?? throw new InvalidOperationException("GetId() may only be called while a card script is loading.");
 
-            // TODO: the second value (id) is missing: nothing in Abstractions gives a card a numeric id.
-            // Decide where it comes from (scripts want it for EVENT_CUSTOM + id) and push it as well.
+            // TODO: the second value is missing; the public API has no numeric card ID for script events.
             s.Push(cardNumber);
             return 1;
         });
-
-        // Card.Define(setId, function() ... end)
-        // VERIFY: CreateTable(), CreateFunction(...) with the same (state, args) shape as RegisterFunction, and
-        // assigning both into a table with an indexer. The README says CreateFunction exists but not its signature.
-        var card = state.CreateTable();
-        card["Define"] = state.CreateFunction<Lua54State>((_, args) =>
-        {
-            definitions[args[0].Read<string>()] = args[1];
-            return 0;
-        });
-        state["Card"] = card;
     }
+
+    private static InvalidOperationException NotInitialised() => new($"Call {nameof(InitialiseAsync)} first.");
 }
 
 /// <summary>
@@ -180,7 +135,7 @@ internal sealed class LuaCardService : ILuaPublicService<Lua54State>
 internal sealed class LuaAbilityDelegates(
     LuaFunctionInvoker invoker,
     Lua54State state,
-    ICharacterService characterService)
+    IServiceProvider serviceProvider)
 {
     /// <summary>A number becomes a constant <see cref="ValueFunc"/>. Null when absent.</summary>
     public ValueFunc? ToValueFunc(LuaValue value)
@@ -216,18 +171,8 @@ internal sealed class LuaAbilityDelegates(
     private LuaTable CreateCharacterTarget(GameCharacterId characterId)
     {
         var target = state.CreateTable();
-        target["IsColour"] = state.CreateFunction((s, args) =>
-        {
-            var requestedColour = (DCLib.Core.Data.Types.Colour)LuaValueConverters.ReadInt(args[1])!.Value;
-            s.Push((characterService.GetColour(characterId) & requestedColour) != 0);
-            return 1;
-        });
-        target["IsLevel"] = state.CreateFunction((s, args) =>
-        {
-            var requestedLevel = LuaValueConverters.ReadInt(args[1])!.Value;
-            s.Push(characterService.GetLevel(characterId) == requestedLevel);
-            return 1;
-        });
+        state.CreateInstance("Character", serviceProvider, target)
+            .MapCharacterFunctions(characterId);
         return target;
     }
 

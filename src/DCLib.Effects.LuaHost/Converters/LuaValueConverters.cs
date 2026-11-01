@@ -11,7 +11,21 @@ using NuLua;
 /// </summary>
 internal static class LuaValueConverters
 {
-    public static LuaValue ToLuaValue(AbilityId abilityId) => abilityId.ToString();
+    public static LuaValue ToLuaValue<TValue>(TValue value) =>
+        value switch
+        {
+            null => LuaValue.Nil,
+            LuaValue luaValue => luaValue,
+            AbilityId abilityId => abilityId.ToString(),
+            GameCardId cardId => cardId.ToString(),
+            GameCharacterId characterId => characterId.ToString(),
+            string text => text,
+            bool boolean => boolean,
+            int number => number,
+            long number => number,
+            double number => number,
+            _ => throw new NotSupportedException($"Cannot convert {typeof(TValue)} to a Lua value."),
+        };
 
     public static AbilityId ReadAbilityId(LuaValue value)
     {
