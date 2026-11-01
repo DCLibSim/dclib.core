@@ -1,5 +1,7 @@
 namespace DCLib.Effects.LuaHost.UnitTests.Helpers;
 
+using Ability;
+using Card;
 using DCLib.Core.Rules;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.PublicServices;
@@ -41,7 +43,9 @@ internal sealed class LuaPuzzleMockCreator
         var services = new ServiceCollection();
         services.RegisterPuzzleHandler();
         services.RegisterPublicApiServices();
-        services.AddLuaAbilityConverters();
+        services.AddLuaConverters();
+        services.AddLuaAbilityFunctions();
+        services.AddLuaCardFunctions();
         services.AddSingleton(mockGameMessageService);
 
         return services.BuildServiceProvider();

@@ -69,7 +69,9 @@ internal static partial class LuaAbility
                 Type: (AbilityType) intLuaConverter.ConvertToEngine(table["type"]),
                 Modifier: (AbilityTypeModifier) intLuaConverter.ConvertToEngine(table["modifier"]),
                 Location: (Location) intLuaConverter.ConvertToEngine(table["location"]),
-                Effect: (AppliedEffect) intLuaConverter.ConvertToEngine(table["effect"]),
+                Effect: table["effect"].Type is LuaValueType.Nil
+                    ? AppliedEffect.None
+                    : (AppliedEffect) intLuaConverter.ConvertToEngine(table["effect"]),
                 Value: valueLuaConverter.ConvertToEngine(table["value"]))
             );
         }

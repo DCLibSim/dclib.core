@@ -10,9 +10,10 @@ using NuLua;
 
 internal static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddLuaAbilityConverters(this IServiceCollection services)
+    public static IServiceCollection AddLuaConverters(this IServiceCollection services)
     {
         services.TryAddSingleton<LuaStateAccessor>();
+        services.TryAddSingleton<CardScriptRegistry>();
         services.TryAddScoped<ILuaState>(serviceProvider =>
             serviceProvider.GetRequiredService<LuaStateAccessor>().State
             ?? throw new InvalidOperationException("The Lua state has not been built."));
@@ -22,7 +23,6 @@ internal static class ServiceCollectionExtensions
         services.TryAddScoped<ILuaConverter<AbilityId>, LuaAbilityIdConverter>();
         services.TryAddScoped<ILuaConverter<AbilityHandler>, LuaAbilityHandlerConverter>();
         services.TryAddScoped<ILuaConverter<ValueFunc>, LuaValueFuncConverter>();
-        services.TryAddTransient<LuaAbility.RegisterAbilityFunction>();
         return services;
     }
 }

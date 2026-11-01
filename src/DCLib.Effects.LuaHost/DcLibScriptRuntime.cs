@@ -2,6 +2,7 @@ namespace DCLib.Effects.LuaHost;
 
 using Ability;
 using Builder;
+using Card;
 using Converters;
 using DCLib.Core.Rules.Abstractions.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,7 +17,7 @@ internal sealed class DcLibScriptRuntime : IDisposable
     private readonly IServiceProvider serviceProvider;
     private readonly LuaStateBuilder<Lua54State> luaStateBuilder;
     private readonly LuaStateAccessor luaStateAccessor;
-    private IReadOnlyDictionary<string, string> individualCardScripts = new Dictionary<string, string>();
+    private readonly CardScriptRegistry cardScriptRegistry;
 
     private ILuaState? luaState;
 
@@ -25,6 +26,7 @@ internal sealed class DcLibScriptRuntime : IDisposable
         ArgumentNullException.ThrowIfNull(serviceProvider);
         this.serviceProvider = serviceProvider;
         this.luaStateAccessor = serviceProvider.GetRequiredService<LuaStateAccessor>();
+        this.cardScriptRegistry = serviceProvider.GetRequiredService<CardScriptRegistry>();
         this.luaStateBuilder = new LuaStateBuilder<Lua54State>(serviceProvider, CreateState);
     }
 
@@ -47,9 +49,16 @@ internal sealed class DcLibScriptRuntime : IDisposable
         }
 
         luaStateBuilder.RegisterAbilityTable();
+        luaStateBuilder.RegisterCardTable();
         luaStateBuilder.AddScript(initialiseScript);
+
+        foreach (var cardScript in individualCardScripts)
+        {
+            luaStateBuilder.AddFunction("GetId", () => (cardScript.Key, 0));
+            luaStateBuilder.AddScript(cardScript.Value);
+        }
+        
         luaState = await luaStateBuilder.BuildAsync(cancellationToken);
-        this.individualCardScripts = new Dictionary<string, string>(individualCardScripts);
     }
 
     /// <summary>
@@ -59,7 +68,7 @@ internal sealed class DcLibScriptRuntime : IDisposable
     /// <param name="cardNumber">The card number whose script defines the abilities.</param>
     /// <param name="cancellationToken">Cancels ability registration.</param>
     /// <returns><see langword="true"/> if a script defined the card's abilities.</returns>
-    public async Task<bool> RegisterCardAbilitiesAsync(
+    public Task<bool> RegisterCardAbilitiesAsync(
         GameCardId card,
         string cardNumber,
         CancellationToken cancellationToken = default)
@@ -67,17 +76,16 @@ internal sealed class DcLibScriptRuntime : IDisposable
         ArgumentNullException.ThrowIfNull(cardNumber);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var state = luaState
+        _ = luaState
             ?? throw new InvalidOperationException("The Lua script runtime has not been initialized.");
-        if (!individualCardScripts.TryGetValue(cardNumber, out var script))
+        if (!cardScriptRegistry.TryGetDefinition(cardNumber, out var definition))
         {
-            return false;
+            return Task.FromResult(false);
         }
 
         var cardIdConverter = serviceProvider.GetRequiredService<ILuaConverter<GameCardId>>();
-        state["__DCLIB_CURRENT_CARD"] = cardIdConverter.ConvertToScript(card);
-        await state.DoStringAsync(script, cancellationToken: cancellationToken);
-        return true;
+        definition.Invoke(cardIdConverter.ConvertToScript(card));
+        return Task.FromResult(true);
     }
 
     private Lua54State CreateState()

@@ -35,6 +35,28 @@ internal sealed class LuaStateBuilder<TLuaState> where TLuaState : ILuaState<TLu
         AddTable(table);
         return table;
     }
+    
+    /// <summary>
+    /// Adds or Replaces a new base-level function to the Lua State.
+    /// </summary>
+    /// <param name="functionName">The name of the function.</param>
+    /// <param name="func">The delegate being executed.</param>
+    public void AddFunction(string functionName, Func<(string Key, int)> func)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(functionName);
+        ArgumentNullException.ThrowIfNull(func);
+        registrations.Add((state, _) =>
+        {
+            state[functionName] = state.CreateFunction((luaState, _) =>
+            {
+                var (key, id) = func();
+                luaState.Push(key);
+                luaState.Push(id);
+                return 2;
+            });
+            return ValueTask.CompletedTask;
+        });
+    }
 
     /// <summary>
     /// Adds a script to execute at this position in the build sequence.
@@ -44,8 +66,12 @@ internal sealed class LuaStateBuilder<TLuaState> where TLuaState : ILuaState<TLu
     public LuaStateBuilder<TLuaState> AddScript(string script)
     {
         ArgumentNullException.ThrowIfNull(script);
-        registrations.Add(async (state, cancellationToken) =>
-            await state.DoStringAsync(script, cancellationToken: cancellationToken));
+        registrations.Add((state, cancellationToken) =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            state.DoString(script);
+            return ValueTask.CompletedTask;
+        });
         return this;
     }
 
