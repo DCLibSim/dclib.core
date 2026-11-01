@@ -25,7 +25,7 @@ internal static class LuaCharacter
         private readonly ILuaFuncArgumentsReader argumentsReader;
         private readonly ICharacterService characterService;
 
-        public record Request(
+        public abstract record Request(
             [LuaFuncArgument(0)] GameCharacterId CharacterId,
             [LuaFuncArgument(1, typeof(ILuaConverter<int>))] Colour Colour);
 
@@ -48,7 +48,7 @@ internal static class LuaCharacter
         private readonly ILuaFuncArgumentsReader argumentsReader;
         private readonly ICharacterService characterService;
 
-        public record Request(
+        public abstract record Request(
             [LuaFuncArgument(0)] GameCharacterId CharacterId,
             [LuaFuncArgument(1)] int Level);
 
