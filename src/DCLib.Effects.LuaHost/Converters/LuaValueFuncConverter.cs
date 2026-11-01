@@ -11,8 +11,6 @@ internal sealed class LuaValueFuncConverter(
     ILuaConverter<AbilityId> abilityIdLuaConverter,
     ILuaConverter<GameCardId> cardIdLuaConverter,
     ILuaConverter<GameCharacterId> characterIdLuaConverter,
-    ILuaConverter<Player> playerLuaConverter,
-    ILuaConverter<Reason> reasonLuaConverter,
     ILuaConverter<int> intLuaConverter) : ILuaConverter<ValueFunc>
 {
     private sealed record LuaOrigin(LuaValue Value);
@@ -41,9 +39,9 @@ internal sealed class LuaValueFuncConverter(
                         abilityIdLuaConverter.ConvertToScript(self),
                         Optional(card, cardIdLuaConverter),
                         Optional(character, characterIdLuaConverter),
-                        Optional(player, playerLuaConverter),
+                        OptionalPlayer(player),
                         Optional(ability, abilityIdLuaConverter),
-                        reasonLuaConverter.ConvertToScript(reason));
+                        ConvertReasonToScript(reason));
 
                     return intLuaConverter.ConvertToEngine(returned[0]);
                 };
@@ -72,9 +70,9 @@ internal sealed class LuaValueFuncConverter(
             var self = abilityIdLuaConverter.ConvertToEngine(Arg(args, 0));
             var card = ReadOptional(args, 1, cardIdLuaConverter);
             var character = ReadOptional(args, 2, characterIdLuaConverter);
-            var player = ReadOptional(args, 3, playerLuaConverter);
+            var player = ReadOptionalPlayer(args, 3);
             var ability = ReadOptional(args, 4, abilityIdLuaConverter);
-            var reason = reasonLuaConverter.ConvertToEngine(Arg(args, 5));
+            var reason = ConvertReasonToEngine(Arg(args, 5));
 
             return intLuaConverter.ConvertToScript(target(self, card, character, player, ability, reason));
         });
@@ -83,6 +81,23 @@ internal sealed class LuaValueFuncConverter(
     // Nullable structs (GameCardId?, Player?, ...) -> value or Lua nil.
     private static LuaValue Optional<T>(T? value, ILuaConverter<T> luaConverter) where T : struct =>
         value is { } v ? luaConverter.ConvertToScript(v) : LuaValue.Nil;
+
+    private LuaValue OptionalPlayer(Player? player) =>
+        player is { } value ? intLuaConverter.ConvertToScript((int)value) : LuaValue.Nil;
+
+    private Player? ReadOptionalPlayer(IReadOnlyList<LuaValue> args, int index)
+    {
+        var value = Arg(args, index);
+        return value.Type is LuaValueType.Nil
+            ? null
+            : new Player(checked((byte)intLuaConverter.ConvertToEngine(value)));
+    }
+
+    private LuaValue ConvertReasonToScript(Reason reason) =>
+        intLuaConverter.ConvertToScript(checked((int)(ulong)reason));
+
+    private Reason ConvertReasonToEngine(LuaValue value) =>
+        (Reason)(ulong)intLuaConverter.ConvertToEngine(value);
 
     // Lua nil or a missing trailing argument -> null.
     private static T? ReadOptional<T>(IReadOnlyList<LuaValue> args, int index, ILuaConverter<T> luaConverter)

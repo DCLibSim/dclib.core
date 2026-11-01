@@ -52,12 +52,11 @@ public class LuaAgumonDpShould
         puzzleHandler.AddCardToCharacter(agumon, secondCharacterId, Location.TopCard);
 
         // Act: run the Lua scripts, then register Agumon's abilities for this card instance.
-        await runtime.InitialiseAsync(setup.ServiceProvider, cancellationToken);
         var scriptDictionary = new Dictionary<string, string>
         {
             {AgumonNumber, agumonScript}
         };
-        await runtime.LoadScriptsAsync(initialiseScript, scriptDictionary, cancellationToken);
+        await runtime.InitialiseAsync(initialiseScript, scriptDictionary, cancellationToken);
         await runtime.RegisterCardAbilitiesAsync(cardId, AgumonNumber, cancellationToken);
         await runtime.RegisterCardAbilitiesAsync(secondCardId, AgumonNumber, cancellationToken);
 

@@ -2,7 +2,9 @@ namespace DCLib.Effects.LuaHost.Ability;
 
 using Builder;
 using Converters;
+using Core.Rules.Abstractions.Services.AbilityService;
 using Core.Rules.Abstractions.Delegates;
+using Core.Rules.Abstractions.Models;
 using Core.Rules.Abstractions.Services.AbilityService.Models;
 using Core.Rules.Abstractions.Types;
 using Exceptions;
@@ -24,6 +26,8 @@ internal static partial class LuaAbility
         private readonly ILuaConverter<int> intLuaConverter;
         private readonly ILuaConverter<AbilityHandler> handlerLuaConverter;
         private readonly ILuaConverter<ValueFunc> valueLuaConverter;
+        private readonly ILuaConverter<AbilityId> abilityIdLuaConverter;
+        private readonly IAbilityService abilityService;
 
         public record RegisterAbilityTable(
             AbilityHandler Source,
@@ -32,7 +36,6 @@ internal static partial class LuaAbility
             AbilityTypeModifier Modifier,
             Location Location,
             AppliedEffect Effect,
-            Timing Timing,
             ValueFunc Value);
         
         public record Request(RegisterAbilityTable Table);
@@ -40,11 +43,15 @@ internal static partial class LuaAbility
         public RegisterAbilityFunction(
             ILuaConverter<int> intLuaConverter,
             ILuaConverter<AbilityHandler> handlerLuaConverter,
-            ILuaConverter<ValueFunc> valueLuaConverter)
+            ILuaConverter<ValueFunc> valueLuaConverter,
+            ILuaConverter<AbilityId> abilityIdLuaConverter,
+            IAbilityService abilityService)
         {
             this.intLuaConverter = intLuaConverter;
             this.handlerLuaConverter = handlerLuaConverter;
             this.valueLuaConverter = valueLuaConverter;
+            this.abilityIdLuaConverter = abilityIdLuaConverter;
+            this.abilityService = abilityService;
         }
         
         public Request Decode(LuaFuncArguments args)
@@ -53,22 +60,30 @@ internal static partial class LuaAbility
             {
                 throw new InvalidLuaDataTypeException<Request>(args[0]);
             }
-            
+
             return new Request(new RegisterAbilityTable(
                 Source: handlerLuaConverter.ConvertToEngine(table["source"]),
-                Handler: handlerLuaConverter.ConvertToEngine(table["handler"]),
+                Handler: table["handler"].Type is LuaValueType.Nil
+                    ? null
+                    : handlerLuaConverter.ConvertToEngine(table["handler"]),
                 Type: (AbilityType) intLuaConverter.ConvertToEngine(table["type"]),
                 Modifier: (AbilityTypeModifier) intLuaConverter.ConvertToEngine(table["modifier"]),
                 Location: (Location) intLuaConverter.ConvertToEngine(table["location"]),
                 Effect: (AppliedEffect) intLuaConverter.ConvertToEngine(table["effect"]),
-                Timing: (Timing) intLuaConverter.ConvertToEngine(table["timing"]),
                 Value: valueLuaConverter.ConvertToEngine(table["value"]))
             );
         }
 
         public LuaValue Handle(Request request)
         {
-            throw new NotImplementedException();
+            var abilityId = abilityService.CreateAbility(request.Table.Source);
+            abilityService.SetAbilityType(abilityId, request.Table.Type);
+            abilityService.SetAbilityTypeModifier(abilityId, request.Table.Modifier);
+            abilityService.SetLocation(abilityId, request.Table.Location);
+            abilityService.SetEffect(abilityId, request.Table.Effect);
+            abilityService.SetValue(abilityId, request.Table.Value);
+            abilityService.RegisterAbility(abilityId, request.Table.Handler ?? request.Table.Source);
+            return abilityIdLuaConverter.ConvertToScript(abilityId);
         }
     }
 }
