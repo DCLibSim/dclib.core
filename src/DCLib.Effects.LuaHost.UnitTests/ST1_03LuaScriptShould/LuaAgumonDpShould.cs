@@ -11,8 +11,7 @@ using Xunit;
 /// <summary>
 /// Scenario (per developer): this is a smoke test of the Lua interpreter path, not of the rules engine.
 /// Agumon (ST1-03) is read from its .lua file, embedded in this test assembly (TestScripts\*.lua);
-/// its printed [Continuous] "+1000 DP" ability
-/// must end up as an applied effect that raises the character's DP from 1000 to 2000.
+/// each physical copy's printed [Continuous] "+1000 DP" ability must raise its character's DP from 1000 to 2000.
 /// </summary>
 public class LuaAgumonDpShould
 {
@@ -20,7 +19,7 @@ public class LuaAgumonDpShould
     private const int BaseDp = 1000;
 
     [Fact]
-    public async Task GiveAgumonPlus1000DpFromItsLuaScript()
+    public async Task GiveEachAgumonPlus1000DpFromItsLuaScript()
     {
         var cancellationToken = CancellationToken.None;
         
@@ -48,6 +47,9 @@ public class LuaAgumonDpShould
         var cardId = puzzleHandler.AddCardToLocation(player, agumon, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
         puzzleHandler.AddCardToCharacter(agumon, characterId, Location.TopCard);
+        var secondCardId = puzzleHandler.AddCardToLocation(player, agumon, Location.BattleArea | Location.TopCard);
+        var secondCharacterId = puzzleHandler.CreateCharacterOnField(player, secondCardId, Location.BattleArea);
+        puzzleHandler.AddCardToCharacter(agumon, secondCharacterId, Location.TopCard);
 
         // Act: run the Lua scripts, then register Agumon's abilities for this card instance.
         await runtime.InitialiseAsync(setup.ServiceProvider, cancellationToken);
@@ -56,14 +58,15 @@ public class LuaAgumonDpShould
             {AgumonNumber, agumonScript}
         };
         await runtime.LoadScriptsAsync(initialiseScript, scriptDictionary, cancellationToken);
-        var registered = await runtime.RegisterCardAbilitiesAsync(cardId, AgumonNumber, cancellationToken);
+        await runtime.RegisterCardAbilitiesAsync(cardId, AgumonNumber, cancellationToken);
+        await runtime.RegisterCardAbilitiesAsync(secondCardId, AgumonNumber, cancellationToken);
 
         // Applied effects are recalculated when the tracked game state changes.
         await puzzleHandler.HandleAsync(cancellationToken);
 
         // Assert
-        // Assert.True(registered, "ST1-03.lua should have defined a card for ST1-03.");
         Assert.Equal(BaseDp + 1000, characterService.GetDp(characterId));
+        Assert.Equal(BaseDp + 1000, characterService.GetDp(secondCharacterId));
     }
 
     /// <summary>

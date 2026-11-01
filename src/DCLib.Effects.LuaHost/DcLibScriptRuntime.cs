@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using Microsoft.Extensions.DependencyInjection;
 using NuLua;
@@ -57,7 +58,7 @@ internal sealed class DcLibScriptRuntime : IDisposable
 
     public async Task LoadScriptsAsync(
         string initialiseScript,
-        string[] individualCardScripts,
+        Dictionary<string, string> individualCardScripts,
         CancellationToken cancellationToken = default)
     {
         var state = lua ?? throw NotInitialised();
@@ -66,12 +67,12 @@ internal sealed class DcLibScriptRuntime : IDisposable
         // script as they did with LuaCSharp. Check whether one exists and pass the card number if so.
         await state.DoStringAsync(initialiseScript, cancellationToken: cancellationToken);
 
-        for (var index = 0; index < individualCardScripts.Length; index++)
+        foreach (var card in individualCardScripts)
         {
-            var cardNumber = CardNumberOfScript(index);
-            using (cards!.BeginLoading(cardNumber))
+            // var cardNumber = CardNumberOfScript(index);
+            using (cards!.BeginLoading(card.Key))
             {
-                await state.DoStringAsync(individualCardScripts[index], cancellationToken: cancellationToken);
+                await state.DoStringAsync(card.Value, cancellationToken: cancellationToken);
             }
         }
     }
@@ -95,19 +96,13 @@ internal sealed class DcLibScriptRuntime : IDisposable
 
         using (abilities!.BeginRegistration(card))
         {
-            await invoker!.InvokeAsync(define, [], cancellationToken);
+            await invoker!.InvokeAsync(define, [card.ToString()], cancellationToken);
         }
 
         return true;
     }
 
     public void Dispose() => lua?.Dispose();
-
-    // TODO: GetId() needs the card number of the script being loaded, but individualCardScripts carries no names:
-    // the tests pass only [agumonScript]. Change the contract so each script arrives with its card number (for
-    // example a dictionary keyed by card number, or the file name), and return it here.
-    private static string CardNumberOfScript(int index) =>
-        string.Empty;
 
     private static InvalidOperationException NotInitialised() => new($"Call {nameof(InitialiseAsync)} first.");
 }
@@ -126,7 +121,7 @@ internal interface ILuaPublicService<in TState> where TState : ILuaState
 /// </summary>
 internal sealed class LuaCardService : ILuaPublicService<Lua54State>
 {
-    private readonly Dictionary<string, LuaFunction> definitions = new();
+    private LuaTable? definitions;
 
     private string? loadingCardNumber;
 
@@ -137,11 +132,18 @@ internal sealed class LuaCardService : ILuaPublicService<Lua54State>
         return new CallScope(() => loadingCardNumber = null);
     }
 
-    public bool TryGetDefinition(string cardNumber, [NotNullWhen(true)] out LuaFunction? define) =>
-        definitions.TryGetValue(cardNumber, out define);
+    public bool TryGetDefinition(string cardNumber, [NotNullWhen(true)] out LuaFunction? define)
+    {
+        var value = definitions is { } table ? table[cardNumber] : LuaValue.Nil;
+        define = value.Type == LuaValueType.Function ? value.Read<LuaFunction>() : null;
+        return define is not null;
+    }
 
     public void Install(Lua54State state)
     {
+        // Keep definitions rooted in the runtime's Lua state beyond the callback that defines them.
+        definitions = state.CreateTable();
+
         // local setId, id = GetId()
         // NuLua functions take the state and the arguments, push their results, and return how many they pushed.
         state.RegisterFunction("GetId", (s, args) =>
@@ -159,11 +161,9 @@ internal sealed class LuaCardService : ILuaPublicService<Lua54State>
         // VERIFY: CreateTable(), CreateFunction(...) with the same (state, args) shape as RegisterFunction, and
         // assigning both into a table with an indexer. The README says CreateFunction exists but not its signature.
         var card = state.CreateTable();
-        card["Define"] = state.CreateFunction<Lua54State>((s, args) =>
+        card["Define"] = state.CreateFunction<Lua54State>((_, args) =>
         {
-            // VERIFY: Read<LuaFunction>() on an argument. If a LuaFunction is a registry reference it may need to be
-            // kept alive or disposed; the README does not say.
-            definitions[args[0].Read<string>()] = args[1].Read<LuaFunction>();
+            definitions[args[0].Read<string>()] = args[1];
             return 0;
         });
         state["Card"] = card;
@@ -177,6 +177,8 @@ internal sealed class LuaAbilityService(IAbilityService abilityService, LuaAbili
     : ILuaPublicService<Lua54State>
 {
     private GameCardId? registeringCard;
+    private LuaTable? functions;
+    private int nextFunctionId;
 
     /// <summary>While the returned scope is open, Ability.Register attaches abilities to <paramref name="card"/>.</summary>
     public IDisposable BeginRegistration(GameCardId card)
@@ -187,13 +189,14 @@ internal sealed class LuaAbilityService(IAbilityService abilityService, LuaAbili
 
     public void Install(Lua54State state)
     {
+        functions = state.CreateTable();
         var ability = state.CreateTable();
         ability["Register"] = state.CreateFunction((s, args) =>
         {
-            var handler = registeringCard
+            var card = registeringCard
                 ?? throw new InvalidOperationException("Ability.Register may only be called inside Card.Define.");
 
-            var id = Register(handler, args[0].Read<LuaTable>());
+            var id = Register(card, args[0].Read<LuaTable>());
             s.Push(id.ToString());
             return 1;
         });
@@ -201,10 +204,11 @@ internal sealed class LuaAbilityService(IAbilityService abilityService, LuaAbili
     }
 
     /// <summary>Creates the ability from the script's table, sets each property present, then registers it.</summary>
-    private AbilityId Register(GameCardId card, LuaTable spec)
+    private AbilityId Register(GameCardId registeringCard, LuaTable spec)
     {
-        // ASSUMED: a printed ability has the card as both its source and its handler.
-        var id = abilityService.CreateAbility(card);
+        var source = ReadAbilityHandler(spec["source"], registeringCard);
+        var handler = ReadAbilityHandler(spec["handler"], registeringCard);
+        var id = abilityService.CreateAbility(source);
 
         abilityService.SetAbilityType(
             id,
@@ -235,11 +239,56 @@ internal sealed class LuaAbilityService(IAbilityService abilityService, LuaAbili
 
         if (spec["target"].Type == LuaValueType.Function)
         {
-            abilityService.SetTarget(id, delegates.ToTargetFunc(spec["target"].Read<LuaFunction>()));
+            var functionId = ++nextFunctionId;
+            functions![functionId] = spec["target"];
+            abilityService.SetTarget(id, delegates.ToTargetFunc(() => functions[functionId].Read<LuaFunction>()));
         }
 
-        abilityService.RegisterAbility(id, card);
+        abilityService.RegisterAbility(id, handler);
         return id;
+    }
+
+    private static AbilityHandler ReadAbilityHandler(LuaValue value, GameCardId fallback)
+    {
+        if (value.Type == LuaValueType.Nil)
+        {
+            return fallback;
+        }
+
+        if (value.Type != LuaValueType.Table)
+        {
+            return new GameCardId(Guid.Parse(value.Read<string>()));
+        }
+
+        var handler = value.Read<LuaTable>();
+        var card = handler["card"];
+        var character = handler["character"];
+        var player = handler["player"];
+        var typeCount = (card.Type != LuaValueType.Nil ? 1 : 0)
+            + (character.Type != LuaValueType.Nil ? 1 : 0)
+            + (player.Type != LuaValueType.Nil ? 1 : 0);
+
+        if (typeCount != 1)
+        {
+            throw new ArgumentException("A typed ability handler must specify exactly one of 'card', 'character', or 'player'.");
+        }
+
+        if (card.Type != LuaValueType.Nil)
+        {
+            return new GameCardId(Guid.Parse(card.Read<string>()));
+        }
+
+        if (character.Type != LuaValueType.Nil)
+        {
+            return new GameCharacterId(Guid.Parse(character.Read<string>()));
+        }
+
+        return ReadInt(player) switch
+        {
+            0 => new Player(0),
+            1 => new Player(1),
+            _ => throw new ArgumentException("A player ability handler must be 0 or 1."),
+        };
     }
 
     // VERIFY: LuaValueType.Number and Read<double>() on a Lua 5.3 integer. Lua 5.3 has an integer subtype, so an
@@ -269,18 +318,16 @@ internal sealed class LuaAbilityDelegates(LuaFunctionInvoker invoker)
             : throw new NotSupportedException("An ability's 'value' must be a number for now.");
     }
 
-    public TargetFunc ToTargetFunc(LuaFunction function) =>
+    public TargetFunc ToTargetFunc(Func<LuaFunction> getFunction) =>
         (self, targetCard, targetCharacter, targetPlayer, targetAbility) =>
             IsTruthy(invoker.InvokeSync(
-                function,
+                getFunction(),
                 [
                     self.ToString(),
                     targetCard?.ToString() ?? LuaValue.Nil,
 
-                    // TODO: Initialise.lua's Digivolve.Register calls target:IsColour(...) and target:IsLevel(...) on
-                    // this argument, so it cannot be a plain id. It needs an object with those methods, backed by a
-                    // colour/level query. I cannot see one on the character service: add it, then wrap the id here.
-                    // With NuLua the object is a table with a metatable, or unmanaged userdata (no references allowed).
+                    // TODO: the public API has no character colour/level query, so target cannot expose
+                    // IsColour/IsLevel yet. Add those API methods before wrapping this id as a Lua target object.
                     targetCharacter?.ToString() ?? LuaValue.Nil,
 
                     targetPlayer is { } player ? ((bool)player ? 1 : 0) : LuaValue.Nil,
