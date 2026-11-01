@@ -6,6 +6,7 @@ using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.CharacterService;
+using DCLib.Effects.LuaHost.Converters;
 using Microsoft.Extensions.DependencyInjection;
 using NuLua;
 using NuLua.Lua54;
@@ -217,21 +218,18 @@ internal sealed class LuaAbilityDelegates(
         var target = state.CreateTable();
         target["IsColour"] = state.CreateFunction((s, args) =>
         {
-            var requestedColour = (DCLib.Core.Data.Types.Colour)ReadInt(args[1])!.Value;
+            var requestedColour = (DCLib.Core.Data.Types.Colour)LuaValueConverters.ReadInt(args[1])!.Value;
             s.Push((characterService.GetColour(characterId) & requestedColour) != 0);
             return 1;
         });
         target["IsLevel"] = state.CreateFunction((s, args) =>
         {
-            var requestedLevel = ReadInt(args[1])!.Value;
+            var requestedLevel = LuaValueConverters.ReadInt(args[1])!.Value;
             s.Push(characterService.GetLevel(characterId) == requestedLevel);
             return 1;
         });
         return target;
     }
-
-    private static int? ReadInt(LuaValue value) =>
-        value.Type == LuaValueType.Number ? (int)value.Read<double>() : null;
 
     /// <summary>Lua truthiness: everything except nil and false is true.</summary>
     private static bool IsTruthy(LuaValue value) =>
