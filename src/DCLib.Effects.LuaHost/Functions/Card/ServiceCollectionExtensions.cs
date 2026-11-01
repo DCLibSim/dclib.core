@@ -8,7 +8,6 @@ internal static class ServiceCollectionExtensions
     public  static IServiceCollection AddLuaCardFunctions(this IServiceCollection services)
     {
         services.TryAddScoped<CardScriptRegistry>();
-        services.AddScoped<LuaCard.DefineCardFunction>();
         return services;
     }
 }
