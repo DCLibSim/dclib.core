@@ -2,6 +2,7 @@ namespace DCLib.Core.Rules.PublicServices;
 
 using Abstractions.Models;
 using Abstractions.Services.CharacterService;
+using Data.Types;
 using DerivedQueryServices.Characters;
 
 internal sealed class CharacterService : ICharacterService
@@ -12,10 +13,22 @@ internal sealed class CharacterService : ICharacterService
     {
         this.queryCharacterService = queryCharacterService;
     }
-    
+
+    public Colour GetColour(GameCharacterId characterId)
+    {
+        var character = queryCharacterService.GetCharacter(characterId);
+        return queryCharacterService.GetColour(character);
+    }
+
     public int GetDp(GameCharacterId characterId)
     {
         var character = queryCharacterService.GetCharacter(characterId);
         return queryCharacterService.GetDp(character);
+    }
+
+    public int? GetLevel(GameCharacterId characterId)
+    {
+        var character = queryCharacterService.GetCharacter(characterId);
+        return queryCharacterService.GetLevel(character);
     }
 }

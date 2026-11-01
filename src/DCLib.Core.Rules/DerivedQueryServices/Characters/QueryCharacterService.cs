@@ -43,6 +43,14 @@ internal sealed class QueryCharacterService : IQueryCharacterService
         return characterRepository.GetCharacterFromCard(gameCardId);
     }
 
+    public Colour GetColour(GameCharacter character)
+    {
+        // TODO: Check for applied effects that modify the colour of a character.
+        var baseColour = cardRepository.Get(character.TopCard)?.CardData.Colour
+            ?? throw new InvalidGameStateException($"Top card of character {character.CharacterIdentifier} not found");
+        return baseColour;
+    }
+
     public Player GetController(GameCharacter character)
     {
         return gameFieldRepository.GetCharacterController(character.CharacterIdentifier)
@@ -101,6 +109,18 @@ internal sealed class QueryCharacterService : IQueryCharacterService
 
         // A character cannot have negative DP, as 0 DP is enough to delete it already.
         return Math.Max(minimumDp, total + originalDp);
+    }
+
+    public int? GetLevel(GameCharacter character)
+    {
+        // TODO: Check any Applied Effects necessary that modify a character's level.
+        // Noting, level modulation effeects do not currently exist in the game we want to implement them to avoid
+        // unnecessary changes to the engine.
+        var level = cardRepository.Get(character.TopCard)?.CardData.Level;
+        // If the level is less than 1, that means the character does not have a level and is mapped to a card without it.
+        return level is > 0
+            ? level
+            : null;
     }
 
     public int GetMaximumLinks(GameCharacter character)
