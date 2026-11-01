@@ -5,60 +5,59 @@ using NuLua;
 using NuLua.Lua54;
 
 /// <summary>
-/// Creates a named Lua table and adds typed functions to it.
+/// Describes a Lua table and the functions to register when its state is built.
 /// </summary>
 internal sealed class LuaTableBuilder
 {
-    private readonly Lua54State state;
     private readonly IServiceProvider serviceProvider;
+    private readonly List<Action<Lua54State, LuaTable>> functionRegistrations = [];
 
-    public LuaTableBuilder(string tableName, Lua54State state, IServiceProvider serviceProvider)
+    internal LuaTableBuilder(string tableName, IServiceProvider serviceProvider)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tableName);
+        ArgumentNullException.ThrowIfNull(serviceProvider);
         TableName = tableName;
-        this.state = state;
         this.serviceProvider = serviceProvider;
-        Table = state.CreateTable();
-        state[tableName] = Table;
     }
-
-    internal LuaTableBuilder(
-        string tableName,
-        Lua54State state,
-        IServiceProvider serviceProvider,
-        LuaTable table)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(tableName);
-        TableName = tableName;
-        this.state = state;
-        this.serviceProvider = serviceProvider;
-        Table = table;
-    }
-
-    public LuaTable Table { get; }
 
     public string TableName { get; }
 
-    public LuaTableBuilder CreateFunction<TFunction, TRequest>(string name, params object[] constructorArguments)
+    /// <summary>
+    /// Adds a function that will be created and registered when the Lua state is built.
+    /// </summary>
+    /// <typeparam name="TFunction">The function implementation type.</typeparam>
+    /// <typeparam name="TRequest">The decoded request type.</typeparam>
+    /// <param name="name">The Lua function name.</param>
+    /// <param name="constructorArguments">Arguments supplied when creating the function implementation.</param>
+    /// <returns>This table builder.</returns>
+    public LuaTableBuilder CreateFunction<TFunction, TRequest>(
+        string name,
+        params object[] constructorArguments)
         where TFunction : class, ILuaFunction<TRequest>
     {
-        var function = ActivatorUtilities.CreateInstance<TFunction>(serviceProvider, constructorArguments);
-        Table[name] = state.CreateFunction((luaState, args) =>
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var capturedArguments = constructorArguments.ToArray();
+        functionRegistrations.Add((state, table) =>
         {
-            luaState.Push(function.Handle(function.Decode(args)));
-            return 1;
+            var function = ActivatorUtilities.CreateInstance<TFunction>(serviceProvider, capturedArguments);
+            table[name] = state.CreateFunction((luaState, args) =>
+            {
+                luaState.Push(function.Handle(function.Decode(args)));
+                return 1;
+            });
         });
 
         return this;
     }
-}
 
-internal static class LuaTableBuilderExtensions
-{
-    public static LuaTableBuilder CreateInstance(
-        this Lua54State state,
-        string tableName,
-        IServiceProvider serviceProvider,
-        LuaTable table) =>
-        new(tableName, state, serviceProvider, table);
+    internal void Register(Lua54State state)
+    {
+        var table = state.CreateTable();
+        foreach (var registerFunction in functionRegistrations)
+        {
+            registerFunction(state, table);
+        }
+
+        state[TableName] = table;
+    }
 }
