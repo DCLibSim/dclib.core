@@ -11,13 +11,22 @@ public static partial class LuaAbility
 {
     internal static LuaTableBuilder MapAbilityFunctions(
         this LuaTableBuilder builder,
-        LuaAbilityDelegates delegates,
+        LuaFunctionInvoker invoker,
+        NuLua.Lua54.Lua54State state,
+        IServiceProvider serviceProvider,
         LuaTable functions) =>
-        builder.CreateFunction<Register, Register.Spec>("Register", delegates, functions);
+        builder.CreateFunction<Register, Register.Spec>(
+            "Register",
+            invoker,
+            state,
+            serviceProvider,
+            functions);
 
     internal sealed class Register(
         IAbilityService abilityService,
-        LuaAbilityDelegates delegates,
+        LuaFunctionInvoker invoker,
+        NuLua.Lua54.Lua54State state,
+        IServiceProvider serviceProvider,
         LuaTable functions) : ILuaFunction<Register.Spec>
     {
         private int nextFunctionId;
@@ -58,7 +67,7 @@ public static partial class LuaAbility
             }
 
             // TODO: apply timing after the public API adds the required setter.
-            if (delegates.ToValueFunc(spec.Value) is { } value)
+            if (LuaAbilityConverters.ToValueFunc(spec.Value) is { } value)
             {
                 abilityService.SetValue(id, value);
             }
@@ -67,7 +76,13 @@ public static partial class LuaAbility
             {
                 var functionId = ++nextFunctionId;
                 functions[functionId] = spec.Target;
-                abilityService.SetTarget(id, delegates.ToTargetFunc(() => functions[functionId].Read<LuaFunction>()));
+                abilityService.SetTarget(
+                    id,
+                    LuaAbilityConverters.ToTargetFunc(
+                        () => functions[functionId].Read<LuaFunction>(),
+                        invoker,
+                        state,
+                        serviceProvider));
             }
 
             abilityService.RegisterAbility(id, spec.Handler);

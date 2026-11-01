@@ -29,10 +29,9 @@ public class LuaAbilityHandlerShould
             .BuildServiceProvider();
         new LuaTableBuilder("Ability", state, serviceProvider)
             .MapAbilityFunctions(
-                new LuaAbilityDelegates(
-                    new LuaFunctionInvoker(),
-                    state,
-                    serviceProvider),
+                new LuaFunctionInvoker(),
+                state,
+                serviceProvider,
                 state.CreateTable());
 
         var cardId = new GameCardId(Guid.NewGuid());

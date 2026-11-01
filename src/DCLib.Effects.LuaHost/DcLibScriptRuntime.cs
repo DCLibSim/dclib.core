@@ -3,8 +3,6 @@ namespace DCLib.Effects.LuaHost;
 using Ability;
 using Builder;
 using Card;
-using Character;
-using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Models;
 using NuLua;
 using NuLua.Lua54;
@@ -44,10 +42,9 @@ internal sealed class DcLibScriptRuntime : IDisposable
         var abilityFunctions = state.CreateTable();
         new LuaTableBuilder("Ability", state, serviceProvider)
             .MapAbilityFunctions(
-                new LuaAbilityDelegates(
-                    invoker,
-                    state,
-                    serviceProvider),
+                invoker,
+                state,
+                serviceProvider,
                 abilityFunctions);
 
         lua = state;
@@ -123,59 +120,6 @@ internal sealed class DcLibScriptRuntime : IDisposable
     }
 
     private static InvalidOperationException NotInitialised() => new($"Call {nameof(InitialiseAsync)} first.");
-}
-
-/// <summary>
-/// Turns Lua functions and numbers into the engine's ability delegates, and the engine's arguments into Lua values.
-/// </summary>
-/// <remarks>Every engine delegate is synchronous today, so script calls from the engine go through InvokeSync.</remarks>
-internal sealed class LuaAbilityDelegates(
-    LuaFunctionInvoker invoker,
-    Lua54State state,
-    IServiceProvider serviceProvider)
-{
-    /// <summary>A number becomes a constant <see cref="ValueFunc"/>. Null when absent.</summary>
-    public ValueFunc? ToValueFunc(LuaValue value)
-    {
-        if (value.Type == LuaValueType.Number)
-        {
-            var constant = (int)value.Read<double>();
-            return (_, _, _, _, _, _) => constant;
-        }
-
-        // TODO: value as a function needs the ValueFunc arguments converted for Lua, like ToTargetFunc does.
-        return value.Type == LuaValueType.Nil
-            ? null
-            : throw new NotSupportedException("An ability's 'value' must be a number for now.");
-    }
-
-    public TargetFunc ToTargetFunc(Func<LuaFunction> getFunction) =>
-        (self, targetCard, targetCharacter, targetPlayer, targetAbility) =>
-            IsTruthy(invoker.InvokeSync(
-                getFunction(),
-                [
-                    self.ToString(),
-                    targetCard?.ToString() ?? LuaValue.Nil,
-
-                    targetCharacter is { } characterId
-                        ? CreateCharacterTarget(characterId)
-                        : LuaValue.Nil,
-
-                    targetPlayer is { } player ? ((bool)player ? 1 : 0) : LuaValue.Nil,
-                    targetAbility?.ToString() ?? LuaValue.Nil,
-                ]));
-
-    private LuaTable CreateCharacterTarget(GameCharacterId characterId)
-    {
-        var target = state.CreateTable();
-        state.CreateInstance("Character", serviceProvider, target)
-            .MapCharacterFunctions(characterId);
-        return target;
-    }
-
-    /// <summary>Lua truthiness: everything except nil and false is true.</summary>
-    private static bool IsTruthy(LuaValue value) =>
-        value.Type != LuaValueType.Nil && !(value.Type == LuaValueType.Boolean && !value.Read<bool>());
 }
 
 /// <summary>
