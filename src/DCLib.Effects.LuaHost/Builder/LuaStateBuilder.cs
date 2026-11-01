@@ -1,7 +1,6 @@
 namespace DCLib.Effects.LuaHost.Builder;
 
 using NuLua;
-using NuLua.Lua54;
 
 /// <summary>
 /// Collects scripts and table registrations and builds a configured Lua state in registration order.

@@ -1,12 +1,15 @@
 namespace DCLib.Effects.LuaHost.Converters;
 
-using Ability;
+using Card;
 using Core.Rules.Abstractions.Delegates;
 using Core.Rules.Abstractions.Models;
 using Core.Rules.Abstractions.Services.AbilityService.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NuLua;
+using ParameterConverters;
+using TypeConverters;
+using TypeConverters.LuaUserData;
 
 internal static class ServiceCollectionExtensions
 {
@@ -19,6 +22,9 @@ internal static class ServiceCollectionExtensions
             ?? throw new InvalidOperationException("The Lua state has not been built."));
         services.TryAddScoped<LuaIdFactory>();
         services.TryAddScoped<ILuaConverter<int>, LuaIntConverter>();
+        services.TryAddScoped<ILuaConverter<string>, LuaStringConverter>();
+        services.TryAddScoped<ILuaConverter<LuaFunction>, LuaFunctionConverter>();
+        services.TryAddScoped<ILuaFuncArgumentsReader, LuaFuncArgumentsReader>();
         services.TryAddScoped<LuaGameCardIdConverter>();
         services.TryAddScoped<LuaGameCharacterIdConverter>();
         services.TryAddScoped<LuaAbilityIdConverter>();

@@ -1,6 +1,6 @@
-namespace DCLib.Effects.LuaHost.Converters;
+namespace DCLib.Effects.LuaHost.Converters.TypeConverters;
 
-using Exceptions;
+using DCLib.Effects.LuaHost.Exceptions;
 using NuLua;
 
 internal sealed class LuaIntConverter : ILuaConverter<int>

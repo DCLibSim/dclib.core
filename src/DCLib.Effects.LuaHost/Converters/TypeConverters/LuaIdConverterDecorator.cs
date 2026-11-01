@@ -1,5 +1,6 @@
-namespace DCLib.Effects.LuaHost.Converters;
+namespace DCLib.Effects.LuaHost.Converters.TypeConverters;
 
+using LuaUserData;
 using NuLua;
 
 /// <summary>Attaches the ID-kind method table to userdata produced by an ID converter.</summary>

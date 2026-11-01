@@ -1,7 +1,7 @@
 namespace DCLib.Effects.LuaHost.Ability;
 
 using Builder;
-using Converters;
+using Converters.TypeConverters;
 using Core.Rules.Abstractions.Services.AbilityService;
 using Core.Rules.Abstractions.Delegates;
 using Core.Rules.Abstractions.Models;

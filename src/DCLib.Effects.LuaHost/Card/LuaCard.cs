@@ -1,8 +1,7 @@
 namespace DCLib.Effects.LuaHost.Card;
 
-using Ability;
 using Builder;
-using Exceptions;
+using Converters.ParameterConverters;
 using NuLua;
 
 internal static class LuaCard
@@ -19,24 +18,21 @@ internal static class LuaCard
     public sealed class DefineCardFunction : ILuaFunction<DefineCardFunction.Request>
     {
         private readonly CardScriptRegistry cardScriptRegistry;
+        private readonly ILuaFuncArgumentsReader argumentsReader;
 
-        public record Request(string CardNumber, LuaFunction CardInitFunction);
+        public record Request(
+            [LuaFuncArgument(0)] string CardNumber,
+            [LuaFuncArgument(1)] LuaFunction CardInitFunction);
 
-        public DefineCardFunction(CardScriptRegistry cardScriptRegistry)
+        public DefineCardFunction(
+            CardScriptRegistry cardScriptRegistry,
+            ILuaFuncArgumentsReader argumentsReader)
         {
             this.cardScriptRegistry = cardScriptRegistry;
+            this.argumentsReader = argumentsReader;
         }
 
-        public Request Decode(LuaFuncArguments args)
-        {
-            if (args[0].Type is not LuaValueType.String ||
-                args[1].Type is not LuaValueType.Function)
-            {
-                throw new InvalidLuaDataTypeException<Request>(args[0]);
-            }
-
-            return new Request(args[0].Read<string>(), args[1].Read<LuaFunction>());
-        }
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
 
         public LuaValue Handle(Request request)
         {

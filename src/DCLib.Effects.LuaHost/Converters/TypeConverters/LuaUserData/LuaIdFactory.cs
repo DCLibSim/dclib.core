@@ -1,4 +1,4 @@
-namespace DCLib.Effects.LuaHost.Converters;
+namespace DCLib.Effects.LuaHost.Converters.TypeConverters.LuaUserData;
 
 using NuLua;
 

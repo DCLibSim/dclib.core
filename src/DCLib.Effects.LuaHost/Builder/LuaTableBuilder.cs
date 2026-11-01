@@ -2,7 +2,6 @@ namespace DCLib.Effects.LuaHost.Builder;
 
 using Microsoft.Extensions.DependencyInjection;
 using NuLua;
-using NuLua.Lua54;
 
 /// <summary>
 /// Describes a Lua table and the functions to register when its state is built.
