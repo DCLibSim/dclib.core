@@ -4,9 +4,9 @@ using Core.Rules.Abstractions.Models;
 using Exceptions;
 using NuLua;
 
-internal sealed class LuaGameCharacterIdConverter(ILuaState state) : IConverter<GameCharacterId>
+internal sealed class LuaGameCharacterIdConverter(ILuaState state) : ILuaConverter<GameCharacterId>
 {
-    public GameCharacterId ConvertToTarget(LuaValue source)
+    public GameCharacterId ConvertToEngine(LuaValue source)
     {
         if (source.Type is not LuaValueType.UserData)
         {
@@ -19,6 +19,6 @@ internal sealed class LuaGameCharacterIdConverter(ILuaState state) : IConverter<
             : throw new InvalidLuaDataTypeException<GameCharacterId>(source); // wrong kind of ID
     }
 
-    public LuaValue ConvertToSource(GameCharacterId target) =>
+    public LuaValue ConvertToScript(GameCharacterId target) =>
         state.CreateUserData(new LuaId(LuaIdKind.Card, (Guid) target));
 }

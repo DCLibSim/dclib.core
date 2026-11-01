@@ -3,11 +3,11 @@ namespace DCLib.Effects.LuaHost.Converters;
 using Exceptions;
 using NuLua;
 
-internal sealed class LuaIntConverter : IConverter<int>
+internal sealed class LuaIntConverter : ILuaConverter<int>
 {
-    public int ConvertToTarget(LuaValue value) => Read(value);
+    public int ConvertToEngine(LuaValue value) => Read(value);
 
-    public LuaValue ConvertToSource(int value) => value;
+    public LuaValue ConvertToScript(int value) => value;
 
     private int Read(LuaValue value) =>
         value.Type is LuaValueType.Number

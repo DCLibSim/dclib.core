@@ -6,28 +6,28 @@ using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using Exceptions;
 using NuLua;
 
-internal sealed class LuaAbilityHandlerConverter : IConverter<AbilityHandler>
+internal sealed class LuaAbilityHandlerConverter : ILuaConverter<AbilityHandler>
 {
     private const string CardSuffix = "-card";
     private const string CharacterSuffix = "-character";
     
-    private readonly IConverter<GameCardId> cardConverter;
-    private readonly IConverter<GameCharacterId> characterConverter;
-    private readonly IConverter<int> intConverter;
+    private readonly ILuaConverter<GameCardId> cardLuaConverter;
+    private readonly ILuaConverter<GameCharacterId> characterLuaConverter;
+    private readonly ILuaConverter<int> intLuaConverter;
 
-    public LuaAbilityHandlerConverter(IConverter<GameCardId> cardConverter, IConverter<GameCharacterId> characterConverter, IConverter<int> intConverter)
+    public LuaAbilityHandlerConverter(ILuaConverter<GameCardId> cardLuaConverter, ILuaConverter<GameCharacterId> characterLuaConverter, ILuaConverter<int> intLuaConverter)
     {
-        this.cardConverter = cardConverter;
-        this.characterConverter = characterConverter;
-        this.intConverter = intConverter;
+        this.cardLuaConverter = cardLuaConverter;
+        this.characterLuaConverter = characterLuaConverter;
+        this.intLuaConverter = intLuaConverter;
     }
     
-    public AbilityHandler ConvertToTarget(LuaValue source)
+    public AbilityHandler ConvertToEngine(LuaValue source)
     {
         if (source.Type is LuaValueType.Number)
         {
             // The only time a handler might be a number would be if it's a player.
-            return (Player) intConverter.ConvertToTarget(source);
+            return (Player) intLuaConverter.ConvertToEngine(source);
         }
 
         if (source.Type is not LuaValueType.UserData)
@@ -46,11 +46,11 @@ internal sealed class LuaAbilityHandlerConverter : IConverter<AbilityHandler>
         };
     }
 
-    public LuaValue ConvertToSource(AbilityHandler target)
+    public LuaValue ConvertToScript(AbilityHandler target)
     {
         return target.Match<LuaValue>(
-            cardConverter.ConvertToSource,
-            characterConverter.ConvertToSource,
-            player => intConverter.ConvertToSource((int) player));
+            cardLuaConverter.ConvertToScript,
+            characterLuaConverter.ConvertToScript,
+            player => intLuaConverter.ConvertToScript((int) player));
     }
 }

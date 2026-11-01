@@ -8,12 +8,12 @@ using DCLib.Effects.LuaHost.Exceptions;
 using NuLua;
 
 internal sealed class LuaValueFuncConverter(
-    IConverter<AbilityId> abilityIdConverter,
-    IConverter<GameCardId> cardIdConverter,
-    IConverter<GameCharacterId> characterIdConverter,
-    IConverter<Player> playerConverter,
-    IConverter<Reason> reasonConverter,
-    IConverter<int> intConverter) : IConverter<ValueFunc>
+    ILuaConverter<AbilityId> abilityIdLuaConverter,
+    ILuaConverter<GameCardId> cardIdLuaConverter,
+    ILuaConverter<GameCharacterId> characterIdLuaConverter,
+    ILuaConverter<Player> playerLuaConverter,
+    ILuaConverter<Reason> reasonLuaConverter,
+    ILuaConverter<int> intLuaConverter) : ILuaConverter<ValueFunc>
 {
     private sealed record LuaOrigin(LuaValue Value);
 
@@ -22,14 +22,14 @@ internal sealed class LuaValueFuncConverter(
     // belongs to one Lua state, so this converter must be one-per-state.
     private readonly ConditionalWeakTable<ValueFunc, LuaOrigin> origins = new();
 
-    public ValueFunc ConvertToTarget(LuaValue source)
+    public ValueFunc ConvertToEngine(LuaValue source)
     {
         ValueFunc result;
 
         switch (source.Type)
         {
             case LuaValueType.Number:
-                var constant = intConverter.ConvertToTarget(source); // read once
+                var constant = intLuaConverter.ConvertToEngine(source); // read once
                 result = (_, _, _, _, _, _) => constant;
                 break;
 
@@ -38,14 +38,14 @@ internal sealed class LuaValueFuncConverter(
                 result = (self, card, character, player, ability, reason) =>
                 {
                     var returned = rawFunc.Invoke(
-                        abilityIdConverter.ConvertToSource(self),
-                        Optional(card, cardIdConverter),
-                        Optional(character, characterIdConverter),
-                        Optional(player, playerConverter),
-                        Optional(ability, abilityIdConverter),
-                        reasonConverter.ConvertToSource(reason));
+                        abilityIdLuaConverter.ConvertToScript(self),
+                        Optional(card, cardIdLuaConverter),
+                        Optional(character, characterIdLuaConverter),
+                        Optional(player, playerLuaConverter),
+                        Optional(ability, abilityIdLuaConverter),
+                        reasonLuaConverter.ConvertToScript(reason));
 
-                    return intConverter.ConvertToTarget(returned[0]);
+                    return intLuaConverter.ConvertToEngine(returned[0]);
                 };
                 break;
 
@@ -57,7 +57,7 @@ internal sealed class LuaValueFuncConverter(
         return result;
     }
 
-    public LuaValue ConvertToSource(ValueFunc target)
+    public LuaValue ConvertToScript(ValueFunc target)
     {
         // Came from Lua originally: hand back the same Lua value.
         if (origins.TryGetValue(target, out var origin))
@@ -69,27 +69,27 @@ internal sealed class LuaValueFuncConverter(
         // positional signature, function(self, card, character, player, ability, reason).
         return CreateLuaFunction(args =>
         {
-            var self = abilityIdConverter.ConvertToTarget(Arg(args, 0));
-            var card = ReadOptional(args, 1, cardIdConverter);
-            var character = ReadOptional(args, 2, characterIdConverter);
-            var player = ReadOptional(args, 3, playerConverter);
-            var ability = ReadOptional(args, 4, abilityIdConverter);
-            var reason = reasonConverter.ConvertToTarget(Arg(args, 5));
+            var self = abilityIdLuaConverter.ConvertToEngine(Arg(args, 0));
+            var card = ReadOptional(args, 1, cardIdLuaConverter);
+            var character = ReadOptional(args, 2, characterIdLuaConverter);
+            var player = ReadOptional(args, 3, playerLuaConverter);
+            var ability = ReadOptional(args, 4, abilityIdLuaConverter);
+            var reason = reasonLuaConverter.ConvertToEngine(Arg(args, 5));
 
-            return intConverter.ConvertToSource(target(self, card, character, player, ability, reason));
+            return intLuaConverter.ConvertToScript(target(self, card, character, player, ability, reason));
         });
     }
 
     // Nullable structs (GameCardId?, Player?, ...) -> value or Lua nil.
-    private static LuaValue Optional<T>(T? value, IConverter<T> converter) where T : struct =>
-        value is { } v ? converter.ConvertToSource(v) : LuaValue.Nil;
+    private static LuaValue Optional<T>(T? value, ILuaConverter<T> luaConverter) where T : struct =>
+        value is { } v ? luaConverter.ConvertToScript(v) : LuaValue.Nil;
 
     // Lua nil or a missing trailing argument -> null.
-    private static T? ReadOptional<T>(IReadOnlyList<LuaValue> args, int index, IConverter<T> converter)
+    private static T? ReadOptional<T>(IReadOnlyList<LuaValue> args, int index, ILuaConverter<T> luaConverter)
         where T : struct
     {
         var arg = Arg(args, index);
-        return arg.Type is LuaValueType.Nil ? null : converter.ConvertToTarget(arg);
+        return arg.Type is LuaValueType.Nil ? null : luaConverter.ConvertToEngine(arg);
     }
 
     private static LuaValue Arg(IReadOnlyList<LuaValue> args, int index) =>

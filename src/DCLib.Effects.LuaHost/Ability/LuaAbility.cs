@@ -21,9 +21,9 @@ internal static partial class LuaAbility
 
     public sealed class RegisterAbilityFunction : ILuaFunction<RegisterAbilityFunction.Request>
     {
-        private readonly IConverter<int> intConverter;
-        private readonly IConverter<AbilityHandler> handlerConverter;
-        private readonly IConverter<ValueFunc> valueConverter;
+        private readonly ILuaConverter<int> intLuaConverter;
+        private readonly ILuaConverter<AbilityHandler> handlerLuaConverter;
+        private readonly ILuaConverter<ValueFunc> valueLuaConverter;
 
         public record RegisterAbilityTable(
             AbilityHandler Source,
@@ -38,13 +38,13 @@ internal static partial class LuaAbility
         public record Request(RegisterAbilityTable Table);
 
         public RegisterAbilityFunction(
-            IConverter<int> intConverter,
-            IConverter<AbilityHandler> handlerConverter,
-            IConverter<ValueFunc> valueConverter)
+            ILuaConverter<int> intLuaConverter,
+            ILuaConverter<AbilityHandler> handlerLuaConverter,
+            ILuaConverter<ValueFunc> valueLuaConverter)
         {
-            this.intConverter = intConverter;
-            this.handlerConverter = handlerConverter;
-            this.valueConverter = valueConverter;
+            this.intLuaConverter = intLuaConverter;
+            this.handlerLuaConverter = handlerLuaConverter;
+            this.valueLuaConverter = valueLuaConverter;
         }
         
         public Request Decode(LuaFuncArguments args)
@@ -55,14 +55,14 @@ internal static partial class LuaAbility
             }
             
             return new Request(new RegisterAbilityTable(
-                Source: handlerConverter.ConvertToTarget(table["source"]),
-                Handler: handlerConverter.ConvertToTarget(table["handler"]),
-                Type: (AbilityType) intConverter.ConvertToTarget(table["type"]),
-                Modifier: (AbilityTypeModifier) intConverter.ConvertToTarget(table["modifier"]),
-                Location: (Location) intConverter.ConvertToTarget(table["location"]),
-                Effect: (AppliedEffect) intConverter.ConvertToTarget(table["effect"]),
-                Timing: (Timing) intConverter.ConvertToTarget(table["timing"]),
-                Value: valueConverter.ConvertToTarget(table["value"]))
+                Source: handlerLuaConverter.ConvertToEngine(table["source"]),
+                Handler: handlerLuaConverter.ConvertToEngine(table["handler"]),
+                Type: (AbilityType) intLuaConverter.ConvertToEngine(table["type"]),
+                Modifier: (AbilityTypeModifier) intLuaConverter.ConvertToEngine(table["modifier"]),
+                Location: (Location) intLuaConverter.ConvertToEngine(table["location"]),
+                Effect: (AppliedEffect) intLuaConverter.ConvertToEngine(table["effect"]),
+                Timing: (Timing) intLuaConverter.ConvertToEngine(table["timing"]),
+                Value: valueLuaConverter.ConvertToEngine(table["value"]))
             );
         }
 
