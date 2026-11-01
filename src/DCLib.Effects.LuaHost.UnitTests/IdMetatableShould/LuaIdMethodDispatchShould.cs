@@ -8,6 +8,7 @@ using DCLib.Effects.LuaHost.Converters;
 using Microsoft.Extensions.DependencyInjection;
 using NuLua;
 using NuLua.Lua54;
+using ServiceCollectionExtensions;
 
 public class LuaIdMethodDispatchShould
 {
@@ -17,8 +18,8 @@ public class LuaIdMethodDispatchShould
         var stateAccessor = new LuaStateAccessor();
         var services = new ServiceCollection();
         services.AddSingleton(stateAccessor);
-        services.AddLuaConverters();
-        using var provider = services.BuildServiceProvider();
+        services.AddDcLibLuaHost();
+        await using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
 
         var stateBuilder = new LuaStateBuilder<Lua54State>(scope.ServiceProvider, () =>
