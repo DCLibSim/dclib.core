@@ -1,5 +1,6 @@
 namespace DCLib.Effects.LuaHost.UnitTests;
 
+using Ability;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
@@ -40,7 +41,7 @@ public class LuaAbilityHandlerShould
         {
             using (abilityRuntime.BeginRegistration(new GameCardId(Guid.NewGuid())))
             {
-                state.DoString($"Ability.Register({{ type = 1, handler = {luaHandler} }})");
+                state.DoString($"Ability.Register({{ type = 1, source = {luaHandler}, handler = {luaHandler} }})");
             }
 
             abilityService.Received(1).RegisterAbility(
