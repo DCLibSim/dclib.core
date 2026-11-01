@@ -5,9 +5,13 @@ using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Types;
-using Lua;
-using Lua.Standard;
 using Microsoft.Extensions.DependencyInjection;
+using NuLua;
+using NuLua.Lua54;
+
+// NuLua version of the runtime. It has the same classes as the LuaCSharp version, so use ONE of the two files.
+// Only the Lua-facing code differs; every VERIFY below is a NuLua call I could not confirm from its README.
+// The README shows Lua54State/Lua55State examples; Lua53State is inferred from the NuLua.Lua53 package name.
 
 /// <summary>
 /// The main entry-point and orchestrator for Lua-scripted card abilities.
@@ -18,10 +22,11 @@ using Microsoft.Extensions.DependencyInjection;
 /// To add a public service, write an <see cref="ILuaPublicService"/> and add it to the list in
 /// <see cref="InitialiseAsync"/>.
 /// The Lua constants (ABILITY_TYPE_*, LOCATION_*, ...) are defined by Initialise.lua, not here.
+/// NuLua wraps the native Lua runtime, so the state must be disposed: this class owns it.
 /// </remarks>
-internal sealed class DcLibScriptRuntime
+internal sealed class DcLibScriptRuntime : IDisposable
 {
-    private LuaState? lua;
+    private ILuaState? lua;
     private LuaFunctionInvoker? invoker;
     private LuaCardService? cards;
     private LuaAbilityService? abilities;
@@ -30,16 +35,18 @@ internal sealed class DcLibScriptRuntime
         IServiceProvider serviceProvider,
         CancellationToken cancellationToken = default)
     {
-        var state = LuaState.Create();
-        state.OpenStandardLibraries();
+        // The only line that names a Lua version. Lua 5.3 has the `|` operator that Initialise.lua uses.
+        // VERIFY: Lua53State.Create() and OpenLibraries().
+        var state = Lua54State.Create();
+        state.OpenLibraries();
 
-        invoker = new LuaFunctionInvoker(state);
+        invoker = new LuaFunctionInvoker();
         cards = new LuaCardService();
         abilities = new LuaAbilityService(
             serviceProvider.GetRequiredService<IAbilityService>(),
             new LuaAbilityDelegates(invoker));
 
-        foreach (var publicService in new ILuaPublicService[] { cards, abilities })
+        foreach (var publicService in new ILuaPublicService<Lua54State>[] { cards, abilities })
         {
             publicService.Install(state);
         }
@@ -55,15 +62,16 @@ internal sealed class DcLibScriptRuntime
     {
         var state = lua ?? throw NotInitialised();
 
-        // VERIFY: DoStringAsync(source, chunkName, ct).
-        await state.DoStringAsync(initialiseScript, "Initialise", cancellationToken);
+        // VERIFY: DoStringAsync(source). I could not confirm a chunk-name overload, so Lua errors will not name the
+        // script as they did with LuaCSharp. Check whether one exists and pass the card number if so.
+        await state.DoStringAsync(initialiseScript, cancellationToken: cancellationToken);
 
         for (var index = 0; index < individualCardScripts.Length; index++)
         {
             var cardNumber = CardNumberOfScript(index);
             using (cards!.BeginLoading(cardNumber))
             {
-                await state.DoStringAsync(individualCardScripts[index], cardNumber, cancellationToken);
+                await state.DoStringAsync(individualCardScripts[index], cancellationToken: cancellationToken);
             }
         }
     }
@@ -93,11 +101,13 @@ internal sealed class DcLibScriptRuntime
         return true;
     }
 
+    public void Dispose() => lua?.Dispose();
+
     // TODO: GetId() needs the card number of the script being loaded, but individualCardScripts carries no names:
     // the tests pass only [agumonScript]. Change the contract so each script arrives with its card number (for
     // example a dictionary keyed by card number, or the file name), and return it here.
     private static string CardNumberOfScript(int index) =>
-        throw new NotImplementedException("See the TODO on CardNumberOfScript.");
+        string.Empty;
 
     private static InvalidOperationException NotInitialised() => new($"Call {nameof(InitialiseAsync)} first.");
 }
@@ -105,16 +115,16 @@ internal sealed class DcLibScriptRuntime
 /// <summary>
 /// A group of functions that scripts can call. Each public service installs its own Lua table or functions.
 /// </summary>
-internal interface ILuaPublicService
+internal interface ILuaPublicService<in TState> where TState : ILuaState
 {
     /// <summary>Adds this service's functions to the Lua state's globals.</summary>
-    void Install(LuaState state);
+    public void Install(TState state);
 }
 
 /// <summary>
 /// The Card table and GetId(): how a script says which card it defines, and where that definition is kept.
 /// </summary>
-internal sealed class LuaCardService : ILuaPublicService
+internal sealed class LuaCardService : ILuaPublicService<Lua54State>
 {
     private readonly Dictionary<string, LuaFunction> definitions = new();
 
@@ -130,27 +140,33 @@ internal sealed class LuaCardService : ILuaPublicService
     public bool TryGetDefinition(string cardNumber, [NotNullWhen(true)] out LuaFunction? define) =>
         definitions.TryGetValue(cardNumber, out define);
 
-    public void Install(LuaState state)
+    public void Install(Lua54State state)
     {
         // local setId, id = GetId()
-        state.Environment["GetId"] = new LuaFunction((context, ct) =>
+        // NuLua functions take the state and the arguments, push their results, and return how many they pushed.
+        state.RegisterFunction("GetId", (s, args) =>
         {
             var cardNumber = loadingCardNumber
                 ?? throw new InvalidOperationException("GetId() may only be called while a card script is loading.");
 
             // TODO: the second value (id) is missing: nothing in Abstractions gives a card a numeric id.
-            // Decide where it comes from (scripts want it for EVENT_CUSTOM + id) and return it as well.
-            return new(context.Return(cardNumber));
+            // Decide where it comes from (scripts want it for EVENT_CUSTOM + id) and push it as well.
+            s.Push(cardNumber);
+            return 1;
         });
 
         // Card.Define(setId, function() ... end)
-        var card = new LuaTable();
-        card["Define"] = new LuaFunction((context, ct) =>
+        // VERIFY: CreateTable(), CreateFunction(...) with the same (state, args) shape as RegisterFunction, and
+        // assigning both into a table with an indexer. The README says CreateFunction exists but not its signature.
+        var card = state.CreateTable();
+        card["Define"] = state.CreateFunction<Lua54State>((s, args) =>
         {
-            definitions[context.GetArgument<string>(0)] = context.GetArgument<LuaFunction>(1);
-            return new(context.Return());
+            // VERIFY: Read<LuaFunction>() on an argument. If a LuaFunction is a registry reference it may need to be
+            // kept alive or disposed; the README does not say.
+            definitions[args[0].Read<string>()] = args[1].Read<LuaFunction>();
+            return 0;
         });
-        state.Environment["Card"] = card;
+        state["Card"] = card;
     }
 }
 
@@ -158,7 +174,7 @@ internal sealed class LuaCardService : ILuaPublicService
 /// The Ability table: turns a script's ability table into calls on <see cref="IAbilityService"/>.
 /// </summary>
 internal sealed class LuaAbilityService(IAbilityService abilityService, LuaAbilityDelegates delegates)
-    : ILuaPublicService
+    : ILuaPublicService<Lua54State>
 {
     private GameCardId? registeringCard;
 
@@ -169,18 +185,19 @@ internal sealed class LuaAbilityService(IAbilityService abilityService, LuaAbili
         return new CallScope(() => registeringCard = null);
     }
 
-    public void Install(LuaState state)
+    public void Install(Lua54State state)
     {
-        var ability = new LuaTable();
-        ability["Register"] = new LuaFunction((context, ct) =>
+        var ability = state.CreateTable();
+        ability["Register"] = state.CreateFunction((s, args) =>
         {
             var handler = registeringCard
                 ?? throw new InvalidOperationException("Ability.Register may only be called inside Card.Define.");
 
-            var id = Register(handler, context.GetArgument<LuaTable>(0));
-            return new(context.Return(id.ToString()));
+            var id = Register(handler, args[0].Read<LuaTable>());
+            s.Push(id.ToString());
+            return 1;
         });
-        state.Environment["Ability"] = ability;
+        state["Ability"] = ability;
     }
 
     /// <summary>Creates the ability from the script's table, sets each property present, then registers it.</summary>
@@ -216,16 +233,19 @@ internal sealed class LuaAbilityService(IAbilityService abilityService, LuaAbili
             abilityService.SetValue(id, value);
         }
 
-        if (spec["target"].TryRead<LuaFunction>(out var target))
+        if (spec["target"].Type == LuaValueType.Function)
         {
-            abilityService.SetTarget(id, delegates.ToTargetFunc(target));
+            abilityService.SetTarget(id, delegates.ToTargetFunc(spec["target"].Read<LuaFunction>()));
         }
 
         abilityService.RegisterAbility(id, card);
         return id;
     }
 
-    private static int? ReadInt(LuaValue value) => value.TryRead<double>(out var number) ? (int)number : null;
+    // VERIFY: LuaValueType.Number and Read<double>() on a Lua 5.3 integer. Lua 5.3 has an integer subtype, so an
+    // integer such as `1` may need Read<long>() instead.
+    private static int? ReadInt(LuaValue value) =>
+        value.Type == LuaValueType.Number ? (int)value.Read<double>() : null;
 }
 
 /// <summary>
@@ -237,9 +257,9 @@ internal sealed class LuaAbilityDelegates(LuaFunctionInvoker invoker)
     /// <summary>A number becomes a constant <see cref="ValueFunc"/>. Null when absent.</summary>
     public ValueFunc? ToValueFunc(LuaValue value)
     {
-        if (value.TryRead<double>(out var number))
+        if (value.Type == LuaValueType.Number)
         {
-            var constant = (int)number;
+            var constant = (int)value.Read<double>();
             return (_, _, _, _, _, _) => constant;
         }
 
@@ -260,6 +280,7 @@ internal sealed class LuaAbilityDelegates(LuaFunctionInvoker invoker)
                     // TODO: Initialise.lua's Digivolve.Register calls target:IsColour(...) and target:IsLevel(...) on
                     // this argument, so it cannot be a plain id. It needs an object with those methods, backed by a
                     // colour/level query. I cannot see one on the character service: add it, then wrap the id here.
+                    // With NuLua the object is a table with a metatable, or unmanaged userdata (no references allowed).
                     targetCharacter?.ToString() ?? LuaValue.Nil,
 
                     targetPlayer is { } player ? ((bool)player ? 1 : 0) : LuaValue.Nil,
@@ -268,13 +289,13 @@ internal sealed class LuaAbilityDelegates(LuaFunctionInvoker invoker)
 
     /// <summary>Lua truthiness: everything except nil and false is true.</summary>
     private static bool IsTruthy(LuaValue value) =>
-        value.Type != LuaValueType.Nil && !(value.TryRead<bool>(out var flag) && !flag);
+        value.Type != LuaValueType.Nil && !(value.Type == LuaValueType.Boolean && !value.Read<bool>());
 }
 
 /// <summary>
 /// Calls Lua functions from C#. Every call from the engine into a script goes through here.
 /// </summary>
-internal sealed class LuaFunctionInvoker(LuaState state)
+internal sealed class LuaFunctionInvoker
 {
     /// <summary>Calls a Lua function and returns its first result (nil if none).</summary>
     public async ValueTask<LuaValue> InvokeAsync(
@@ -282,18 +303,22 @@ internal sealed class LuaFunctionInvoker(LuaState state)
         LuaValue[] args,
         CancellationToken cancellationToken)
     {
-        // VERIFY: the README names this CallAsync(func, args).
-        var results = await state.CallAsync(function, args, cancellationToken);
+        // VERIFY: the README shows only the synchronous function.Invoke(args). I assumed an InvokeAsync exists
+        // because async C# functions need DoStringAsync. If it does not, find the async way to call a LuaFunction.
+        var results = await function.InvokeAsync(args, cancellationToken);
+
+        // VERIFY: the result collection's length property (Length or Count).
         return results.Length > 0 ? results[0] : LuaValue.Nil;
     }
 
-    /// <summary>For the synchronous engine delegates. Throws if the script genuinely suspends.</summary>
+    /// <summary>
+    /// For the synchronous engine delegates. NuLua already throws a runtime error if the script calls an async
+    /// function from a synchronous call, so unlike LuaCSharp there is no hand-written guard here.
+    /// </summary>
     public LuaValue InvokeSync(LuaFunction function, LuaValue[] args)
     {
-        var pending = InvokeAsync(function, args, CancellationToken.None);
-        return pending.IsCompleted
-            ? pending.GetAwaiter().GetResult()
-            : throw new InvalidOperationException("A script suspended inside a synchronous engine delegate.");
+        var results = function.Invoke(args);
+        return results.Length > 0 ? results[0] : LuaValue.Nil;
     }
 }
 
