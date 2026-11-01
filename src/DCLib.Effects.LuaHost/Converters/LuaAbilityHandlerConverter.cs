@@ -1,80 +1,56 @@
 namespace DCLib.Effects.LuaHost.Converters;
 
+using Core.Rules.Abstractions.Models;
+using Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
-using DCLib.Core.Rules.Abstractions.Models;
-using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Effects.LuaHost.Exceptions;
+using Exceptions;
 using NuLua;
 
-internal sealed class LuaAbilityHandlerConverter : IConverter<LuaValue, AbilityHandler>
+internal sealed class LuaAbilityHandlerConverter : IConverter<AbilityHandler>
 {
-    public AbilityHandler ConvertToTarget(LuaValue value, LuaConversionContext context)
+    private const string CardSuffix = "-card";
+    private const string CharacterSuffix = "-character";
+    
+    private readonly IConverter<GameCardId> cardConverter;
+    private readonly IConverter<GameCharacterId> characterConverter;
+    private readonly IConverter<int> intConverter;
+
+    public LuaAbilityHandlerConverter(IConverter<GameCardId> cardConverter, IConverter<GameCharacterId> characterConverter, IConverter<int> intConverter)
     {
-        if (value.Type == LuaValueType.Nil)
+        this.cardConverter = cardConverter;
+        this.characterConverter = characterConverter;
+        this.intConverter = intConverter;
+    }
+    
+    public AbilityHandler ConvertToTarget(LuaValue source)
+    {
+        if (source.Type is LuaValueType.Number)
         {
-            throw new InvalidLuaDataTypeException<AbilityHandler>(value);
+            // The only time a handler might be a number would be if it's a player.
+            return (Player) intConverter.ConvertToTarget(source);
         }
 
-        if (value.Type != LuaValueType.Table)
+        if (source.Type is not LuaValueType.UserData)
         {
-            return new GameCardId(Guid.Parse(value.Read<string>()));
+            // The only other valid type for a handler is a string.
+            throw new InvalidLuaDataTypeException<AbilityHandler>(source);
         }
-
-        var handler = value.Read<LuaTable>();
-        var card = handler["card"];
-        var character = handler["character"];
-        var player = handler["player"];
-        var typeCount = (card.Type != LuaValueType.Nil ? 1 : 0)
-                        + (character.Type != LuaValueType.Nil ? 1 : 0)
-                        + (player.Type != LuaValueType.Nil ? 1 : 0);
-
-        if (typeCount != 1)
+        
+        var id = source.Read<LuaId>();
+        return id.Kind switch
         {
-            throw new ArgumentException("A typed ability handler must specify exactly one of 'card', 'character', or 'player'.");
-        }
-
-        if (card.Type != LuaValueType.Nil)
-        {
-            return new GameCardId(Guid.Parse(card.Read<string>()));
-        }
-
-        if (character.Type != LuaValueType.Nil)
-        {
-            return new GameCharacterId(Guid.Parse(character.Read<string>()));
-        }
-
-        var playerNumber = player.Type == LuaValueType.Number
-            ? (int)player.Read<double>()
-            : (int?)null;
-
-        return playerNumber switch
-        {
-            0 => new Player(0),
-            1 => new Player(1),
-            _ => throw new ArgumentException("A player ability handler must be 0 or 1."),
+            LuaIdKind.Card => new GameCardId(id.Value),
+            LuaIdKind.Character => new GameCharacterId(id.Value),
+            // Abilities are IDs too, but they are not valid handlers.
+            LuaIdKind.Ability or _ => throw new InvalidLuaDataTypeException<AbilityHandler>(source),
         };
     }
 
-    public LuaValue ConvertToSource(AbilityHandler handler, LuaConversionContext context)
+    public LuaValue ConvertToSource(AbilityHandler target)
     {
-        var table = context.State.CreateTable();
-        handler.Match(
-            card =>
-            {
-                table["card"] = card.ToString();
-                return true;
-            },
-            character =>
-            {
-                table["character"] = character.ToString();
-                return true;
-            },
-            player =>
-            {
-                table["player"] = (bool)player ? 1 : 0;
-                return true;
-            });
-
-        return table;
+        return target.Match<LuaValue>(
+            cardConverter.ConvertToSource,
+            characterConverter.ConvertToSource,
+            player => intConverter.ConvertToSource((int) player));
     }
 }

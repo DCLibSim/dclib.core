@@ -6,17 +6,19 @@ using NuLua.Lua54;
 /// <summary>
 /// Collects scripts and table registrations and builds a configured Lua state in registration order.
 /// </summary>
-internal sealed class LuaStateBuilder
+internal sealed class LuaStateBuilder<TLuaState> where TLuaState : ILuaState<TLuaState>
 {
     private readonly IServiceProvider serviceProvider;
-    private readonly List<Func<Lua54State, CancellationToken, ValueTask>> registrations = [];
+    private readonly Func<TLuaState> createStateFunc;
+    private readonly List<Func<TLuaState, CancellationToken, ValueTask>> registrations = [];
     private readonly HashSet<string> tableNames = new(StringComparer.Ordinal);
-    private readonly HashSet<LuaTableBuilder> registeredTables = [];
+    private readonly HashSet<LuaTableBuilder<TLuaState>> registeredTables = [];
 
-    public LuaStateBuilder(IServiceProvider serviceProvider)
+    public LuaStateBuilder(IServiceProvider serviceProvider, Func<TLuaState> createStateFunc)
     {
         ArgumentNullException.ThrowIfNull(serviceProvider);
         this.serviceProvider = serviceProvider;
+        this.createStateFunc = createStateFunc;
     }
 
     /// <summary>
@@ -25,11 +27,11 @@ internal sealed class LuaStateBuilder
     /// </summary>
     /// <param name="tableName">The global Lua table name.</param>
     /// <returns>A builder for configuring the Lua table.</returns>
-    public LuaTableBuilder CreateTable(string tableName)
+    public LuaTableBuilder<TLuaState> CreateTable(string tableName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tableName);
         EnsureTableNameAvailable(tableName);
-        var table = new LuaTableBuilder(tableName, serviceProvider);
+        var table = new LuaTableBuilder<TLuaState>(tableName, serviceProvider);
         AddTable(table);
         return table;
     }
@@ -39,7 +41,7 @@ internal sealed class LuaStateBuilder
     /// </summary>
     /// <param name="script">The Lua source to execute.</param>
     /// <returns>This state builder.</returns>
-    public LuaStateBuilder AddScript(string script)
+    public LuaStateBuilder<TLuaState> AddScript(string script)
     {
         ArgumentNullException.ThrowIfNull(script);
         registrations.Add(async (state, cancellationToken) =>
@@ -52,7 +54,7 @@ internal sealed class LuaStateBuilder
     /// </summary>
     /// <param name="table">The table configuration to consume.</param>
     /// <returns>This state builder.</returns>
-    public LuaStateBuilder AddTable(LuaTableBuilder table)
+    public LuaStateBuilder<TLuaState> AddTable(LuaTableBuilder<TLuaState> table)
     {
         ArgumentNullException.ThrowIfNull(table);
         if (registeredTables.Contains(table))
@@ -75,9 +77,9 @@ internal sealed class LuaStateBuilder
     /// Creates the Lua state and executes all scripts and table registrations in the order added.
     /// </summary>
     /// <returns>The configured Lua state.</returns>
-    public async ValueTask<Lua54State> BuildAsync(CancellationToken cancellationToken = default)
+    public async ValueTask<TLuaState> BuildAsync(CancellationToken cancellationToken = default)
     {
-        var state = Lua54State.Create();
+        var state = createStateFunc();
         try
         {
             state.OpenLibraries();

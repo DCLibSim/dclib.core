@@ -1,33 +1,46 @@
 namespace DCLib.Effects.LuaHost;
 
+using Ability;
+using Builder;
 using DCLib.Core.Rules.Abstractions.Models;
+using NuLua;
+using NuLua.Lua54;
 
 /// <summary>
 /// The main entry-point for Lua-scripted card abilities.
 /// </summary>
 internal sealed class DcLibScriptRuntime : IDisposable
 {
-    /// <summary>
-    /// Initializes the Lua runtime and registers its functions.
-    /// </summary>
-    /// <param name="serviceProvider">The services used by registered Lua functions.</param>
-    /// <param name="cancellationToken">Cancels initialization.</param>
-    public Task InitialiseAsync(
-        IServiceProvider serviceProvider,
-        CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
+    private readonly IServiceProvider serviceProvider;
+
+    private readonly LuaStateBuilder<Lua54State> luaStateBuilder;
+
+    private ILuaState? luaState;
+
+    public DcLibScriptRuntime(IServiceProvider serviceProvider)
+    {
+        this.serviceProvider = serviceProvider;
+        this.luaStateBuilder = new LuaStateBuilder<Lua54State>(serviceProvider, Lua54State.Create);
+    }
 
     /// <summary>
-    /// Loads the initialization script and card-specific scripts.
+    /// Loads the initialisation script and card-specific scripts.
     /// </summary>
-    /// <param name="initialiseScript">The shared initialization script.</param>
+    /// <param name="initialiseScript">The shared initialisation script.</param>
     /// <param name="individualCardScripts">Scripts keyed by card number.</param>
     /// <param name="cancellationToken">Cancels script loading.</param>
-    public Task LoadScriptsAsync(
+    public Task InitialiseAsync(
         string initialiseScript,
         Dictionary<string, string> individualCardScripts,
-        CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
+        CancellationToken cancellationToken = default)
+    {
+        luaStateBuilder.AddScript(initialiseScript);
+
+        // Set up Ability Table.
+        luaStateBuilder.RegisterAbilityTable();
+
+        return Task.CompletedTask;
+    }
 
     /// <summary>
     /// Registers the abilities defined by a card script onto one card instance.
@@ -44,5 +57,6 @@ internal sealed class DcLibScriptRuntime : IDisposable
 
     public void Dispose()
     {
+        luaState?.Dispose();
     }
 }

@@ -1,16 +1,24 @@
 namespace DCLib.Effects.LuaHost.Converters;
 
-using DCLib.Core.Rules.Abstractions.Models;
-using DCLib.Effects.LuaHost.Exceptions;
+using Core.Rules.Abstractions.Models;
+using Exceptions;
 using NuLua;
 
-internal sealed class LuaAbilityIdConverter : IConverter<LuaValue, AbilityId>
+internal sealed class LuaAbilityIdConverter(ILuaState state) : IConverter<AbilityId>
 {
-    public AbilityId ConvertToTarget(LuaValue value, LuaConversionContext context) =>
-        value.Type != LuaValueType.String
-            ? throw new InvalidLuaDataTypeException<AbilityId>(value)
-            : new AbilityId(Guid.Parse(value.Read<string>()));
+    public AbilityId ConvertToTarget(LuaValue source)
+    {
+        if (source.Type is not LuaValueType.UserData)
+        {
+            throw new InvalidLuaDataTypeException<GameCardId>(source);
+        }
 
-    public LuaValue ConvertToSource(AbilityId value, LuaConversionContext context) =>
-        value.ToString();
+        var id = source.Read<LuaId>();
+        return id.Kind is LuaIdKind.Card
+            ? new AbilityId(id.Value)
+            : throw new InvalidLuaDataTypeException<AbilityId>(source); // wrong kind of ID
+    }
+
+    public LuaValue ConvertToSource(AbilityId target) =>
+        state.CreateUserData(new LuaId(LuaIdKind.Card, (Guid) target));
 }

@@ -1,15 +1,16 @@
 namespace DCLib.Effects.LuaHost.Converters;
 
+using Exceptions;
 using NuLua;
 
-internal sealed class LuaIntConverter : IConverter<LuaValue, int?>
+internal sealed class LuaIntConverter : IConverter<int>
 {
-    public int? ConvertToTarget(LuaValue value, LuaConversionContext context) =>
-        Read(value);
+    public int ConvertToTarget(LuaValue value) => Read(value);
 
-    public LuaValue ConvertToSource(int? value, LuaConversionContext context) =>
-        value is { } number ? number : LuaValue.Nil;
+    public LuaValue ConvertToSource(int value) => value;
 
-    public int? Read(LuaValue value) =>
-        value.Type == LuaValueType.Number ? (int)value.Read<double>() : null;
+    private int Read(LuaValue value) =>
+        value.Type is LuaValueType.Number
+            ? value.Read<int>()
+            : throw new InvalidLuaDataTypeException<int>(value);
 }
