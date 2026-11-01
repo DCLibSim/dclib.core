@@ -10,14 +10,7 @@ internal sealed class LuaFuncArgumentsReader(IServiceProvider serviceProvider) :
 {
     public TRequest Read<TRequest>(LuaFuncArguments arguments)
     {
-        var constructors = typeof(TRequest).GetConstructors(BindingFlags.Instance | BindingFlags.Public);
-        if (constructors.Length != 1)
-        {
-            throw new InvalidOperationException(
-                $"Request type '{typeof(TRequest).FullName}' must have exactly one public constructor.");
-        }
-
-        var constructor = constructors[0];
+        var constructor = GetRequestConstructor<TRequest>();
         var parameters = constructor.GetParameters();
         var values = new object?[parameters.Length];
         var indexes = new HashSet<int>();
@@ -35,41 +28,105 @@ internal sealed class LuaFuncArgumentsReader(IServiceProvider serviceProvider) :
                     $"Request type '{typeof(TRequest).FullName}' has an invalid or duplicate Lua argument index {argument.Index}.");
             }
 
-            var parameterType = Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType;
-            var defaultConverterType = parameterType.IsEnum ? typeof(int) : parameterType;
-            var converterServiceType = argument.ConverterType
-                ?? typeof(ILuaConverter<>).MakeGenericType(defaultConverterType);
-            var converter = serviceProvider.GetRequiredService(converterServiceType);
-            var converterContract = GetConverterContract(converterServiceType);
-            var convertMethod = converterContract.GetMethod(nameof(ILuaConverter<>.ConvertToEngine))
-                ?? throw new InvalidOperationException(
-                    $"Converter service '{converterServiceType.FullName}' has no conversion method.");
-            object? value;
-            try
-            {
-                value = convertMethod.Invoke(converter, [arguments[argument.Index]]);
-            }
-            catch (TargetInvocationException exception) when (exception.InnerException is not null)
-            {
-                ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
-                throw;
-            }
-
-            if (parameterType.IsEnum && value is not null && !parameterType.IsInstanceOfType(value))
-            {
-                value = Enum.ToObject(parameterType, value);
-            }
-            else if (value is not null && !parameterType.IsInstanceOfType(value))
-            {
-                throw new InvalidOperationException(
-                    $"Converter '{converterServiceType.FullName}' returned '{value.GetType().FullName}' " +
-                    $"for request parameter '{parameter.Name}' of type '{parameterType.FullName}'.");
-            }
-
-            values[index] = value;
+            values[index] = ConvertValue(
+                parameter.ParameterType,
+                argument.ConverterType,
+                arguments[argument.Index],
+                $"request parameter '{parameter.Name}'");
         }
 
         return (TRequest)constructor.Invoke(values);
+    }
+
+    public TRequest ReadTable<TRequest>(LuaTable table)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        var constructor = GetRequestConstructor<TRequest>();
+        var parameters = constructor.GetParameters();
+        var values = new object?[parameters.Length];
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+
+        for (var index = 0; index < parameters.Length; index++)
+        {
+            var parameter = parameters[index];
+            var field = parameter.GetCustomAttribute<LuaTableFieldAttribute>()
+                ?? throw new InvalidOperationException(
+                    $"Parameter '{parameter.Name}' on request type '{typeof(TRequest).FullName}' " +
+                    $"must declare {nameof(LuaTableFieldAttribute)}.");
+            if (string.IsNullOrWhiteSpace(field.Key) || !keys.Add(field.Key))
+            {
+                throw new InvalidOperationException(
+                    $"Request type '{typeof(TRequest).FullName}' has an invalid or duplicate Lua table field '{field.Key}'.");
+            }
+
+            var source = table[field.Key];
+            var nullableType = Nullable.GetUnderlyingType(parameter.ParameterType);
+            if (source.Type is LuaValueType.Nil && !field.Required)
+            {
+                values[index] = nullableType is not null
+                    ? null
+                    : parameter.ParameterType.IsValueType
+                        ? Activator.CreateInstance(parameter.ParameterType)
+                        : null;
+                continue;
+            }
+
+            values[index] = ConvertValue(
+                parameter.ParameterType,
+                field.ConverterType,
+                source,
+                $"request parameter '{parameter.Name}' from table field '{field.Key}'");
+        }
+
+        return (TRequest)constructor.Invoke(values);
+    }
+
+    private static ConstructorInfo GetRequestConstructor<TRequest>()
+    {
+        var constructors = typeof(TRequest).GetConstructors(BindingFlags.Instance | BindingFlags.Public);
+        if (constructors.Length != 1)
+        {
+            throw new InvalidOperationException(
+                $"Request type '{typeof(TRequest).FullName}' must have exactly one public constructor.");
+        }
+
+        return constructors[0];
+    }
+
+    private object? ConvertValue(Type targetType, Type? converterType, LuaValue source, string context)
+    {
+        var effectiveType = Nullable.GetUnderlyingType(targetType) ?? targetType;
+        var defaultConverterType = effectiveType.IsEnum ? typeof(int) : effectiveType;
+        var converterServiceType = converterType
+            ?? typeof(ILuaConverter<>).MakeGenericType(defaultConverterType);
+        var converter = serviceProvider.GetRequiredService(converterServiceType);
+        var converterContract = GetConverterContract(converterServiceType);
+        var convertMethod = converterContract.GetMethod(nameof(ILuaConverter<>.ConvertToEngine))
+            ?? throw new InvalidOperationException(
+                $"Converter service '{converterServiceType.FullName}' has no conversion method.");
+        object? value;
+        try
+        {
+            value = convertMethod.Invoke(converter, [source]);
+        }
+        catch (TargetInvocationException exception) when (exception.InnerException is not null)
+        {
+            ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
+            throw;
+        }
+
+        if (effectiveType.IsEnum && value is not null && !effectiveType.IsInstanceOfType(value))
+        {
+            value = Enum.ToObject(effectiveType, value);
+        }
+        else if (value is not null && !effectiveType.IsInstanceOfType(value))
+        {
+            throw new InvalidOperationException(
+                $"Converter '{converterServiceType.FullName}' returned '{value.GetType().FullName}' " +
+                $"for {context} of type '{effectiveType.FullName}'.");
+        }
+
+        return value;
     }
 
     private static Type GetConverterContract(Type converterServiceType)
