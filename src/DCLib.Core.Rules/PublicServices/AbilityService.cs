@@ -63,7 +63,7 @@ internal sealed class AbilityService : IAbilityService
             (a, b, c, d, e, f, g) =>
             {
                 func(a, b, c, d, e, f, g);
-                return 1;
+                return Task.FromResult(1);
             });
 
     public void SetReasonModifier(AbilityId abilityId, Reason reasonModifier) => abilityRepository.SetReasonModifier(abilityId, reasonModifier);

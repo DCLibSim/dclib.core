@@ -47,7 +47,7 @@ public class OnDeletionTriggerShould
         abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             operationRuns.Value += 1;
-            return 0;
+            return Task.FromResult(0);
         });
         abilityRepository.RegisterAbility(abilityId, handler);
         return abilityId;
@@ -107,13 +107,13 @@ public class OnDeletionTriggerShould
         abilityRepository.SetLocation(activatorAbilityId, Location.BattleArea);
         abilityRepository.SetOperation(
             activatorAbilityId,
-            (_, _, _, _, _, _, _) =>
+            async (_, _, _, _, _, _, _) =>
             {
                 activatorEffectRuns.Value++;
 
                 // Trigger the on deletion ability.
                 var registeredAbility = queryAbilityService.GetRegisteredAbilityById(deletionAbilityId);
-                activateAbilityService.ActivateAbility(registeredAbility);
+                await activateAbilityService.ActivateAbility(registeredAbility);
                 return 0;
             });
         abilityRepository.RegisterAbility(activatorAbilityId, cardId);
@@ -728,7 +728,7 @@ public class OnDeletionTriggerShould
         abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             operationRuns.Value += 1;
-            return 0;
+            return Task.FromResult(0);
         });
         abilityRepository.RegisterAbility(abilityId, player);
 

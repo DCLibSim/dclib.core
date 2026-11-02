@@ -29,61 +29,24 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
         this.gameStateRepository = gameStateRepository;
     }
 
-    public IReadOnlyList<RegisteredAbility> AddTriggeredAbilitiesToCluster(EventProperties properties)
+    public async Task<IReadOnlyList<RegisteredAbility>> AddTriggeredAbilitiesToCluster(EventProperties properties)
     {
         // Fire off all event hooks, as event hooks are mandatory and are not allowed to mutate game state
-        // we can fire all of them off in any order.
+        // we can fire all of them off in any order. However, we should do them sequentially so as not to disrupt
+        // the game state with concurrent operations.
         var eventHooks = abilityRepository.GetEventHooksByEvent(properties.TriggerEvent)
             .Where(ability => queryAbilityService.IsHandlerInLocation(ability)
                               && queryAbilityService.IsSatisfyCondition(ability, properties)
-                              && IsFieldOrSatisfySingle(ability, properties));
+                              && IsFieldOrSatisfySingle(ability, properties))
+            .ToList();
 
-        foreach (var ability in eventHooks)
-        {
-            if (ability.Operation is null)
-            {
-                continue;
+        // Trigger the actual trigger abilities, which will be added to the next trigger cluster.
+        // This is done before executing the event hooks, as the event hooks could change the game state in a way
+        // that would affect the triggering of abilities. (e.g. Overflow might change memory)
+        var abilitiesTriggered = TriggerAbilitiesToCluster(properties);
 
-            }
+        await ExecuteEventHooks(properties, eventHooks);
 
-            ability.Operation(
-                ability: ability.AbilityIdentifier,
-                user: queryAbilityService.GetHandlerPlayer(ability),
-                targetCards: properties.TargetCards,
-                targetCharacters: properties.TargetCharacters,
-                targetPlayer: properties.TargetPlayer,
-                reasonAbility: properties.ReasonAbility,
-                reasonPlayer: properties.ReasonPlayer);
-        }
-
-        // Trigger main triggered abilities.
-        var abilities = abilityRepository.GetTriggeredAbilitiesByEvent(properties.TriggerEvent);
-        var abilitiesTriggered = new List<RegisteredAbility>();
-        var triggerCluster = new TriggerCluster();
-        foreach (var ability in abilities)
-        {
-            // Check ability's handler is in the correct location and its trigger condition is satisfied.
-            if (!queryAbilityService.IsHandlerInLocation(ability)
-                || !queryAbilityService.IsSatisfyCondition(ability, properties)
-                || !IsFieldOrSatisfySingle(ability, properties))
-            {
-                continue;
-            }
-
-            abilitiesTriggered.Add(ability);
-            var turnPlayer = gameStateRepository.GetTurnPlayer();
-            if (turnPlayer == queryAbilityService.GetHandlerPlayer(ability))
-            {
-                triggerCluster.TurnPlayerAbilities.Add(new TriggeredAbility(ability, properties));
-            }
-            else
-            {
-                triggerCluster.OpponentAbilities.Add(new TriggeredAbility(ability, properties));
-            }
-        }
-
-        // Merge the two trigger clusters
-        abilityStackRepository.AddToNextTriggerCluster(triggerCluster);
         return abilitiesTriggered;
     }
 
@@ -121,6 +84,29 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
         return true;
     }
 
+    private async Task ExecuteEventHooks(EventProperties properties, List<RegisteredAbility> eventHooks)
+    {
+        // Automatically run the event hooks, we do this after triggering abilities. Because the event hook could change state
+        // that would affect the triggering of abilities. (e.g. Overflow might change memory)
+        foreach (var ability in eventHooks)
+        {
+            if (ability.Operation is null)
+            {
+                continue;
+
+            }
+
+            await ability.Operation(
+                ability: ability.AbilityIdentifier,
+                user: queryAbilityService.GetHandlerPlayer(ability),
+                targetCards: properties.TargetCards,
+                targetCharacters: properties.TargetCharacters,
+                targetPlayer: properties.TargetPlayer,
+                reasonAbility: properties.ReasonAbility,
+                reasonPlayer: properties.ReasonPlayer);
+        }
+    }
+
     private bool IsFieldOrSatisfySingle(RegisteredAbility ability, EventProperties properties)
     {
         var handler = queryAbilityService.GetHandler(ability);
@@ -129,5 +115,37 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
                 crd => properties.TargetCards.Contains(crd),
                 chr =>  properties.TargetCharacters.Contains(chr),
                 _ => false);
+    }
+
+    private List<RegisteredAbility> TriggerAbilitiesToCluster(EventProperties properties)
+    {
+        var abilities = abilityRepository.GetTriggeredAbilitiesByEvent(properties.TriggerEvent);
+        var abilitiesTriggered = new List<RegisteredAbility>();
+        var triggerCluster = new TriggerCluster();
+        foreach (var ability in abilities)
+        {
+            // Check ability's handler is in the correct location and its trigger condition is satisfied.
+            if (!queryAbilityService.IsHandlerInLocation(ability)
+                || !queryAbilityService.IsSatisfyCondition(ability, properties)
+                || !IsFieldOrSatisfySingle(ability, properties))
+            {
+                continue;
+            }
+
+            abilitiesTriggered.Add(ability);
+            var turnPlayer = gameStateRepository.GetTurnPlayer();
+            if (turnPlayer == queryAbilityService.GetHandlerPlayer(ability))
+            {
+                triggerCluster.TurnPlayerAbilities.Add(new TriggeredAbility(ability, properties));
+            }
+            else
+            {
+                triggerCluster.OpponentAbilities.Add(new TriggeredAbility(ability, properties));
+            }
+        }
+
+        // Merge the two trigger clusters
+        abilityStackRepository.AddToNextTriggerCluster(triggerCluster);
+        return abilitiesTriggered;
     }
 }

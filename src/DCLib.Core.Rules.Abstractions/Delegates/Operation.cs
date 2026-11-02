@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.Abstractions.Delegates;
 
+using System.Threading.Tasks;
 using Models;
 using Types;
 
@@ -13,8 +14,8 @@ using Types;
 /// <param name="targetPlayer">The player targeted by the event that triggered this ability.</param>
 /// <param name="reasonAbility">The ability that triggered this ability.</param>
 /// <param name="reasonPlayer">The player that owned the ability that triggered this ability.</param>
-/// <returns>An integer value that may be used by the rules engine for checking continuation of specific rules actions.</returns>
-public delegate int OperationFunc(
+/// <returns>A task containing an integer value that may be used by the rules engine for checking continuation of specific rules actions.</returns>
+public delegate Task<int> OperationFunc(
     AbilityId ability,
     Player user,
     IEnumerable<GameCardId> targetCards,

@@ -85,13 +85,13 @@ internal sealed class AttackService
         return abilityActivateService.ActivateSingleAbilityFromOptions(defendingPlayer, counterAbilities, counterProps, true, cancellationToken);
     }
     
-    public void BlockWithTarget(GameCharacter blocker)
+    public async Task BlockWithTarget(GameCharacter blocker)
     {
         gameStateRepository.SetAttackTarget(blocker.CharacterIdentifier);
         
         var blockingPlayer = gameFieldRepository.GetCharacterController(blocker.CharacterIdentifier)
             ?? throw new InvalidGameStateException("Could not find controller of the blocking character.");
-        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Block,
             TargetCharacters = [blocker.CharacterIdentifier],
@@ -101,7 +101,7 @@ internal sealed class AttackService
         });
     }
 
-    public bool DeclareAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget)
+    public async Task<bool> DeclareAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget)
     {
         if (!IsAbleToAttackTarget(attacker, attackTarget, true) || !PayAttackCost(attacker))
         {
@@ -117,11 +117,11 @@ internal sealed class AttackService
             return false;
         }
 
-        AddAttackTriggers(attacker, null);
+        await AddAttackTriggers(attacker, null);
         return true;
     }
 
-    public bool DeclareAttackOnPlayer(GameCharacter attacker, Player targetPlayer)
+    public async Task<bool> DeclareAttackOnPlayer(GameCharacter attacker, Player targetPlayer)
     {
         if (!IsAbleToAttackPlayer(attacker, true) || !PayAttackCost(attacker))
         {
@@ -135,7 +135,7 @@ internal sealed class AttackService
             return false;
         }
 
-        AddAttackTriggers(attacker, targetPlayer);
+        await AddAttackTriggers(attacker, targetPlayer);
         return true;
     }
 
@@ -194,10 +194,10 @@ internal sealed class AttackService
         return validBlockers.Select(blocker => blocker.CharacterIdentifier);
     }
 
-    public void RemoveSecurityCard(GameCard card, Player attackingPlayer)
+    public async Task RemoveSecurityCard(GameCard card, Player attackingPlayer)
     {
         gameStateRepository.SetAttackSecurityCheck(card);
-        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.SecurityRemoved,
             TargetCards = [card.GlobalId],
@@ -232,7 +232,7 @@ internal sealed class AttackService
         if (battleWinner is not null)
         {
             // Trigger a battle has been won effects.
-            triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+            await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
             {
                 TriggerEvent = TriggerEvent.WinBattle,
                 TargetCharacters = [ battleWinner.CharacterIdentifier ],
@@ -241,7 +241,7 @@ internal sealed class AttackService
         }
         
         // Trigger end of battle effects.
-        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster( new EventProperties
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster( new EventProperties
         {
             TriggerEvent = TriggerEvent.EndOfBattle,
             TargetCharacters = [attacker.CharacterIdentifier, attackTarget.CharacterIdentifier],
@@ -259,7 +259,7 @@ internal sealed class AttackService
         if (attackerPower < targetPower)
         {
             await moveZoneService.DeleteCharacters([attacker], Reason.Battle, cancellationToken);
-            triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+            await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
             {
                 TriggerEvent = TriggerEvent.WinBattle,
                 TargetCards = [topSecurityCard.GlobalId],
@@ -268,7 +268,7 @@ internal sealed class AttackService
         } 
         else if (targetPower < attackerPower)
         {
-            triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+            await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
             {
                 TriggerEvent = TriggerEvent.WinBattle,
                 TargetCharacters = [attacker.CharacterIdentifier],
@@ -280,7 +280,7 @@ internal sealed class AttackService
             await moveZoneService.DeleteCharacters([attacker], Reason.Battle, cancellationToken);
         }
         
-        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.EndOfBattle,
             TargetCharacters = [attacker.CharacterIdentifier],
@@ -300,8 +300,8 @@ internal sealed class AttackService
         }
         
         var topSecurityCard = queryCardService.GetCardById(securityCards.First());
-        RemoveSecurityCard(topSecurityCard, attackingPlayer);
-        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        await RemoveSecurityCard(topSecurityCard, attackingPlayer);
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.SecurityRemoved,
             TargetCards = [topSecurityCard.GlobalId],
@@ -356,11 +356,11 @@ internal sealed class AttackService
     private bool PayAttackCost(GameCharacter character) =>
         queryCharacterService.IsAbleToPayAttackCost(character) && characterActionService.Suspend(character);
 
-    private void AddAttackTriggers(
+    private async Task AddAttackTriggers(
         GameCharacter attacker,
         Player? targetPlayer)
     {
-        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.AttackDeclaration,
             EventReason = Reason.Rule, // TODO: Add effect if we can determine that an effect declared the attack, this does not equate to the rest of the attack process.
@@ -372,7 +372,7 @@ internal sealed class AttackService
         });
     }
 
-    public void ProceedToCounterStep(Player attackingPlayer)
+    public async Task ProceedToCounterStep(Player attackingPlayer)
     {
         gameStateRepository.AdvanceToAttackStep(AttackStep.Counter);
         var attacker = gameStateRepository.GetAttackState()?.Attacker;
@@ -380,7 +380,7 @@ internal sealed class AttackService
             ? [attacker.Value]
             : [];
         
-        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Counter,
             TargetCharacters = targetCharacters,
@@ -398,7 +398,7 @@ internal sealed class AttackService
     public void ProceedToSecurityBattle() =>
         gameStateRepository.AdvanceToAttackStep(AttackStep.SecurityBattle);
 
-    public void ProceedByResolvingAttackTarget(GameCharacterId? attacker, Player attackingPlayer)
+    public async Task ProceedByResolvingAttackTarget(GameCharacterId? attacker, Player attackingPlayer)
     {
         // Check that there is a character attack target character selected, if there is move to the Battle Step.
         // If there is not, check that the attack target player has security, if there is move to Security.
@@ -422,11 +422,11 @@ internal sealed class AttackService
         else
         {
             // The attack has no targets at all, we should simply end the attack.
-            ProceedToEndOfAttack(attacker, attackingPlayer);
+            await ProceedToEndOfAttack(attacker, attackingPlayer);
         }
     }
 
-    public void ProceedByResolvingPiercing(GameCharacterId? attackingCharacter, Player attackingPlayer)
+    public async Task ProceedByResolvingPiercing(GameCharacterId? attackingCharacter, Player attackingPlayer)
     {
         if (false)
         {
@@ -436,10 +436,10 @@ internal sealed class AttackService
         }
         
         // End the attack if there is no piercing.
-        ProceedToEndOfAttack(attackingCharacter, attackingPlayer);
+        await ProceedToEndOfAttack(attackingCharacter, attackingPlayer);
     }
 
-    public void ProceedByCheckingSecurityAttack(GameCharacter? attacker, Player attackingPlayer, Player defendingPlayer)
+    public async Task ProceedByCheckingSecurityAttack(GameCharacter? attacker, Player attackingPlayer, Player defendingPlayer)
     {
         var securityAttack = attacker is not null ? queryCharacterService.GetSecurityAttack(attacker) : 0;
         var securityCheckCount = gameStateRepository.GetAttackState()?.SecurityCheckCount
@@ -452,16 +452,16 @@ internal sealed class AttackService
             return;
         }
                 
-        ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
+        await ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
     }
 
     public void ProceedToSecurityConcluded() =>
         gameStateRepository.AdvanceToAttackStep(AttackStep.SecurityChecksFinished);
 
-    public void ProceedToEndOfAttack(GameCharacterId? attackingCharacter, Player attackingPlayer)
+    public async Task ProceedToEndOfAttack(GameCharacterId? attackingCharacter, Player attackingPlayer)
     {
         gameStateRepository.AdvanceToAttackStep(AttackStep.EndOfAttack);
-        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.EndOfAttack,
             TargetCharacters = attackingCharacter is not null ? [attackingCharacter.Value] : [],

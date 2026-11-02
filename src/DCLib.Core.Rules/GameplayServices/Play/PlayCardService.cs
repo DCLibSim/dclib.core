@@ -44,7 +44,7 @@ internal sealed class PlayCardService
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
-    public int PlayCards(IEnumerable<GameCard> gameCards, Player reasonPlayer, Player playToField, Location? location = null, bool? ignoreMemoryCost = false)
+    public async Task<int> PlayCards(IEnumerable<GameCard> gameCards, Player reasonPlayer, Player playToField, Location? location = null, bool? ignoreMemoryCost = false)
     {
         var reasonAbility = abilityActivateService.GetCurrentlyActivatingAbility();
         var successfulPlays = 0;
@@ -85,7 +85,7 @@ internal sealed class PlayCardService
         }
 
         // Trigger on play abilities.
-        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Played,
             ReasonAbility = reasonAbility?.AbilityIdentifier,

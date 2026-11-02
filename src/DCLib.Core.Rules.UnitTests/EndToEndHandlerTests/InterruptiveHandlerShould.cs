@@ -276,7 +276,7 @@ public class DeleteCharactersInterruptionScenarios
         abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             operation();
-            return 0;
+            return Task.FromResult(0);
         });
         abilityRepository.RegisterAbility(abilityId, scenario.CharacterIds[index]);
     }
@@ -301,7 +301,7 @@ public class DeleteCharactersInterruptionScenarios
 
             return true;
         });
-        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) => 0);
+        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.FromResult(0));
         abilityRepository.RegisterAbility(abilityId, characterId);
     }
 

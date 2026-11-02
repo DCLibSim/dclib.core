@@ -32,7 +32,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
-    public void PerformProcedure(RegisteredAbility ability, GameCharacterId? targetCharacter, bool payCost = true)
+    public async Task PerformProcedure(RegisteredAbility ability, GameCharacterId? targetCharacter, bool payCost = true)
     {
         if (!procedureService.IsActive(ability))
         {
@@ -60,13 +60,13 @@ internal sealed class ProcedureActionService : IProcedureActionService
             }
         }
         
-        var result = ability.Operation(ability.AbilityIdentifier, handlerPlayer, [], targetCharacters, handlerPlayer, null, null);
+        var result = await ability.Operation(ability.AbilityIdentifier, handlerPlayer, [], targetCharacters, handlerPlayer, null, null);
         if (result > 0)
         {
             // If the result is positive, the procedure is considered successful meaning we trigger the event(s).
             var eventReason = (Reason) ability.ReasonModifier;
             
-            triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+            await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
             {
                 TriggerEvent = ability.Event,
                 TargetCards = [ability.Handler.AsCard],

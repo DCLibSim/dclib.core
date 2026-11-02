@@ -53,15 +53,21 @@ internal sealed class AbilityActivateService : IAbilityActivateService
         }
 
         activatingAbilities.Add(ability.AbilityIdentifier);
-        ability.Operation(
-            ability.AbilityIdentifier,
-            handlerPlayer,
-            properties?.TargetCards ?? [],
-            properties?.TargetCharacters ?? [],
-            properties?.TargetPlayer,
-            properties?.ReasonAbility,
-            properties is not null ? queryAbilityService.GetReasonPlayer(properties) : null);
-        activatingAbilities.Remove(ability.AbilityIdentifier);
+        try
+        {
+            await ability.Operation(
+                ability.AbilityIdentifier,
+                handlerPlayer,
+                properties?.TargetCards ?? [],
+                properties?.TargetCharacters ?? [],
+                properties?.TargetPlayer,
+                properties?.ReasonAbility,
+                properties is not null ? queryAbilityService.GetReasonPlayer(properties) : null);
+        }
+        finally
+        {
+            activatingAbilities.Remove(ability.AbilityIdentifier);
+        }
         
         return true;
     }

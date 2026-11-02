@@ -447,7 +447,7 @@ public class RulesProcessingShould
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             operation();
-            return 0;
+            return Task.FromResult(0);
         });
         abilityService.RegisterAbility(abilityId, scenario.CharacterId);
         scenario.DeletedAbilityId = abilityId;
@@ -470,7 +470,7 @@ public class RulesProcessingShould
 
             return true;
         });
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => 0);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.FromResult(0));
         abilityService.RegisterAbility(abilityId, character.CharacterId);
         return abilityId;
     }

@@ -258,7 +258,7 @@ internal sealed class MoveZoneService
         var results = gameCharacters.Select(c => (GameCharacter: c, Result: TrashCharacter(c))) 
             .Where(r => r.Result);
         resetService.ResetEventForCharacters(results.Select(r => r.GameCharacter.CharacterIdentifier), ResetEvent.LeaveZone);
-        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent);
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent);
         return results.Count();
     }
 
@@ -588,8 +588,8 @@ internal sealed class MoveZoneService
         return location & ~(Location.Character | Location.Field);
     }
 
-    private void TriggerAbilitiesAndUpdateGameState(EventProperties eventProperties)
+    private async Task TriggerAbilitiesAndUpdateGameState(EventProperties eventProperties)
     {
-        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(eventProperties);
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(eventProperties);
     }
 }

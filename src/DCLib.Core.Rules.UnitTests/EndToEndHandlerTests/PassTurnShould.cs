@@ -173,7 +173,7 @@ public class PassTurnShould
             // Add memory back to the player
             var repo = setup.GetRequiredService<IGameStateRepository>();
             repo.AddMemory(new Player(0), 3);
-            return 0;
+            return Task.FromResult(0);
         });
         abilityService.RegisterAbility(abilityId, characterId);
 

@@ -104,7 +104,7 @@ public partial interface IAbilityService
     public void SetMandatoryWhen(AbilityId abilityId, ConditionFunc func);
 
     /// <summary>
-    /// Sets the operation of an ability using a function that returns a result.
+    /// Sets the asynchronous operation of an ability using a function that returns a result.
     /// This is what runs when the ability is activated.
     /// </summary>
     /// <param name="abilityId">The ability that needs to be updated.</param>

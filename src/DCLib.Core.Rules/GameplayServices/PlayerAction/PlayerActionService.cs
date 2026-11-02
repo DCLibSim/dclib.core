@@ -68,7 +68,7 @@ internal sealed class PlayerActionService
         return abilityActivateService.ActivateAbility(ability, null, cancellationToken);
     }
 
-    public bool ActivateTriggeredAbility(AbilityId abilityId)
+    public async Task<bool> ActivateTriggeredAbility(AbilityId abilityId)
     {
         // If an ability was successfully removed from the triggered ability stack, activate the ability.
         var ability = queryAbilityService.GetAbilityById(abilityId);
@@ -76,17 +76,17 @@ internal sealed class PlayerActionService
         if (result && ability is RegisteredAbility registeredAbility)
         {
             // TODO: Check if Location checking of an ability should be moved here.
-            abilityActivateService.ActivateAbility(registeredAbility);
+            await abilityActivateService.ActivateAbility(registeredAbility);
         }
         
         return result;
     }
 
-    public void DeclareAttack(Player turnPlayer, GameCharacter attacker, GameCharacter? attackTarget)
+    public async Task DeclareAttack(Player turnPlayer, GameCharacter attacker, GameCharacter? attackTarget)
     {
         var result = attackTarget is not null
-            ? attackService.DeclareAttackOnCharacter(attacker, attackTarget)
-            : attackService.DeclareAttackOnPlayer(attacker, Player.InvertPlayer(turnPlayer));
+            ? await attackService.DeclareAttackOnCharacter(attacker, attackTarget)
+            : await attackService.DeclareAttackOnPlayer(attacker, Player.InvertPlayer(turnPlayer));
 
         // As no attack was declared we don't trigger anything.
         if (!result)
@@ -96,7 +96,7 @@ internal sealed class PlayerActionService
 
         // Set abilities to 'pending activation' that triggered from playing the card(s).
         // TODO: Check if this should be moved to the Attack Service.
-        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.AttackDeclaration,
             EventReason = Reason.Rule, // If an effect declared the attack, we may need to add it here instead.
@@ -137,7 +137,7 @@ internal sealed class PlayerActionService
         memoryService.SetMemory(turnPlayer, -3);
     }
     
-    public void PerformProcedure(ProcedureCardAction procedureAction)
+    public Task PerformProcedure(ProcedureCardAction procedureAction)
     {
         var ability = queryAbilityService.GetAbilityById(procedureAction.ProcedureAbilityId);
         if (ability is not RegisteredAbility registeredAbility)
@@ -145,12 +145,12 @@ internal sealed class PlayerActionService
             throw new InvalidGameOperationException($"The ability {procedureAction.ProcedureAbilityId} is not a registered procedure ability.");
         }
 
-        procedureActionService.PerformProcedure(registeredAbility, procedureAction.GameCharacterId, payCost: true);
+        return procedureActionService.PerformProcedure(registeredAbility, procedureAction.GameCharacterId, payCost: true);
     }
 
-    public bool PlayCard(Player actionPlayer, GameCard card)
+    public async Task<bool> PlayCard(Player actionPlayer, GameCard card)
     {
-        var result = playCardService.PlayCards([card], actionPlayer, actionPlayer);
+        var result = await playCardService.PlayCards([card], actionPlayer, actionPlayer);
         return result > 0;
     }
 }

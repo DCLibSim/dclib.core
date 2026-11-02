@@ -381,7 +381,7 @@ public sealed class LinkProcedureShould
         abilityService.SetLocation(linkedCardAbility, Location.BattleArea);
         abilityService.SetCondition(linkedCardAbility, (_, _, targetCards, _, _, triggerEvent, _, _) =>
             triggerEvent is TriggerEvent.Linked && targetCards.Contains(linkedCard));
-        abilityService.SetOperation(linkedCardAbility, (_, _, _, _, _, _, _) => 0);
+        abilityService.SetOperation(linkedCardAbility, (_, _, _, _, _, _, _) => Task.FromResult(0));
         abilityService.RegisterAbility(linkedCardAbility, linkedCard);
 
         var characterAbility = abilityService.CreateAbility(topCard);
@@ -390,7 +390,7 @@ public sealed class LinkProcedureShould
         abilityService.SetLocation(characterAbility, Location.BattleArea);
         abilityService.SetCondition(characterAbility, (_, _, _, targetCharacters, _, triggerEvent, _, _) =>
             triggerEvent is TriggerEvent.Linked && targetCharacters.Contains(characterId));
-        abilityService.SetOperation(characterAbility, (_, _, _, _, _, _, _) => 0);
+        abilityService.SetOperation(characterAbility, (_, _, _, _, _, _, _) => Task.FromResult(0));
         abilityService.RegisterAbility(characterAbility, characterId);
 
         var linkAbilityId = setup.CreateLinkAbility(linkedCard, memoryCost: 0);

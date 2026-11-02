@@ -139,7 +139,7 @@ public sealed class MandatoryAbilitiesShould
             .Returns(Task.FromResult<AbilityId?>(abilityId));
         setup.MockGameMessageService.ChooseYesNo(Arg.Any<Player>(), Arg.Any<int>()).Returns(true);
 
-        Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(
+        Assert.True(await setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(
             setup.GetRequiredService<IQueryCharacterService>().GetCharacter(characterId)!,
             setup.GetRequiredService<IQueryCharacterService>().GetCharacter(gameCharacterId)!));
 
@@ -171,7 +171,7 @@ public sealed class MandatoryAbilitiesShould
             .Returns(Task.FromResult<AbilityId?>(abilityId));
         setup.MockGameMessageService.ChooseYesNo(Arg.Any<Player>(), Arg.Any<int>()).Returns(true);
 
-        Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnPlayer(
+        Assert.True(await setup.GetRequiredService<AttackService>().DeclareAttackOnPlayer(
             setup.GetRequiredService<IQueryCharacterService>().GetCharacter(characterId)!, new Player(1)));
         for (var i = 0; i < 30 && operationRuns == 0; i++)
         {
@@ -288,7 +288,7 @@ public sealed class MandatoryAbilitiesShould
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             operation();
-            return 0;
+            return Task.FromResult(0);
         });
 
         if (mode != Override.None)

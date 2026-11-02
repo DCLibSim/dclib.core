@@ -88,7 +88,7 @@ public class CopiedAbilitiesShould
         abilityService.SetOperation(copiedAbilityId, (_, _, _, _, _, _, _) =>
         {
             operationRuns++;
-            return 0;
+            return Task.FromResult(0);
         });
         abilityRepository.SetActivationLimit(
             copiedAbilityId,
@@ -704,7 +704,7 @@ public class CopiedAbilitiesShould
     }
 
     [Fact]
-    public void DoesNotTriggerCopiedAbilityWhenItsConditionIsFalse()
+    public async Task DoesNotTriggerCopiedAbilityWhenItsConditionIsFalse()
     {
         // 1. Set up the source trigger and duplicate ability with a condition that rejects activation.
         var (setup, _, destinationCharacterId, copiedAbilityId, _) = CreateCopiedTriggeredAbilityScenario(
@@ -713,7 +713,7 @@ public class CopiedAbilitiesShould
         var triggerService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         // 2. Check the matching event and verify the copied trigger is excluded.
-        var triggered = triggerService.AddTriggeredAbilitiesToCluster(new EventProperties
+        var triggered = await triggerService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Digivolved, TargetCharacters = [destinationCharacterId], EventReason = Reason.None
         });
@@ -722,7 +722,7 @@ public class CopiedAbilitiesShould
     }
 
     [Fact]
-    public void DoesNotTriggerCopiedAbilityForAnotherEvent()
+    public async Task DoesNotTriggerCopiedAbilityForAnotherEvent()
     {
         // 1. Set up an eligible copied trigger that listens for a digivolution event.
         var (setup, _, destinationCharacterId, copiedAbilityId, _) = CreateCopiedTriggeredAbilityScenario(
@@ -731,7 +731,7 @@ public class CopiedAbilitiesShould
         var triggerService = setup.GetRequiredService<ITriggeredAbilityStackService>();
 
         // 2. Send a different event and verify the copied trigger is excluded.
-        var triggered = triggerService.AddTriggeredAbilitiesToCluster(new EventProperties
+        var triggered = await triggerService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Played, TargetCharacters = [destinationCharacterId], EventReason = Reason.None
         });
@@ -764,7 +764,7 @@ public class CopiedAbilitiesShould
                 return Task.FromResult<AbilityId?>(abilities.FirstOrDefault());
             });
 
-        triggerService.AddTriggeredAbilitiesToCluster(new EventProperties
+        await triggerService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Digivolved, TargetCharacters = [destinationCharacterId], EventReason = Reason.None
         });
@@ -808,7 +808,7 @@ public class CopiedAbilitiesShould
                 return Task.FromResult<AbilityId?>(abilities.FirstOrDefault());
             });
 
-        triggerService.AddTriggeredAbilitiesToCluster(new EventProperties
+        await triggerService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Digivolved, TargetCharacters = [destinationCharacterId], EventReason = Reason.None
         });
@@ -889,7 +889,7 @@ public class CopiedAbilitiesShould
         abilityService.SetOperation(copiedTriggerId, (_, _, _, _, _, _, _) =>
         {
             operationRuns++;
-            return 0;
+            return Task.FromResult(0);
         });
         abilityService.RegisterAbility(copiedTriggerId, copiedFromCardId);
 
@@ -923,7 +923,7 @@ public class CopiedAbilitiesShould
             });
 
         // 2. Create the digivolution trigger cluster and resolve the copied trigger through PuzzleHandler.
-        var triggeredAbilities = triggerService.AddTriggeredAbilitiesToCluster(new EventProperties
+        var triggeredAbilities = await triggerService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.Digivolved, TargetCharacters = [copySourceCharacterId], EventReason = Reason.None
         });
@@ -996,7 +996,7 @@ public class CopiedAbilitiesShould
         abilityService.SetOperation(copiedAbilityId, (_, _, _, _, _, _, _) =>
         {
             operationRuns.Value++;
-            return 0;
+            return Task.FromResult(0);
         });
         abilityService.RegisterAbility(copiedAbilityId, copiedFromCardId);
 
@@ -1031,7 +1031,7 @@ public class CopiedAbilitiesShould
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             operation();
-            return 0;
+            return Task.FromResult(0);
         });
         abilityRepository.SetActivationLimit(
             abilityId,

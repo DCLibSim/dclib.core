@@ -65,7 +65,7 @@ public class ActivationCountResetShould
         abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityRepository.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityRepository.SetTarget(abilityId, (_, _, _, _, _) => true);
-        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) => 0);
+        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.FromResult(0));
         abilityRepository.SetActivationLimit(
             abilityId,
             new ActivationCountLimit(Count: 1, Group: 1, ResetType: AbilityCountResetType.Turn, SetId: null));
@@ -210,7 +210,7 @@ public class ActivationCountResetShould
         abilityRepository.SetOperation(deletedAbilityId, (_, _, _, _, _, _, _) =>
         {
             operationRuns.Value += 1;
-            return 0;
+            return Task.FromResult(0);
         });
         abilityRepository.RegisterAbility(deletedAbilityId, characterId);
 
@@ -301,7 +301,7 @@ public class ActivationCountResetShould
         abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityRepository.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityRepository.SetTarget(abilityId, (_, _, _, _, _) => true);
-        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) => 0);
+        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.FromResult(0));
         abilityRepository.SetActivationLimit(
             abilityId,
             new ActivationCountLimit(Count: 1, Group: 1, ResetType: AbilityCountResetType.Turn, SetId: null));
