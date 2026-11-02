@@ -60,10 +60,10 @@ internal sealed class AbilityService : IAbilityService
 
     public void SetOperation(AbilityId abilityId, OperationAction func) =>
         abilityRepository.SetOperation(abilityId,
-            (a, b, c, d, e, f, g) =>
+            async (a, b, c, d, e, f, g) =>
             {
-                func(a, b, c, d, e, f, g);
-                return Task.FromResult(1);
+                await func(a, b, c, d, e, f, g);
+                return 1;
             });
 
     public void SetReasonModifier(AbilityId abilityId, Reason reasonModifier) => abilityRepository.SetReasonModifier(abilityId, reasonModifier);

@@ -35,7 +35,7 @@ public delegate Task<int> OperationFunc(
 /// <param name="targetPlayer">The player targeted by the event that triggered this ability.</param>
 /// <param name="reasonAbility">The ability that triggered this ability.</param>
 /// <param name="reasonPlayer">The player that owned the ability that triggered this ability.</param>
-public delegate void OperationAction(
+public delegate Task OperationAction(
     AbilityId ability,
     Player user,
     IEnumerable<GameCardId> targetCards,
