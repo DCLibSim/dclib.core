@@ -96,6 +96,8 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
 
             }
 
+            // Event Hooks do not activate, they are just executed, so we do not need to run it against the
+            // activate ability service.
             await ability.Operation(
                 ability: ability.AbilityIdentifier,
                 user: queryAbilityService.GetHandlerPlayer(ability),
