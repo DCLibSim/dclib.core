@@ -123,13 +123,13 @@ public class Ability
     /// The trigger condition of the ability, if an event is triggered. This determines
     /// if the effect can be triggered based off the event parameters to prepare it for activation.
     /// </summary>
-    public ConditionFunc? Condition { get; set; } = null;
+    public ConditionFunc? Condition { get; set; }
 
     /// <summary>
     /// The activation condition of the ability, if this condition is not fulfilled the effect will
     /// not consume its count limit.
     /// </summary>
-    public ConditionFunc Activation { get; set; } = DefaultFunctions.DefaultConditionFunction;
+    public ConditionFunc? Activation { get; set; }
 
     /// <summary>
     /// The effects that get applied asynchronously when activating the card.

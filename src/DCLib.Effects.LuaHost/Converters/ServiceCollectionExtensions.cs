@@ -45,6 +45,8 @@ internal static class ServiceCollectionExtensions
                 LuaIdKind.Ability,
                 serviceProvider.GetRequiredService<LuaIdFactory>()));
         services.TryAddScoped<ILuaConverter<AbilityHandler>, LuaAbilityHandlerConverter>();
+        services.TryAddScoped<ILuaConverter<ConditionFunc>, LuaConditionFuncConverter>();
+        services.TryAddScoped<ILuaConverter<OperationFunc>, LuaOperationFuncConverter>();
         services.TryAddScoped<ILuaConverter<ValueFunc>, LuaValueFuncConverter>();
         services.TryAddScoped<ILuaConverter<TargetFunc>, LuaTargetFuncConverter>();
         return services;

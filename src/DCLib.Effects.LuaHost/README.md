@@ -7,7 +7,7 @@ A Lua interpreter and registration layer for card scripts. It runs each card's L
 1. **Load.** `DcLibScriptRuntime.InitialiseAsync` creates one Lua state and runs a shared initialisation script, then every card script.
 2. **Define.** A card script starts with `local s, id = GetId()`: `s` is a fresh table associated with the set number in `id`. Define `s.initial_function(card)` and any helpers as fields on `s`; helpers can be declared after the entry point because it runs only after the script has loaded.
 3. **Register.** After the script loads, the runtime associates `s.initial_function` with the set number. `RegisterCardAbilitiesAsync(cardId, cardNumber)` invokes that function for one physical card. It calls `Ability.Register({ ... })`, which creates the ability through `IAbilityService`. A card with no script or no `initial_function` is skipped and the call returns `false`.
-4. **Convert.** Lua functions in an ability (`value`, `target`) are wrapped as the engine's `ValueFunc` and `TargetFunc` delegates. When the engine calls one, it calls back into Lua.
+4. **Convert.** Lua functions in an ability (`value`, `target`, `activation`, `condition`, and `operation`) are wrapped as engine delegates. Lua operations run synchronously, then return their result through the engine's awaitable operation contract.
 
 ```lua
 local s, id = GetId()
@@ -21,6 +21,9 @@ function s.initial_function(card)
         location = LOCATION_BATTLE_AREA,
         effect   = EFFECT_UPDATE_DP,
         value    = 1000,
+        operation = function(self, player, targetCards, targetCharacters, targetPlayer, reasonAbility, reasonPlayer)
+            -- Run the ability's operation.
+        end,
     })
 end
 

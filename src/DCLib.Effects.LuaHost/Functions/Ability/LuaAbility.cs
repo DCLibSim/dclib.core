@@ -36,7 +36,11 @@ internal static partial class LuaAbility
             [LuaTableField("location", typeof(ILuaConverter<int>))] Location Location,
             [LuaTableField("effect", typeof(ILuaConverter<int>), Required = false)] AppliedEffect Effect,
             [LuaTableField("value", Required = false)] ValueFunc? Value,
-            [LuaTableField("target", Required = false)] TargetFunc? Target);
+            [LuaTableField("target", Required = false)] TargetFunc? Target,
+            [LuaTableField("trigger", typeof(ILuaConverter<int>), Required = false)] TriggerEvent? Trigger,
+            [LuaTableField("activation", Required = false)] ConditionFunc? Activation,
+            [LuaTableField("condition", Required = false)] ConditionFunc? Condition,
+            [LuaTableField("operation", Required = false)] OperationFunc? Operation);
         
         public record Request(RegisterAbilityTable Table);
 
@@ -75,6 +79,26 @@ internal static partial class LuaAbility
             if (request.Table.Target is { } target)
             {
                 abilityService.SetTarget(abilityId, target);
+            }
+
+            if (request.Table.Trigger is { } trigger)
+            {
+                abilityService.SetEvent(abilityId, trigger);
+            }
+
+            if (request.Table.Activation is { } activation)
+            {
+                abilityService.SetActivation(abilityId, activation);
+            }
+
+            if (request.Table.Condition is { } condition)
+            {
+                abilityService.SetCondition(abilityId, condition);
+            }
+
+            if (request.Table.Operation is { } operation)
+            {
+                abilityService.SetOperation(abilityId, operation);
             }
 
             abilityService.RegisterAbility(abilityId, request.Table.Handler ?? request.Table.Source);

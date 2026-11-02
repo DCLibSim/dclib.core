@@ -1,0 +1,62 @@
+namespace DCLib.Effects.LuaHost.Converters.TypeConverters;
+
+using DCLib.Core.Rules.Abstractions.Delegates;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Effects.LuaHost.Builder;
+using DCLib.Effects.LuaHost.Exceptions;
+using NuLua;
+
+internal sealed class LuaOperationFuncConverter(
+    LuaStateAccessor stateAccessor,
+    ILuaConverter<AbilityId> abilityIdConverter,
+    ILuaConverter<GameCardId> cardIdConverter,
+    ILuaConverter<GameCharacterId> characterIdConverter,
+    ILuaConverter<int> intConverter) : ILuaConverter<OperationFunc>
+{
+    public OperationFunc ConvertToEngine(LuaValue source)
+    {
+        if (source.Type is not LuaValueType.Function)
+        {
+            throw new InvalidLuaDataTypeException<OperationFunc>(source);
+        }
+
+        var function = source.Read<LuaFunction>();
+        return (ability, player, cards, characters, targetPlayer, reasonAbility, reasonPlayer) =>
+        {
+            var result = function.Invoke(
+                abilityIdConverter.ConvertToScript(ability),
+                intConverter.ConvertToScript((int)player),
+                ToTable(cards.Select(cardIdConverter.ConvertToScript)),
+                ToTable(characters.Select(characterIdConverter.ConvertToScript)),
+                OptionalPlayer(targetPlayer),
+                reasonAbility is { } reason ? abilityIdConverter.ConvertToScript(reason) : LuaValue.Nil,
+                OptionalPlayer(reasonPlayer));
+
+            var operationResult = result.Length > 0 && result[0].Type is LuaValueType.Number
+                ? intConverter.ConvertToEngine(result[0])
+                : 1;
+            return Task.FromResult(operationResult);
+        };
+    }
+
+    public LuaValue ConvertToScript(OperationFunc target) =>
+        throw new NotSupportedException("Converting engine operation delegates to Lua is not needed for ability registration.");
+
+    private LuaTable ToTable(IEnumerable<LuaValue> values)
+    {
+        var state = stateAccessor.State
+            ?? throw new InvalidOperationException("The Lua state is not initialized.");
+        var table = state.CreateTable();
+        var index = 1;
+        foreach (var value in values)
+        {
+            table[index++] = value;
+        }
+
+        return table;
+    }
+
+    private LuaValue OptionalPlayer(Player? player) =>
+        player is { } value ? intConverter.ConvertToScript((int)value) : LuaValue.Nil;
+}

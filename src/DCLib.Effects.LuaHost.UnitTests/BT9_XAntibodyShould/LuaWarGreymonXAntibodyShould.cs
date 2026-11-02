@@ -130,19 +130,21 @@ public class LuaWarGreymonXAntibodyShould
             .Returns(callInfo =>
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1).ToList();
-                if (!attackDeclared)
+                if (attackDeclared)
                 {
-                    var attack = actions.OfType<AttackAction>()
-                        .FirstOrDefault(action => action.AttackerId == warGreymonCharacterId
-                                                  && action.AttackTargetId is null);
-                    if (attack is not null)
-                    {
-                        attackDeclared = true;
-                        return attack;
-                    }
+                    return actions.OfType<PassTurnAction>().First();
                 }
 
-                return actions.OfType<PassTurnAction>().First();
+                var attack = actions.OfType<AttackAction>()
+                    .FirstOrDefault(action => action.AttackerId == warGreymonCharacterId && action.AttackTargetId is null);
+                if (attack is null)
+                {
+                    return actions.OfType<PassTurnAction>().First();
+                }
+
+                attackDeclared = true;
+                return attack;
+
             });
 
         for (var i = 0; i < 50 && !abilityChoicePlayers.Contains(opponent); i++)
@@ -155,7 +157,7 @@ public class LuaWarGreymonXAntibodyShould
         Assert.Contains(opponent, abilityChoicePlayers);
         Assert.True(
             abilityChoicePlayers.IndexOf(turnPlayer) < abilityChoicePlayers.IndexOf(opponent),
-            "The end-of-attack deletion should resolve before Magnamon X Antibody's immediate interrupt.");
+            "The end-of-attack deletion should activate before Magnamon X Antibody's immediate interrupt.");
         Assert.True(magnamonWasPresentWhenInterruptWasOffered);
     }
 }
