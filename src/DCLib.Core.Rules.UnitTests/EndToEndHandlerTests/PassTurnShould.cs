@@ -47,7 +47,7 @@ public class PassTurnShould
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => { });
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.CompletedTask);
         abilityService.RegisterAbility(abilityId, characterId);
 
         // Mock choice to pass the turn

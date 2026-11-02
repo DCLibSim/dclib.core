@@ -179,7 +179,7 @@ public class TurnAndPhaseTransitionShould
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetEvent(abilityId, TriggerEvent.TurnStart);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => { });
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.CompletedTask);
         abilityService.RegisterAbility(abilityId, new Player(0));
 
         mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
@@ -215,7 +215,7 @@ public class TurnAndPhaseTransitionShould
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetEvent(abilityId, TriggerEvent.DrawStart);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => { });
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.CompletedTask);
         abilityService.RegisterAbility(abilityId, new Player(0));
 
         mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
@@ -264,7 +264,7 @@ public class TurnAndPhaseTransitionShould
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetEvent(abilityId, TriggerEvent.MainStart);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => { });
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.CompletedTask);
         abilityService.RegisterAbility(abilityId, new Player(0));
 
         mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
@@ -318,7 +318,11 @@ public class TurnAndPhaseTransitionShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.RegisterAbility(abilityId, characterId);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => gameStateRepository.AddMemory(new Player(0), 3));
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        {
+            gameStateRepository.AddMemory(new Player(0), 3);
+            return Task.CompletedTask;
+        });
         mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult<AbilityId?>(abilityId));
 

@@ -325,9 +325,10 @@ public class RulesProcessingShould
             abilityService.SetValue(updateDpAbilityId, (_, _, _, _, _, _) => -1000);
             abilityService.RegisterAbility(updateDpAbilityId, reducedDpCharacterId);
 
+            // Delete a separate character as part of the same operation.
             var character = setup.GetRequiredService<IQueryCharacterService>()
                 .GetCharacter(movedCharacterId)!;
-            moveZoneService.DeleteCharacters([character], Reason.Effect);
+            return moveZoneService.DeleteCharacters([character], Reason.Effect);
         });
         abilityService.RegisterAbility(effectAbilityId, effectCharacterId);
 

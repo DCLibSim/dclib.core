@@ -64,7 +64,11 @@ public sealed class AttackProcessShould
         var securityAbilityId = abilityService.CreateAbility(cardId);
         abilityService.SetAbilityType(securityAbilityId, AbilityType.Security);
         abilityService.SetActivation(securityAbilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(securityAbilityId, (_, _, _, _, _, _, _) => securityEffectRuns.Value++);
+        abilityService.SetOperation(securityAbilityId, (_, _, _, _, _, _, _) =>
+        {
+            securityEffectRuns.Value++;
+            return Task.CompletedTask;
+        });
         abilityService.RegisterAbility(securityAbilityId, cardId);
 
         // Activating Ability.
@@ -196,7 +200,11 @@ public sealed class AttackProcessShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetEvent(abilityId, TriggerEvent.SecurityRemoved);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => securityRemovedTriggered = true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        { 
+            securityRemovedTriggered = true; 
+            return Task.CompletedTask; 
+        });
         abilityService.RegisterAbility(abilityId, new Player(1));
         setup.MockGameMessageService.ChooseAbility(
                 Arg.Any<Player>(),
@@ -228,7 +236,7 @@ public sealed class AttackProcessShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetEvent(abilityId, TriggerEvent.AttackDeclaration);
         abilityService.SetLocation(abilityId, Location.BattleArea);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => { });
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.CompletedTask);
         abilityRepository.SetResetInformation(abilityId, new ResetInformation(ResetEvent.AttackEnd, 0));
         abilityService.RegisterAbility(abilityId, attacker.CharacterIdentifier);
         setup.MockGameMessageService.ChooseAbility(
@@ -272,7 +280,11 @@ public sealed class AttackProcessShould
         abilityService.SetAbilityType(abilityId, AbilityType.Counter);
         abilityService.SetLocation(abilityId, Location.Hand);
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => activated = true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        {
+            activated = true;
+            return Task.CompletedTask;
+        });
         abilityService.RegisterAbility(abilityId, counterCardId);
         setup.MockGameMessageService.ChooseAbility(
                 Arg.Any<Player>(),
@@ -309,7 +321,11 @@ public sealed class AttackProcessShould
         var abilityId = abilityService.CreateAbility(securityCardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Security);
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => activated = true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        {
+            activated = true;
+            return Task.CompletedTask;
+        });
         abilityService.RegisterAbility(abilityId, securityCardId);
 
         Assert.True(await setup.GetRequiredService<AttackService>().DeclareAttackOnPlayer(attacker, new Player(1)));
@@ -591,7 +607,11 @@ public sealed class AttackProcessShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetEvent(abilityId, triggerEvent);
         abilityService.SetLocation(abilityId, Location.BattleArea);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => operation());
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => 
+        {
+            operation();
+            return Task.CompletedTask;
+        });
         abilityService.RegisterAbility(abilityId, handler.CharacterIdentifier);
         return abilityId;
     }

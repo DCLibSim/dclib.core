@@ -542,7 +542,7 @@ public class DigivolutionPlayerActionShould
         abilityService.SetEvent(whenDigivolvingAbility, TriggerEvent.Digivolved);
         abilityService.SetAbilityTypeModifier(whenDigivolvingAbility, AbilityTypeModifier.Character);
         abilityService.SetCondition(whenDigivolvingAbility, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(whenDigivolvingAbility, (_, _, _, _, _, _, _) => { });
+        abilityService.SetOperation(whenDigivolvingAbility, (_, _, _, _, _, _, _) => Task.CompletedTask);
         abilityService.RegisterAbility(whenDigivolvingAbility, digivolutionCardId);
 
         var inheritedWhenDigivolvingAbility = abilityService.CreateAbility(digivolutionCardId);
@@ -550,7 +550,7 @@ public class DigivolutionPlayerActionShould
         abilityService.SetEvent(inheritedWhenDigivolvingAbility, TriggerEvent.Digivolved);
         abilityService.SetAbilityTypeModifier(inheritedWhenDigivolvingAbility, AbilityTypeModifier.Inherited);
         abilityService.SetCondition(inheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(inheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _) => { });
+        abilityService.SetOperation(inheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _) => Task.CompletedTask);
         abilityService.RegisterAbility(inheritedWhenDigivolvingAbility, baseCardId);
 
         var untriggeredInheritedWhenDigivolvingAbility = abilityService.CreateAbility(digivolutionCardId);
@@ -558,7 +558,7 @@ public class DigivolutionPlayerActionShould
         abilityService.SetEvent(untriggeredInheritedWhenDigivolvingAbility, TriggerEvent.Digivolved);
         abilityService.SetAbilityTypeModifier(untriggeredInheritedWhenDigivolvingAbility, AbilityTypeModifier.Inherited);
         abilityService.SetCondition(untriggeredInheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(untriggeredInheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _) => { });
+        abilityService.SetOperation(untriggeredInheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _) => Task.CompletedTask);
         abilityService.RegisterAbility(untriggeredInheritedWhenDigivolvingAbility, digivolutionCardId);
 
         // Mock GameMessageService to return first DigivolveCardAction and first digivolution condition
