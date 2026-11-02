@@ -33,7 +33,7 @@ function s.initial_function(card)
         handler = card,
         desc = DESC_PREVENTDELETION,
         type = ABILITY_TYPE_IMMEDIATE,
-        modifier = ABILITY_MODIFIER_CHARACTER,
+        modifier = ABILITY_MODIFIER_CHARACTER | ABILITY_MODIFIER_OPTIONAL,
         location = LOCATION_BATTLE_AREA,
         timing = TIMING_ALLTURNS,
         trigger = TRIGGER_DELETE,
@@ -44,7 +44,7 @@ function s.is_magnamon(card)
     return card:IsName(NAME_MAGNAMON) -- Replace 100 with the actual ID for Magnamon
 end
 
-s.interrupt_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reasonPlayer)
+function s.interrupt_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reasonPlayer)
     -- By placing this card as the top card to security.
     local handler = self:GetHandler()
     local topcard = handler:GetTopCard()

@@ -58,9 +58,10 @@ TRIGGER_ENDOFATTACK     = 0x8000
 
 Digivolve = {}
 Digivolve.Register = function(spec)
-    function DigivolveRequirements(self,_,target,_,_)
-        return (not spec.filter or spec.filter(target))
-            or (target:IsColour(spec.colour) and target:IsLevel(spec.level))
+    local function requirements(self, _, character)
+        if spec.filter and spec.filter(character) then return true end
+        if spec.colour and spec.level then return character:IsColour(spec.colour) and character:IsLevel(spec.level) end
+        return false
     end
     return Ability.Register({
         source = spec.card,
@@ -68,7 +69,7 @@ Digivolve.Register = function(spec)
         type = ABILITY_TYPE_PROCEDURE,
         modifier = ABILITY_MODIFIER_RULE,
         location = LOCATION_HAND,
-        target = DigivolveRequirements,
+        target = requirements,
         value = spec.cost
     })
 end
