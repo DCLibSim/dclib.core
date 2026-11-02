@@ -18,10 +18,11 @@ internal interface IProcedureActionService
     /// Whether the memory cost should be paid. Pass <c>false</c> when the cost has already been paid or is being skipped.
     /// Defaults to <c>true</c>.
     /// </param>
+    /// <returns>A task representing the asynchronous procedure execution.</returns>
     /// <remarks>
     /// Does nothing if the ability has no operation or cost definition, or if <paramref name="targetCharacter"/> does not
     /// satisfy the ability's target requirement. Triggered abilities are only queued if the operation
     /// returns a positive result.
     /// </remarks>
-    public void PerformProcedure(RegisteredAbility ability, GameCharacterId? targetCharacter, bool payCost = true);
+    public Task PerformProcedure(RegisteredAbility ability, GameCharacterId? targetCharacter, bool payCost = true);
 }

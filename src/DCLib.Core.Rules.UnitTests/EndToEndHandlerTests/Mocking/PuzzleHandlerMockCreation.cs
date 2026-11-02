@@ -84,7 +84,7 @@ internal sealed class PuzzleHandlerMockCreation
             var targetIds = targetCharacters.ToArray();
             if (targetIds.Length != 1)
             {
-                return 0;
+                return Task.FromResult(0);
             }
 
             var digivolutionCard = gameCardRepository.Get(digivolutionCardId)
@@ -94,16 +94,16 @@ internal sealed class PuzzleHandlerMockCreation
 
             if (appliedEffectService.GetAppliedEffectsForCharacter(targetCharacter.CharacterIdentifier, AppliedEffect.CannotDigivolve).Any())
             {
-                return 0;
+                return Task.FromResult(0);
             }
 
             if (!moveZoneService.DigivolveCharacter(targetCharacter, digivolutionCard))
             {
-                return 0;
+                return Task.FromResult(0);
             }
 
             moveZoneService.DrawCards(user, 1);
-            return 1;
+            return Task.FromResult(1);
         });
 
         abilityService.RegisterAbility(abilityId, digivolutionCardId);
@@ -134,7 +134,7 @@ internal sealed class PuzzleHandlerMockCreation
         {
             if (targetCharacters.Count() != 1)
             {
-                return 0;
+                return Task.FromResult(0);
             }
 
             var linkedCard = gameCardRepository.Get(linkedCardId)
@@ -145,7 +145,7 @@ internal sealed class PuzzleHandlerMockCreation
 
             if (maximumLinks <= 0)
             {
-                return 0;
+                return Task.FromResult(0);
             }
 
             while (character.LinkedCards.Count >= maximumLinks)
@@ -155,11 +155,11 @@ internal sealed class PuzzleHandlerMockCreation
                         [gameCardRepository.Get(cardToTrash)
                          ?? throw new InvalidOperationException($"Linked card {cardToTrash} was not found.")]) != 1)
                 {
-                    return 0;
+                    return Task.FromResult(0);
                 }
             }
 
-            return moveZoneService.LinkCardsToCharacter([linkedCard], character);
+            return Task.FromResult(moveZoneService.LinkCardsToCharacter([linkedCard], character));
         });
 
         abilityService.RegisterAbility(abilityId, linkedCardId);

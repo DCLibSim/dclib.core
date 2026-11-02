@@ -76,7 +76,7 @@ public sealed class PuzzleHandler
         if (abilitiesToActivate.Any())
         {
             var chosenAbility = await gameMessageService.ChooseAbility(player, abilitiesToActivate, cancellationToken: cancellationToken);
-            playerActionService.ActivateTriggeredAbility(chosenAbility!.Value);
+            await playerActionService.ActivateTriggeredAbility(chosenAbility!.Value);
             await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
             return;
         }
@@ -204,7 +204,7 @@ public sealed class PuzzleHandler
             case AttackStep.Declaration:
                 // As the attack's "when attack" effects should've triggered already before this by the attack declaration method.
                 // We simply need to trigger Counter effects and progress to Counter step.
-                attackService.ProceedToCounterStep(attackingPlayer);
+                await attackService.ProceedToCounterStep(attackingPlayer);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.Counter:
@@ -216,7 +216,7 @@ public sealed class PuzzleHandler
             case AttackStep.Blocker:
                 if (attackerId is null)
                 {
-                    attackService.ProceedToEndOfAttack(attackerId, attackingPlayer);
+                    await attackService.ProceedToEndOfAttack(attackerId, attackingPlayer);
                     await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                     return true;
                 }
@@ -235,19 +235,19 @@ public sealed class PuzzleHandler
                         : null;
                     if (selectedBlocker is not null)
                     {
-                        attackService.BlockWithTarget(selectedBlocker);
+                        await attackService.BlockWithTarget(selectedBlocker);
                     }
                 }
                 
                 // Proceed to next step in attack process.
-                attackService.ProceedByResolvingAttackTarget(attackerId, attackingPlayer);
+                await attackService.ProceedByResolvingAttackTarget(attackerId, attackingPlayer);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.Battle:
                 if (attacker is null || !queryCharacterService.IsLocation(attacker, Location.BattleArea)
                     || attackTarget is null || !queryCharacterService.IsLocation(attackTarget, Location.BattleArea))
                 {
-                    attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
+                    await attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
                     return true;
                 }
                 
@@ -259,7 +259,7 @@ public sealed class PuzzleHandler
                 // A step only for checking whether we move to security or end of attack after all effects have resolved.
                 // Not a real step of the attack, and does not trigger effects.
                 // TODO: Check whether piercing has been applied to the attack state.
-                attackService.ProceedByResolvingPiercing(attackerId, attackingPlayer);
+                await attackService.ProceedByResolvingPiercing(attackerId, attackingPlayer);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
             case AttackStep.RevealSecurity:
@@ -318,12 +318,12 @@ public sealed class PuzzleHandler
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.SecurityChecksFinished:
-                attackService.ProceedByCheckingSecurityAttack(attacker, attackingPlayer, defendingPlayer);
+                await attackService.ProceedByCheckingSecurityAttack(attacker, attackingPlayer, defendingPlayer);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.Player:
                 // TODO: The attacking player wins the game.
-                attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
+                await attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.EndOfAttack:
@@ -358,7 +358,7 @@ public sealed class PuzzleHandler
                 break;
             case PlayCardAction playCardAction:
                 var playCard = queryCardService.GetCardById(playCardAction.GameCardId) ;
-                playerActionService.PlayCard(turnPlayer, playCard);
+                await playerActionService.PlayCard(turnPlayer, playCard);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
             case ManualAbilityAction activateAbilityAction:
@@ -372,11 +372,11 @@ public sealed class PuzzleHandler
                     ? queryCharacterService.GetCharacter(targetId)
                       ?? throw new InvalidGameStateException($"Character was not found for {targetId}.")
                     : null;
-                playerActionService.DeclareAttack(turnPlayer, attacker, attackTarget);
+                await playerActionService.DeclareAttack(turnPlayer, attacker, attackTarget);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
             case ProcedureCardAction procedureAction:
-                playerActionService.PerformProcedure(procedureAction);
+                await playerActionService.PerformProcedure(procedureAction);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
         }
@@ -394,7 +394,7 @@ public sealed class PuzzleHandler
                 switch (phaseStep)
                 {
                     case 0:
-                        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+                        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
                         {
                             TriggerEvent = TriggerEvent.TurnStart,
                             ReasonPlayer = turnPlayer,
@@ -419,7 +419,7 @@ public sealed class PuzzleHandler
                 switch (phaseStep)
                 {
                     case 0:
-                        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+                        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
                         {
                             TriggerEvent = TriggerEvent.DrawStart,
                             ReasonPlayer = turnPlayer,
@@ -444,7 +444,7 @@ public sealed class PuzzleHandler
                 switch (phaseStep)
                 {
                     case 0:
-                        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+                        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
                         {
                             TriggerEvent = TriggerEvent.TurnStart,
                             ReasonPlayer = turnPlayer,
@@ -469,7 +469,7 @@ public sealed class PuzzleHandler
                 switch (phaseStep)
                 {
                     case 0:
-                        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+                        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
                         {
                             TriggerEvent = TriggerEvent.MainStart,
                             ReasonPlayer = turnPlayer,
@@ -522,7 +522,7 @@ public sealed class PuzzleHandler
         // Immediately trigger any abilities trigger after entering "Turn End Step", the turn end step will be paused until they are resolved, and
         // if the turn end condition is no longer met after resolving those abilities, the turn will continue as normal.
         var turnPlayer = turnService.GetTurnPlayer();
-        triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.TurnEnd,
             ReasonPlayer = turnPlayer,

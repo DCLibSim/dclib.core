@@ -41,7 +41,11 @@ public class ManualAbilityActivationShould
         var abilityId = abilityService.CreateAbility(topCard);
         abilityService.SetAbilityType(abilityId, AbilityType.Manual);
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => activated = true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        {
+            activated = true;
+            return Task.CompletedTask;
+        });
         abilityService.RegisterAbility(abilityId, characterId);
 
         // Make sure we're in Main phase action step
@@ -107,7 +111,11 @@ public class ManualAbilityActivationShould
         abilityService.SetAbilityType(abilityId, AbilityType.Manual);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Inherited);
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) => gameStateRepository.AddMemory(player, 4));
+        abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) =>
+        {
+            gameStateRepository.AddMemory(player, 4);
+            return Task.CompletedTask;
+        });
         abilityService.RegisterAbility(abilityId, underCard);
 
         setup.GetRequiredService<IGameStateRepository>().AdvanceToPhase(TurnPhase.Main);
@@ -171,7 +179,11 @@ public class ManualAbilityActivationShould
         abilityService.SetAbilityType(abilityId, AbilityType.Manual);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Link);
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) => gameStateRepository.AddMemory(player, 5));
+        abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) =>
+        {
+            gameStateRepository.AddMemory(player, 5);
+            return Task.CompletedTask;
+        });
         abilityService.RegisterAbility(abilityId, linkedCard);
 
         setup.GetRequiredService<IGameStateRepository>().AdvanceToPhase(TurnPhase.Main);
@@ -224,7 +236,11 @@ public class ManualAbilityActivationShould
         // Set Condition to false - manual offering currently respects Condition
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => false);
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) => activated = true);
+        abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) =>
+        {
+            activated = true;
+            return Task.CompletedTask;
+        });
         abilityService.RegisterAbility(abilityId, characterId);
 
         setup.GetRequiredService<IGameStateRepository>().AdvanceToPhase(TurnPhase.Main);
@@ -273,7 +289,11 @@ public class ManualAbilityActivationShould
         var abilityId = abilityService.CreateAbility(topCard);
         abilityService.SetAbilityType(abilityId, AbilityType.Manual);
         // Do NOT set Activation (defaults to a predicate that returns true)
-        abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) => setup.GetRequiredService<IGameStateRepository>().AddMemory(player, 7));
+        abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) =>
+        {
+            setup.GetRequiredService<IGameStateRepository>().AddMemory(player, 7);
+            return Task.CompletedTask;
+        });
         abilityService.RegisterAbility(abilityId, characterId);
 
         // Act
@@ -310,7 +330,11 @@ public class ManualAbilityActivationShould
         abilityService.SetAbilityType(abilityId, AbilityType.Manual);
         // Activation explicitly returns false - offering should still include the ability
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => false);
-        abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) => gameStateRepository.AddMemory(player, 9));
+        abilityService.SetOperation(abilityId, (_, player, _, _, _, _, _) =>
+        {
+            gameStateRepository.AddMemory(player, 9);
+            return Task.CompletedTask;
+        });
         abilityService.RegisterAbility(abilityId, characterId);
 
         setup.GetRequiredService<IGameStateRepository>().AdvanceToPhase(TurnPhase.Main);

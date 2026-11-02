@@ -325,9 +325,10 @@ public class RulesProcessingShould
             abilityService.SetValue(updateDpAbilityId, (_, _, _, _, _, _) => -1000);
             abilityService.RegisterAbility(updateDpAbilityId, reducedDpCharacterId);
 
+            // Delete a separate character as part of the same operation.
             var character = setup.GetRequiredService<IQueryCharacterService>()
                 .GetCharacter(movedCharacterId)!;
-            moveZoneService.DeleteCharacters([character], Reason.Effect);
+            return moveZoneService.DeleteCharacters([character], Reason.Effect);
         });
         abilityService.RegisterAbility(effectAbilityId, effectCharacterId);
 
@@ -447,7 +448,7 @@ public class RulesProcessingShould
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             operation();
-            return 0;
+            return Task.FromResult(0);
         });
         abilityService.RegisterAbility(abilityId, scenario.CharacterId);
         scenario.DeletedAbilityId = abilityId;
@@ -470,7 +471,7 @@ public class RulesProcessingShould
 
             return true;
         });
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => 0);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.FromResult(0));
         abilityService.RegisterAbility(abilityId, character.CharacterId);
         return abilityId;
     }

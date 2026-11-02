@@ -67,6 +67,7 @@ public sealed class AttackProcessShould
         abilityService.SetOperation(securityAbilityId, (_, _, _, _, _, _, _) =>
         {
             securityEffectRuns.Value++;
+            return Task.CompletedTask;
         });
         abilityService.RegisterAbility(securityAbilityId, cardId);
 
@@ -85,7 +86,7 @@ public sealed class AttackProcessShould
                 // Trigger the on deletion ability.
                 var registeredAbility = queryAbilityService.GetRegisteredAbilityById(securityAbilityId);
                 activateAbilityService.ActivateAbility(registeredAbility);
-                return 1;
+                return Task.FromResult(1);
             });
         abilityService.RegisterAbility(activatorAbilityId, cardId);
         
@@ -120,7 +121,7 @@ public sealed class AttackProcessShould
         characterRepository.SetSuspended(target.CharacterIdentifier, Position.Suspended);
 
         var attackService = setup.GetRequiredService<AttackService>();
-        Assert.True(attackService.DeclareAttackOnCharacter(attacker, target));
+        Assert.True(await attackService.DeclareAttackOnCharacter(attacker, target));
 
         await AssertAttackSteps(setup.PuzzleHandler, setup.GetRequiredService<AttackService>(), [
             AttackStep.Counter,
@@ -163,7 +164,7 @@ public sealed class AttackProcessShould
                 return Task.FromResult<AbilityId?>(abilityIds.First());
             });
 
-        Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(attacker, target));
+        Assert.True(await setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(attacker, target));
         for (var i = 0; i < 30 && !endOfAttackTriggered; i++)
         {
             await setup.PuzzleHandler.HandleAsync();
@@ -199,7 +200,11 @@ public sealed class AttackProcessShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetEvent(abilityId, TriggerEvent.SecurityRemoved);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => securityRemovedTriggered = true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        { 
+            securityRemovedTriggered = true; 
+            return Task.CompletedTask; 
+        });
         abilityService.RegisterAbility(abilityId, new Player(1));
         setup.MockGameMessageService.ChooseAbility(
                 Arg.Any<Player>(),
@@ -208,7 +213,7 @@ public sealed class AttackProcessShould
                 cancellationToken: Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<AbilityId?>(abilityId));
 
-        Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnPlayer(attacker, new Player(1)));
+        Assert.True(await setup.GetRequiredService<AttackService>().DeclareAttackOnPlayer(attacker, new Player(1)));
         for (var i = 0; i < 30 && !securityRemovedTriggered; i++)
         {
             await setup.PuzzleHandler.HandleAsync();
@@ -231,7 +236,7 @@ public sealed class AttackProcessShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetEvent(abilityId, TriggerEvent.AttackDeclaration);
         abilityService.SetLocation(abilityId, Location.BattleArea);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => { });
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.CompletedTask);
         abilityRepository.SetResetInformation(abilityId, new ResetInformation(ResetEvent.AttackEnd, 0));
         abilityService.RegisterAbility(abilityId, attacker.CharacterIdentifier);
         setup.MockGameMessageService.ChooseAbility(
@@ -241,7 +246,7 @@ public sealed class AttackProcessShould
                 cancellationToken: Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<AbilityId?>(abilityId));
 
-        Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(attacker, target));
+        Assert.True(await setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(attacker, target));
         Assert.NotNull(abilityRepository.GetRegisteredAbilityById(abilityId));
 
         for (var i = 0; i < 30 && setup.GetRequiredService<AttackService>().GetAttackStep() is not null; i++)
@@ -275,7 +280,11 @@ public sealed class AttackProcessShould
         abilityService.SetAbilityType(abilityId, AbilityType.Counter);
         abilityService.SetLocation(abilityId, Location.Hand);
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => activated = true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        {
+            activated = true;
+            return Task.CompletedTask;
+        });
         abilityService.RegisterAbility(abilityId, counterCardId);
         setup.MockGameMessageService.ChooseAbility(
                 Arg.Any<Player>(),
@@ -284,7 +293,7 @@ public sealed class AttackProcessShould
                 cancellationToken: Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<AbilityId?>(abilityId));
 
-        Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(attacker, target));
+        Assert.True(await setup.GetRequiredService<AttackService>().DeclareAttackOnCharacter(attacker, target));
         await setup.PuzzleHandler.HandleAsync();
         await setup.PuzzleHandler.HandleAsync();
 
@@ -312,10 +321,14 @@ public sealed class AttackProcessShould
         var abilityId = abilityService.CreateAbility(securityCardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Security);
         abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => activated = true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        {
+            activated = true;
+            return Task.CompletedTask;
+        });
         abilityService.RegisterAbility(abilityId, securityCardId);
 
-        Assert.True(setup.GetRequiredService<AttackService>().DeclareAttackOnPlayer(attacker, new Player(1)));
+        Assert.True(await setup.GetRequiredService<AttackService>().DeclareAttackOnPlayer(attacker, new Player(1)));
         var gameStateService = setup.GetRequiredService<AttackService>();
         await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
             AttackStep.Counter,
@@ -339,7 +352,7 @@ public sealed class AttackProcessShould
         characterRepository.SetSuspended(target.CharacterIdentifier, Position.Suspended);
 
         var attackService = setup.GetRequiredService<AttackService>();
-        Assert.True(attackService.DeclareAttackOnCharacter(attacker, target));
+        Assert.True(await attackService.DeclareAttackOnCharacter(attacker, target));
 
         var gameStateService = setup.GetRequiredService<AttackService>();
         await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
@@ -378,7 +391,7 @@ public sealed class AttackProcessShould
         }, Location.Security);
 
         var attackService = setup.GetRequiredService<AttackService>();
-        Assert.True(attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
+        Assert.True(await attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
 
         var gameStateService = setup.GetRequiredService<AttackService>();
         await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
@@ -414,7 +427,7 @@ public sealed class AttackProcessShould
             }, Location.Security);
 
         var attackService = setup.GetRequiredService<AttackService>();
-        Assert.True(attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
+        Assert.True(await attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
 
         var gameStateService = setup.GetRequiredService<AttackService>();
         await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
@@ -455,7 +468,7 @@ public sealed class AttackProcessShould
         }, Location.Security);
 
         var attackService = setup.GetRequiredService<AttackService>();
-        Assert.True(attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
+        Assert.True(await attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
 
         var gameStateService = setup.GetRequiredService<AttackService>();
         await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
@@ -499,7 +512,7 @@ public sealed class AttackProcessShould
             .Returns(blocker.CharacterIdentifier);
 
         var attackService = setup.GetRequiredService<AttackService>();
-        Assert.True(attackService.DeclareAttackOnCharacter(attacker, target));
+        Assert.True(await attackService.DeclareAttackOnCharacter(attacker, target));
 
         await AssertAttackSteps(setup.PuzzleHandler, setup.GetRequiredService<AttackService>(), [
             AttackStep.Counter,
@@ -523,7 +536,7 @@ public sealed class AttackProcessShould
         AddBlockerEffect(setup, blocker);
 
         var attackService = setup.GetRequiredService<AttackService>();
-        Assert.True(attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
+        Assert.True(await attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
         setup.MockGameMessageService.ChooseCharacter(
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<GameCharacterId>>(),
@@ -594,7 +607,11 @@ public sealed class AttackProcessShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetEvent(abilityId, triggerEvent);
         abilityService.SetLocation(abilityId, Location.BattleArea);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => operation());
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => 
+        {
+            operation();
+            return Task.CompletedTask;
+        });
         abilityService.RegisterAbility(abilityId, handler.CharacterIdentifier);
         return abilityId;
     }

@@ -37,11 +37,14 @@ internal sealed class AbilityActivateService : IAbilityActivateService
     public async Task<bool> ActivateAbility(RegisteredAbility ability, EventProperties? properties = null, CancellationToken cancellationToken = default)
     {
         var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
+        
+        // If the ability cannot be activated, or it has no operation to activate, it does not consume once per turn.
         if (!CanActivateAbility(ability, properties) || ability.Operation is null)
         {
             return false;
         }
 
+        // If the ability is not mandatory, we ask the player if they want to activate it. If they decline, it does not consume once per turn.
         var isMandatory = queryAbilityService.IsMandatory(ability);
         if (!isMandatory)
         {
@@ -52,16 +55,25 @@ internal sealed class AbilityActivateService : IAbilityActivateService
             }
         }
 
+        // Add the ability to the list of currently activating abilities.
+        // This is done so that operations can infer their reason ability and reason player.
+        // This is also for the purposes of immediate abilities to prevent the same ability from interrupting itself.
         activatingAbilities.Add(ability.AbilityIdentifier);
-        ability.Operation(
-            ability.AbilityIdentifier,
-            handlerPlayer,
-            properties?.TargetCards ?? [],
-            properties?.TargetCharacters ?? [],
-            properties?.TargetPlayer,
-            properties?.ReasonAbility,
-            properties is not null ? queryAbilityService.GetReasonPlayer(properties) : null);
-        activatingAbilities.Remove(ability.AbilityIdentifier);
+        try
+        {
+            await ability.Operation(
+                ability.AbilityIdentifier,
+                handlerPlayer,
+                properties?.TargetCards ?? [],
+                properties?.TargetCharacters ?? [],
+                properties?.TargetPlayer,
+                properties?.ReasonAbility,
+                properties is not null ? queryAbilityService.GetReasonPlayer(properties) : null);
+        }
+        finally
+        {
+            activatingAbilities.Remove(ability.AbilityIdentifier);
+        }
         
         return true;
     }

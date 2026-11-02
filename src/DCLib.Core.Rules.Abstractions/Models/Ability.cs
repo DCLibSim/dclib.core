@@ -132,7 +132,7 @@ public class Ability
     public ConditionFunc Activation { get; set; } = DefaultFunctions.DefaultConditionFunction;
 
     /// <summary>
-    /// The effects that get applied when activating the card.
+    /// The effects that get applied asynchronously when activating the card.
     /// If a <see cref="AbilityType.Continuous"/> has this set, it will only apply depending on the <see cref="AppliedEffect"/> type.
     /// The return value does not matter unless it's <see cref="AbilityType.Continuous"/>.
     /// </summary>

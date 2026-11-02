@@ -277,7 +277,7 @@ public class InterruptiveHandlerInformationShould
         abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             operation();
-            return 0;
+            return Task.FromResult(0);
         });
         abilityRepository.RegisterAbility(abilityId, scenario.CharacterA);
     }

@@ -47,7 +47,7 @@ public class PassTurnShould
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => { });
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.CompletedTask);
         abilityService.RegisterAbility(abilityId, characterId);
 
         // Mock choice to pass the turn
@@ -173,7 +173,7 @@ public class PassTurnShould
             // Add memory back to the player
             var repo = setup.GetRequiredService<IGameStateRepository>();
             repo.AddMemory(new Player(0), 3);
-            return 0;
+            return Task.FromResult(0);
         });
         abilityService.RegisterAbility(abilityId, characterId);
 
