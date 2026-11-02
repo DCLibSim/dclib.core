@@ -8,6 +8,7 @@ internal static class ServiceCollectionExtensions
     {
         services.AddScoped<LuaCharacter.IsColourFunction>();
         services.AddScoped<LuaCharacter.IsLevelFunction>();
+        services.AddScoped<LuaCharacter.IsNameFunction>();
         return services;
     }
 }

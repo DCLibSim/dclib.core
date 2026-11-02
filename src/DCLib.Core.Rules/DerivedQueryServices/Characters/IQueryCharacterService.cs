@@ -56,6 +56,14 @@ internal interface IQueryCharacterService
     public int? GetLevel(GameCharacter character);
 
     /// <summary>
+    /// Gets the name of a character's top card, or any aliases it has.
+    /// </summary>
+    /// <param name="character">The character to check.</param>
+    /// <param name="cardName">The card name identifier to match.</param>
+    /// <returns>Whether the character's top card has the name or alias.</returns>
+    public int[] GetNames(GameCharacter character);
+
+    /// <summary>
     /// Gets the maximum number of links the character can currently have.
     /// </summary>
     /// <param name="character">The character we need to retrieve the link limit for.</param>

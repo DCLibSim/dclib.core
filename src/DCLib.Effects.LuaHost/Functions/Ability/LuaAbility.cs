@@ -35,7 +35,7 @@ internal static partial class LuaAbility
             [LuaTableField("modifier", typeof(ILuaConverter<int>))] AbilityTypeModifier Modifier,
             [LuaTableField("location", typeof(ILuaConverter<int>))] Location Location,
             [LuaTableField("effect", typeof(ILuaConverter<int>), Required = false)] AppliedEffect Effect,
-            [LuaTableField("value")] ValueFunc Value,
+            [LuaTableField("value", Required = false)] ValueFunc? Value,
             [LuaTableField("target", Required = false)] TargetFunc? Target);
         
         public record Request(RegisterAbilityTable Table);
@@ -67,7 +67,11 @@ internal static partial class LuaAbility
             abilityService.SetAbilityTypeModifier(abilityId, request.Table.Modifier);
             abilityService.SetLocation(abilityId, request.Table.Location);
             abilityService.SetEffect(abilityId, request.Table.Effect);
-            abilityService.SetValue(abilityId, request.Table.Value);
+            if (request.Table.Value is { } value)
+            {
+                abilityService.SetValue(abilityId, value);
+            }
+
             if (request.Table.Target is { } target)
             {
                 abilityService.SetTarget(abilityId, target);

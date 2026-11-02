@@ -16,7 +16,8 @@ internal static class LuaCharacter
         ArgumentNullException.ThrowIfNull(builder);
         builder.CreateTable("Character")
             .CreateFunction<IsColourFunction, IsColourFunction.Request>("IsColour")
-            .CreateFunction<IsLevelFunction, IsLevelFunction.Request>("IsLevel");
+            .CreateFunction<IsLevelFunction, IsLevelFunction.Request>("IsLevel")
+            .CreateFunction<IsNameFunction, IsNameFunction.Request>("IsName");
         return builder;
     }
 
@@ -64,5 +65,28 @@ internal static class LuaCharacter
 
         public LuaValue Handle(Request request) =>
             characterService.GetLevel(request.CharacterId) == request.Level;
+    }
+
+    public sealed class IsNameFunction : ILuaFunction<IsNameFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ICharacterService characterService;
+
+        public record Request(
+            [LuaFuncArgument(0)] GameCharacterId CharacterId,
+            [LuaFuncArgument(1)] int CardName);
+
+        public IsNameFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ICharacterService characterService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.characterService = characterService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            characterService.GetNames(request.CharacterId).Contains(request.CardName);
     }
 }

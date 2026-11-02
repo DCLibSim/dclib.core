@@ -34,7 +34,7 @@ s.bonus = 1000
 |---|---|
 | `GetId()` | Returns the card's own helper table `s` and set number `id` |
 | `Ability.Register({...})` | Register an ability; returns its id |
-| `character:IsColour(colour)`, `character:IsLevel(level)` | Query a character |
+| `character:IsColour(colour)`, `character:IsLevel(level)`, `character:IsName(cardName)` | Query a character |
 
 Cards, characters and abilities appear in Lua as ID objects. Methods are called on them with `:` (for example `target:IsColour(COLOUR_RED)`).
 

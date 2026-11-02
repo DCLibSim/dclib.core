@@ -5,10 +5,8 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Rules;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
-using DCLib.Core.Rules.Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Types;
 using Helpers;
-using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
 
@@ -64,12 +62,6 @@ public class LuaWarGreymonXAntibodyDigivolveShould
             });
         await setup.LuaScriptRuntime.RegisterCardAbilitiesAsync(warGreymonCardId, WarGreymonNumber);
 
-        var gameStateService = setup.ServiceProvider.GetRequiredService<IGameStateService>();
-        while (gameStateService.GetTurnPhase() != TurnPhase.Main)
-        {
-            await puzzleHandler.HandleAsync();
-        }
-
         IEnumerable<IGameStateAction>? offeredActions = null;
         setup.MockGameMessageService
             .ChooseOpenGameStateAction(
@@ -83,7 +75,10 @@ public class LuaWarGreymonXAntibodyDigivolveShould
                 return actions.OfType<PassTurnAction>().First();
             });
 
-        await puzzleHandler.HandleAsync();
+        for (var i = 0; i < 30 && offeredActions is null; i++)
+        {
+            await puzzleHandler.HandleAsync();
+        }
 
         Assert.NotNull(offeredActions);
         Assert.Contains(

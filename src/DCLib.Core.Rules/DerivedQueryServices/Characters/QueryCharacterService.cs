@@ -123,6 +123,18 @@ internal sealed class QueryCharacterService : IQueryCharacterService
             : null;
     }
 
+    public int[] GetNames(GameCharacter character)
+    {
+        var topCard = cardRepository.Get(character.TopCard)
+            ?? throw new InvalidGameStateException($"Top card of character {character.CharacterIdentifier} not found");
+        
+        // TODO: Get card name aliases added by abilities.
+        
+        // TODO: Replace all rule-based card name aliases if a replace name applied effect is present.
+        
+        return [topCard.CardData.CardName];
+    }
+
     public int GetMaximumLinks(GameCharacter character)
     {
         // Only Digimon can have a maximum link number.
