@@ -195,15 +195,7 @@ internal sealed class AbilityActivateService : IAbilityActivateService
         }
         
         // Check the activation condition has been fulfilled.
-        if (!ability.Activation(
-            ability.AbilityIdentifier,
-            handlerPlayer,
-            properties?.TargetCards ?? [],
-            properties?.TargetCharacters ?? [],
-            properties?.TargetPlayer,
-            properties?.TriggerEvent,
-            properties?.ReasonAbility,
-            properties is not null ? queryAbilityService.GetReasonPlayer(properties) : null))
+        if (!IsSatisfyActivationCondition(ability, properties))
         {
             return false;
         }
@@ -258,5 +250,25 @@ internal sealed class AbilityActivateService : IAbilityActivateService
     private bool IsActivatableAbilityType(AbilityType abilityType)
     {
         return abilityType is AbilityType.Manual or AbilityType.Triggered or AbilityType.Counter or AbilityType.Immediate or AbilityType.Security;
+    }
+    
+    private bool IsSatisfyActivationCondition(RegisteredAbility ability, EventProperties? properties)
+    {
+        if (ability.Activation is null)
+        {
+            return true;
+        }
+
+        var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
+        var handler = queryAbilityService.GetHandler(ability);
+        return ability.Activation(
+            ability.AbilityIdentifier,
+            handlerPlayer,
+            properties?.TargetCards ?? [],
+            properties?.TargetCharacters ?? [],
+            properties?.TargetPlayer,
+            properties?.TriggerEvent,
+            properties?.ReasonAbility,
+            properties is not null ? queryAbilityService.GetReasonPlayer(properties) : null);
     }
 }

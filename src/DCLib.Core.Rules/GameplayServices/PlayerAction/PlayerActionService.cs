@@ -120,16 +120,23 @@ internal sealed class PlayerActionService
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,
             exclude: null);
-        var playableCards = cardsToPlay.Select(c => new PlayCardAction(c.GlobalId));
+        var playableCards = cardsToPlay.Select(c => new PlayCardAction(c.GlobalId))
+            .ToList();
 
         // Get list of abilities that can perform themselves and their target(s).
         var procedures = procedureService.GetAvailableProcedures(player);
         
-        // Get list of abilities that can be activated in the main phase.
-        var manualAbilities = manualAbilityService.GetActiveManualAbilities(player);
-        var manualAbiilityActions = manualAbilities.Select(a => new ManualAbilityAction(a.AbilityIdentifier));
+        // Get list of abilities that can be activated in the main phase. ;
+        var manualAbiilityActions = manualAbilityService.GetActiveManualAbilities(player)
+            .Select(a => new ManualAbilityAction(a.AbilityIdentifier))
+            .ToList();
         
-        return [new PassTurnAction(), ..playableCards, ..procedures, ..manualAbiilityActions];
+        // Get attack operations.
+        var attackOperations = attackService.GetAttackOptions(player)
+            .Select(a => new AttackAction(a.Attacker, a.Target))
+            .ToList();
+        
+        return [new PassTurnAction(), ..playableCards, ..procedures, ..manualAbiilityActions, ..attackOperations];
     }
 
     public void PassTurn(Player turnPlayer)

@@ -31,4 +31,10 @@ internal sealed class CharacterService : ICharacterService
         var character = queryCharacterService.GetCharacter(characterId);
         return queryCharacterService.GetLevel(character);
     }
+
+    public int[] GetNames(GameCharacterId characterId)
+    {
+        var character = queryCharacterService.GetCharacter(characterId);
+        return queryCharacterService.GetNames(character);
+    }
 }

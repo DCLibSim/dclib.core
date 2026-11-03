@@ -1,14 +1,14 @@
-namespace DCLib.Effects.LuaHost.Ability;
+namespace DCLib.Effects.LuaHost.Functions.Ability;
 
-using Builder;
-using Core.Rules.Abstractions.Services.AbilityService;
-using Core.Rules.Abstractions.Delegates;
-using Core.Rules.Abstractions.Models;
-using Core.Rules.Abstractions.Services.AbilityService.Models;
-using Core.Rules.Abstractions.Types;
-using Converters.ParameterConverters;
-using Converters.TypeConverters;
-using Exceptions;
+using DCLib.Core.Rules.Abstractions.Delegates;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Effects.LuaHost.Builder;
+using DCLib.Effects.LuaHost.Converters.ParameterConverters;
+using DCLib.Effects.LuaHost.Converters.TypeConverters;
+using DCLib.Effects.LuaHost.Exceptions;
 using NuLua;
 
 internal static partial class LuaAbility
@@ -35,8 +35,12 @@ internal static partial class LuaAbility
             [LuaTableField("modifier", typeof(ILuaConverter<int>))] AbilityTypeModifier Modifier,
             [LuaTableField("location", typeof(ILuaConverter<int>))] Location Location,
             [LuaTableField("effect", typeof(ILuaConverter<int>), Required = false)] AppliedEffect Effect,
-            [LuaTableField("value")] ValueFunc Value,
-            [LuaTableField("target", Required = false)] TargetFunc? Target);
+            [LuaTableField("value", Required = false)] ValueFunc? Value,
+            [LuaTableField("target", Required = false)] TargetFunc? Target,
+            [LuaTableField("trigger", typeof(ILuaConverter<int>), Required = false)] TriggerEvent? Trigger,
+            [LuaTableField("activation", Required = false)] ConditionFunc? Activation,
+            [LuaTableField("condition", Required = false)] ConditionFunc? Condition,
+            [LuaTableField("operation", Required = false)] OperationFunc? Operation);
         
         public record Request(RegisterAbilityTable Table);
 
@@ -67,10 +71,34 @@ internal static partial class LuaAbility
             abilityService.SetAbilityTypeModifier(abilityId, request.Table.Modifier);
             abilityService.SetLocation(abilityId, request.Table.Location);
             abilityService.SetEffect(abilityId, request.Table.Effect);
-            abilityService.SetValue(abilityId, request.Table.Value);
+            if (request.Table.Value is { } value)
+            {
+                abilityService.SetValue(abilityId, value);
+            }
+
             if (request.Table.Target is { } target)
             {
                 abilityService.SetTarget(abilityId, target);
+            }
+
+            if (request.Table.Trigger is { } trigger)
+            {
+                abilityService.SetEvent(abilityId, trigger);
+            }
+
+            if (request.Table.Activation is { } activation)
+            {
+                abilityService.SetActivation(abilityId, activation);
+            }
+
+            if (request.Table.Condition is { } condition)
+            {
+                abilityService.SetCondition(abilityId, condition);
+            }
+
+            if (request.Table.Operation is { } operation)
+            {
+                abilityService.SetOperation(abilityId, operation);
             }
 
             abilityService.RegisterAbility(abilityId, request.Table.Handler ?? request.Table.Source);

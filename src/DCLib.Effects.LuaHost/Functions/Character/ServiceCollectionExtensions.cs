@@ -1,4 +1,4 @@
-namespace DCLib.Effects.LuaHost.Character;
+namespace DCLib.Effects.LuaHost.Functions.Character;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -8,6 +8,7 @@ internal static class ServiceCollectionExtensions
     {
         services.AddScoped<LuaCharacter.IsColourFunction>();
         services.AddScoped<LuaCharacter.IsLevelFunction>();
+        services.AddScoped<LuaCharacter.IsNameFunction>();
         return services;
     }
 }

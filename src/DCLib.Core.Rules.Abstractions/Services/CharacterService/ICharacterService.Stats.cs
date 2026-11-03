@@ -28,4 +28,11 @@ public partial interface ICharacterService
     /// <param name="characterId">The character to retrieve the level of.</param>
     /// <returns>The character's level, or <see langword="null"/> if the character has no level.</returns>
     public int? GetLevel(GameCharacterId characterId);
+
+    /// <summary>
+    /// Gets the name of a character's top card, or any aliases it has.
+    /// </summary>
+    /// <param name="characterId">The character to retrieve the name of.</param>
+    /// <returns>The name(s) of the character's top card.</returns>
+    public int[] GetNames(GameCharacterId characterId);
 }

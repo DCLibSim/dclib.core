@@ -13,7 +13,9 @@ COLOUR_BLACK    = 0x20
 COLOUR_WHITE    = 0x40
 
 TIMING_DIGIVOLVE    = 0x2
+TIMING_ENDOFATTACK  = 0x4
 TIMING_YOURTURN     = 0x6
+TIMING_ALLTURNS     = 0x8
 
 ABILITY_TYPE_CONTINUOUS = 1
 ABILITY_TYPE_MANUAL     = 2
@@ -50,10 +52,16 @@ LOCATION_TRASH          = 0x200
 LOCATION_ALLZONES       = LOCATION_TRASH | LOCATION_SECURITY | LOCATION_CHARACTER | LOCATION_FIELD | LOCATION_HAND | LOCATION_EGGDECK | LOCATION_DECK
 LOCATION_REMOVED        = 0x400
 
+TRIGGER_DELETE          = 0x4
+TRIGGER_SECURITYREMOVED = 0x10 
+TRIGGER_ENDOFATTACK     = 0x8000
+
 Digivolve = {}
 Digivolve.Register = function(spec)
-    function DigivolveRequirements(self,_,target,_,_)
-        return target:IsColour(spec.colour) and target:IsLevel(spec.level)
+    local function requirements(self, _, character)
+        if spec.filter and spec.filter(character) then return true end
+        if spec.colour and spec.level then return character:IsColour(spec.colour) and character:IsLevel(spec.level) end
+        return false
     end
     return Ability.Register({
         source = spec.card,
@@ -61,7 +69,7 @@ Digivolve.Register = function(spec)
         type = ABILITY_TYPE_PROCEDURE,
         modifier = ABILITY_MODIFIER_RULE,
         location = LOCATION_HAND,
-        target = DigivolveRequirements,
+        target = requirements,
         value = spec.cost
     })
 end

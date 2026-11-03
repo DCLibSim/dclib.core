@@ -1,12 +1,13 @@
-namespace DCLib.Effects.LuaHost.Card;
+namespace DCLib.Effects.LuaHost.Functions.Card;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 internal static class ServiceCollectionExtensions
 {
     public  static IServiceCollection AddLuaCardFunctions(this IServiceCollection services)
     {
-        services.AddScoped<LuaCard.DefineCardFunction>();
+        services.TryAddScoped<CardScriptRegistry>();
         return services;
     }
 }
