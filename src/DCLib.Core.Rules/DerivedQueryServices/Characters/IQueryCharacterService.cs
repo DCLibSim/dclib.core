@@ -59,7 +59,6 @@ internal interface IQueryCharacterService
     /// Gets the name of a character's top card, or any aliases it has.
     /// </summary>
     /// <param name="character">The character to check.</param>
-    /// <param name="cardName">The card name identifier to match.</param>
     /// <returns>Whether the character's top card has the name or alias.</returns>
     public int[] GetNames(GameCharacter character);
 
