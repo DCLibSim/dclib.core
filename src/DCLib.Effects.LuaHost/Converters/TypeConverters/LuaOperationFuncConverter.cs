@@ -22,21 +22,25 @@ internal sealed class LuaOperationFuncConverter(
         }
 
         var function = source.Read<LuaFunction>();
-        return (ability, player, cards, characters, targetPlayer, reasonAbility, reasonPlayer) =>
+        return async (ability, player, cards, characters, targetPlayer, reasonAbility, reasonPlayer) =>
         {
-            var result = function.Invoke(
+            // The operation may call an async engine function, which suspends the script until the engine is done.
+            LuaValue[] arguments =
+            [
                 abilityIdConverter.ConvertToScript(ability),
                 intConverter.ConvertToScript((int)player),
                 cardIdGroupConverter.ConvertToScript(cards.ToList().AsReadOnly()),
                 characterIdGroupConverter.ConvertToScript(characters.ToList().AsReadOnly()),
                 OptionalPlayer(targetPlayer),
                 reasonAbility is { } reason ? abilityIdConverter.ConvertToScript(reason) : LuaValue.Nil,
-                OptionalPlayer(reasonPlayer));
+                OptionalPlayer(reasonPlayer),
+            ];
 
-            var operationResult = result.Length > 0 && result[0].Type is LuaValueType.Number
+            var result = await function.InvokeAsync(arguments, CancellationToken.None);
+
+            return result.Length > 0 && result[0].Type is LuaValueType.Number
                 ? intConverter.ConvertToEngine(result[0])
                 : 1;
-            return Task.FromResult(operationResult);
         };
     }
 
