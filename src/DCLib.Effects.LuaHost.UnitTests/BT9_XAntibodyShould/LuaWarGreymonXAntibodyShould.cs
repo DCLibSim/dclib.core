@@ -19,7 +19,7 @@ public class LuaWarGreymonXAntibodyShould
     private const int XAntibodyName = 101;
     private const int MagnamonName = 103;
 
-    [Fact(Skip = "Requires a Lua Character and Card Groups for WarGreymon X Antibody to be implemented.")]
+    [Fact]
     public async Task WarGreymonFinishesAnAttack_MagnamonInterruptIsOfferedBeforeDeletionConcludes()
     {
         // Developer requirement: WarGreymon X Antibody is controlled by the turn player and attacks.
