@@ -7,6 +7,7 @@ using DCLib.Core.Rules.Abstractions.Models;
 using Functions.Ability;
 using Functions.Card;
 using Functions.Character;
+using Functions.Group;
 using Microsoft.Extensions.DependencyInjection;
 using NuLua;
 using NuLua.Lua54;
@@ -52,6 +53,7 @@ internal sealed class DcLibScriptRuntime : IDisposable
         var luaStateBuilder = new LuaStateBuilder<Lua54State>(serviceProvider, CreateState);
 
         RegisterTableFunctions(luaStateBuilder);
+        luaStateBuilder.RegisterGroupTables(serviceProvider);
         
         // TODO: Look to clean up the LuaIdFactory initialisation. May ned to be renamed to a more approriate name, or handled differently.
         luaStateBuilder.AddInitializer(_ => serviceProvider.GetRequiredService<LuaIdFactory>().Initialize());

@@ -18,8 +18,38 @@ internal static partial class LuaAbility
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.CreateTable("Ability")
-            .CreateFunction<RegisterAbilityFunction, RegisterAbilityFunction.Request>("Register");
+            .CreateFunction<RegisterAbilityFunction, RegisterAbilityFunction.Request>("Register")
+            .CreateFunction<GetHandlerFunction, GetHandlerFunction.Request>("GetHandler");
         return builder;
+    }
+
+    /// <summary>
+    /// <c>ability:GetHandler()</c>: the card, character or player the ability is handled by, as <see cref="IAbilityService.GetHandler"/> reports it.
+    /// </summary>
+    public sealed class GetHandlerFunction : ILuaFunction<GetHandlerFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaConverter<AbilityHandler> handlerLuaConverter;
+        private readonly IAbilityService abilityService;
+
+        public record Request([LuaFuncArgument(0)] AbilityId AbilityId);
+
+        public GetHandlerFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<AbilityHandler> handlerLuaConverter,
+            IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.handlerLuaConverter = handlerLuaConverter;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            abilityService.GetHandler(request.AbilityId) is { } handler
+                ? handlerLuaConverter.ConvertToScript(handler)
+                : LuaValue.Nil;
     }
 
     public sealed class RegisterAbilityFunction : ILuaFunction<RegisterAbilityFunction.Request>
