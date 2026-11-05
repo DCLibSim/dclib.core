@@ -137,7 +137,7 @@ public sealed class PuzzleHandler
     public GameCardId AddCardToCharacter(Card card, GameCharacterId characterId, Location location)
     {
         var character = queryCharacterService.GetCharacter(characterId);
-        var player = queryCharacterService.GetController(character);
+        var player = queryCharacterService.GetController(character.CharacterIdentifier);
         switch (location & Location.Character)
         {
             case Location.TopCard:
@@ -599,7 +599,7 @@ public sealed class PuzzleHandler
                 while (cardsToTrash.Count < numberOfLinksToTrash)
                 {
                     var cardToTrash = await gameMessageService.ChooseCard(
-                        queryCharacterService.GetController(character),
+                        queryCharacterService.GetController(character.CharacterIdentifier),
                         character.LinkedCards.Except(cardsToTrash),
                         false,
                         cancellationToken);

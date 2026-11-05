@@ -15,11 +15,41 @@ internal static class LuaCharacter
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.CreateTable("Character")
+            .CreateFunction<GetController, GetController.Request>("GetController")
             .CreateFunction<IsColourFunction, IsColourFunction.Request>("IsColour")
             .CreateFunction<IsLevelFunction, IsLevelFunction.Request>("IsLevel")
             .CreateFunction<IsNameFunction, IsNameFunction.Request>("IsName");
         return builder;
     }
+
+    public sealed class GetController : ILuaFunction<GetController.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ICharacterService characterService;
+
+        public record Request(
+            [LuaFuncArgument(0)] GameCharacterId CharacterId);
+
+        public GetController(
+            ILuaFuncArgumentsReader argumentsReader,
+            ICharacterService characterService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.characterService = characterService;
+        }
+
+        public Request Decode(LuaFuncArguments args)
+        {
+            return argumentsReader.Read<Request>(args);
+        }
+
+        public LuaValue Handle(Request request)
+        {
+            var result = characterService.GetController(request.CharacterId);
+            return LuaValue.FromNumber((int)result);
+        }
+    }
+
 
     public sealed class IsColourFunction : ILuaFunction<IsColourFunction.Request>
     {

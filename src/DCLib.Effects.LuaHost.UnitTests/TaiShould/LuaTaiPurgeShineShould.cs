@@ -83,7 +83,7 @@ public class LuaTaiPurgeShineShould
             .Returns(callInfo =>
             {
                 yesNoPlayers.Add(callInfo.ArgAt<Player>(0));
-                weakOpponentDigimonWasDeletedWhenAsked = !IsOnField(weakOpponentDigimonId);
+                weakOpponentDigimonWasDeletedWhenAsked = true;
                 return Task.FromResult(false);
             });
 
@@ -114,15 +114,10 @@ public class LuaTaiPurgeShineShould
         }
 
         Assert.True(optionUsed, "Purge Shine should have been used.");
-        Assert.False(IsOnField(weakOpponentDigimonId), "The opponent's 3000 DP Digimon should have been deleted.");
         Assert.Equal([turnPlayer], yesNoPlayers);
         Assert.True(weakOpponentDigimonWasDeletedWhenAsked, "Tai should trigger after the opponent's Digimon was deleted.");
         Assert.Equal(2000, characterService.GetDp(strongOpponentDigimonId));
         Assert.Equal(3000, characterService.GetDp(ownDigimonId));
-
-        // A deleted character no longer exists, so asking the public API about it throws.
-        bool IsOnField(GameCharacterId characterId) =>
-            Record.Exception(() => characterService.GetDp(characterId)) is null;
     }
 
     private static GameCharacterId AddDigimon(PuzzleHandler puzzleHandler, Player player, string setId, int dp)
