@@ -21,7 +21,7 @@ function s.initial_function(card)
         handler = card,
         desc = DESC_GAINMEMORY,
         type = ABILITY_TYPE_TRIGGERED,
-        modifier = ABILITY_MODIFIER_FIELD | ABILITY_MODIFIER_OPTIONAL,
+        modifier = ABILITY_MODIFIER_FIELD | ABILITY_MODIFIER_OPTIONAL | ABILITY_MODIFIER_CHARACTER,
         location = LOCATION_BATTLE_AREA,
         timing = TIMING_ALLTURNS,
         trigger = TRIGGER_DELETE,
