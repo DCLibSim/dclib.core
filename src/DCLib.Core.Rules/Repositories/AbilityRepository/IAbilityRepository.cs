@@ -319,6 +319,7 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The ID of the ability to register.</param>
     /// <param name="handler">The handler to assign to the ability.</param>
     /// <returns>The ID of the registered ability (same as input).</returns>
+    [MutatesGameState]
     public AbilityId RegisterAbility(AbilityId abilityId, AbilityHandler handler);
 
     /// <summary>

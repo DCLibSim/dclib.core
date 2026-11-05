@@ -62,15 +62,17 @@ internal static partial class LuaAbility
             [LuaTableField("source")] AbilityHandler Source,
             [LuaTableField("handler", Required = false)] AbilityHandler? Handler,
             [LuaTableField("type", typeof(ILuaConverter<int>))] AbilityType Type,
-            [LuaTableField("modifier", typeof(ILuaConverter<int>))] AbilityTypeModifier Modifier,
-            [LuaTableField("location", typeof(ILuaConverter<int>))] Location Location,
+            [LuaTableField("modifier", typeof(ILuaConverter<int>), Required = false)] AbilityTypeModifier? Modifier,
+            [LuaTableField("location", typeof(ILuaConverter<int>), Required = false)] Location? Location,
             [LuaTableField("effect", typeof(ILuaConverter<int>), Required = false)] AppliedEffect Effect,
             [LuaTableField("value", Required = false)] ValueFunc? Value,
             [LuaTableField("target", Required = false)] TargetFunc? Target,
             [LuaTableField("trigger", typeof(ILuaConverter<int>), Required = false)] TriggerEvent? Trigger,
             [LuaTableField("activation", Required = false)] ConditionFunc? Activation,
             [LuaTableField("condition", Required = false)] ConditionFunc? Condition,
-            [LuaTableField("operation", Required = false)] OperationFunc? Operation);
+            [LuaTableField("operation", Required = false)] OperationFunc? Operation,
+            [LuaTableField("range", Required = false)] TargetRange? TargetRange,
+            [LuaTableField("reset", typeof(ILuaConverter<int>), Required = false)] ResetEvent? Reset);
         
         public record Request(RegisterAbilityTable Table);
 
@@ -98,9 +100,18 @@ internal static partial class LuaAbility
         {
             var abilityId = abilityService.CreateAbility(request.Table.Source);
             abilityService.SetAbilityType(abilityId, request.Table.Type);
-            abilityService.SetAbilityTypeModifier(abilityId, request.Table.Modifier);
-            abilityService.SetLocation(abilityId, request.Table.Location);
             abilityService.SetEffect(abilityId, request.Table.Effect);
+
+            if (request.Table.Modifier is { } modifier)
+            {
+                abilityService.SetAbilityTypeModifier(abilityId, modifier);
+            }
+
+            if (request.Table.Location is { } location)
+            {
+                abilityService.SetLocation(abilityId, location);
+            }
+            
             if (request.Table.Value is { } value)
             {
                 abilityService.SetValue(abilityId, value);
@@ -129,6 +140,16 @@ internal static partial class LuaAbility
             if (request.Table.Operation is { } operation)
             {
                 abilityService.SetOperation(abilityId, operation);
+            }
+            
+            if (request.Table.TargetRange is { } range)
+            {
+                abilityService.SetTargetLocation(abilityId, range.Owner, range.Opponent);
+            }
+
+            if (request.Table.Reset is { } reset)
+            {
+                abilityService.SetResetInformation(abilityId, reset);
             }
 
             abilityService.RegisterAbility(abilityId, request.Table.Handler ?? request.Table.Source);

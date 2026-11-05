@@ -20,8 +20,7 @@ public class LuaTaiPurgeShineShould
     private const int PurgeShineName = 111;
     private const int DigimonName = 200;
 
-    [Fact(Skip = "Needs: Option cards offered and used in Rules (UseCardAction), a temporary effect reset at end of turn " +
-                 "(reset = RESET_END_OF_TURN), Character.GetController, and tgch passed to trigger conditions as a CharacterGroup.")]
+    [Fact]
     public async Task PurgeShineDropsOpponentsDigimonToZeroDp_TaiOffersToGainMemoryForTheOpponentsDeletedDigimon()
     {
         // Developer requirement: the turn player uses Purge Shine ([Main] All of your opponent's Digimon get -3000 DP
@@ -44,11 +43,11 @@ public class LuaTaiPurgeShineShould
 
         var taiCardId = puzzleHandler.AddCardToLocation(
             turnPlayer,
-            new Card { SetId = TaiNumber, CardType = CardTypes.Tamer, Colour = Colour.Red, CardName = TaiName, PlayCost = 2 },
-            Location.BattleArea);
+            new Card { SetId = TaiNumber, CardType = CardTypes.Tamer, Colour = Colour.Red, CardName = TaiName, PlayCost = 3 },
+            Location.BattleArea | Location.TopCard);
         var purgeShineCardId = puzzleHandler.AddCardToLocation(
             turnPlayer,
-            new Card { SetId = PurgeShineNumber, CardType = CardTypes.Option, Colour = Colour.Red, CardName = PurgeShineName, PlayCost = 2 },
+            new Card { SetId = PurgeShineNumber, CardType = CardTypes.Option, Colour = Colour.Red, CardName = PurgeShineName, UseCost = 4 },
             Location.Hand);
         var ownDigimonId = AddDigimon(puzzleHandler, turnPlayer, "OWN-DIGIMON", 3000);
         var weakOpponentDigimonId = AddDigimon(puzzleHandler, opponent, "OPPONENT-WEAK", 3000);
@@ -98,7 +97,7 @@ public class LuaTaiPurgeShineShould
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1).ToList();
                 var use = optionUsed
                     ? null
-                    : actions.OfType<UseCardAction>().FirstOrDefault(action => action.GameCardId == purgeShineCardId);
+                    : actions.OfType<ProcedureCardAction>().FirstOrDefault();
                 if (use is null)
                 {
                     return actions.OfType<PassTurnAction>().First();

@@ -1,4 +1,4 @@
--- TEST-PURGESHINE (Option) Purge Shine
+-- BT4-106 (Option) Purge Shine
 -- Local Constants here are simply for testing purposes, and are mocking a value to be used in the Tests.
 -- Constants should be replaced to match the Database values when used in the actual client.
 -- Rules text:
@@ -10,11 +10,11 @@ function s.initial_function(card)
         source = card,
         handler = card,
         desc = DESC_MAIN,
-        type = ABILITY_TYPE_MANUAL,
-        modifier = ABILITY_MODIFIER_RULE,
+        type = ABILITY_TYPE_PROCEDURE,
         location = LOCATION_HAND,
-        timing = TIMING_YOURTURN,
-        operation = s.main_operation
+        timing = TIMING_MAIN,
+        operation = s.main_operation,
+        value = 4
     })
 end
 
@@ -24,12 +24,9 @@ function s.main_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, rea
         source = self:GetHandler(),
         handler = player,
         type = ABILITY_TYPE_CONTINUOUS,
-        modifier = ABILITY_MODIFIER_FIELD,
-        location = LOCATION_BATTLE_AREA,
+        modifier = ABILITY_MODIFIER_FIELD | ABILITY_MODIFIER_GRANTED,
         effect = EFFECT_UPDATE_DP,
-        target = function(ability, card, character, targetPlayer)
-            return character ~= nil and character:GetController() ~= player
-        end,
+        targetRange = {0, LOCATION_BATTLE_AREA},
         value = -3000,
         reset = RESET_END_OF_TURN,
     })

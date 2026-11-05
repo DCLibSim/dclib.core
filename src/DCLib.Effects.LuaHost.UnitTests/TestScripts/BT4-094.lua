@@ -1,4 +1,4 @@
--- TEST-TAI (Tamer)
+-- BT4-094 Tai Kamiya (Tamer)
 -- Local Constants here are simply for testing purposes, and are mocking a value to be used in the Tests.
 -- Constants should be replaced to match the Database values when used in the actual client.
 -- Rules text:
