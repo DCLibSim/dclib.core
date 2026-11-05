@@ -36,7 +36,7 @@ end
 
 function s.opponent_digimon_deleted(self, player, tgcd, tgch, tgplayer, trigger, reasonAbility, reasonPlayer)
     -- Dropping to 0 DP is a rules deletion, so no ability caused it.
-    if reasonAbility ~= nil then
+    if reasonAbility then
         return false
     end
     -- tgch is a CharacterGroup of the Digimon being deleted. At least one must be the opponent's.
