@@ -244,7 +244,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         }
         
         // If the ability does not have a field effect or does not have a Target, then it will only ever apply to itself.
-        if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field) || ability.Target is null)
+        if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field))
         {
             service.GetHandler(ability).Match(
                 card => AddAppliedEffectToCard(ability.AbilityIdentifier, card),
@@ -275,7 +275,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             referencePlayer: abilityHandlerPlayer,
             locationSelf: ability.TargetLocation.Owner,
             locationOpponent: ability.TargetLocation.Opponent,
-            filter: card => ability.Target(ability.AbilityIdentifier, card.GlobalId, null, null, null));
+            filter: card => ability.Target is null || ability.Target(ability.AbilityIdentifier, card.GlobalId, null, null, null));
         foreach (var card in matchingCards)
         {
             AddAppliedEffectToCard(ability.AbilityIdentifier, card.GlobalId);
@@ -285,7 +285,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             referencePlayer: abilityHandlerPlayer,
             locationSelf: ability.TargetLocation.Owner,
             locationOpponent: ability.TargetLocation.Opponent,
-            filter: character => ability.Target(ability.AbilityIdentifier, null, character.CharacterIdentifier, null, null));
+            filter: character => ability.Target is null || ability.Target(ability.AbilityIdentifier, null, character.CharacterIdentifier, null, null));
         foreach (var character in matchingCharacters)
         {
             AddAppliedEffectToCharacter(ability.AbilityIdentifier, character.CharacterIdentifier);

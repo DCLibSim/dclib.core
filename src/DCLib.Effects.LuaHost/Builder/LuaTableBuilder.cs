@@ -45,6 +45,28 @@ internal sealed class LuaTableBuilder<TLuaState> where TLuaState : ILuaState<TLu
         return this;
     }
 
+    /// <summary>
+    /// Adds a function written as a lambda, for small functions that read their arguments directly and need no request type.
+    /// </summary>
+    /// <param name="name">The Lua function name.</param>
+    /// <param name="handler">Reads the arguments and returns the single Lua value to give back.</param>
+    /// <returns>This table builder.</returns>
+    public LuaTableBuilder<TLuaState> CreateFunction(string name, Func<LuaFuncArguments, LuaValue> handler)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(handler);
+        functionRegistrations.Add((state, table) =>
+        {
+            table[name] = state.CreateFunction((luaState, args) =>
+            {
+                luaState.Push(handler(args));
+                return 1;
+            });
+        });
+
+        return this;
+    }
+
     internal void Register(TLuaState state)
     {
         var table = state.CreateTable();

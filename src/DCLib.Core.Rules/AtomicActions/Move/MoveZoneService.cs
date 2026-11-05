@@ -237,7 +237,7 @@ internal sealed class MoveZoneService
         
         // Remove characters that cannot be deleted, leave the field, or are immune to the effect.
         gameCharacters = gameCharacters.Where(c => CanBeAffectedByAction(c, initialEvent, AppliedEffect.CannotDelete, AppliedEffect.CannotLeaveField));
-        var filteredEvent = initialEvent with { TargetCharacters = gameCharacters.Select(c => c.CharacterIdentifier) };
+        var filteredEvent = initialEvent with { TargetCharacters = gameCharacters.Select(c => c.CharacterIdentifier).ToList() };
         
         // Trigger interruptive effects and resolve the result of the interruption.
         var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(filteredEvent, cancellationToken);
@@ -256,7 +256,8 @@ internal sealed class MoveZoneService
         
         // Perform Deletion of the Character(s).
         var results = gameCharacters.Select(c => (GameCharacter: c, Result: TrashCharacter(c))) 
-            .Where(r => r.Result);
+            .Where(r => r.Result)
+            .ToList();
         resetService.ResetEventForCharacters(results.Select(r => r.GameCharacter.CharacterIdentifier), ResetEvent.LeaveZone);
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent);
         return results.Count();
@@ -357,7 +358,7 @@ internal sealed class MoveZoneService
         
         // The listed applied effects evaluated should inherently be negating-style (prevention) effects, meaning a value of 1 means that it invalidates the action.
         // If there are no elements, or all elements evaluate to 0 (ignored by effect) then the action is allowed.
-        return appliedEffects.All(a =>
+        return !appliedEffects.Any() || appliedEffects.All(a =>
         {
             var resolvedValue = appliedEffectService.GetAbilityValue(
                 a,

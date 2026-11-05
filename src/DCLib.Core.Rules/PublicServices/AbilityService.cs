@@ -6,6 +6,7 @@ using Abstractions.Models;
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
+using BaseQueryServices.Abilities;
 using Repositories.AbilityRepository;
 using Repositories.GameCharacterRepository;
 
@@ -14,12 +15,18 @@ internal sealed class AbilityService : IAbilityService
     private readonly IAbilityRepository abilityRepository;
     private readonly IAbilityActivateService abilityActivateService;
     private readonly IGameCharacterRepository gameCharacterRepository;
+    private readonly IQueryAbilityService queryAbilityService;
 
-    public AbilityService(IAbilityRepository abilityRepository, IAbilityActivateService abilityActivateService, IGameCharacterRepository gameCharacterRepository)
+    public AbilityService(
+        IAbilityRepository abilityRepository,
+        IAbilityActivateService abilityActivateService,
+        IGameCharacterRepository gameCharacterRepository,
+        IQueryAbilityService queryAbilityService)
     {
         this.abilityRepository = abilityRepository;
         this.abilityActivateService = abilityActivateService;
         this.gameCharacterRepository = gameCharacterRepository;
+        this.queryAbilityService = queryAbilityService;
     }
 
     public AbilityId CreateAbility(AbilityHandler sourceId)
@@ -33,7 +40,8 @@ internal sealed class AbilityService : IAbilityService
 
     public AbilityTypeModifier GetAbilityTypeModifier(AbilityId abilityId) => abilityRepository.GetAbilityTypeModifier(abilityId);
     
-    public AbilityHandler? GetHandler(AbilityId abilityId) => abilityRepository.GetHandler(abilityId);
+    public AbilityHandler? GetHandler(AbilityId abilityId) =>
+        queryAbilityService.GetHandler(queryAbilityService.GetRegisteredAbilityById(abilityId));
 
     public TargetFunc? GetTarget(AbilityId abilityId) => abilityRepository.GetTarget(abilityId);
 

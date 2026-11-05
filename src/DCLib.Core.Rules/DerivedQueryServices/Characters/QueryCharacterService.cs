@@ -51,9 +51,9 @@ internal sealed class QueryCharacterService : IQueryCharacterService
         return baseColour;
     }
 
-    public Player GetController(GameCharacter character)
+    public Player GetController(GameCharacterId characterId)
     {
-        return gameFieldRepository.GetCharacterController(character.CharacterIdentifier)
+        return gameFieldRepository.GetCharacterController(characterId)
                ?? throw new InvalidGameStateException("Character not found or player for character not found.");
     }
 

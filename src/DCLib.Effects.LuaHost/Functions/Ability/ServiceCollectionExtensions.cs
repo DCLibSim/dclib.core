@@ -7,6 +7,7 @@ internal static class ServiceCollectionExtensions
     public static IServiceCollection AddLuaAbilityFunctions(this IServiceCollection services)
     {
         services.AddScoped<LuaAbility.RegisterAbilityFunction>();
+        services.AddScoped<LuaAbility.GetHandlerFunction>();
         return services;
     }
 }

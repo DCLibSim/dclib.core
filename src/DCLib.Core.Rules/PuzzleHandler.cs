@@ -137,7 +137,7 @@ public sealed class PuzzleHandler
     public GameCardId AddCardToCharacter(Card card, GameCharacterId characterId, Location location)
     {
         var character = queryCharacterService.GetCharacter(characterId);
-        var player = queryCharacterService.GetController(character);
+        var player = queryCharacterService.GetController(character.CharacterIdentifier);
         switch (location & Location.Character)
         {
             case Location.TopCard:
@@ -563,7 +563,11 @@ public sealed class PuzzleHandler
                 Location.BattleArea,
                 Location.BattleArea,
                 c => queryCharacterService.IsDigimon(c) && queryCharacterService.GetDp(c) == 0);
-            changes += await moveZoneService.DeleteCharacters(charactersToDelete, Reason.Rule, cancellationToken);
+
+            if (charactersToDelete.Any())
+            {
+                changes += await moveZoneService.DeleteCharacters(charactersToDelete, Reason.Rule, cancellationToken);
+            }
 
             // Trash linked cards from characters whose linked cards exceed their maximum links.
             var charactersToTrashLinkedCards = queryFieldService.GetMatchingCharacters(
@@ -595,7 +599,7 @@ public sealed class PuzzleHandler
                 while (cardsToTrash.Count < numberOfLinksToTrash)
                 {
                     var cardToTrash = await gameMessageService.ChooseCard(
-                        queryCharacterService.GetController(character),
+                        queryCharacterService.GetController(character.CharacterIdentifier),
                         character.LinkedCards.Except(cardsToTrash),
                         false,
                         cancellationToken);

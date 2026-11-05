@@ -13,6 +13,7 @@ using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DerivedQueryServices.Characters;
 using Mocking;
 using NSubstitute;
+using Rules.Repositories.AbilityRepository;
 using Xunit;
 
 public class RulesProcessingShould
@@ -378,6 +379,144 @@ public class RulesProcessingShould
 
         // This second handler pass asks the player to choose from the common trigger cluster.
         await setup.PuzzleHandler.HandleAsync();
+    }
+
+    [Fact]
+    public async Task MultipleDeletionsFromOperationShould_PassAllDeletedCharactersToCondition()
+    {
+        // Requirement: the turn player uses Purge Shine ([Main] All of your opponent's Digimon get -3000 DP for the turn).
+        // The opponent has a 3000 DP Digimon (drops to 0 DP and is deleted by the rules) and a 5000 DP Digimon (survives at 2000).
+        // The turn player also has a 3000 DP Digimon, which Purge Shine must not touch.
+        // Tai: "When an opponent's Digimon is deleted by dropping to 0 DP, you may suspend this Tamer to gain 1 memory."
+        // Expected: Tai's controller is asked once, after the deletion, and the deletion carries no reason ability.
+        var setup = PuzzleHandlerMockCreation.Create();
+        setup.PuzzleHandler.InitializeDuelPuzzle();
+        var turnPlayer = new Player(0);
+        var opponent = new Player(1);
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var fieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+        var characterService = setup.GetRequiredService<IQueryCharacterService>();
+
+        var taiCardId = setup.PuzzleHandler.AddCardToLocation(
+            turnPlayer,
+            CreateCard("TEST-TAI", CardTypes.Tamer, 0),
+            Location.BattleArea | Location.TopCard);
+        var taiCharacterId = setup.PuzzleHandler.CreateCharacterOnField(turnPlayer, taiCardId, Location.BattleArea);
+        var purgeShineCardId = setup.PuzzleHandler.AddCardToLocation(
+            turnPlayer,
+            CreateCard("TEST-PURGESHINE", CardTypes.Option, -1),
+            Location.Hand);
+        var (_, ownDigimonId) = CreateDigimon(setup, turnPlayer, "OWN-DIGIMON", 3000);
+        var (weakOpponentCardId, weakOpponentId) = CreateDigimon(setup, opponent, "OPPONENT-WEAK", 3000);
+        var (_, strongOpponentId) = CreateDigimon(setup, opponent, "OPPONENT-STRONG", 5000);
+
+        // A deleted character can no longer be asked who controlled it, so record the controllers up front.
+        var controllers = new[] { ownDigimonId, weakOpponentId, strongOpponentId }
+            .ToDictionary(id => id, characterService.GetController);
+
+        // Purge Shine: a procedure that costs 2 and registers a continuous -3000 DP effect on the opponent's Battle Area.
+        var purgeShineAbilityId = abilityService.CreateAbility(purgeShineCardId);
+        abilityService.SetAbilityType(purgeShineAbilityId, AbilityType.Procedure);
+        abilityService.SetLocation(purgeShineAbilityId, Location.Hand);
+        abilityService.SetCondition(purgeShineAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetValue(purgeShineAbilityId, (_, _, _, _, _, _) => 2);
+        abilityService.SetOperation(purgeShineAbilityId, (_, user, _, _, _, _, _) =>
+        {
+            // Handled by the player, so it is created through the repository: the public CreateAbility(player)
+            // needs a currently activating ability, and procedures do not mark themselves as activating.
+            var effectId = abilityRepository.CreateAbility(user, purgeShineCardId);
+            abilityService.SetAbilityType(effectId, AbilityType.Continuous);
+            abilityService.SetAbilityTypeModifier(effectId, AbilityTypeModifier.Field | AbilityTypeModifier.Granted);
+            abilityService.SetLocation(effectId, Location.AllZones); // A player handler is only "in location" for AllZones/Unknown.
+            abilityService.SetTargetLocation(effectId, Location.Unknown, Location.BattleArea); // Opponent's Battle Area only.
+            abilityService.SetEffect(effectId, AppliedEffect.UpdateDp);
+            abilityService.SetCondition(effectId, (_, _, _, _, _, _, _, _) => true);
+            abilityService.SetValue(effectId, (_, _, _, _, _, _) => -3000);
+            abilityService.SetTarget(effectId, (_, _, character, _, _) => character.HasValue);
+            abilityService.SetResetInformation(effectId, ResetEvent.TurnEnd);
+            abilityService.RegisterAbility(effectId, user);
+            return Task.FromResult(1);
+        });
+        abilityService.RegisterAbility(purgeShineAbilityId, purgeShineCardId);
+
+        // Tai: optional trigger on deletion, only when no ability caused it and one of the deleted Digimon is the opponent's.
+        var conditionReasonAbilities = new List<AbilityId?>();
+        var taiOperationRuns = 0;
+        var taiAbilityId = abilityService.CreateAbility(taiCardId);
+        abilityService.SetAbilityType(taiAbilityId, AbilityType.Triggered);
+        abilityService.SetAbilityTypeModifier(taiAbilityId, AbilityTypeModifier.Optional | AbilityTypeModifier.Field);
+        abilityService.SetEvent(taiAbilityId, TriggerEvent.Deleted);
+        abilityService.SetCondition(taiAbilityId, (_, user, _, characters, _, _, reasonAbility, _) =>
+        {
+            conditionReasonAbilities.Add(reasonAbility);
+            return reasonAbility is null
+                   && characters.Any(id => controllers.TryGetValue(id, out var controller) && !controller.Equals(user));
+        });
+        abilityService.SetOperation(taiAbilityId, (_, _, _, _, _, _, _) =>
+        {
+            taiOperationRuns++;
+            return Task.FromResult(1);
+        });
+        abilityService.RegisterAbility(taiAbilityId, taiCharacterId);
+
+        gameStateRepository.SetMemory(turnPlayer, 10);
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.IncrementPhaseStep();
+
+        var purgeShineUsed = false;
+        setup.MockGameMessageService
+            .ChooseOpenGameStateAction(
+                Arg.Any<Player>(),
+                Arg.Any<IEnumerable<IGameStateAction>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1).ToArray();
+                var use = purgeShineUsed
+                    ? null
+                    : actions.OfType<ProcedureCardAction>().FirstOrDefault(a => a.ProcedureAbilityId == purgeShineAbilityId);
+                if (use is null)
+                {
+                    return actions.OfType<PassTurnAction>().First();
+                }
+
+                purgeShineUsed = true;
+                return use;
+            });
+        setup.MockGameMessageService
+            .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(callInfo => Task.FromResult<AbilityId?>(callInfo.ArgAt<IEnumerable<AbilityId>>(1).FirstOrDefault()));
+
+        var yesNoPlayers = new List<Player>();
+        var weakOpponentWasGoneWhenAsked = false;
+        setup.MockGameMessageService
+            .ChooseYesNo(Arg.Any<Player>(), Arg.Any<int>())
+            .Returns(callInfo =>
+            {
+                yesNoPlayers.Add(callInfo.ArgAt<Player>(0));
+                weakOpponentWasGoneWhenAsked = !fieldRepository.GetCharactersInBattleArea(opponent).Contains(weakOpponentId);
+                return Task.FromResult(true);
+            });
+
+        // Act
+        for (var i = 0; i < 10 && taiOperationRuns == 0; i++)
+        {
+            await setup.PuzzleHandler.HandleAsync();
+        }
+
+        // Assert
+        Assert.True(purgeShineUsed, "Purge Shine should have been used.");
+        Assert.DoesNotContain(weakOpponentId, fieldRepository.GetCharactersInBattleArea(opponent));
+        Assert.Contains(weakOpponentCardId, fieldRepository.GetCardsInTrash(opponent));
+        Assert.Contains(strongOpponentId, fieldRepository.GetCharactersInBattleArea(opponent));
+        Assert.Equal(2000, characterService.GetDp(characterService.GetCharacter(strongOpponentId)!));
+        Assert.Equal(3000, characterService.GetDp(characterService.GetCharacter(ownDigimonId)!));
+        Assert.All(conditionReasonAbilities, reasonAbility => Assert.Null(reasonAbility));
+        Assert.Equal([turnPlayer], yesNoPlayers);
+        Assert.True(weakOpponentWasGoneWhenAsked, "Tai should trigger after the opponent's Digimon was deleted.");
+        Assert.Equal(1, taiOperationRuns);
     }
 
     private static RulesProcessingScenario CreateScenario(Card card, Location area = Location.BattleArea)

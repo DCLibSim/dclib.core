@@ -36,9 +36,9 @@ internal interface IQueryCharacterService
     /// <summary>
     /// Gets the controller of the character currently.
     /// </summary>
-    /// <param name="character">The character we need to retrieve the controller for.</param>
+    /// <param name="characterId"></param>
     /// <returns>The player that controls the character.</returns>
-    public Player GetController(GameCharacter character);
+    public Player GetController(GameCharacterId characterId);
 
     /// <summary>
     /// Gets the current DP of a character, including any applied DP modifications

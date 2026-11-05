@@ -10,8 +10,8 @@ using NuLua;
 internal sealed class LuaOperationFuncConverter(
     LuaStateAccessor stateAccessor,
     ILuaConverter<AbilityId> abilityIdConverter,
-    ILuaConverter<GameCardId> cardIdConverter,
-    ILuaConverter<GameCharacterId> characterIdConverter,
+    ILuaConverter<IReadOnlyList<GameCardId>> cardIdGroupConverter,
+    ILuaConverter<IReadOnlyList<GameCharacterId>> characterIdGroupConverter,
     ILuaConverter<int> intConverter) : ILuaConverter<OperationFunc>
 {
     public OperationFunc ConvertToEngine(LuaValue source)
@@ -27,8 +27,8 @@ internal sealed class LuaOperationFuncConverter(
             var result = function.Invoke(
                 abilityIdConverter.ConvertToScript(ability),
                 intConverter.ConvertToScript((int)player),
-                ToTable(cards.Select(cardIdConverter.ConvertToScript)),
-                ToTable(characters.Select(characterIdConverter.ConvertToScript)),
+                cardIdGroupConverter.ConvertToScript(cards.ToList().AsReadOnly()),
+                characterIdGroupConverter.ConvertToScript(characters.ToList().AsReadOnly()),
                 OptionalPlayer(targetPlayer),
                 reasonAbility is { } reason ? abilityIdConverter.ConvertToScript(reason) : LuaValue.Nil,
                 OptionalPlayer(reasonPlayer));

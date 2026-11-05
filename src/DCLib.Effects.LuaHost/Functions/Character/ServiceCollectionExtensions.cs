@@ -6,6 +6,7 @@ internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddLuaCharacterFunctions(this IServiceCollection services)
     {
+        services.AddScoped<LuaCharacter.GetController>();
         services.AddScoped<LuaCharacter.IsColourFunction>();
         services.AddScoped<LuaCharacter.IsLevelFunction>();
         services.AddScoped<LuaCharacter.IsNameFunction>();
