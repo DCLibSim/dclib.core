@@ -17,9 +17,5 @@
   <ItemGroup>
       <InternalsVisibleTo Include="DCLib.Effects.LuaHost.UnitTests" />
   </ItemGroup>
-    
-  <ItemGroup>
-    <Folder Include="Functions\" />
-  </ItemGroup>
 
 </Project>

@@ -123,9 +123,10 @@ public class LuaFinalXrosBladeMagnamonShould
             .Returns(callInfo =>
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1).ToList();
+                // Using an Option needs no target, so the offered action has no character. Only Final Xros Blade is a procedure here.
                 var use = optionUsed
                     ? null
-                    : actions.OfType<ProcedureCardAction>().FirstOrDefault(action => action.GameCharacterId == magnamonCharacterId);
+                    : actions.OfType<ProcedureCardAction>().FirstOrDefault();
                 if (use is null)
                 {
                     return actions.OfType<PassTurnAction>().First();
@@ -150,7 +151,8 @@ public class LuaFinalXrosBladeMagnamonShould
                 return Task.FromResult(acceptInterrupt);
             });
 
-        // What Magnamon looked like at the moment the turn player was asked to choose Shoutmon.
+        // The turn player is asked twice from inside the operation: first which opponent Digimon to delete (Magnamon),
+        // then which Shoutmon to attack with. Record what Magnamon looked like at the second prompt.
         var shoutmonChoices = new List<int[]?>();
         setup.MockGameMessageService
             .ChooseCharacter(
@@ -160,8 +162,14 @@ public class LuaFinalXrosBladeMagnamonShould
                 Arg.Any<CancellationToken>())
             .Returns(callInfo =>
             {
+                var candidates = callInfo.ArgAt<IEnumerable<GameCharacterId>>(1).ToList();
+                if (candidates.Contains(magnamonCharacterId))
+                {
+                    return Task.FromResult<GameCharacterId?>(magnamonCharacterId);
+                }
+
+                Assert.Contains(shoutmonCharacterId, candidates);
                 shoutmonChoices.Add(MagnamonNames());
-                Assert.Contains(shoutmonCharacterId, callInfo.ArgAt<IEnumerable<GameCharacterId>>(1));
                 return Task.FromResult<GameCharacterId?>(shoutmonCharacterId);
             });
 

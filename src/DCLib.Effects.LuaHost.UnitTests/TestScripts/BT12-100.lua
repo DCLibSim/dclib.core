@@ -11,7 +11,8 @@ local DESC_SECURITY = 31
 local PLAY_COST = 9
 local s, id = GetId()
 function s.initial_function(card)
-    -- [Main]: an Option's Main effect is a procedure, so the rules offer one action per opponent Digimon to delete.
+    -- [Main]: an Option's Main effect is a procedure. Using it needs no target: the only requirement is a Red Digimon,
+    -- and the Digimon to delete is chosen inside the operation.
     Ability.Register({
         source = card,
         handler = card,
@@ -20,6 +21,7 @@ function s.initial_function(card)
         modifier = ABILITY_MODIFIER_RULE,
         location = LOCATION_HAND,
         timing = TIMING_MAIN,
+        condition = s.has_red_digimon,
         value = PLAY_COST,
         operation = s.main_operation
     })
@@ -36,9 +38,18 @@ function s.initial_function(card)
     })
 end
 
-function s.is_character(ability, card, character, targetPlayer)
+function s.is_red_digimon(character)
     -- TODO: Only Digimon, not Tamers, once a Digimon check exists on Character.
-    return character ~= nil
+    return character:IsColour(COLOUR_RED)
+end
+
+function s.has_red_digimon(self, player, tgcd, tgch, tgplayer, trigger, reasonAbility, reasonPlayer)
+    -- You must control a Red Digimon to use this Option.
+    return Game.GetTargets(player, LOCATION_BATTLE_AREA, 0):IsExists(s.is_red_digimon, 1, nil)
+end
+
+function s.is_opponents_character(character)
+    return true -- Only the opponent's Battle Area is offered, see SelectTarget below.
 end
 
 function s.is_shoutmon(character)
@@ -46,8 +57,9 @@ function s.is_shoutmon(character)
 end
 
 function s.main_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reasonPlayer)
-    -- The Digimon chosen as the procedure's target.
-    Game.Delete(tgch, REASON_EFFECT)
+    -- Delete 1 of your opponent's Digimon, chosen now.
+    local target = Game.SelectTarget(player, s.is_opponents_character, player, 0, LOCATION_BATTLE_AREA, 1, 1, nil)
+    Game.Delete(target, REASON_EFFECT)
     -- Then, you may unsuspend 1 of your [Shoutmon X7: Superior Mode] and attack a player with it.
     -- This is only offered once the deletion above has fully resolved, including any interrupt such as Magnamon's.
     local shoutmon = Game.SelectTarget(player, s.is_shoutmon, player, LOCATION_BATTLE_AREA, 0, 0, 1, nil)
