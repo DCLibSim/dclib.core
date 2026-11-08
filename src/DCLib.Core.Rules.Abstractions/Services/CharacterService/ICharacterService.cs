@@ -14,4 +14,20 @@ public partial interface ICharacterService
     /// <param name="characterId">The character we are getting the controller for.</param>
     /// <returns>The player controlling the character.</returns>
     public Player GetController(GameCharacterId characterId);
+
+    /// <summary>
+    /// Checks whether a character is in the given location. <see cref="Location"/> is a flags enum, so a combined value can be passed.
+    /// </summary>
+    /// <remarks>A deleted character is kept in limbo until the next open game state, so it is no longer in the battle area.</remarks>
+    /// <param name="characterId">The character to check.</param>
+    /// <param name="location">The location (or combination of locations) to check against.</param>
+    /// <returns>True if the character is in any of the locations.</returns>
+    public bool IsLocation(GameCharacterId characterId, Location location);
+
+    /// <summary>
+    /// Gets the top card of a character.
+    /// </summary>
+    /// <param name="characterId">The character to get the top card of.</param>
+    /// <returns>The card currently on top of the character's stack.</returns>
+    public GameCardId GetTopCard(GameCharacterId characterId);
 }

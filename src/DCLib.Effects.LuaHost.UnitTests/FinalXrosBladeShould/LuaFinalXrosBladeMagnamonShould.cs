@@ -101,18 +101,9 @@ public class LuaFinalXrosBladeMagnamonShould
 
         var characterService = setup.ServiceProvider.GetRequiredService<ICharacterService>();
 
-        // A deleted character no longer exists, so asking the public API about it throws.
-        int[]? MagnamonNames()
-        {
-            try
-            {
-                return characterService.GetNames(magnamonCharacterId);
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
+        // A deleted character is kept in limbo until the next open game state, so it is observed by location, not by existence.
+        (bool OnField, int[] Names) MagnamonState() =>
+            (characterService.IsLocation(magnamonCharacterId, Location.BattleArea), characterService.GetNames(magnamonCharacterId));
 
         var optionUsed = false;
         setup.MockGameMessageService
@@ -153,7 +144,7 @@ public class LuaFinalXrosBladeMagnamonShould
 
         // The turn player is asked twice from inside the operation: first which opponent Digimon to delete (Magnamon),
         // then which Shoutmon to attack with. Record what Magnamon looked like at the second prompt.
-        var shoutmonChoices = new List<int[]?>();
+        var shoutmonChoices = new List<(bool OnField, int[] Names)>();
         setup.MockGameMessageService
             .ChooseCharacter(
                 Arg.Any<Player>(),
@@ -169,7 +160,7 @@ public class LuaFinalXrosBladeMagnamonShould
                 }
 
                 Assert.Contains(shoutmonCharacterId, candidates);
-                shoutmonChoices.Add(MagnamonNames());
+                shoutmonChoices.Add(MagnamonState());
                 return Task.FromResult<GameCharacterId?>(shoutmonCharacterId);
             });
 
@@ -184,11 +175,12 @@ public class LuaFinalXrosBladeMagnamonShould
         if (acceptInterrupt)
         {
             // Magnamon's top card is already in security: it is no longer on the character, and the card under it is on top.
-            Assert.Equal([BaseDigimonName], choice);
+            Assert.True(choice.OnField);
+            Assert.Equal([BaseDigimonName], choice.Names);
         }
         else
         {
-            Assert.Null(choice);
+            Assert.False(choice.OnField, "Magnamon should already have been deleted.");
         }
     }
 }

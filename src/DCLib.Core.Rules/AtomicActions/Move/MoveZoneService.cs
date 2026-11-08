@@ -166,6 +166,92 @@ internal sealed class MoveZoneService
     }
 
     /// <summary>
+    /// Places a card into its controller's security stack at <paramref name="index"/>.
+    /// </summary>
+    /// <remarks>
+    /// If the card is a character's top card and the character has digivolution cards, the next card becomes the character's top card
+    /// and the character stays on the field. A character's only card cannot be moved this way. Fires <see cref="TriggerEvent.SecurityAdded"/>
+    /// once the card has moved. No interrupt window is opened yet, so effects cannot replace this move.
+    /// </remarks>
+    /// <param name="gameCard">The card to place in security.</param>
+    /// <param name="index">0 is the top of the stack; a negative number or one past the end is the bottom.</param>
+    /// <param name="eventReason">The reason for the move. If none, the currently activating ability's reason is used.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>True if the card was placed in security.</returns>
+    public async Task<bool> AddCardToSecurity(GameCard gameCard, int index, Reason eventReason, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        var securityEvent = new EventProperties
+        {
+            EventReason = eventReason > Reason.None ? eventReason : reason,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
+            ReasonPlayer = reasonPlayer,
+            TargetCards = [gameCard.GlobalId],
+            TargetCharacters = [],
+            TargetPlayer = gameFieldRepository.GetCardController(gameCard.GlobalId),
+            TriggerEvent = TriggerEvent.SecurityAdded,
+        };
+
+        // An effect that stops the card moving to security wins. Check before any state is written.
+        // TODO: Decide whether ImmuneToEffect on the card's character should also stop a move caused by an effect.
+        if (!CanCardBeAffectedByAction(gameCard, securityEvent, AppliedEffect.CannotMoveToSecurity))
+        {
+            return false;
+        }
+
+        var character = gameCharacterRepository.GetCharacterFromCard(gameCard.GlobalId);
+        bool moved;
+        if (character is not null && character.TopCard == gameCard.GlobalId)
+        {
+            // Taking the top card of a stack reveals the next card and the character stays on the field.
+            // A character's only card cannot leave without the character leaving, which is not what this action does.
+            if (character.DigivolutionCards.Count == 0)
+            {
+                return false;
+            }
+
+            var characterLocation = gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier) & Location.Field;
+            var removedTopCard = gameCharacterRepository.RemoveTopCard(character.CharacterIdentifier);
+            if (removedTopCard is null)
+            {
+                return false;
+            }
+
+            // The card that was the first digivolution card is now the top card of the stack.
+            var newTopCard = gameCharacterRepository.GetTopCard(character.CharacterIdentifier)
+                ?? throw new InvalidGameStateException($"Character {character.CharacterIdentifier} has no top card after its top card was removed.");
+            MoveCard(newTopCard, characterLocation | Location.TopCard);
+
+            moved = MoveCard(removedTopCard.Value, Location.Security, index);
+            resetService.ResetEventForCards([removedTopCard.Value], ResetEvent.LeaveZone);
+        }
+        else
+        {
+            moved = MoveCardBetweenZones(gameCard, Location.Security, index) is MovedStatus.Moved or MovedStatus.Token;
+        }
+
+        if (!moved)
+        {
+            return false;
+        }
+
+        cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
+        RefreshAppliedEffects();
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(securityEvent);
+        return true;
+    }
+
+    /// <summary>
+    /// Prevents a character's deletion while the deletion's interrupt window is open.
+    /// </summary>
+    /// <param name="character">The character that is about to be deleted.</param>
+    /// <returns>True if the deletion was prevented for the character; false if no deletion window is open or it was already prevented.</returns>
+    public bool PreventDeletion(GameCharacterId character) =>
+        interruptiveHandler.CancelInterruptingEventForTarget(TriggerEvent.Deleted, character);
+
+    /// <summary>
     /// A method for used for creating and hatching characters from a card, and placing them onto the field.
     /// It doesn't enforce any additional rules beyond the moving of zones.
     /// </summary>
@@ -344,6 +430,24 @@ internal sealed class MoveZoneService
         return gameCard.GlobalId;
     }
     
+    private bool CanCardBeAffectedByAction(GameCard card, EventProperties eventProperties, params AppliedEffect[] appliedEffectsToCheck)
+    {
+        var appliedEffects = appliedEffectService.GetAppliedEffectsForCard(card.GlobalId, appliedEffectsToCheck);
+
+        // As with characters: these are negating-style effects, where a value of 1 invalidates the action.
+        return appliedEffects.All(a =>
+        {
+            var resolvedValue = appliedEffectService.GetAbilityValue(
+                a,
+                card.GlobalId,
+                null,
+                null,
+                eventProperties.ReasonAbility,
+                eventProperties.EventReason);
+            return resolvedValue is null or 0;
+        });
+    }
+
     private bool CanBeAffectedByAction(GameCharacter c, EventProperties eventProperties, params AppliedEffect[] additionalAppliedEffects)
     {
         // Check that the character has no applied effects that would prevent a Deletion from happening.
@@ -377,7 +481,7 @@ internal sealed class MoveZoneService
     /// <param name="gameCard">The card to move between zones.</param>
     /// <param name="newLocation">The location to move the card to.</param>
     /// <returns>If the card was successfully moved.</returns>
-    private MovedStatus MoveCardBetweenZones(GameCard gameCard, Location newLocation)
+    private MovedStatus MoveCardBetweenZones(GameCard gameCard, Location newLocation, int? securityIndex = null)
     {
         // If it's a Token, it should be removed from the field instead of moving to a new location.
         // It is still treated as having moved to that zone.
@@ -400,7 +504,7 @@ internal sealed class MoveZoneService
         }
 
         // Check that the card was moved, if it wasn't then we couldn't do anything.
-        var result = MoveCard(gameCard.GlobalId, newLocation)
+        var result = MoveCard(gameCard.GlobalId, newLocation, securityIndex)
             ? MovedStatus.Moved
             : MovedStatus.NotMoved;
         if (result is MovedStatus.NotMoved || character is null)
@@ -542,10 +646,13 @@ internal sealed class MoveZoneService
         return isToken ? MovedStatus.Token : MovedStatus.Moved;
     }
 
-    private bool MoveCard(GameCardId cardId, Location newLocation)
+    private bool MoveCard(GameCardId cardId, Location newLocation, int? securityIndex = null)
     {
         var oldLocation = gameFieldRepository.GetCardLocation(cardId);
-        if (!gameFieldRepository.MoveCard(cardId, newLocation))
+        var moved = securityIndex is { } index && (newLocation & ~Location.Field) == Location.Security
+            ? gameFieldRepository.MoveCardToSecurity(cardId, index)
+            : gameFieldRepository.MoveCard(cardId, newLocation);
+        if (!moved)
         {
             return false;
         }

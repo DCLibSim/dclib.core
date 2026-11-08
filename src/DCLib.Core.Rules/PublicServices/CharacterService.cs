@@ -20,6 +20,14 @@ internal sealed class CharacterService : ICharacterService
         return queryCharacterService.GetController(characterId);
     }
 
+    public GameCardId GetTopCard(GameCharacterId characterId) => queryCharacterService.GetCharacter(characterId).TopCard;
+
+    public bool IsLocation(GameCharacterId characterId, Location location)
+    {
+        var character = queryCharacterService.GetCharacter(characterId);
+        return queryCharacterService.IsLocation(character, location);
+    }
+
     public Colour GetColour(GameCharacterId characterId)
     {
         var character = queryCharacterService.GetCharacter(characterId);

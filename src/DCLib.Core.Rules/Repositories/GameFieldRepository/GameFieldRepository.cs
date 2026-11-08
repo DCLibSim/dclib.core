@@ -135,6 +135,21 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         return true;
     }
 
+    public bool MoveCardToSecurity(GameCardId cardId, int index)
+    {
+        if (!cardControllers.TryGetValue(cardId, out var owner))
+        {
+            throw new InvalidGameStateException("Card owner not found.");
+        }
+
+        var field = playerFields[owner];
+
+        RemoveCardInternal(field, cardId, cardLocations[cardId]);
+        AddCardInternal(field, owner, cardId, Location.Security, index);
+
+        return true;
+    }
+
     public bool MoveCharacter(GameCharacterId characterId, Location newLocation)
     {
         if (!characterLocations.TryGetValue(characterId, out var oldLocation))
@@ -197,7 +212,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         playerFields[player].Deck.AddRange(deckOrder);
     }
 
-    private void AddCardInternal(GameField field, Player player, GameCardId cardId, Location location)
+    private void AddCardInternal(GameField field, Player player, GameCardId cardId, Location location, int securityIndex = -1)
     {
         switch (location & ~Location.Field)
         {
@@ -211,7 +226,16 @@ internal sealed class GameFieldRepository : IGameFieldRepository
                 field.Hand.Add(cardId);
                 break;
             case Location.Security:
-                field.Security.Add(cardId);
+                // Index 0 is the top of the stack. A negative or past-the-end index means the bottom.
+                if (securityIndex < 0 || securityIndex >= field.Security.Count)
+                {
+                    field.Security.Add(cardId);
+                }
+                else
+                {
+                    field.Security.Insert(securityIndex, cardId);
+                }
+
                 break;
             case Location.Trash:
                 field.Trash.Add(cardId);

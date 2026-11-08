@@ -45,7 +45,7 @@ end
 
 function s.has_red_digimon(self, player, tgcd, tgch, tgplayer, trigger, reasonAbility, reasonPlayer)
     -- You must control a Red Digimon to use this Option.
-    return Game.GetTargets(player, LOCATION_BATTLE_AREA, 0):IsExists(s.is_red_digimon, 1, nil)
+    return Game.IsExistingMatchingCharacter(s.is_red_digimon, player, LOCATION_BATTLE_AREA, 0, 1, nil)
 end
 
 function s.is_opponents_character(character)
