@@ -19,7 +19,8 @@ internal static class LuaCharacter
             .CreateFunction<IsColourFunction, IsColourFunction.Request>("IsColour")
             .CreateFunction<IsLevelFunction, IsLevelFunction.Request>("IsLevel")
             .CreateFunction<IsNameFunction, IsNameFunction.Request>("IsName")
-            .CreateFunction<GetTopCardFunction, GetTopCardFunction.Request>("GetTopCard");
+            .CreateFunction<GetTopCardFunction, GetTopCardFunction.Request>("GetTopCard")
+            .CreateFunction<GetDigivolutionCardsFunction, GetDigivolutionCardsFunction.Request>("GetDigivolutionCards");
         return builder;
     }
 
@@ -51,6 +52,31 @@ internal static class LuaCharacter
         }
     }
 
+
+    public sealed class GetDigivolutionCardsFunction : ILuaFunction<GetDigivolutionCardsFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ICharacterService characterService;
+        private readonly ILuaConverter<IReadOnlyList<GameCardId>> groupConverter;
+
+        public record Request(
+            [LuaFuncArgument(0)] GameCharacterId CharacterId);
+
+        public GetDigivolutionCardsFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ICharacterService characterService,
+            ILuaConverter<IReadOnlyList<GameCardId>> groupConverter)
+        {
+            this.argumentsReader = argumentsReader;
+            this.characterService = characterService;
+            this.groupConverter = groupConverter;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            groupConverter.ConvertToScript(characterService.GetDigivolutionCards(request.CharacterId));
+    }
 
     public sealed class GetTopCardFunction : ILuaFunction<GetTopCardFunction.Request>
     {

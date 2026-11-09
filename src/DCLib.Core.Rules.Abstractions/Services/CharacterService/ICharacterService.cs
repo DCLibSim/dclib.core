@@ -30,4 +30,11 @@ public partial interface ICharacterService
     /// <param name="characterId">The character to get the top card of.</param>
     /// <returns>The card currently on top of the character's stack.</returns>
     public GameCardId GetTopCard(GameCharacterId characterId);
+
+    /// <summary>
+    /// Gets the digivolution cards under a character's top card.
+    /// </summary>
+    /// <param name="characterId">The character to get the digivolution cards of.</param>
+    /// <returns>The digivolution cards, top-most first.</returns>
+    public IReadOnlyList<GameCardId> GetDigivolutionCards(GameCharacterId characterId);
 }

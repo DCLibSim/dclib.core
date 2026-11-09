@@ -20,6 +20,9 @@ internal sealed class CharacterService : ICharacterService
         return queryCharacterService.GetController(characterId);
     }
 
+    public IReadOnlyList<GameCardId> GetDigivolutionCards(GameCharacterId characterId) =>
+        queryCharacterService.GetCharacter(characterId).DigivolutionCards.AsReadOnly();
+
     public GameCardId GetTopCard(GameCharacterId characterId) => queryCharacterService.GetCharacter(characterId).TopCard;
 
     public bool IsLocation(GameCharacterId characterId, Location location)
