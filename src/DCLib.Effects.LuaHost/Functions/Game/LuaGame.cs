@@ -291,28 +291,41 @@ internal static class LuaGame
     }
 
     /// <summary>
-    /// <c>Game.AddSecurity(card, player, reason)</c>: places a card on top of <c>player</c>'s security. Returns whether it was placed.
+    /// <c>Game.AddSecurity(cards, player, reason)</c>: places the cards, a CardGroup (or a single card), on top of <c>player</c>'s
+    /// security, in order. Returns whether at least one card was placed.
     /// </summary>
     public sealed class AddSecurityFunction : IAsyncLuaFunction<AddSecurityFunction.Request>
     {
-        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaConverter<int> intConverter;
+        private readonly ILuaConverter<GameCardId> cardConverter;
+        private readonly ILuaConverter<IReadOnlyList<GameCardId>> groupConverter;
         private readonly IGameStateService gameStateService;
 
-        public record Request(
-            [LuaFuncArgument(0)] GameCardId Card,
-            [LuaFuncArgument(1)] int Player,
-            [LuaFuncArgument(2, typeof(ILuaConverter<int>))] Reason Reason);
+        public record Request(IReadOnlyList<GameCardId> Cards, int Player, Reason Reason);
 
-        public AddSecurityFunction(ILuaFuncArgumentsReader argumentsReader, IGameStateService gameStateService)
+        public AddSecurityFunction(
+            ILuaConverter<int> intConverter,
+            ILuaConverter<GameCardId> cardConverter,
+            ILuaConverter<IReadOnlyList<GameCardId>> groupConverter,
+            IGameStateService gameStateService)
         {
-            this.argumentsReader = argumentsReader;
+            this.intConverter = intConverter;
+            this.cardConverter = cardConverter;
+            this.groupConverter = groupConverter;
             this.gameStateService = gameStateService;
         }
 
-        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+        public Request Decode(LuaFuncArguments args)
+        {
+            var cards = Arg(args, 0);
+            return new Request(
+                cards.Type is LuaValueType.UserData ? [cardConverter.ConvertToEngine(cards)] : groupConverter.ConvertToEngine(cards),
+                intConverter.ConvertToEngine(Arg(args, 1)),
+                (Reason)intConverter.ConvertToEngine(Arg(args, 2)));
+        }
 
         public async ValueTask<LuaValue> HandleAsync(Request request, CancellationToken cancellationToken) =>
-            await gameStateService.AddSecurity(request.Card, (Player)request.Player, request.Reason, 0, cancellationToken);
+            await gameStateService.AddSecurity(request.Cards, (Player)request.Player, request.Reason, 0, cancellationToken) > 0;
     }
 
     /// <summary>

@@ -15,19 +15,19 @@ public partial interface IGameStateService
     public Task<int> DeleteCharacters(IEnumerable<GameCharacterId> characters, Reason reason, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Places a card into a player's security stack.
+    /// Places cards into a player's security stack, one after another.
     /// </summary>
     /// <remarks>
-    /// If the card is the top card of a character with digivolution cards beneath it, the next card becomes the character's top card
-    /// and the character stays on the field. A character's only card cannot be placed in security this way, and the call returns false.
+    /// If a card is the top card of a character with digivolution cards beneath it, the next card becomes the character's top card
+    /// and the character stays on the field. A character's only card cannot be placed in security this way, and that card is not counted.
     /// </remarks>
-    /// <param name="card">The card to place in security.</param>
-    /// <param name="player">The player whose security stack receives the card. Must be the card's controller.</param>
+    /// <param name="cards">The cards to place in security, in order. Each must be controlled by <paramref name="player"/>.</param>
+    /// <param name="player">The player whose security stack receives the cards.</param>
     /// <param name="reason">The reason for the move. If none is given, the reason of the currently activating ability is used.</param>
-    /// <param name="index">The position in the stack: 0 is the top, a larger number is that far down, and a negative number (or one past the end) is the bottom.</param>
+    /// <param name="index">The position of the first card: 0 is the top, a larger number is that far down, and a negative number (or one past the end) is the bottom. Later cards follow it in order.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>A task that is true if the card was placed in security, and false if it could not be (for example an effect prevents it).</returns>
-    public Task<bool> AddSecurity(GameCardId card, Player player, Reason reason, int index = 0, CancellationToken cancellationToken = default);
+    /// <returns>A task representing how many of the cards were placed in security. Cards that could not be (for example an effect prevents it) are not counted.</returns>
+    public Task<int> AddSecurity(IReadOnlyList<GameCardId> cards, Player player, Reason reason, int index = 0, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Prevents a character's deletion while the deletion's interrupt window is open. Called from an interrupting ability's operation.

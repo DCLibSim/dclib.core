@@ -44,16 +44,27 @@ internal sealed class GameStateService : IGameStateService
         return moveZoneService.DeleteCharacters(charactersList, reason, cancellationToken);
     }
 
-    public Task<bool> AddSecurity(GameCardId card, Player player, Reason reason, int index = 0, CancellationToken cancellationToken = default)
+    public async Task<int> AddSecurity(IReadOnlyList<GameCardId> cards, Player player, Reason reason, int index = 0, CancellationToken cancellationToken = default)
     {
-        var gameCard = queryCardService.GetCardById(card);
-        if (queryCardService.GetController(gameCard) != player)
+        var gameCards = cards.Select(queryCardService.GetCardById).ToList();
+        if (gameCards.FirstOrDefault(c => queryCardService.GetController(c) != player) is { } otherCard)
         {
             // The field repository moves a card within its controller's field only.
-            throw new InvalidGameOperationException($"Card {card} cannot be added to {player}'s security: it is controlled by another player.");
+            throw new InvalidGameOperationException($"Card {otherCard.GlobalId} cannot be added to {player}'s security: it is controlled by another player.");
         }
 
-        return moveZoneService.AddCardToSecurity(gameCard, index, reason, cancellationToken);
+        var placed = 0;
+        foreach (var gameCard in gameCards)
+        {
+            // A negative index means the bottom, so every card goes there. Otherwise the cards keep their order from the index on.
+            var cardIndex = index < 0 ? index : index + placed;
+            if (await moveZoneService.AddCardToSecurity(gameCard, cardIndex, reason, cancellationToken))
+            {
+                placed++;
+            }
+        }
+
+        return placed;
     }
 
     public bool PreventDeletion(GameCharacterId character) => moveZoneService.PreventDeletion(character);
