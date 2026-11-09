@@ -16,8 +16,6 @@ internal sealed class CardService : ICardService
     public int[] GetNames(GameCardId gameCardId)
     {
         var card = queryCardService.GetCardById(gameCardId);
-
-        // TODO: Include card name aliases added by abilities.
-        return queryCardService.GetCardName(card) is { } name ? [name] : [];
+        return queryCardService.GetCardName(card);
     }
 }

@@ -35,9 +35,13 @@ internal sealed class QueryCardService : IQueryCardService
         return playCost >= 0 ? playCost : null;
     }
 
-    public int? GetCardName(GameCard gameCard)
+    public int[] GetCardName(GameCard gameCard)
     {
-        return gameCard.CardData.CardName;
+        var originalCardName = gameCard.CardData.CardName;
+
+        // TODO: Check against applied effects for new names, or replaced names.
+        
+        return [originalCardName];
     }
 
     public string? GetCardSetId(GameCard gameCard)
