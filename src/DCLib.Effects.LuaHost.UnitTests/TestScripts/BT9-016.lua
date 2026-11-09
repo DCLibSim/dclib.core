@@ -75,7 +75,7 @@ end
 
 function s.deletedigimon_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reasonPlayer)
     local handler=self:GetHandler()
-    local digivolutioncards = handler:GetDP()
-    local target = Game.SelectTarget(player, s.less_than_dp, player, LOCATION_BATTLE_AREA, LOCATION_BATTLE_AREA, 1, 1, nil)
+    local handlerDP = handler:GetDP()
+    local target = Game.SelectMatchingCharacter(player, s.less_than_dp, player, LOCATION_BATTLE_AREA, LOCATION_BATTLE_AREA, 1, 1, nil, handlerDP)
     Game.Delete(target, REASON_EFFECT)
 end

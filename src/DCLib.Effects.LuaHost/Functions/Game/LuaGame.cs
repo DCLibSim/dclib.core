@@ -62,7 +62,8 @@ internal static class LuaGame
             .CreateFunction<GetMatchingCardsFunction, GetMatchingCardsFunction.Request>("GetMatchingCards")
             .CreateFunction<IsExistingMatchingCharacterFunction, IsExistingMatchingCharacterFunction.Request>("IsExistingMatchingCharacter")
             .CreateFunction<PreventDeletionFunction, PreventDeletionFunction.Request>("PreventDeletion")
-            .CreateAsyncFunction<SelectTargetFunction, SelectTargetFunction.Request>("SelectTarget")
+            .CreateAsyncFunction<SelectMatchingCharacterFunction, SelectMatchingCharacterFunction.Request>("SelectMatchingCharacter")
+            .CreateAsyncFunction<SelectMatchingCardFunction, SelectMatchingCardFunction.Request>("SelectMatchingCard")
             .CreateAsyncFunction<DeleteFunction, DeleteFunction.Request>("Delete")
             .CreateAsyncFunction<AddSecurityFunction, AddSecurityFunction.Request>("AddSecurity");
         return builder;
@@ -315,13 +316,13 @@ internal static class LuaGame
     }
 
     /// <summary>
-    /// <c>Game.SelectTarget(player, filter, referencePlayer, ownLocation, opponentLocation, min, max, exclude, ...)</c>:
+    /// <c>Game.SelectMatchingCharacter(player, filter, referencePlayer, ownLocation, opponentLocation, min, max, exclude, ...)</c>:
     /// asks <c>player</c> to choose between <c>min</c> and <c>max</c> characters for which <c>filter(character, ...)</c> is truthy
     /// (a nil filter accepts all), and returns them as a CharacterGroup. Locations are relative to <c>player</c>;
     /// <c>referencePlayer</c> is accepted for script compatibility, and <c>player</c> is used for both. <c>exclude</c>
     /// is a CharacterGroup or nil, and any arguments after it are passed on to the filter.
     /// </summary>
-    public sealed class SelectTargetFunction : IAsyncLuaFunction<SelectTargetFunction.Request>
+    public sealed class SelectMatchingCharacterFunction : IAsyncLuaFunction<SelectMatchingCharacterFunction.Request>
     {
         private readonly ILuaConverter<int> intConverter;
         private readonly ILuaConverter<GameCharacterId> characterConverter;
@@ -338,7 +339,7 @@ internal static class LuaGame
             IReadOnlyList<GameCharacterId> Exclude,
             LuaValue[] FilterArguments);
 
-        public SelectTargetFunction(
+        public SelectMatchingCharacterFunction(
             ILuaConverter<int> intConverter,
             ILuaConverter<GameCharacterId> characterConverter,
             ILuaConverter<IReadOnlyList<GameCharacterId>> groupConverter,
@@ -371,6 +372,74 @@ internal static class LuaGame
             var matches = CreateFilter(request.Filter, request.FilterArguments, characterConverter);
 
             var selected = await gameStateService.SelectTargetCharacter(
+                (Player)request.Player,
+                matches,
+                request.OwnLocation,
+                request.OpponentLocation,
+                request.Min,
+                request.Max,
+                request.Exclude,
+                cancellationToken);
+            return groupConverter.ConvertToScript(selected);
+        }
+    }
+    /// <summary>
+    /// <c>Game.SelectMatchingCard(player, filter, referencePlayer, ownLocation, opponentLocation, min, max, exclude, ...)</c>:
+    /// asks <c>player</c> to choose between <c>min</c> and <c>max</c> cards for which <c>filter(card, ...)</c> is truthy
+    /// (a nil filter accepts all), and returns them as a CardGroup. Locations are relative to <c>player</c>;
+    /// <c>referencePlayer</c> is accepted for script compatibility, and <c>player</c> is used for both. <c>exclude</c>
+    /// is a CardGroup or nil, and any arguments after it are passed on to the filter.
+    /// </summary>
+    public sealed class SelectMatchingCardFunction : IAsyncLuaFunction<SelectMatchingCardFunction.Request>
+    {
+        private readonly ILuaConverter<int> intConverter;
+        private readonly ILuaConverter<GameCardId> cardConverter;
+        private readonly ILuaConverter<IReadOnlyList<GameCardId>> groupConverter;
+        private readonly IGameStateService gameStateService;
+
+        public record Request(
+            int Player,
+            LuaFunction? Filter,
+            Location OwnLocation,
+            Location OpponentLocation,
+            int Min,
+            int Max,
+            IReadOnlyList<GameCardId> Exclude,
+            LuaValue[] FilterArguments);
+
+        public SelectMatchingCardFunction(
+            ILuaConverter<int> intConverter,
+            ILuaConverter<GameCardId> cardConverter,
+            ILuaConverter<IReadOnlyList<GameCardId>> groupConverter,
+            IGameStateService gameStateService)
+        {
+            this.intConverter = intConverter;
+            this.cardConverter = cardConverter;
+            this.groupConverter = groupConverter;
+            this.gameStateService = gameStateService;
+        }
+
+        public Request Decode(LuaFuncArguments args)
+        {
+            var filter = Arg(args, 1);
+            var exclude = Arg(args, 7);
+            return new Request(
+                intConverter.ConvertToEngine(Arg(args, 0)),
+                filter.Type is LuaValueType.Nil ? null : filter.Read<LuaFunction>(),
+                (Location)intConverter.ConvertToEngine(Arg(args, 3)),
+                (Location)intConverter.ConvertToEngine(Arg(args, 4)),
+                intConverter.ConvertToEngine(Arg(args, 5)),
+                intConverter.ConvertToEngine(Arg(args, 6)),
+                exclude.Type is LuaValueType.Nil ? [] : groupConverter.ConvertToEngine(exclude),
+                ExtraArguments(args, 8));
+        }
+
+        public async ValueTask<LuaValue> HandleAsync(Request request, CancellationToken cancellationToken)
+        {
+            // The engine runs this filter before it first awaits, while the script is still inside this call.
+            var matches = CreateFilter(request.Filter, request.FilterArguments, cardConverter);
+
+            var selected = await gameStateService.SelectTargetCard(
                 (Player)request.Player,
                 matches,
                 request.OwnLocation,

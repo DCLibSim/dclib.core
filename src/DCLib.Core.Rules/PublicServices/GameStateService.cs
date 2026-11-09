@@ -106,6 +106,47 @@ internal sealed class GameStateService : IGameStateService
         return selectedCharacters.AsReadOnly();
     }
 
+    public async Task<IReadOnlyList<GameCardId>> SelectTargetCard(
+        Player player,
+        Func<GameCardId, bool> filterFunc,
+        Location playerLocation,
+        Location opponentLocation,
+        int min,
+        int max,
+        IReadOnlyList<GameCardId> exclude,
+        CancellationToken cancellationToken = default)
+    {
+        var selectableCards = GetMatchingCards(player, filterFunc, playerLocation, opponentLocation, exclude).ToList();
+        if (selectableCards.Count < min)
+        {
+            throw new InvalidOperationException($"Not enough cards to select. Minimum required: {min}, available: {selectableCards.Count}");
+        }
+
+        if (selectableCards.Count == min)
+        {
+            return selectableCards.AsReadOnly();
+        }
+
+        var selectedCards = new List<GameCardId>();
+        for (var i = 0; i < Math.Min(max, selectableCards.Count); i++)
+        {
+            var selectedCard = await gameMessageService.ChooseCard(
+                player,
+                selectableCards.Except(selectedCards).ToList(),
+                i >= min,
+                cancellationToken);
+
+            if (selectedCard is null)
+            {
+                break;
+            }
+
+            selectedCards.Add(selectedCard.Value);
+        }
+
+        return selectedCards.AsReadOnly();
+    }
+
     public IReadOnlyList<GameCharacterId> GetMatchingCharacters(
         Player player,
         Func<GameCharacterId, bool> filterFunc,

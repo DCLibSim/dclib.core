@@ -20,7 +20,8 @@ internal static class LuaCharacter
             .CreateFunction<IsLevelFunction, IsLevelFunction.Request>("IsLevel")
             .CreateFunction<IsNameFunction, IsNameFunction.Request>("IsName")
             .CreateFunction<GetTopCardFunction, GetTopCardFunction.Request>("GetTopCard")
-            .CreateFunction<GetDigivolutionCardsFunction, GetDigivolutionCardsFunction.Request>("GetDigivolutionCards");
+            .CreateFunction<GetDigivolutionCardsFunction, GetDigivolutionCardsFunction.Request>("GetDigivolutionCards")
+            .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP");
         return builder;
     }
 
@@ -170,5 +171,25 @@ internal static class LuaCharacter
 
         public LuaValue Handle(Request request) =>
             characterService.GetNames(request.CharacterId).Contains(request.CardName);
+    }
+    
+    public sealed class GetDpFunction : ILuaFunction<GetDpFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ICharacterService characterService;
+
+        public record Request(
+            [LuaFuncArgument(0)] GameCharacterId CharacterId);
+
+        public GetDpFunction(ILuaFuncArgumentsReader argumentsReader, ICharacterService characterService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.characterService = characterService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            LuaValue.FromNumber(characterService.GetDp(request.CharacterId));
     }
 }
