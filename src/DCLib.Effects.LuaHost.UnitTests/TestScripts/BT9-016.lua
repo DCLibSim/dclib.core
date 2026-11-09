@@ -69,8 +69,8 @@ function s.activation_condition(self, player, tgcd, tgch, tgplayer, reasonAbilit
     return digivolutioncards:IsExists(s.is_wargreymon_orxantibody, 1, nil)
 end
 
-function s.less_than_dp(card, dp)
-    return card:GetDP() <= dp
+function s.less_than_dp(character, dp)
+    return character:GetDP() <= dp
 end
 
 function s.deletedigimon_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reasonPlayer)
