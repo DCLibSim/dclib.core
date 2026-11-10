@@ -139,16 +139,6 @@ internal interface IGameFieldRepository
     public bool MoveCard(GameCardId cardId, Location newLocation);
 
     /// <summary>
-    /// Moves a card into its controller's security stack at a given position.
-    /// The repository performs the structural move only; legality is enforced elsewhere.
-    /// </summary>
-    /// <param name="cardId">The card to move.</param>
-    /// <param name="index">The position in the stack: 0 is the top, and a negative number or one past the end is the bottom.</param>
-    /// <returns>True if the move succeeded; otherwise false.</returns>
-    [MutatesGameState]
-    public bool MoveCardToSecurity(GameCardId cardId, int index);
-
-    /// <summary>
     /// Moves a game character to a new location (e.g. Breeding Area to Battle Area).
     /// </summary>
     /// <param name="characterId">The character to move.</param>

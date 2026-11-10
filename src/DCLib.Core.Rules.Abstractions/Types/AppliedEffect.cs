@@ -90,11 +90,11 @@ public enum AppliedEffect
     /// <summary>
     /// Prevents a Card/Character from being returned to the hand.
     /// </summary>
-    CannotReturnHand = 19,
+    CannotToHand = 19,
     /// <summary>
     /// Prevents a Card/Character from being returned to the Deck.
     /// </summary>
-    CannnotReturnDeck = 20,
+    CannnotToDeck = 20,
     /// <summary>
     /// Prevents a Card/Character from being added to Security.
     /// </summary>

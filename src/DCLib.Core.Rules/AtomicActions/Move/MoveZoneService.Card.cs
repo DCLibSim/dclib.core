@@ -41,7 +41,6 @@ internal partial class MoveZoneService
         var characterLocation = gameFieldRepository.GetCharacterLocation(gameCharacter.CharacterIdentifier);
         MoveCard(topCard.GlobalId, characterLocation | Location.DigivolutionCard);
         var moved = MoveCard(gameCard.GlobalId, characterLocation | Location.TopCard);
-        RefreshAppliedEffects();
         return moved;
     }
     
@@ -76,22 +75,61 @@ internal partial class MoveZoneService
 
         var characterLocation = gameFieldRepository.GetCharacterLocation(gameCharacter.CharacterIdentifier);
         var moved = MoveCard(gameCard.GlobalId, characterLocation | Location.DigivolutionCard);
-        RefreshAppliedEffects();
         return moved;
     }
-    public int AddToHand(IEnumerable<GameCard> cardsToReturn, Reason eventReason = Reason.None)
+    
+    public async Task<int> AddToHand(IEnumerable<GameCard> cardsToReturn, Reason eventReason = Reason.None, CancellationToken cancellationToken = default)
     {
-        var successfullyMoved = cardsToReturn.Select(c => (GameCard: c, MovedResult: MoveCardBetweenZones(c, Location.Hand)))
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        var compiledReason = (eventReason > Reason.None ? eventReason : reason) | Reason.Deleted;
+        var initialEvent = new EventProperties
+        {
+            EventReason = compiledReason,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
+            ReasonPlayer = reasonPlayer,
+            TargetCards = cardsToReturn.Select(c => c.GlobalId),
+            TargetCharacters = [],
+            TargetPlayer = null,
+            TriggerEvent = TriggerEvent.ToHand,
+        };
+        
+        cardsToReturn = cardsToReturn
+            .Where(CardCanBeRemoved)
+            .Where(c => CanCardBeAffectedByAction(c, initialEvent, AppliedEffect.CannotToHand));
+        var filteredEvent = initialEvent with { TargetCards = cardsToReturn.Select(c => c.GlobalId).ToList() };
+        
+        // Trigger interruptive effects and resolve the result of the interruption.
+        var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(filteredEvent, cancellationToken);
+        if (interruptResult.CancelAction)
+        {
+            // As the entire action was cancelled, nothing happens.
+            return 0;
+        }
+        
+        if (interruptResult.CancelledOnCards.Count > 0)
+        {
+            // If some characters were cancelled, then we should only delete the remaining characters.
+            cardsToReturn = cardsToReturn.ExceptBy(interruptResult.CancelledOnCards, c => c.GlobalId);
+            filteredEvent = filteredEvent with { TargetCards = cardsToReturn.Select(c => c.GlobalId) };
+        }
+        
+        var movedCards = cardsToReturn
+            .Select(c => (GameCard: c, MovedResult: MoveCardBetweenZones(c, Location.Hand)))
             .Where(mr => mr.MovedResult is MovedStatus.Moved or MovedStatus.Token);
         
-        var movedCards = successfullyMoved.Select(mr => mr.GameCard.GlobalId);
-        cardsMovedSinceLastStackResolved.AddRange(movedCards);
-        RefreshAppliedEffects();
+        // All tokens and cards have been removed from their zone.
+        cardsMovedSinceLastStackResolved.AddRange(movedCards.Select(mr => mr.GameCard.GlobalId));
+        
+        var successfullyMoved = movedCards.Where(mr => mr.MovedResult is MovedStatus.Moved);
 
-        return successfullyMoved.Count();
+        if (successfullyMoved.Any())
+        {
+            filteredEvent = filteredEvent with { TargetCards = successfullyMoved.Select(c => c.GameCard.GlobalId).ToList() };
+            await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent);
+        }
 
-        // TODO: Trigger events fired from adding to hand.
-        // TODO: Reset with ResetEvent.LeaveZone for all cards trashed. This must be done *after* triggering effects.
+        // Tokens are included as part of the number of cards moved, despite not triggering the event.
+        return movedCards.Count();
     }
 
     /// <summary>
@@ -102,74 +140,66 @@ internal partial class MoveZoneService
     /// and the character stays on the field. A character's only card cannot be moved this way. Fires <see cref="TriggerEvent.SecurityAdded"/>
     /// once the card has moved. No interrupt window is opened yet, so effects cannot replace this move.
     /// </remarks>
-    /// <param name="gameCard">The card to place in security.</param>
-    /// <param name="index">0 is the top of the stack; a negative number or one past the end is the bottom.</param>
+    /// <param name="cardsToAdd">The card to place in security.</param>
     /// <param name="eventReason">The reason for the move. If none, the currently activating ability's reason is used.</param>
+    /// <param name="index">0 is the top of the stack; a negative number or one past the end is the bottom.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>True if the card was placed in security.</returns>
-    public async Task<bool> AddCardToSecurity(GameCard gameCard, int index, Reason eventReason, CancellationToken cancellationToken = default)
+        public async Task<int> AddToSecurity(IEnumerable<GameCard> cardsToAdd, Reason eventReason = Reason.None, int index = 0, CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
         var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
-        var securityEvent = new EventProperties
+        var compiledReason = eventReason > Reason.None ? eventReason : reason;
+        var cards = cardsToAdd.ToList();
+        var initialEvent = new EventProperties
         {
-            EventReason = eventReason > Reason.None ? eventReason : reason,
+            EventReason = compiledReason,
             ReasonAbility = reasonAbility?.AbilityIdentifier,
             ReasonPlayer = reasonPlayer,
-            TargetCards = [gameCard.GlobalId],
+            TargetCards = cards.Select(c => c.GlobalId).ToList(),
             TargetCharacters = [],
-            TargetPlayer = gameFieldRepository.GetCardController(gameCard.GlobalId),
+            TargetPlayer = null,
             TriggerEvent = TriggerEvent.SecurityAdded,
         };
 
-        // An effect that stops the card moving to security wins. Check before any state is written.
-        // TODO: Decide whether ImmuneToEffect on the card's character should also stop a move caused by an effect.
-        if (!CanCardBeAffectedByAction(gameCard, securityEvent, AppliedEffect.CannotMoveToSecurity))
+        cards = cards
+            .Where(CardCanBeRemoved)
+            .Where(c => CanCardBeAffectedByAction(c, initialEvent, AppliedEffect.CannotMoveToSecurity))
+            .ToList();
+        var filteredEvent = initialEvent with { TargetCards = cards.Select(c => c.GlobalId).ToList() };
+
+        // Trigger interruptive effects and resolve the result of the interruption.
+        var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(filteredEvent, cancellationToken);
+        if (interruptResult.CancelAction)
         {
-            return false;
+            // As the entire action was cancelled, nothing happens.
+            return 0;
         }
 
-        var character = gameCharacterRepository.GetCharacterFromCard(gameCard.GlobalId);
-        bool moved;
-        if (character is not null && character.TopCard == gameCard.GlobalId)
+        if (interruptResult.CancelledOnCards.Count > 0)
         {
-            // Taking the top card of a stack reveals the next card and the character stays on the field.
-            // A character's only card cannot leave without the character leaving, which is not what this action does.
-            if (character.DigivolutionCards.Count == 0)
-            {
-                return false;
-            }
-
-            var characterLocation = gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier) & Location.Field;
-            var removedTopCard = gameCharacterRepository.RemoveTopCard(character.CharacterIdentifier);
-            if (removedTopCard is null)
-            {
-                return false;
-            }
-
-            // The card that was the first digivolution card is now the top card of the stack.
-            var newTopCard = gameCharacterRepository.GetTopCard(character.CharacterIdentifier)
-                ?? throw new InvalidGameStateException($"Character {character.CharacterIdentifier} has no top card after its top card was removed.");
-            MoveCard(newTopCard, characterLocation | Location.TopCard);
-
-            moved = MoveCard(removedTopCard.Value, Location.Security, index);
-            resetService.ResetEventForCards([removedTopCard.Value], ResetEvent.LeaveZone);
-        }
-        else
-        {
-            moved = MoveCardBetweenZones(gameCard, Location.Security, index) is MovedStatus.Moved or MovedStatus.Token;
+            // If some cards were cancelled, then we should only move the remaining cards.
+            cards = cards.ExceptBy(interruptResult.CancelledOnCards, c => c.GlobalId).ToList();
+            filteredEvent = filteredEvent with { TargetCards = cards.Select(c => c.GlobalId).ToList() };
         }
 
-        if (!moved)
+        var movedCards = cards
+            // TODO: Make sure we can move cards to a different zone. 
+            .Select(c => (GameCard: c, MovedResult: MoveCardBetweenZones(c, Location.Security)))
+            .Where(mr => mr.MovedResult is MovedStatus.Moved or MovedStatus.Token)
+            .ToList();
+
+        // All tokens and cards have been removed from their zone.
+        cardsMovedSinceLastStackResolved.AddRange(movedCards.Select(mr => mr.GameCard.GlobalId));
+
+        var successfullyMoved = movedCards.Where(mr => mr.MovedResult is MovedStatus.Moved).ToList();
+        if (successfullyMoved.Count > 0)
         {
-            return false;
+            filteredEvent = filteredEvent with { TargetCards = successfullyMoved.Select(c => c.GameCard.GlobalId).ToList() };
+            await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent);
         }
 
-        cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
-        RefreshAppliedEffects();
-        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(securityEvent);
-        return true;
+        // Tokens are included as part of the number of cards moved, despite not triggering the event.
+        return movedCards.Count;
     }
     
     /// <summary>
@@ -212,7 +242,6 @@ internal partial class MoveZoneService
 
         var movedCards = successfullyMoved.Select(mr => mr.GameCard.GlobalId);
         cardsMovedSinceLastStackResolved.AddRange(movedCards);
-        RefreshAppliedEffects();
 
         return successfullyMoved.Count();
 
@@ -236,6 +265,21 @@ internal partial class MoveZoneService
                 eventProperties.EventReason);
             return resolvedValue is null or 0;
         });
+    }
+
+    private bool CardCanBeRemoved(GameCard gameCard)
+    {
+        var character = gameCharacterRepository.GetCharacterFromCard(gameCard.GlobalId);
+        if (character is null)
+        {
+            // As it is not attached to a character, it can be moved.
+            return true;
+        }
+
+        
+        // If the card is belonging to a character on the field, that has no digivolution cards. That card cannot be removed.
+        return gameCard.GlobalId != character.TopCard || character.DigivolutionCards.Count > 0 ||
+               gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier).HasFlag(Location.Removed);
     }
 
     /// <summary>
@@ -304,9 +348,7 @@ internal partial class MoveZoneService
     private bool MoveCard(GameCardId cardId, Location newLocation, int? securityIndex = null)
     {
         var oldLocation = gameFieldRepository.GetCardLocation(cardId);
-        var moved = securityIndex is { } index && (newLocation & ~Location.Field) == Location.Security
-            ? gameFieldRepository.MoveCardToSecurity(cardId, index)
-            : gameFieldRepository.MoveCard(cardId, newLocation);
+        var moved = gameFieldRepository.MoveCard(cardId, newLocation);
         if (!moved)
         {
             return false;

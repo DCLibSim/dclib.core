@@ -53,18 +53,8 @@ internal sealed class GameStateService : IGameStateService
             throw new InvalidGameOperationException($"Card {otherCard.GlobalId} cannot be added to {player}'s security: it is controlled by another player.");
         }
 
-        var placed = 0;
-        foreach (var gameCard in gameCards)
-        {
-            // A negative index means the bottom, so every card goes there. Otherwise the cards keep their order from the index on.
-            var cardIndex = index < 0 ? index : index + placed;
-            if (await moveZoneService.AddCardToSecurity(gameCard, cardIndex, reason, cancellationToken))
-            {
-                placed++;
-            }
-        }
-
-        return placed;
+        var allCards = cards.Select(queryCardService.GetCardById);
+        return await moveZoneService.AddToSecurity(allCards, reason, index, cancellationToken);
     }
 
     public bool PreventDeletion(GameCharacterId character) => moveZoneService.PreventDeletion(character);

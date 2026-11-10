@@ -92,15 +92,9 @@ internal partial class MoveZoneService
             .Where(cr => cr.Result)
             .Select(cr => cr.GameCardId);
         cardsMovedSinceLastStackResolved.AddRange(successfullyMovedCards);
-        RefreshAppliedEffects();
         return successfullyMovedCards.Count();
         
         // TODO: Trigger events fired from drawing cards.
-    }
-
-    private void RefreshAppliedEffects()
-    {
-        appliedEffectService.GetActiveContinuousAbilities();
     }
 
     private static Location GetZone(Location location)

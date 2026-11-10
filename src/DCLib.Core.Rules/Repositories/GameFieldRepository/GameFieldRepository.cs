@@ -135,21 +135,6 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         return true;
     }
 
-    public bool MoveCardToSecurity(GameCardId cardId, int index)
-    {
-        if (!cardControllers.TryGetValue(cardId, out var owner))
-        {
-            throw new InvalidGameStateException("Card owner not found.");
-        }
-
-        var field = playerFields[owner];
-
-        RemoveCardInternal(field, cardId, cardLocations[cardId]);
-        AddCardInternal(field, owner, cardId, Location.Security, index);
-
-        return true;
-    }
-
     public bool MoveCharacter(GameCharacterId characterId, Location newLocation)
     {
         if (!characterLocations.TryGetValue(characterId, out var oldLocation))

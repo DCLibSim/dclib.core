@@ -78,4 +78,8 @@ public enum TriggerEvent
     /// When a card is linked to a Character.
     /// </summary>
     Linked = 1 << 16,
+    /// <summary>
+    /// Card is added to the hand.
+    /// </summary>
+    ToHand = 1 << 17,
 }

@@ -25,7 +25,6 @@ internal partial class MoveZoneService
         MoveCardBetweenZones(card, location | Location.TopCard);
         cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
         resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
-        RefreshAppliedEffects();
         return character;
     }
     
@@ -170,7 +169,6 @@ internal partial class MoveZoneService
             MoveCard(card, newLocation | Location.LinkedCard);
         }
 
-        RefreshAppliedEffects();
         return result;
     }
 
@@ -237,8 +235,6 @@ internal partial class MoveZoneService
         {
             // TODO: Trigger events from sending to trash, with a reason of rule.
         }
-
-        RefreshAppliedEffects();
 
         // The top card is only cared about for the final result.
         return isToken ? MovedStatus.Token : MovedStatus.Moved;
