@@ -9,12 +9,14 @@ using AtomicActions.Move;
 using BaseQueryServices.Field;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
+using InterruptiveHandler;
 using Repositories.GameStateRepository;
 
 internal sealed class GameStateService : IGameStateService
 {
     private readonly IGameMessageService gameMessageService;
     private readonly IGameStateRepository gameStateRepository;
+    private readonly IInterruptiveHandler interruptiveHandler;
     private readonly MoveZoneService moveZoneService;
     private readonly IQueryCardService queryCardService;
     private readonly IQueryCharacterService queryCharacterService;
@@ -23,6 +25,7 @@ internal sealed class GameStateService : IGameStateService
     public GameStateService(
         IGameMessageService gameMessageService,
         IGameStateRepository gameStateRepository,
+        IInterruptiveHandler interruptiveHandler,
         MoveZoneService moveZoneService,
         IQueryCardService queryCardService,
         IQueryCharacterService queryCharacterService,
@@ -30,6 +33,7 @@ internal sealed class GameStateService : IGameStateService
     {
         this.gameMessageService = gameMessageService;
         this.gameStateRepository = gameStateRepository;
+        this.interruptiveHandler = interruptiveHandler;
         this.moveZoneService = moveZoneService;
         this.queryCardService = queryCardService;
         this.queryCharacterService = queryCharacterService;
@@ -57,7 +61,7 @@ internal sealed class GameStateService : IGameStateService
         return await moveZoneService.AddToSecurity(allCards, reason, index, cancellationToken);
     }
 
-    public bool PreventDeletion(GameCharacterId character) => moveZoneService.PreventDeletion(character);
+    public bool PreventDeletion(GameCharacterId character) => interruptiveHandler.CancelInterruptingEventForTarget(TriggerEvent.Deleted, character);
 
     public async Task<IReadOnlyList<GameCharacterId>> SelectTargetCharacter(
         Player player,
