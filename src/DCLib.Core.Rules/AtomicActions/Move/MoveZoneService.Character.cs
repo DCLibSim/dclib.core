@@ -97,6 +97,13 @@ internal partial class MoveZoneService
         }
         
         // Perform Deletion of the Character(s).
+        if (!gameCharacters.Any())
+        {
+            // No deletions have occurred.
+            // TODO: May have to re-check that the characters can be deleted.
+            return 0;
+        }
+        
         var results = gameCharacters.Select(c => (GameCharacter: c, Result: TrashCharacter(c))) 
             .Where(r => r.Result)
             .ToList();

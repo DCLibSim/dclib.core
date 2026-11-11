@@ -326,7 +326,7 @@ internal partial class MoveZoneService
             {
                 // As the MoveCharacterOutOfField method does not call this method, it is safe to simply remove the character
                 // from the game. As if a character is already removed, this is a repeated call to move the card again.
-                gameCharacterRepository.Remove(character.CharacterIdentifier);
+                gameCharacterRepository.RemoveTopCard(character.CharacterIdentifier);
             }
             else if (character.DigivolutionCards.Contains(gameCard.GlobalId))
             {
