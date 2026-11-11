@@ -430,7 +430,7 @@ public class CopiedAbilitiesShould
 
         // 4. Remove only the replacement to hand. The original copied-from card never
         // leaves the stack, so its copied ability becomes active again with its count spent.
-        Assert.Equal(1, moveZoneService.AddToHand([cardQueryService.GetCardById(replacementCardId)]));
+        Assert.Equal(1, await moveZoneService.AddToHand([cardQueryService.GetCardById(replacementCardId)]));
         appliedEffectService.GetActiveContinuousAbilities();
 
         var reactivatedGrant = queryAbilityService.GetAbilitiesRegisteredToHandler(characterId)
@@ -545,13 +545,13 @@ public class CopiedAbilitiesShould
         Assert.NotEqual(originalFieldId, copiedFromCard.FieldId);
         appliedEffectService.GetActiveContinuousAbilities();
 
-        Assert.Equal(1, moveZoneService.AddToHand([copiedFromCard]));
+        Assert.Equal(1, await moveZoneService.AddToHand([copiedFromCard]));
         var handFieldId = copiedFromCard.FieldId;
         Assert.NotEqual(originalFieldId, handFieldId);
         Assert.True(moveZoneService.DigivolveCharacter(characterRepository.Get(characterId)!, copiedFromCard));
         Assert.NotEqual(handFieldId, copiedFromCard.FieldId);
         var copySourceCard = cardQueryService.GetCardById(sourceTopCardId);
-        Assert.Equal(1, moveZoneService.AddToHand([copySourceCard]));
+        Assert.Equal(1, await moveZoneService.AddToHand([copySourceCard]));
         Assert.True(moveZoneService.DigivolveCharacter(characterRepository.Get(characterId)!, copySourceCard));
         Assert.Equal(sourceTopCardId, characterRepository.Get(characterId)!.TopCard);
         Assert.Equal(copiedFromCardId, Assert.Single(characterRepository.Get(characterId)!.DigivolutionCards));

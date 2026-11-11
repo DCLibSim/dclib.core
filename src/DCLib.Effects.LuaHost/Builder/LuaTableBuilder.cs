@@ -67,6 +67,31 @@ internal sealed class LuaTableBuilder<TLuaState> where TLuaState : ILuaState<TLu
         return this;
     }
 
+    /// <summary>
+    /// Adds an asynchronous function that will be created and registered when the Lua state is built.
+    /// A script calls it like any other function and is suspended until it completes.
+    /// </summary>
+    /// <typeparam name="TFunction">The function implementation type.</typeparam>
+    /// <typeparam name="TRequest">The decoded request type.</typeparam>
+    /// <param name="name">The Lua function name.</param>
+    /// <returns>This table builder.</returns>
+    public LuaTableBuilder<TLuaState> CreateAsyncFunction<TFunction, TRequest>(string name)
+        where TFunction : class, IAsyncLuaFunction<TRequest>
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        functionRegistrations.Add((state, table) =>
+        {
+            var function = serviceProvider.GetRequiredService<TFunction>();
+            table[name] = state.CreateFunction(async (luaState, args, cancellationToken) =>
+            {
+                luaState.Push(await function.HandleAsync(function.Decode(args), cancellationToken));
+                return 1;
+            });
+        });
+
+        return this;
+    }
+
     internal void Register(TLuaState state)
     {
         var table = state.CreateTable();

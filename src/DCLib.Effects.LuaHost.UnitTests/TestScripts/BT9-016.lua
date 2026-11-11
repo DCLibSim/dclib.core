@@ -69,13 +69,13 @@ function s.activation_condition(self, player, tgcd, tgch, tgplayer, reasonAbilit
     return digivolutioncards:IsExists(s.is_wargreymon_orxantibody, 1, nil)
 end
 
-function s.less_than_dp(card, dp)
-    return card:GetDP() <= dp
+function s.less_than_dp(character, dp)
+    return character:GetDP() <= dp
 end
 
 function s.deletedigimon_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reasonPlayer)
     local handler=self:GetHandler()
-    local digivolutioncards = handler:GetDP()
-    local target = Game.SelectTarget(player, s.less_than_dp, player, LOCATION_BATTLE_AREA, LOCATION_BATTLE_AREA, 1, 1, nil)
+    local handlerDP = handler:GetDP()
+    local target = Game.SelectMatchingCharacter(player, s.less_than_dp, player, LOCATION_BATTLE_AREA, LOCATION_BATTLE_AREA, 1, 1, nil, handlerDP)
     Game.Delete(target, REASON_EFFECT)
 end

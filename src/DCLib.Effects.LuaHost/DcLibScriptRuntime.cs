@@ -7,6 +7,7 @@ using DCLib.Core.Rules.Abstractions.Models;
 using Functions.Ability;
 using Functions.Card;
 using Functions.Character;
+using Functions.Game;
 using Functions.Group;
 using Microsoft.Extensions.DependencyInjection;
 using NuLua;
@@ -133,5 +134,6 @@ internal sealed class DcLibScriptRuntime : IDisposable
         luaStateBuilder.RegisterAbilityTable();
         luaStateBuilder.RegisterCardTable();
         luaStateBuilder.RegisterCharacterTable();
+        luaStateBuilder.RegisterGameTable();
     }
 }

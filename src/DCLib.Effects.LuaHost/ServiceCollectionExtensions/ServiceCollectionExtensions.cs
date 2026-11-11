@@ -5,6 +5,7 @@ using Converters;
 using Functions.Ability;
 using Functions.Card;
 using Functions.Character;
+using Functions.Game;
 using Functions.Group;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -19,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddLuaAbilityFunctions();
         services.AddLuaCardFunctions();
         services.AddLuaCharacterFunctions();
+        services.AddLuaGameFunctions();
         services.AddLuaGroupFunctions();
         services.AddLuaConverters();
 

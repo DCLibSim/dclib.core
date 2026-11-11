@@ -36,7 +36,7 @@ internal interface IQueryCardService
     /// </summary>
     /// <param name="card">The card we need to retrieve the card name storage for.</param>
     /// <returns>The index of the card name.</returns>
-    public int? GetCardName(GameCard card);
+    public int[] GetCardNames(GameCard card);
     
     /// <summary>
     /// Gets the card's set identifier.
