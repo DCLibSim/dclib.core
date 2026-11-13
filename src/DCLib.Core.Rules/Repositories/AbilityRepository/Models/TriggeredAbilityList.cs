@@ -107,6 +107,13 @@ internal sealed class TriggeredAbilityList : ICollection<RegisteredAbility>
             return abilities.Remove(ability);
         }
 
+        if (ability.Event >= TriggerEvent.Custom)
+        {
+            var removeFromEvents = abilitiesByEvent[ability.Event].Remove(ability);
+            var removedFromAll = abilities.Remove(ability);
+            return removedFromAll || removeFromEvents;
+        }
+
         var result = abilities.Remove(ability);
 
         var triggerEvents = ability.GetEventsForAbility();
