@@ -25,7 +25,7 @@ internal sealed class TriggeredAbilityList : ICollection<RegisteredAbility>
 
     public bool IsReadOnly => false;
 
-    public IEnumerable<RegisteredAbility> this[TriggerEvent triggerEvent] => abilitiesByEvent[triggerEvent];
+    public IEnumerable<RegisteredAbility> this[TriggerEvent triggerEvent] => abilitiesByEvent.GetValueOrDefault(triggerEvent, []);
 
     public void Add(RegisteredAbility item)
     {
@@ -69,11 +69,29 @@ internal sealed class TriggeredAbilityList : ICollection<RegisteredAbility>
 
     private void AddToList(RegisteredAbility ability)
     {
-        // Don't add the ability if it does not have a trigger event.
-        // As it won't ever be usable.
-        if (ability.Event == TriggerEvent.None)
+        switch (ability.Event)
         {
-            return;
+            // Don't add the ability if it does not have a trigger event.
+            // As it won't ever be usable.
+            case TriggerEvent.None:
+                return;
+            case >= TriggerEvent.Custom:
+                {
+                    // Add to full list
+                    abilities.Add(ability);
+                    
+                    // Add to event map
+                    if (abilitiesByEvent.TryGetValue(ability.Event, out var list))
+                    {
+                        list.Add(ability);
+                    }
+                    else
+                    {
+                        abilitiesByEvent[ability.Event] = [ability];
+                    }
+
+                    return;
+                }
         }
 
         abilities.Add(ability);
@@ -87,10 +105,17 @@ internal sealed class TriggeredAbilityList : ICollection<RegisteredAbility>
 
     private bool RemoveFromList(RegisteredAbility ability)
     {
-        // No events to loop over, so simply attempt to remove it from the list.
-        if (ability.Event == TriggerEvent.None)
+        switch (ability.Event)
         {
-            return abilities.Remove(ability);
+            // No events to loop over, so simply attempt to remove it from the list.
+            case TriggerEvent.None:
+                return abilities.Remove(ability);
+            case >= TriggerEvent.Custom:
+                {
+                    var removedFromEvents = abilitiesByEvent.TryGetValue(ability.Event, out var list) && list.Remove(ability);
+                    var removedFromAll = abilities.Remove(ability);
+                    return removedFromAll || removedFromEvents;
+                }
         }
 
         var result = abilities.Remove(ability);

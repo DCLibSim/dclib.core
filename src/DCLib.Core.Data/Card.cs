@@ -1,6 +1,7 @@
 ﻿namespace DCLib.Core.Data;
 
 using DCLib.Core.Data.Types;
+using IdEncoder;
 
 /// <summary>
 /// Represents a card's data and information.
@@ -11,7 +12,14 @@ public sealed class Card
     /// The Set Number of the card, and identifier for the card's data.
     /// </summary>
     public required string SetId { get; init; }
-    
+
+    /// <summary>
+    /// For the purposes of tracking card group once per turn restrictions,
+    /// custom trigger events, and custom applied effects. We should make sure
+    /// that a set identifier's id is usable as an integer. 
+    /// </summary>
+    public int SetIdInteger => CardIdEncoder.GetLuaId(SetId);
+
     /// <summary>
     /// The type of the card, some cards can have multiple card types
     /// during a game.
