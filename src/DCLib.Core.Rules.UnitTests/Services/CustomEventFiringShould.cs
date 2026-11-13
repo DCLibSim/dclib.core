@@ -177,6 +177,14 @@ public sealed class CustomEventFiringShould
             TargetCharacters = [target],
         });
         stack.AddTriggerClusterToAbilityStack();
-        await setup.PuzzleHandler.HandleAsync();
+
+        // PuzzleHandler.HandleAsync activates ONE pending triggered ability per call, so keep going until none are left.
+        // Stop there rather than call it once more, as the next pass would ask the turn player for a main phase action.
+        var guard = 0;
+        while (stack.GetTriggeredAbilitiesToActivate().Abilities.Any())
+        {
+            Assert.True(++guard < 20, "Triggered abilities did not drain.");
+            await setup.PuzzleHandler.HandleAsync();
+        }
     }
 }
