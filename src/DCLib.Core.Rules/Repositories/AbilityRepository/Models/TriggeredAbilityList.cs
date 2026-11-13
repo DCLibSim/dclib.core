@@ -77,6 +77,10 @@ internal sealed class TriggeredAbilityList : ICollection<RegisteredAbility>
                 return;
             case >= TriggerEvent.Custom:
                 {
+                    // Add to full list
+                    abilities.Add(ability);
+                    
+                    // Add to event map
                     if (abilitiesByEvent.TryGetValue(ability.Event, out var list))
                     {
                         list.Add(ability);
@@ -101,17 +105,17 @@ internal sealed class TriggeredAbilityList : ICollection<RegisteredAbility>
 
     private bool RemoveFromList(RegisteredAbility ability)
     {
-        // No events to loop over, so simply attempt to remove it from the list.
-        if (ability.Event == TriggerEvent.None)
+        switch (ability.Event)
         {
-            return abilities.Remove(ability);
-        }
-
-        if (ability.Event >= TriggerEvent.Custom)
-        {
-            var removeFromEvents = abilitiesByEvent[ability.Event].Remove(ability);
-            var removedFromAll = abilities.Remove(ability);
-            return removedFromAll || removeFromEvents;
+            // No events to loop over, so simply attempt to remove it from the list.
+            case TriggerEvent.None:
+                return abilities.Remove(ability);
+            case >= TriggerEvent.Custom:
+                {
+                    var removeFromEvents = abilitiesByEvent[ability.Event].Remove(ability);
+                    var removedFromAll = abilities.Remove(ability);
+                    return removedFromAll || removeFromEvents;
+                }
         }
 
         var result = abilities.Remove(ability);
