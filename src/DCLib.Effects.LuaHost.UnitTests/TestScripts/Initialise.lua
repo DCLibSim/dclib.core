@@ -61,6 +61,13 @@ TRIGGER_DELETE          = 0x4
 TRIGGER_SECURITYREMOVED = 0x10 
 TRIGGER_ENDOFATTACK     = 0x8000
 
+-- Custom values. The engine treats any TriggerEvent with the top bit set as one opaque custom event, and any
+-- applied effect at or above CUSTOM_EFFECT as one opaque custom effect. It never interprets the rest of the value,
+-- and collisions between scripts are the script author's responsibility.
+-- Lua integers are 64-bit, so 0x8000000000000000 is math.mininteger. That is intended: the engine reads it as unsigned.
+CUSTOM_TRIGGER          = 0x8000000000000000
+CUSTOM_EFFECT           = 1 << 24
+
 Digivolve = {}
 Digivolve.Register = function(spec)
     local function requirements(self, _, character)
