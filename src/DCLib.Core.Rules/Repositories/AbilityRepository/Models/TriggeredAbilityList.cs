@@ -90,6 +90,8 @@ internal sealed class TriggeredAbilityList : ICollection<RegisteredAbility>
                 }
         }
 
+        abilities.Add(ability);
+
         var triggerEvents = ability.GetEventsForAbility();
         foreach (var triggerEvent in triggerEvents)
         {
