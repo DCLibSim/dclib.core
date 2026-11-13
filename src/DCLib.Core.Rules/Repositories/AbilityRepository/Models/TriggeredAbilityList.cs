@@ -25,7 +25,7 @@ internal sealed class TriggeredAbilityList : ICollection<RegisteredAbility>
 
     public bool IsReadOnly => false;
 
-    public IEnumerable<RegisteredAbility> this[TriggerEvent triggerEvent] => abilitiesByEvent[triggerEvent];
+    public IEnumerable<RegisteredAbility> this[TriggerEvent triggerEvent] => abilitiesByEvent.GetValueOrDefault(triggerEvent, []);
 
     public void Add(RegisteredAbility item)
     {
@@ -69,14 +69,26 @@ internal sealed class TriggeredAbilityList : ICollection<RegisteredAbility>
 
     private void AddToList(RegisteredAbility ability)
     {
-        // Don't add the ability if it does not have a trigger event.
-        // As it won't ever be usable.
-        if (ability.Event == TriggerEvent.None)
+        switch (ability.Event)
         {
-            return;
-        }
+            // Don't add the ability if it does not have a trigger event.
+            // As it won't ever be usable.
+            case TriggerEvent.None:
+                return;
+            case >= TriggerEvent.Custom:
+                {
+                    if (abilitiesByEvent.TryGetValue(ability.Event, out var list))
+                    {
+                        list.Add(ability);
+                    }
+                    else
+                    {
+                        abilitiesByEvent[ability.Event] = [ability];
+                    }
 
-        abilities.Add(ability);
+                    return;
+                }
+        }
 
         var triggerEvents = ability.GetEventsForAbility();
         foreach (var triggerEvent in triggerEvents)

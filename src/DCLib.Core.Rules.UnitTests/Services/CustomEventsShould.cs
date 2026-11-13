@@ -35,7 +35,7 @@ using NSubstitute;
 public sealed class CustomEventsShould
 {
     // TODO: replace with the engine's constant once it exists.
-    private const int CustomStart = 1 << 24;
+    private const ulong CustomStart = (ulong) TriggerEvent.Custom;
 
     private static readonly TriggerEvent CustomA = (TriggerEvent)(CustomStart + 1);
     private static readonly TriggerEvent CustomB = (TriggerEvent)(CustomStart + 2);

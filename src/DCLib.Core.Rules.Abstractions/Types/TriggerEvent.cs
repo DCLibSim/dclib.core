@@ -4,7 +4,7 @@ namespace DCLib.Core.Rules.Abstractions.Types;
 /// Denotes when a triggered or immediate ability is triggered.
 /// </summary>
 [Flags]
-public enum TriggerEvent
+public enum TriggerEvent : ulong
 {
     /// <summary>
     /// An unknown trigger event, should not be used.
@@ -82,4 +82,8 @@ public enum TriggerEvent
     /// Card is added to the hand.
     /// </summary>
     ToHand = 1 << 17,
+    /// <summary>
+    /// Custom trigger event that is associated with a card's identifier instead.
+    /// </summary>
+    Custom = 1UL << 63,
 }
