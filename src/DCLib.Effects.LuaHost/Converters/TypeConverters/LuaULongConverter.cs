@@ -11,6 +11,6 @@ internal sealed class LuaULongConverter : ILuaConverter<ulong>
 
     private ulong Read(LuaValue value) =>
         value.Type is LuaValueType.Number
-            ? ulong.Parse(value.ToString())
+            ? ulong.Parse(value.ToString()) // NuLua converts numbers into a double or float first, making us lose precision on conversion to longs.
             : throw new InvalidLuaDataTypeException<ulong>(value);
 }
