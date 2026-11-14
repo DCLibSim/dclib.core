@@ -480,7 +480,7 @@ internal static class LuaGame
     /// </summary>
     public sealed class RaiseEventFunction : IAsyncLuaFunction<RaiseEventFunction.Request>
     {
-        private readonly ILuaConverter<TriggerEvent> triggerConverter;
+        private readonly ILuaConverter<ulong> ulongConverter;
         private readonly ILuaConverter<int> intConverter;
         private readonly ILuaConverter<GameCardId> cardConverter;
         private readonly ILuaConverter<IReadOnlyList<GameCardId>> cardGroupConverter;
@@ -499,7 +499,7 @@ internal static class LuaGame
             Player? ReasonPlayer);
 
         public RaiseEventFunction(
-            ILuaConverter<TriggerEvent> triggerConverter,
+            ILuaConverter<ulong> ulongConverter,
             ILuaConverter<int> intConverter,
             ILuaConverter<GameCardId> cardConverter,
             ILuaConverter<IReadOnlyList<GameCardId>> cardGroupConverter,
@@ -508,7 +508,7 @@ internal static class LuaGame
             ILuaConverter<AbilityId> abilityConverter,
             IGameStateService gameStateService)
         {
-            this.triggerConverter = triggerConverter;
+            this.ulongConverter = ulongConverter;
             this.intConverter = intConverter;
             this.cardConverter = cardConverter;
             this.cardGroupConverter = cardGroupConverter;
@@ -519,7 +519,7 @@ internal static class LuaGame
         }
 
         public Request Decode(LuaFuncArguments args) => new(
-            triggerConverter.ConvertToEngine(Arg(args, 0)),
+            (TriggerEvent) ulongConverter.ConvertToEngine(Arg(args, 0)),
             (Reason) intConverter.ConvertToEngine(Arg(args, 1)),
             ReadTargets(Arg(args, 2), cardConverter, cardGroupConverter),
             ReadTargets(Arg(args, 3), characterConverter, characterGroupConverter),

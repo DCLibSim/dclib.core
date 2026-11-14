@@ -17,16 +17,18 @@ using Xunit;
 /// <remarks>
 /// Developer requirements (agreed 2026-11-13, "test behaviour"):
 /// <list type="bullet">
-/// <item><description>A script registers a triggered ability with <c>trigger = CUSTOM_TRIGGER | id</c>, and another ability raises that event with
-/// <c>Game.RaiseEvent(trigger, reason, targetCard, targetCharacter)</c>. The ability reacts, and is offered to its controller because it is optional.</description></item>
+/// <item><description>A script registers a triggered ability with <c>trigger = CUSTOM_TRIGGER + id</c>, and another ability raises that event with
+/// <c>Game.RaiseEvent(trigger, reason, targetCards, targetCharacters, targetPlayer, reasonAbility, reasonPlayer)</c>. The ability reacts, and is offered to its controller because it is optional.</description></item>
 /// <item><description>"Trigger only for this card specifically": an event aimed at a card triggers abilities on that card, and not on others,
 /// unless the other ability has the Field modifier.</description></item>
 /// <item><description>An event raised with no target triggers only Field abilities.</description></item>
 /// <item><description>A different custom id never reacts.</description></item>
 /// <item><description>A trigger that is not a whole number in range is rejected when the script registers it.</description></item>
 /// </list>
-/// These are written before the code exists and are expected to fail until it does. They need: a 64-bit <c>trigger</c> converter, a new
-/// <c>Game.RaiseEvent</c> binding that raises the event (adds triggered abilities to the cluster and queues it), and the Lua constant
+/// These are written before the code exists and are expected to fail until it does. NuLua cannot read a Lua number as a 64-bit integer, so a script passes an
+/// ordinary int at or above <c>CUSTOM_TRIGGER</c> (a Lua-safe int; applied effects have their own <c>CUSTOM_EFFECT</c> start), and the host turns it into <c>TriggerEvent.Custom | value</c>.
+/// They need: that conversion for the <c>trigger</c> field, a new
+/// <c>Game.RaiseEvent</c> binding that takes the <c>EventProperties</c> fields as positional arguments (the last five optional) and raises the event (adds triggered abilities to the cluster), and the Lua constant
 /// <c>CUSTOM_TRIGGER</c> from the supplied <c>TestScripts/Initialise.lua</c>.
 /// ASSUMED (not verified): that a manual ability only needs <c>type</c>, <c>location</c> and <c>operation</c> to register and to appear as a
 /// <see cref="ManualAbilityAction"/>; that the engine asks <c>ChooseYesNo</c> when an optional triggered ability is offered, as in the Tai tests;
@@ -36,8 +38,8 @@ public sealed class LuaCustomEventsShould
 {
     private const string RaiserNumber = "CT-001";
     private const string BystanderNumber = "CT-002";
-    private const string Watched = "CUSTOM_TRIGGER | 42";
-    private const string OtherId = "CUSTOM_TRIGGER | 43";
+    private const string Watched = "CUSTOM_TRIGGER + 42";
+    private const string OtherId = "CUSTOM_TRIGGER + 43";
 
     [Fact]
     public async Task OfferAnAbilityWhoseCardTheEventIsAimedAt()
@@ -104,10 +106,19 @@ public sealed class LuaCustomEventsShould
     [Fact]
     public async Task NotMistakeACustomIdForABuiltInEvent()
     {
-        // 0x4 is TRIGGER_DELETE. A custom id whose low bits equal it must not wake an ability on the built-in event.
+        // 0x4 is TRIGGER_DELETE. A custom value that contains it must not wake an ability on the built-in event.
         var offers = await Run(
-            raiser: Raise("CUSTOM_TRIGGER | TRIGGER_DELETE", aim: "card") + Watch("TRIGGER_DELETE", field: true),
+            raiser: Raise("CUSTOM_TRIGGER + TRIGGER_DELETE", aim: "card") + Watch("TRIGGER_DELETE", field: true),
             bystander: null);
+
+        Assert.Equal(0, offers);
+    }
+
+    [Fact]
+    public async Task NotRejectAValidRaisedTrigger()
+    {
+        // Control for the theory below: the same call with a valid value must not throw.
+        var offers = await Run(raiser: Raise(Watched, aim: "card"), bystander: null);
 
         Assert.Equal(0, offers);
     }
@@ -115,27 +126,33 @@ public sealed class LuaCustomEventsShould
     [Theory]
     [InlineData("'delete'")]            // not a number
     [InlineData("true")]
-    [InlineData("2.0^70")]              // a float far outside the 64-bit range
+    [InlineData("2.0^70")]              // far outside the int range
     [InlineData("1.5")]                 // not a whole number
-    public async Task RejectATriggerThatIsNotAWholeNumberInRange(string trigger)
+    [InlineData("-1")]                  // negative
+    public async Task RejectARaisedTriggerThatIsNotAWholeNumberInRange(string trigger)
     {
-        await Assert.ThrowsAnyAsync<Exception>(() => Run(raiser: Watch(trigger, field: true), bystander: null));
+        // Game.RaiseEvent is an async function, so its argument errors come back as ordinary exceptions. (Ability.Register is a synchronous
+        // callback, where the same error would abort the process, so the rejection is tested here instead.)
+        var exception = await Record.ExceptionAsync(() => Run(raiser: Raise(trigger, aim: "card"), bystander: null));
+
+        Assert.NotNull(exception);
+        Assert.Contains("InvalidLuaDataTypeException", exception.GetType().Name);
     }
 
-    /// <summary>A manual ability on the card that raises <paramref name="trigger"/> aimed at <c>aim</c>: the card itself, or nil for no target.</summary>
+    /// <summary>A manual ability on the card that raises <paramref name="trigger"/> aimed at the card itself ("card") or at nothing ("nil").</summary>
     private static string Raise(string trigger, string aim) => $$"""
-                                                                     Ability.Register({
-                                                                         source = card,
-                                                                         handler = card,
-                                                                         type = ABILITY_TYPE_MANUAL,
-                                                                         modifier = ABILITY_MODIFIER_CHARACTER,
-                                                                         location = LOCATION_BATTLE_AREA,
-                                                                         operation = function(self, player)
-                                                                             Game.RaiseEvent({{trigger}}, REASON_EFFECT, {{aim}}, nil)
-                                                                         end
-                                                                     })
+            Ability.Register({
+                source = card,
+                handler = card,
+                type = ABILITY_TYPE_MANUAL,
+                modifier = ABILITY_MODIFIER_CHARACTER,
+                location = LOCATION_BATTLE_AREA,
+                operation = function(self, player)
+                    Game.RaiseEvent({{trigger}}, REASON_EFFECT, {{aim}})
+                end
+            })
 
-                                                                 """;
+        """;
 
     /// <summary>An optional triggered ability, on the card's own handler, that is offered when <paramref name="trigger"/> is raised.</summary>
     private static string Watch(string trigger, bool field) => $$"""
