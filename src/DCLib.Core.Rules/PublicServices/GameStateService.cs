@@ -1,7 +1,9 @@
 namespace DCLib.Core.Rules.PublicServices;
 
+using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Exceptions;
 using Abstractions.Models;
+using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService;
 using Abstractions.Services.GameStateService;
 using Abstractions.Types;
@@ -21,6 +23,7 @@ internal sealed class GameStateService : IGameStateService
     private readonly IQueryCardService queryCardService;
     private readonly IQueryCharacterService queryCharacterService;
     private readonly IQueryFieldService queryFieldService;
+    private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public GameStateService(
         IGameMessageService gameMessageService,
@@ -29,7 +32,8 @@ internal sealed class GameStateService : IGameStateService
         MoveZoneService moveZoneService,
         IQueryCardService queryCardService,
         IQueryCharacterService queryCharacterService,
-        IQueryFieldService queryFieldService)
+        IQueryFieldService queryFieldService,
+        ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.gameMessageService = gameMessageService;
         this.gameStateRepository = gameStateRepository;
@@ -38,6 +42,7 @@ internal sealed class GameStateService : IGameStateService
         this.queryCardService = queryCardService;
         this.queryCharacterService = queryCharacterService;
         this.queryFieldService = queryFieldService;
+        this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
     public Task<int> DeleteCharacters(IEnumerable<GameCharacterId> characters, Reason reason, CancellationToken cancellationToken = default)
@@ -190,4 +195,10 @@ internal sealed class GameStateService : IGameStateService
     }
 
     public TurnPhase GetTurnPhase() => gameStateRepository.GetTurnPhase();
+
+    public Task RaiseEvent(EventProperties eventProperties, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(eventProperties?.TriggerEvent);
+        return triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(eventProperties);
+    }
 }

@@ -12,7 +12,8 @@ internal sealed class LuaConditionFuncConverter(
     ILuaConverter<AbilityId> abilityIdConverter,
     ILuaConverter<IReadOnlyList<GameCardId>> cardIdGroupConverter,
     ILuaConverter<IReadOnlyList<GameCharacterId>> characterIdGroupConverter,
-    ILuaConverter<int> intConverter) : ILuaConverter<ConditionFunc>
+    ILuaConverter<int> intConverter,
+    ILuaConverter<ulong> ulongConverter) : ILuaConverter<ConditionFunc>
 {
     public ConditionFunc ConvertToEngine(LuaValue source)
     {
@@ -30,7 +31,7 @@ internal sealed class LuaConditionFuncConverter(
                 cardIdGroupConverter.ConvertToScript(cards.ToList().AsReadOnly()),
                 characterIdGroupConverter.ConvertToScript(characters.ToList().AsReadOnly()),
                 OptionalPlayer(targetPlayer),
-                trigger is { } triggerEvent ? intConverter.ConvertToScript((int)triggerEvent) : LuaValue.Nil,
+                trigger is { } triggerEvent ? ulongConverter.ConvertToScript((ulong)triggerEvent) : LuaValue.Nil,
                 reasonAbility is { } reason ? abilityIdConverter.ConvertToScript(reason) : LuaValue.Nil,
                 OptionalPlayer(reasonPlayer));
 

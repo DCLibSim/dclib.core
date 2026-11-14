@@ -124,17 +124,18 @@ public sealed class LuaCustomEventsShould
 
     /// <summary>A manual ability on the card that raises <paramref name="trigger"/> aimed at <c>aim</c>: the card itself, or nil for no target.</summary>
     private static string Raise(string trigger, string aim) => $$"""
-            Ability.Register({
-                source = card,
-                handler = card,
-                type = ABILITY_TYPE_MANUAL,
-                location = LOCATION_BATTLE_AREA,
-                operation = function(self, player)
-                    Game.RaiseEvent({{trigger}}, REASON_EFFECT, {{aim}}, nil)
-                end
-            })
+                                                                     Ability.Register({
+                                                                         source = card,
+                                                                         handler = card,
+                                                                         type = ABILITY_TYPE_MANUAL,
+                                                                         modifier = ABILITY_MODIFIER_CHARACTER,
+                                                                         location = LOCATION_BATTLE_AREA,
+                                                                         operation = function(self, player)
+                                                                             Game.RaiseEvent({{trigger}}, REASON_EFFECT, {{aim}}, nil)
+                                                                         end
+                                                                     })
 
-        """;
+                                                                 """;
 
     /// <summary>An optional triggered ability, on the card's own handler, that is offered when <paramref name="trigger"/> is raised.</summary>
     private static string Watch(string trigger, bool field) => $$"""
