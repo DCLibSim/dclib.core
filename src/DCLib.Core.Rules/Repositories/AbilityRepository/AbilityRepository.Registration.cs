@@ -147,7 +147,7 @@ internal partial class AbilityRepository
         
         foreach (var resetEvent in ability.GetResetEventsForAbility())
         {
-            abilitiesToReset[resetEvent].Add(ability.AbilityIdentifier);
+            ResetList(resetEvent).Add(ability.AbilityIdentifier);
         }
         
         if (ability.ResetInformation.Countdown > 0 && !abilityResetCountdown.TryAdd(ability.AbilityIdentifier, ability.ResetInformation.Countdown))
@@ -195,12 +195,12 @@ internal partial class AbilityRepository
 
     public IEnumerable<RegisteredAbility> ResetAbilities(ResetEvent resetEvent)
     {
-        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetEvent & ev) > 0);
+        var resetEvents = resetEvent.Split();
         var resetList = new List<RegisteredAbility>();
         foreach (var singleResetEvent in resetEvents)
         {
             // Clone the list.
-            var resetListIds = abilitiesToReset[singleResetEvent].Where(ReduceResetCountdown).ToList();
+            var resetListIds = ResetList(singleResetEvent).Where(ReduceResetCountdown).ToList();
             if (resetListIds.Count == 0)
             {
                 continue;
@@ -216,12 +216,12 @@ internal partial class AbilityRepository
 
     public IEnumerable<RegisteredAbility> ResetAbilitiesForHandlers(IEnumerable<AbilityHandler> handlers, ResetEvent resetEvent)
     {
-        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetEvent & ev) > 0);
+        var resetEvents = resetEvent.Split();
         var resetList = new List<RegisteredAbility>();
         foreach (var singleResetEvent in resetEvents)
         {
             // Clone the list.
-            var resetListIds = abilitiesToReset[singleResetEvent]
+            var resetListIds = ResetList(singleResetEvent)
                 .Where(IsHandlerToReset)
                 .Where(ReduceResetCountdown)
                 .ToList();
@@ -255,7 +255,7 @@ internal partial class AbilityRepository
             // Remove the ability from all of its registered reset events.
             foreach (var resetEvent in ability.GetResetEventsForAbility())
             {
-                abilitiesToReset[resetEvent].Remove(ability.AbilityIdentifier);
+                ResetList(resetEvent).Remove(ability.AbilityIdentifier);
             }
         }
 

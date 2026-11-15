@@ -198,7 +198,6 @@ public class Ability
     /// <returns>A list of reset events that this ability's reset event comprises.</returns>
     public IEnumerable<ResetEvent> GetResetEventsForAbility()
     {
-        var values = Enum.GetValues<ResetEvent>();
-        return values.Where(ev => (this.ResetInformation.ResetEvent & ev) > 0);
+        return this.ResetInformation.ResetEvent.Split();
     }
 }

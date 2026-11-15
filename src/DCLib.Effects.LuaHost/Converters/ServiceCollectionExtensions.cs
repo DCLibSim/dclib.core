@@ -1,6 +1,5 @@
 namespace DCLib.Effects.LuaHost.Converters;
 
-using Builder;
 using Core.Rules.Abstractions.Delegates;
 using Core.Rules.Abstractions.Models;
 using Core.Rules.Abstractions.Services.AbilityService.Models;
@@ -46,6 +45,7 @@ internal static class ServiceCollectionExtensions
                 serviceProvider.GetRequiredService<LuaIdFactory>()));
         services.TryAddScoped<ILuaConverter<IReadOnlyList<GameCardId>>, LuaGroupConverter<GameCardId>>();
         services.TryAddScoped<ILuaConverter<IReadOnlyList<GameCharacterId>>, LuaGroupConverter<GameCharacterId>>();
+        services.TryAddScoped<ILuaConverter<IReadOnlyList<AbilityId>>, LuaGroupConverter<AbilityId>>();
         services.TryAddScoped<ILuaConverter<AbilityHandler>, LuaAbilityHandlerConverter>();
         services.TryAddScoped<ILuaConverter<ConditionFunc>, LuaConditionFuncConverter>();
         services.TryAddScoped<ILuaConverter<OperationFunc>, LuaOperationFuncConverter>();

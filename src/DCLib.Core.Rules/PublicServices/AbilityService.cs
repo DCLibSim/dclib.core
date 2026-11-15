@@ -38,6 +38,32 @@ internal sealed class AbilityService : IAbilityService
         );
     }
 
+    public AbilityKeyword GetKeyword(AbilityId abilityId) => (AbilityKeyword) abilityRepository.GetCategoryKeywordAbility(abilityId);
+
+    public void SetKeyword(AbilityId abilityId, AbilityKeyword keyword) =>
+        abilityRepository.SetCategoryKeywordAbility(abilityId, (uint) keyword);
+
+    public EffectKeyword GetKeywordAction(AbilityId abilityId) => (EffectKeyword) abilityRepository.GetCategoryKeywordEffect(abilityId);
+
+    public void SetKeywordAction(AbilityId abilityId, EffectKeyword keywordAction) =>
+        abilityRepository.SetCategoryKeywordEffect(abilityId, (uint) keywordAction);
+
+    public bool IsKeyword(AbilityId abilityId, AbilityKeyword keyword) =>
+        queryAbilityService.IsKeyword(queryAbilityService.GetAbilityById(abilityId), keyword);
+
+    public bool HasKeywordAction(AbilityId abilityId, EffectKeyword keywordAction) =>
+        queryAbilityService.HasKeywordAction(queryAbilityService.GetAbilityById(abilityId), keywordAction);
+
+    public IReadOnlyList<AbilityId> GetAbilitiesForCharacterWithKeyword(GameCharacterId character, AbilityKeyword keyword) =>
+        queryAbilityService.GetAbilitiesForCharacterWithKeyword(character, keyword)
+            .Select(ability => ability.AbilityIdentifier)
+            .ToList();
+
+    public IReadOnlyList<AbilityId> GetAbilitiesForCharacterWithKeywordAction(GameCharacterId character, EffectKeyword keywordAction) =>
+        queryAbilityService.GetAbilitiesForCharacterWithKeywordAction(character, keywordAction)
+            .Select(ability => ability.AbilityIdentifier)
+            .ToList();
+
     public AbilityTypeModifier GetAbilityTypeModifier(AbilityId abilityId) => abilityRepository.GetAbilityTypeModifier(abilityId);
     
     public AbilityHandler? GetHandler(AbilityId abilityId) =>

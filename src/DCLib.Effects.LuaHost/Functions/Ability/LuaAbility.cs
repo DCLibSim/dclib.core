@@ -19,7 +19,9 @@ internal static partial class LuaAbility
         ArgumentNullException.ThrowIfNull(builder);
         builder.CreateTable("Ability")
             .CreateFunction<RegisterAbilityFunction, RegisterAbilityFunction.Request>("Register")
-            .CreateFunction<GetHandlerFunction, GetHandlerFunction.Request>("GetHandler");
+            .CreateFunction<GetHandlerFunction, GetHandlerFunction.Request>("GetHandler")
+            .CreateFunction<IsKeywordFunction, IsKeywordFunction.Request>("IsKeyword")
+            .CreateFunction<HasKeywordActionFunction, HasKeywordActionFunction.Request>("HasKeywordAction");
         return builder;
     }
 
@@ -72,7 +74,9 @@ internal static partial class LuaAbility
             [LuaTableField("condition", Required = false)] ConditionFunc? Condition,
             [LuaTableField("operation", Required = false)] OperationFunc? Operation,
             [LuaTableField("range", Required = false)] TargetRange? TargetRange,
-            [LuaTableField("reset", typeof(ILuaConverter<int>), Required = false)] ResetEvent? Reset);
+            [LuaTableField("reset", typeof(ILuaConverter<int>), Required = false)] ResetEvent? Reset,
+            [LuaTableField("keyword", typeof(ILuaConverter<int>), Required = false)] AbilityKeyword? Keyword,
+            [LuaTableField("keyword_action", typeof(ILuaConverter<int>), Required = false)] EffectKeyword? KeywordAction);
         
         public record Request(RegisterAbilityTable Table);
 
@@ -152,8 +156,66 @@ internal static partial class LuaAbility
                 abilityService.SetResetInformation(abilityId, reset);
             }
 
+            if (request.Table.Keyword is { } keyword)
+            {
+                abilityService.SetKeyword(abilityId, keyword);
+            }
+
+            if (request.Table.KeywordAction is { } keywordAction)
+            {
+                abilityService.SetKeywordAction(abilityId, keywordAction);
+            }
+
             abilityService.RegisterAbility(abilityId, request.Table.Handler ?? request.Table.Source);
             return abilityIdLuaConverter.ConvertToScript(abilityId);
         }
+    }
+
+    /// <summary>
+    /// <c>ability:IsKeyword(keyword)</c>: whether the ability <em>is</em> the keyword (for example <c>KEYWORD_BLOCKER</c>).
+    /// An ability is one keyword, so this is an exact match. Custom keywords are matched the same way.
+    /// </summary>
+    public sealed class IsKeywordFunction : ILuaFunction<IsKeywordFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly IAbilityService abilityService;
+
+        public record Request(
+            [LuaFuncArgument(0)] AbilityId AbilityId,
+            [LuaFuncArgument(1, typeof(ILuaConverter<int>))] AbilityKeyword Keyword);
+
+        public IsKeywordFunction(ILuaFuncArgumentsReader argumentsReader, IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => abilityService.IsKeyword(request.AbilityId, request.Keyword);
+    }
+
+    /// <summary>
+    /// <c>ability:HasKeywordAction(action)</c>: whether the ability <em>performs</em> every keyword action in <c>action</c>
+    /// (for example <c>KEYWORD_ACTION_RECOVER | KEYWORD_ACTION_DRAW</c>). Custom keyword actions are bits the engine does not name.
+    /// </summary>
+    public sealed class HasKeywordActionFunction : ILuaFunction<HasKeywordActionFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly IAbilityService abilityService;
+
+        public record Request(
+            [LuaFuncArgument(0)] AbilityId AbilityId,
+            [LuaFuncArgument(1, typeof(ILuaConverter<int>))] EffectKeyword KeywordAction);
+
+        public HasKeywordActionFunction(ILuaFuncArgumentsReader argumentsReader, IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => abilityService.HasKeywordAction(request.AbilityId, request.KeywordAction);
     }
 }

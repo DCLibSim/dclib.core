@@ -23,6 +23,12 @@ internal static class ServiceCollectionExtensions
             serviceProvider.GetRequiredService<ILuaConverter<int>>(),
             serviceProvider.GetRequiredService<ILuaConverter<string>>(),
             "CharacterGroup"));
+        services.TryAddScoped(serviceProvider => new LuaGroup<AbilityId>(
+            serviceProvider.GetRequiredService<ILuaState>(),
+            serviceProvider.GetRequiredService<ILuaConverter<AbilityId>>(),
+            serviceProvider.GetRequiredService<ILuaConverter<int>>(),
+            serviceProvider.GetRequiredService<ILuaConverter<string>>(),
+            "AbilityGroup"));
         return services;
     }
 }
