@@ -5,6 +5,7 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Rules;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
+using DCLib.Core.Rules.Abstractions.Types;
 using Helpers;
 using NSubstitute;
 using Xunit;

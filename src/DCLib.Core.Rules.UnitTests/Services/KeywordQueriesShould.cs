@@ -7,7 +7,6 @@ using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.BaseQueryServices.Abilities;
 using DCLib.Core.Rules.UnitTests.EndToEndHandlerTests.Mocking;
-using Models;
 
 /// <summary>
 /// Keyword queries: whether an ability <em>is</em> a keyword, whether it <em>performs</em> keyword actions, and which of a character's

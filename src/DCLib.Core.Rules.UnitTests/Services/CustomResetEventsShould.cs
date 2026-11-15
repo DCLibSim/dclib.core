@@ -5,10 +5,10 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.AbilityStateServices.Reset;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.UnitTests.EndToEndHandlerTests.Mocking;
-using Models;
 
 /// <summary>
 /// Custom timing (reset event) flags: a script registers an ability that resets on a timing the engine has no name for, and the
@@ -120,12 +120,13 @@ public sealed class CustomResetEventsShould
     {
         // Requirement: the per-character reset works for custom timings too. Two characters each have an ability on the same custom
         // timing, the timing fires for the first, and only the first one's ability is reset.
+        // The reset matches the ability's own handler, so these abilities are registered to the characters themselves.
         var setup = NewDuel();
         var player = new Player(0);
-        var (firstCard, firstCharacter) = AddDigimon(setup, player, "RT-FIRST");
-        var (secondCard, _) = AddDigimon(setup, player, "RT-SECOND");
-        var first = RegisterWithReset(setup, CustomResetA, handler: firstCard);
-        var second = RegisterWithReset(setup, CustomResetA, handler: secondCard);
+        var (_, firstCharacter) = AddDigimon(setup, player, "RT-FIRST");
+        var (_, secondCharacter) = AddDigimon(setup, player, "RT-SECOND");
+        var first = RegisterWithReset(setup, CustomResetA, handler: firstCharacter);
+        var second = RegisterWithReset(setup, CustomResetA, handler: secondCharacter);
 
         setup.GetRequiredService<IResetService>().ResetEventForCharacters([firstCharacter], CustomResetA);
 
@@ -166,9 +167,9 @@ public sealed class CustomResetEventsShould
     /// It is a character ability, so the per-character reset reaches it.
     /// </summary>
     private static AbilityId RegisterWithReset(
-        PuzzleHandlerMockCreation setup, ResetEvent reset, int countdown = 0, GameCardId? handler = null)
+        PuzzleHandlerMockCreation setup, ResetEvent reset, int countdown = 0, AbilityHandler? handler = null)
     {
-        var cardId = handler ?? AddDigimon(setup, new Player(0)).CardId;
+        AbilityHandler cardId = handler ?? AddDigimon(setup, new Player(0)).CardId;
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityId = abilityService.CreateAbility(cardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
