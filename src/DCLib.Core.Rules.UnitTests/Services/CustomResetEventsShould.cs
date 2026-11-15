@@ -8,6 +8,7 @@ using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.UnitTests.EndToEndHandlerTests.Mocking;
+using Models;
 
 /// <summary>
 /// Custom timing (reset event) flags: a script registers an ability that resets on a timing the engine has no name for, and the
@@ -19,7 +20,7 @@ using DCLib.Core.Rules.UnitTests.EndToEndHandlerTests.Mocking;
 /// <item><description>An ability whose reset information has a custom timing bit resets when that timing fires, and not when a
 /// different timing fires.</description></item>
 /// <item><description>A built-in timing still resets exactly as before, and an ability can have built-in and custom timings together.</description></item>
-/// <item><description>The countdown applies to a custom timing as it does to a built-in one.</description></item>
+/// <item><description>The countdown applies to a custom timing as it does to a built-in one: 0 resets on the first firing, 1 on the second.</description></item>
 /// <item><description>Firing a custom timing that no ability uses is not an error.</description></item>
 /// </list>
 /// These are written before the engine change and are expected to fail until it is made. Why they are expected to fail: <c>ResetEvent</c>
@@ -101,9 +102,10 @@ public sealed class CustomResetEventsShould
     [Fact]
     public void WaitForTheCountdownOfACustomTiming()
     {
-        // Requirement: a countdown of 2 means the custom timing must fire twice before the ability resets.
+        // Requirement: the countdown works as it does for built-in timings (see ResetAbilitiesShould). A countdown of 0 resets on the first
+        // firing, and a countdown of 1 counts the first firing and resets on the second.
         var setup = NewDuel();
-        var abilityId = RegisterWithReset(setup, CustomResetA, countdown: 2);
+        var abilityId = RegisterWithReset(setup, CustomResetA, countdown: 1);
         var resetService = setup.GetRequiredService<IResetService>();
 
         resetService.ResetAllForEvent(CustomResetA);
@@ -164,7 +166,7 @@ public sealed class CustomResetEventsShould
     /// It is a character ability, so the per-character reset reaches it.
     /// </summary>
     private static AbilityId RegisterWithReset(
-        PuzzleHandlerMockCreation setup, ResetEvent reset, int countdown = 1, GameCardId? handler = null)
+        PuzzleHandlerMockCreation setup, ResetEvent reset, int countdown = 0, GameCardId? handler = null)
     {
         var cardId = handler ?? AddDigimon(setup, new Player(0)).CardId;
         var abilityService = setup.GetRequiredService<IAbilityService>();

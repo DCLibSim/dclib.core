@@ -1,8 +1,9 @@
 namespace DCLib.Effects.LuaHost.UnitTests.KeywordsShould;
 
-using Core.Rules.Abstractions.Types;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
+using DCLib.Core.Rules;
+using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using Helpers;
 using NSubstitute;
@@ -157,7 +158,11 @@ public sealed class LuaKeywordsShould
                 return actions.OfType<PassTurnAction>().First();
             });
 
-        await puzzleHandler.HandleAsync();
+        // The game asks for an open game state action after its own set-up steps, so play on until it has been asked.
+        for (var i = 0; i < 50 && !seen; i++)
+        {
+            await puzzleHandler.HandleAsync();
+        }
 
         Assert.True(seen, "The game should have opened for the turn player.");
         return offered;
