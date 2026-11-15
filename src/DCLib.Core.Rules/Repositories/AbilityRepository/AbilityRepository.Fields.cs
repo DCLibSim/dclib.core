@@ -80,18 +80,4 @@ internal partial class AbilityRepository
         = Enum.GetValues<ResetEvent>().ToDictionary(v => v, _ => new List<AbilityId>());
     
     private readonly Dictionary<GameCharacterId, List<HandlerEffectGroup>> additionalActivationCountResetsByCharacter = new();
-
-    /// <summary>
-    /// Gets the abilities that reset on a single timing, adding the timing if it is a custom one the engine has not seen before.
-    /// </summary>
-    private List<AbilityId> ResetList(ResetEvent resetEvent)
-    {
-        if (!abilitiesToReset.TryGetValue(resetEvent, out var list))
-        {
-            list = [];
-            abilitiesToReset[resetEvent] = list;
-        }
-
-        return list;
-    }
 }

@@ -50,7 +50,7 @@ internal sealed class EffectFlagRepository : IEffectFlagRepository, IActivationC
         }
 
         // Set up the reset events for the handler effect flag.
-        var resetEvents = resetInformation.ResetEvent.Split();
+        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetInformation.ResetEvent & ev) > 0);
         foreach (var singleResetEvent in resetEvents)
         {
             if (resetEffectFlags.TryAdd(singleResetEvent, [handlerEffectFlag]))
@@ -85,7 +85,7 @@ internal sealed class EffectFlagRepository : IEffectFlagRepository, IActivationC
         }
 
         // Set up the reset events for the global effect flag.
-        var resetEvents = resetInformation.ResetEvent.Split();
+        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetInformation.ResetEvent & ev) > 0);
         foreach (var singleResetEvent in resetEvents)
         {
             if (resetGlobalFlags.TryAdd(singleResetEvent, [globalEffectFlag]))
@@ -101,7 +101,7 @@ internal sealed class EffectFlagRepository : IEffectFlagRepository, IActivationC
 
     public bool ResetEffectFlags(ResetEvent resetEvent)
     {
-        var resetEvents = resetEvent.Split();
+        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetEvent & ev) > 0);
         var flagsWereReset = false;
         foreach (var singleResetEvent in resetEvents)
         {
@@ -123,7 +123,7 @@ internal sealed class EffectFlagRepository : IEffectFlagRepository, IActivationC
 
     public bool ResetEffectFlagsForHandlers(IEnumerable<AbilityHandler> flagHandlers, ResetEvent resetEvent)
     {
-        var resetEvents = resetEvent.Split();
+        var resetEvents = Enum.GetValues<ResetEvent>().Where(ev => (resetEvent & ev) > 0);
         var flagsWereReset = false;
         foreach (var singleResetEvent in resetEvents)
         {

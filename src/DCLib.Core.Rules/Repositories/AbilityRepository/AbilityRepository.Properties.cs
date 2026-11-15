@@ -46,7 +46,7 @@ internal partial class AbilityRepository
         // Tear down existing entries.
         foreach (var resetEvent in ability.GetResetEventsForAbility())
         {
-            ResetList(resetEvent).Remove(ability.AbilityIdentifier);
+            abilitiesToReset[resetEvent].Remove(ability.AbilityIdentifier);
         }
         
         abilityResetCountdown.Remove(ability.AbilityIdentifier);
@@ -59,7 +59,7 @@ internal partial class AbilityRepository
 
         foreach (var resetEvent in ability.GetResetEventsForAbility())
         {
-            ResetList(resetEvent).Add(ability.AbilityIdentifier);
+            abilitiesToReset[resetEvent].Add(ability.AbilityIdentifier);
         }
 
         if (ability.ResetInformation.Countdown > 0)
