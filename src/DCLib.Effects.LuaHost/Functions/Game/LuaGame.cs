@@ -471,7 +471,7 @@ internal static class LuaGame
 
     /// <summary>
     /// <c>Game.GetAbilitiesForCharacterWithKeyword(character, keyword)</c>: the character's abilities that <em>are</em> the keyword,
-    /// including abilities from its other cards, as an <c>AbilityGroup</c>. Not filtered by location.
+    /// including abilities from its other cards, as a plain Lua array of abilities. Not filtered by location.
     /// </summary>
     public sealed class GetAbilitiesForCharacterWithKeywordFunction : ILuaFunction<GetAbilitiesForCharacterWithKeywordFunction.Request>
     {
@@ -501,7 +501,7 @@ internal static class LuaGame
 
     /// <summary>
     /// <c>Game.GetAbilitiesForCharacterWithKeywordAction(character, action)</c>: the character's abilities that <em>perform</em> every
-    /// keyword action in <c>action</c>, as an <c>AbilityGroup</c>. Not filtered by location.
+    /// keyword action in <c>action</c>, as a plain Lua array of abilities. Not filtered by location.
     /// </summary>
     public sealed class GetAbilitiesForCharacterWithKeywordActionFunction : ILuaFunction<GetAbilitiesForCharacterWithKeywordActionFunction.Request>
     {
@@ -531,7 +531,7 @@ internal static class LuaGame
 
     /// <summary>
     /// <c>Game.GetAbilitiesForCharacterWithTiming(character, timing)</c>: the character's abilities that have the timing, including
-    /// abilities from its other cards, as an <c>AbilityGroup</c>. Not filtered by location.
+    /// abilities from its other cards, as a plain Lua array of abilities. Not filtered by location.
     /// </summary>
     public sealed class GetAbilitiesForCharacterWithTimingFunction : ILuaFunction<GetAbilitiesForCharacterWithTimingFunction.Request>
     {

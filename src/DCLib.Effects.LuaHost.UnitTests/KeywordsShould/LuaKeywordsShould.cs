@@ -22,13 +22,13 @@ using Xunit;
 /// <item><description>A custom keyword (<c>CUSTOM_KEYWORD + id</c>) and a custom keyword action bit (<c>CUSTOM_KEYWORD_ACTION &lt;&lt; n</c>) are
 /// stored and matched like any other value.</description></item>
 /// <item><description>The queries are asked of a character: <c>Game.GetAbilitiesForCharacterWithKeyword(character, keyword)</c> and the
-/// <c>...KeywordAction</c> version return an <c>AbilityGroup</c> of that character's matching abilities.</description></item>
+/// <c>...KeywordAction</c> version return a plain Lua array (a table) of that character's matching abilities.</description></item>
 /// </list>
 /// These are written before the code exists and are expected to fail until it does. How a result is observed: a manual ability is only offered
 /// to the player when its <c>condition</c> is true, so each test puts the check in that condition and asks whether the manual ability was offered.
 /// ASSUMED (not verified): that a manual ability needs only <c>type</c>, <c>modifier</c>, <c>location</c>, <c>condition</c> and <c>operation</c>;
-/// that <c>Ability.GetHandler(self)</c> returns the character for an ability with the Character modifier; and that <c>#group</c> counts an
-/// <c>AbilityGroup</c>, as it does for the other groups. There are no rejection tests: a bad value inside <c>Ability.Register</c> aborts the host
+/// and that <c>Ability.GetHandler(self)</c> returns the character for an ability with the Character modifier. The ability queries return a
+/// plain Lua array (not a group), so <c>#</c> and <c>ipairs</c> work on the result. There are no rejection tests: a bad value inside <c>Ability.Register</c> aborts the host
 /// (exceptions cannot unwind through a synchronous Lua callback).
 /// </remarks>
 public sealed class LuaKeywordsShould
@@ -87,6 +87,28 @@ public sealed class LuaKeywordsShould
     public async Task ListTheCharactersAbilitiesThatPerformAKeywordAction(string keywordAction, string check)
     {
         var offered = await Probe(keyworded: $"keyword_action = {keywordAction},", check: check);
+
+        Assert.True(offered);
+    }
+
+    [Fact]
+    public async Task ReturnAbilitiesAsAPlainLuaArray()
+    {
+        // Requirement (agreed 2026-11-18): abilities are rare, so a list of them is a plain table like in YGOPro, not a group. It has
+        // no metatable, is indexed from 1, ipairs walks it, and its entries are abilities that can be queried further.
+        var offered = await Probe(
+            keyworded: "keyword = KEYWORD_BLOCKER,",
+            check: """
+                (function()
+                    local list = Game.GetAbilitiesForCharacterWithKeyword(Ability.GetHandler(self), KEYWORD_BLOCKER)
+                    local walked = 0
+                    for _, found in ipairs(list) do
+                        if not found:IsKeyword(KEYWORD_BLOCKER) then return false end
+                        walked = walked + 1
+                    end
+                    return type(list) == "table" and getmetatable(list) == nil and #list == 1 and walked == 1 and list[1] ~= nil
+                end)()
+                """);
 
         Assert.True(offered);
     }

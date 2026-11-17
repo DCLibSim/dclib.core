@@ -5,7 +5,7 @@ using DCLib.Effects.LuaHost.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using NuLua;
 
-/// <summary>Registers the <c>CardGroup</c>, <c>CharacterGroup</c> and <c>AbilityGroup</c> tables.</summary>
+/// <summary>Registers the <c>CardGroup</c> and <c>CharacterGroup</c> tables.</summary>
 internal static class LuaGroups
 {
     public static LuaStateBuilder<TState> RegisterGroupTables<TState>(
@@ -18,14 +18,12 @@ internal static class LuaGroups
 
         RegisterGroupTable<TState, GameCardId>(builder, serviceProvider, "CardGroup");
         RegisterGroupTable<TState, GameCharacterId>(builder, serviceProvider, "CharacterGroup");
-        RegisterGroupTable<TState, AbilityId>(builder, serviceProvider, "AbilityGroup");
 
-        // Runs once the three method tables above have been added to the state.
+        // Runs once the two method tables above have been added to the state.
         builder.AddInitializer(_ =>
         {
             serviceProvider.GetRequiredService<LuaGroup<GameCardId>>().Initialize();
             serviceProvider.GetRequiredService<LuaGroup<GameCharacterId>>().Initialize();
-            serviceProvider.GetRequiredService<LuaGroup<AbilityId>>().Initialize();
         });
         return builder;
     }

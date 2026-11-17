@@ -20,13 +20,13 @@ using Xunit;
 /// <item><description><c>Ability.Register</c> takes <c>timing</c>. An ability has one timing, so <c>HasTiming</c> is an exact match, and a timing
 /// of <c>TIMING_NONE</c> (or no timing) never matches.</description></item>
 /// <item><description>A custom timing (<c>CUSTOM_TIMING + id</c>) is stored and matched like any other value.</description></item>
-/// <item><description><c>Game.GetAbilitiesForCharacterWithTiming(character, timing)</c> returns an <c>AbilityGroup</c> of that character's matching abilities.</description></item>
+/// <item><description><c>Game.GetAbilitiesForCharacterWithTiming(character, timing)</c> returns a plain Lua array (a table) of that character's matching abilities.</description></item>
 /// </list>
 /// These are written before the code exists and are expected to fail until it does. How a result is observed: a manual ability is only offered
 /// to the player when its <c>condition</c> is true, so each test puts the check in that condition and asks whether the manual ability was offered.
 /// ASSUMED (not verified): the same as the keyword Lua tests (a manual ability needs only <c>type</c>, <c>modifier</c>, <c>location</c>,
-/// <c>condition</c> and <c>operation</c>; <c>Ability.GetHandler(self)</c> returns the character for a Character-modifier ability; <c>#group</c>
-/// counts an <c>AbilityGroup</c>). The constants <c>TIMING_*</c> and <c>CUSTOM_TIMING</c> must exist in <c>TestScripts/Initialise.lua</c>.
+/// <c>condition</c> and <c>operation</c>; <c>Ability.GetHandler(self)</c> returns the character for a Character-modifier ability; the query returns a
+/// plain table, so <c>#</c> works on it). The constants <c>TIMING_*</c> and <c>CUSTOM_TIMING</c> must exist in <c>TestScripts/Initialise.lua</c>.
 /// </remarks>
 public sealed class LuaTimingsShould
 {
