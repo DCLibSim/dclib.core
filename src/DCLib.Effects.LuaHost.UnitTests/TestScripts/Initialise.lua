@@ -78,3 +78,48 @@ Digivolve.Register = function(spec)
         value = spec.cost
     })
 end
+
+-- Keywords. An ability IS one keyword (an id), so ability keywords are plain numbers and are matched exactly.
+KEYWORD_BLOCKER          = 1
+KEYWORD_SECURITY_ATTACK  = 2
+KEYWORD_PIERCING         = 3
+KEYWORD_JAMMING          = 4
+KEYWORD_DIGISORPTION     = 5
+KEYWORD_REBOOT           = 6
+KEYWORD_DE_DIGIVOLVE     = 7
+KEYWORD_RETALIATION      = 8
+KEYWORD_RUSH             = 9
+KEYWORD_DECOY            = 10
+KEYWORD_ARMOR_PURGE      = 11
+KEYWORD_MATERIAL_SAVE    = 12
+KEYWORD_EVADE            = 13
+KEYWORD_RAID             = 14
+KEYWORD_ALLIANCE         = 15
+KEYWORD_BARRIER          = 16
+KEYWORD_FORTITUDE        = 17
+KEYWORD_PARTITION        = 18
+KEYWORD_COLLISION        = 19
+KEYWORD_SCAPEGOAT        = 20
+KEYWORD_VORTEX           = 21
+KEYWORD_OVERCLOCK        = 22
+KEYWORD_ICECLAD          = 23
+KEYWORD_DECODE           = 24
+KEYWORD_FRAGMENT         = 25
+KEYWORD_EXECUTE          = 26
+
+-- Keyword actions. An ability can PERFORM several keyword actions, so these are bits that combine with |.
+KEYWORD_ACTION_RECOVER            = 1 << 0
+KEYWORD_ACTION_DRAW               = 1 << 1
+KEYWORD_ACTION_DIGIBURST          = 1 << 2
+KEYWORD_ACTION_BLITZ              = 1 << 3
+KEYWORD_ACTION_DELAY              = 1 << 4
+KEYWORD_ACTION_SAVE               = 1 << 5
+KEYWORD_ACTION_BLAST_DIGIVOLVE    = 1 << 6
+KEYWORD_ACTION_MIND_LINK          = 1 << 7
+KEYWORD_ACTION_BLAST_DNA_DIGIVOLVE = 1 << 8
+
+-- Custom Keywords, these shouldn't be defined in the official constant file.
+-- If a new keyword is required, the test is to make sure that a new keyword from the not defined in the rules engine.
+-- 
+CUSTOM_KEYWORD          = 1 << 16
+CUSTOM_KEYWORD_ACTION   = 1 << 16
