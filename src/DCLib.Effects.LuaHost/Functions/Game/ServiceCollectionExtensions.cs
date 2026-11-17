@@ -10,6 +10,7 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<LuaGame.GetMatchingCardsFunction>();
         services.AddScoped<LuaGame.GetAbilitiesForCharacterWithKeywordFunction>();
         services.AddScoped<LuaGame.GetAbilitiesForCharacterWithKeywordActionFunction>();
+        services.AddScoped<LuaGame.GetAbilitiesForCharacterWithTimingFunction>();
         services.AddScoped<LuaGame.IsExistingMatchingCharacterFunction>();
         services.AddScoped<LuaGame.PreventDeletionFunction>();
         services.AddScoped<LuaGame.SelectMatchingCharacterFunction>();

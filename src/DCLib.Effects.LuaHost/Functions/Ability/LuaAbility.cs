@@ -21,7 +21,8 @@ internal static partial class LuaAbility
             .CreateFunction<RegisterAbilityFunction, RegisterAbilityFunction.Request>("Register")
             .CreateFunction<GetHandlerFunction, GetHandlerFunction.Request>("GetHandler")
             .CreateFunction<IsKeywordFunction, IsKeywordFunction.Request>("IsKeyword")
-            .CreateFunction<HasKeywordActionFunction, HasKeywordActionFunction.Request>("HasKeywordAction");
+            .CreateFunction<HasKeywordActionFunction, HasKeywordActionFunction.Request>("HasKeywordAction")
+            .CreateFunction<HasTimingFunction, HasTimingFunction.Request>("HasTiming");
         return builder;
     }
 
@@ -76,7 +77,8 @@ internal static partial class LuaAbility
             [LuaTableField("range", Required = false)] TargetRange? TargetRange,
             [LuaTableField("reset", typeof(ILuaConverter<int>), Required = false)] ResetEvent? Reset,
             [LuaTableField("keyword", typeof(ILuaConverter<int>), Required = false)] AbilityKeyword? Keyword,
-            [LuaTableField("keyword_action", typeof(ILuaConverter<int>), Required = false)] EffectKeyword? KeywordAction);
+            [LuaTableField("keyword_action", typeof(ILuaConverter<int>), Required = false)] EffectKeyword? KeywordAction,
+            [LuaTableField("timing", typeof(ILuaConverter<int>), Required = false)] Timing? Timing);
         
         public record Request(RegisterAbilityTable Table);
 
@@ -166,6 +168,11 @@ internal static partial class LuaAbility
                 abilityService.SetKeywordAction(abilityId, keywordAction);
             }
 
+            if (request.Table.Timing is { } timing)
+            {
+                abilityService.SetTiming(abilityId, timing);
+            }
+
             abilityService.RegisterAbility(abilityId, request.Table.Handler ?? request.Table.Source);
             return abilityIdLuaConverter.ConvertToScript(abilityId);
         }
@@ -217,5 +224,29 @@ internal static partial class LuaAbility
         public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
 
         public LuaValue Handle(Request request) => abilityService.HasKeywordAction(request.AbilityId, request.KeywordAction);
+    }
+
+    /// <summary>
+    /// <c>ability:HasTiming(timing)</c>: whether the ability has the timing (for example <c>TIMING_ALLTURNS</c>). An ability has one
+    /// timing, so this is an exact match, and <c>TIMING_NONE</c> never matches. Custom timings are matched the same way.
+    /// </summary>
+    public sealed class HasTimingFunction : ILuaFunction<HasTimingFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly IAbilityService abilityService;
+
+        public record Request(
+            [LuaFuncArgument(0)] AbilityId AbilityId,
+            [LuaFuncArgument(1, typeof(ILuaConverter<int>))] Timing Timing);
+
+        public HasTimingFunction(ILuaFuncArgumentsReader argumentsReader, IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => abilityService.HasTiming(request.AbilityId, request.Timing);
     }
 }

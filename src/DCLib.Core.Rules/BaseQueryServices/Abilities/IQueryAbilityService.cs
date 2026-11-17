@@ -67,6 +67,28 @@ internal interface IQueryAbilityService
     public bool HasKeywordAction(Ability ability, EffectKeyword keywordAction);
 
     /// <summary>
+    /// Gets the abilities of a character that have the given timing (for example When Attacking), including abilities that come
+    /// from the character's other cards (inherited and link effects).
+    /// </summary>
+    /// <param name="character">The character to look at.</param>
+    /// <param name="timing">The timing. <see cref="Timing.None"/> matches nothing.</param>
+    /// <returns>The abilities of the character with exactly that timing.</returns>
+    /// <remarks>
+    /// Abilities are not filtered by location, and continuous abilities are only as up to date as the last applied effect refresh,
+    /// as for <see cref="GetAbilitiesRegisteredToHandler"/>. A timing is a categorical marker: a custom timing is just another value,
+    /// and the match never interprets it.
+    /// </remarks>
+    public IEnumerable<RegisteredAbility> GetAbilitiesForCharacterWithTiming(GameCharacterId character, Timing timing);
+
+    /// <summary>
+    /// Checks whether an ability has the given timing. An ability has one timing, so this is an exact match.
+    /// </summary>
+    /// <param name="ability">The ability to check.</param>
+    /// <param name="timing">The timing. <see cref="Timing.None"/> never matches.</param>
+    /// <returns><see langword="true"/> if the ability has that timing; otherwise <see langword="false"/>.</returns>
+    public bool HasTiming(Ability ability, Timing timing);
+
+    /// <summary>
     /// Gets the activation count information for a registered ability.
     /// </summary>
     /// <param name="ability">The ability to get the activation count information for.</param>

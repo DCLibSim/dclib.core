@@ -123,6 +123,12 @@ internal sealed class QueryAbilityService : IQueryAbilityService
     public bool HasKeywordAction(Ability ability, EffectKeyword keywordAction) =>
         keywordAction != EffectKeyword.None && (ability.CategoryKeywordEffect & (uint) keywordAction) == (uint) keywordAction;
 
+    public IEnumerable<RegisteredAbility> GetAbilitiesForCharacterWithTiming(GameCharacterId character, Timing timing) =>
+        GetAbilitiesRegisteredToHandler(character).Where(ability => HasTiming(ability, timing));
+
+    public bool HasTiming(Ability ability, Timing timing) =>
+        timing != Timing.None && ability.CategoryTiming == (uint) timing;
+
     public Ability GetAbilityById(AbilityId abilityId)
     {
         return abilityRepository.GetRegisteredAbilityById(abilityId)

@@ -64,6 +64,18 @@ internal sealed class AbilityService : IAbilityService
             .Select(ability => ability.AbilityIdentifier)
             .ToList();
 
+    public Timing GetTiming(AbilityId abilityId) => (Timing) abilityRepository.GetCategoryTiming(abilityId);
+
+    public void SetTiming(AbilityId abilityId, Timing timing) => abilityRepository.SetCategoryTiming(abilityId, (uint) timing);
+
+    public bool HasTiming(AbilityId abilityId, Timing timing) =>
+        queryAbilityService.HasTiming(queryAbilityService.GetAbilityById(abilityId), timing);
+
+    public IReadOnlyList<AbilityId> GetAbilitiesForCharacterWithTiming(GameCharacterId character, Timing timing) =>
+        queryAbilityService.GetAbilitiesForCharacterWithTiming(character, timing)
+            .Select(ability => ability.AbilityIdentifier)
+            .ToList();
+
     public AbilityTypeModifier GetAbilityTypeModifier(AbilityId abilityId) => abilityRepository.GetAbilityTypeModifier(abilityId);
     
     public AbilityHandler? GetHandler(AbilityId abilityId) =>

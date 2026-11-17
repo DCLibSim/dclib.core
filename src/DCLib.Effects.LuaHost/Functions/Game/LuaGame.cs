@@ -63,6 +63,7 @@ internal static class LuaGame
             .CreateFunction<GetMatchingCardsFunction, GetMatchingCardsFunction.Request>("GetMatchingCards")
             .CreateFunction<GetAbilitiesForCharacterWithKeywordFunction, GetAbilitiesForCharacterWithKeywordFunction.Request>("GetAbilitiesForCharacterWithKeyword")
             .CreateFunction<GetAbilitiesForCharacterWithKeywordActionFunction, GetAbilitiesForCharacterWithKeywordActionFunction.Request>("GetAbilitiesForCharacterWithKeywordAction")
+            .CreateFunction<GetAbilitiesForCharacterWithTimingFunction, GetAbilitiesForCharacterWithTimingFunction.Request>("GetAbilitiesForCharacterWithTiming")
             .CreateFunction<IsExistingMatchingCharacterFunction, IsExistingMatchingCharacterFunction.Request>("IsExistingMatchingCharacter")
             .CreateFunction<PreventDeletionFunction, PreventDeletionFunction.Request>("PreventDeletion")
             .CreateAsyncFunction<SelectMatchingCharacterFunction, SelectMatchingCharacterFunction.Request>("SelectMatchingCharacter")
@@ -526,5 +527,35 @@ internal static class LuaGame
 
         public LuaValue Handle(Request request) =>
             groupConverter.ConvertToScript(abilityService.GetAbilitiesForCharacterWithKeywordAction(request.Character, request.KeywordAction));
+    }
+
+    /// <summary>
+    /// <c>Game.GetAbilitiesForCharacterWithTiming(character, timing)</c>: the character's abilities that have the timing, including
+    /// abilities from its other cards, as an <c>AbilityGroup</c>. Not filtered by location.
+    /// </summary>
+    public sealed class GetAbilitiesForCharacterWithTimingFunction : ILuaFunction<GetAbilitiesForCharacterWithTimingFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaConverter<IReadOnlyList<AbilityId>> groupConverter;
+        private readonly IAbilityService abilityService;
+
+        public record Request(
+            [LuaFuncArgument(0)] GameCharacterId Character,
+            [LuaFuncArgument(1, typeof(ILuaConverter<int>))] Timing Timing);
+
+        public GetAbilitiesForCharacterWithTimingFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<IReadOnlyList<AbilityId>> groupConverter,
+            IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.groupConverter = groupConverter;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            groupConverter.ConvertToScript(abilityService.GetAbilitiesForCharacterWithTiming(request.Character, request.Timing));
     }
 }
