@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.Abstractions.Services.AbilityService;
 
 using Abstractions.Models;
+using Models;
 using Types;
 
 /// <summary>
@@ -32,10 +33,10 @@ public partial interface IAbilityService
     public bool HasTiming(AbilityId abilityId, Timing timing);
 
     /// <summary>
-    /// Gets the abilities of a character that have the given timing, including abilities from its other cards.
+    /// Gets the abilities of a handler (a character or a card) that have the given timing, including abilities from its other cards.
     /// </summary>
-    /// <param name="character">The character to look at.</param>
+    /// <param name="handler">The handler to look at: a character (which includes abilities from its other cards) or a card.</param>
     /// <param name="timing">The timing. <see cref="Timing.None"/> matches nothing.</param>
     /// <returns>The matching abilities.</returns>
-    public IReadOnlyList<AbilityId> GetAbilitiesForCharacterWithTiming(GameCharacterId character, Timing timing);
+    public IReadOnlyList<AbilityId> GetAbilitiesForHandlerWithTiming(AbilityHandler handler, Timing timing);
 }

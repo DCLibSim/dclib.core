@@ -19,7 +19,7 @@ using DCLib.Core.Rules.UnitTests.EndToEndHandlerTests.Mocking;
 /// <item><description>An ability has at most one <see cref="Timing"/>, so <c>HasTiming</c> is an exact match. It never matches
 /// <see cref="Timing.None"/>.</description></item>
 /// <item><description>A custom timing is stored as given and matched exactly. It never matches a built-in timing, and the reverse.</description></item>
-/// <item><description>The query is asked of a character: <c>GetAbilitiesForCharacterWithTiming</c> returns the abilities that character handles,
+/// <item><description>The query is asked of a handler, a character or a card (agreed 2026-11-18, widened from character only): <c>GetAbilitiesForHandlerWithTiming</c> returns the abilities that handler has,
 /// and not another character's.</description></item>
 /// <item><description>Setting a timing changes nothing else: no reset, no trigger, no repository index. It is category data only.</description></item>
 /// </list>
@@ -87,9 +87,9 @@ public sealed class TimingQueriesShould
         RegisterOnCharacter(setup, secondCard, timing: Timing.OnPlay);
         var abilityService = setup.GetRequiredService<IAbilityService>();
 
-        Assert.Equal(new[] { firstOnPlay }, abilityService.GetAbilitiesForCharacterWithTiming(firstCharacter, Timing.OnPlay));
-        Assert.Single(abilityService.GetAbilitiesForCharacterWithTiming(firstCharacter, CustomTiming));
-        Assert.Empty(abilityService.GetAbilitiesForCharacterWithTiming(firstCharacter, Timing.Counter));
+        Assert.Equal(new[] { firstOnPlay }, abilityService.GetAbilitiesForHandlerWithTiming(firstCharacter, Timing.OnPlay));
+        Assert.Single(abilityService.GetAbilitiesForHandlerWithTiming(firstCharacter, CustomTiming));
+        Assert.Empty(abilityService.GetAbilitiesForHandlerWithTiming(firstCharacter, Timing.Counter));
     }
 
     [Fact]
@@ -101,9 +101,25 @@ public sealed class TimingQueriesShould
         var (cardId, characterId) = AddDigimon(setup);
         RegisterOnCharacter(setup, cardId, timing: Timing.OnPlay, modifier: AbilityTypeModifier.None);
 
-        var found = setup.GetRequiredService<IAbilityService>().GetAbilitiesForCharacterWithTiming(characterId, Timing.OnPlay);
+        var found = setup.GetRequiredService<IAbilityService>().GetAbilitiesForHandlerWithTiming(characterId, Timing.OnPlay);
 
         Assert.Empty(found);
+    }
+
+    [Fact]
+    public void ReturnTheAbilitiesOfACardWhenAskedOfTheCard()
+    {
+        // Requirement (agreed 2026-11-18): the query takes any handler, not just a character. Asked of a card, it returns the abilities
+        // registered to that card, including one that is handled by the card itself (no Character modifier), and not another card's.
+        var setup = NewDuel();
+        var (cardId, _) = AddDigimon(setup, "TM-FIRST");
+        var (otherCardId, _) = AddDigimon(setup, "TM-SECOND");
+        var cardOnPlay = RegisterOnCharacter(setup, cardId, timing: Timing.OnPlay, modifier: AbilityTypeModifier.None);
+        RegisterOnCharacter(setup, otherCardId, timing: Timing.OnPlay, modifier: AbilityTypeModifier.None);
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+
+        Assert.Equal(new[] { cardOnPlay }, abilityService.GetAbilitiesForHandlerWithTiming(cardId, Timing.OnPlay));
+        Assert.Empty(abilityService.GetAbilitiesForHandlerWithTiming(cardId, Timing.Counter));
     }
 
     [Fact]
@@ -114,7 +130,7 @@ public sealed class TimingQueriesShould
         var (cardId, characterId) = AddDigimon(setup);
         RegisterOnCharacter(setup, cardId);
 
-        Assert.Empty(setup.GetRequiredService<IAbilityService>().GetAbilitiesForCharacterWithTiming(characterId, Timing.None));
+        Assert.Empty(setup.GetRequiredService<IAbilityService>().GetAbilitiesForHandlerWithTiming(characterId, Timing.None));
     }
 
     [Fact]
@@ -140,7 +156,7 @@ public sealed class TimingQueriesShould
         var abilityId = RegisterOnCharacter(setup, cardId, timing: Timing.WhenAttacking);
         var query = setup.GetRequiredService<IQueryAbilityService>();
 
-        var registered = query.GetAbilitiesForCharacterWithTiming(characterId, Timing.WhenAttacking).Single();
+        var registered = query.GetAbilitiesForHandlerWithTiming(characterId, Timing.WhenAttacking).Single();
 
         Assert.Equal(abilityId, registered.AbilityIdentifier);
         Assert.True(query.HasTiming(registered, Timing.WhenAttacking));

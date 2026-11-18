@@ -111,11 +111,11 @@ internal sealed class QueryAbilityService : IQueryAbilityService
         return [..additionalAbilities, ..abilityRepository.GetAbilitiesRegisteredToOriginalHandler(handler)];
     }
     
-    public IEnumerable<RegisteredAbility> GetAbilitiesForCharacterWithKeyword(GameCharacterId character, AbilityKeyword keyword) =>
-        GetAbilitiesRegisteredToHandler(character).Where(ability => IsKeyword(ability, keyword));
+    public IEnumerable<RegisteredAbility> GetAbilitiesForHandlerWithKeyword(AbilityHandler handler, AbilityKeyword keyword) =>
+        GetAbilitiesRegisteredToHandler(handler).Where(ability => IsKeyword(ability, keyword));
 
-    public IEnumerable<RegisteredAbility> GetAbilitiesForCharacterWithKeywordAction(GameCharacterId character, EffectKeyword keywordAction) =>
-        GetAbilitiesRegisteredToHandler(character).Where(ability => HasKeywordAction(ability, keywordAction));
+    public IEnumerable<RegisteredAbility> GetAbilitiesForHandlerWithKeywordAction(AbilityHandler handler, EffectKeyword keywordAction) =>
+        GetAbilitiesRegisteredToHandler(handler).Where(ability => HasKeywordAction(ability, keywordAction));
 
     public bool IsKeyword(Ability ability, AbilityKeyword keyword) =>
         keyword != AbilityKeyword.None && ability.CategoryKeywordAbility == (uint) keyword;
@@ -123,8 +123,8 @@ internal sealed class QueryAbilityService : IQueryAbilityService
     public bool HasKeywordAction(Ability ability, EffectKeyword keywordAction) =>
         keywordAction != EffectKeyword.None && (ability.CategoryKeywordEffect & (uint) keywordAction) == (uint) keywordAction;
 
-    public IEnumerable<RegisteredAbility> GetAbilitiesForCharacterWithTiming(GameCharacterId character, Timing timing) =>
-        GetAbilitiesRegisteredToHandler(character).Where(ability => HasTiming(ability, timing));
+    public IEnumerable<RegisteredAbility> GetAbilitiesForHandlerWithTiming(AbilityHandler handler, Timing timing) =>
+        GetAbilitiesRegisteredToHandler(handler).Where(ability => HasTiming(ability, timing));
 
     public bool HasTiming(Ability ability, Timing timing) =>
         timing != Timing.None && ability.CategoryTiming == (uint) timing;

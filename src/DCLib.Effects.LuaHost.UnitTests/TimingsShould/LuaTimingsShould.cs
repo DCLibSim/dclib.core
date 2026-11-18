@@ -12,7 +12,7 @@ using Xunit;
 
 /// <summary>
 /// Timings driven entirely from Lua: a script registers an ability with a timing (built-in or custom), and asks about it with
-/// <c>Ability.HasTiming</c> and <c>Game.GetAbilitiesForCharacterWithTiming</c>. A timing is a categorical marker, so the engine never interprets it.
+/// <c>Ability.HasTiming</c> and <c>Game.GetAbilitiesForHandlerWithTiming</c>. A timing is a categorical marker, so the engine never interprets it.
 /// </summary>
 /// <remarks>
 /// Developer requirements (agreed 2026-11-17):
@@ -20,7 +20,7 @@ using Xunit;
 /// <item><description><c>Ability.Register</c> takes <c>timing</c>. An ability has one timing, so <c>HasTiming</c> is an exact match, and a timing
 /// of <c>TIMING_NONE</c> (or no timing) never matches.</description></item>
 /// <item><description>A custom timing (<c>CUSTOM_TIMING + id</c>) is stored and matched like any other value.</description></item>
-/// <item><description><c>Game.GetAbilitiesForCharacterWithTiming(character, timing)</c> returns a plain Lua array (a table) of that character's matching abilities.</description></item>
+/// <item><description><c>Game.GetAbilitiesForHandlerWithTiming(handler, timing)</c> (a character or a card) returns a plain Lua array (a table) of that handler's matching abilities.</description></item>
 /// </list>
 /// These are written before the code exists and are expected to fail until it does. How a result is observed: a manual ability is only offered
 /// to the player when its <c>condition</c> is true, so each test puts the check in that condition and asks whether the manual ability was offered.
@@ -49,10 +49,10 @@ public sealed class LuaTimingsShould
     }
 
     [Theory]
-    [InlineData("TIMING_PLAY", "#Game.GetAbilitiesForCharacterWithTiming(Ability.GetHandler(self), TIMING_PLAY) == 1")]
-    [InlineData("TIMING_PLAY", "#Game.GetAbilitiesForCharacterWithTiming(Ability.GetHandler(self), TIMING_COUNTER) == 0")]
-    [InlineData("CUSTOM_TIMING + 3", "#Game.GetAbilitiesForCharacterWithTiming(Ability.GetHandler(self), CUSTOM_TIMING + 3) == 1")]
-    [InlineData("CUSTOM_TIMING + 3", "#Game.GetAbilitiesForCharacterWithTiming(Ability.GetHandler(self), CUSTOM_TIMING + 4) == 0")]
+    [InlineData("TIMING_PLAY", "#Game.GetAbilitiesForHandlerWithTiming(Ability.GetHandler(self), TIMING_PLAY) == 1")]
+    [InlineData("TIMING_PLAY", "#Game.GetAbilitiesForHandlerWithTiming(Ability.GetHandler(self), TIMING_COUNTER) == 0")]
+    [InlineData("CUSTOM_TIMING + 3", "#Game.GetAbilitiesForHandlerWithTiming(Ability.GetHandler(self), CUSTOM_TIMING + 3) == 1")]
+    [InlineData("CUSTOM_TIMING + 3", "#Game.GetAbilitiesForHandlerWithTiming(Ability.GetHandler(self), CUSTOM_TIMING + 4) == 0")]
     public async Task ListTheCharactersAbilitiesThatHaveATiming(string timing, string check)
     {
         // The character has one ability with the given timing and one with no timing, so a match is counted once.
@@ -67,7 +67,7 @@ public sealed class LuaTimingsShould
         // An ability registered with no timing has none of them, and the query for any timing returns nothing for it.
         var offered = await Probe(
             timed: string.Empty,
-            check: "not timed:HasTiming(TIMING_PLAY) and not timed:HasTiming(TIMING_NONE) and #Game.GetAbilitiesForCharacterWithTiming(Ability.GetHandler(self), TIMING_PLAY) == 0");
+            check: "not timed:HasTiming(TIMING_PLAY) and not timed:HasTiming(TIMING_NONE) and #Game.GetAbilitiesForHandlerWithTiming(Ability.GetHandler(self), TIMING_PLAY) == 0");
 
         Assert.True(offered);
     }

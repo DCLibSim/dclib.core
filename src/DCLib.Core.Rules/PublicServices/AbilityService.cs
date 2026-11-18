@@ -54,13 +54,13 @@ internal sealed class AbilityService : IAbilityService
     public bool HasKeywordAction(AbilityId abilityId, EffectKeyword keywordAction) =>
         queryAbilityService.HasKeywordAction(queryAbilityService.GetAbilityById(abilityId), keywordAction);
 
-    public IReadOnlyList<AbilityId> GetAbilitiesForCharacterWithKeyword(GameCharacterId character, AbilityKeyword keyword) =>
-        queryAbilityService.GetAbilitiesForCharacterWithKeyword(character, keyword)
+    public IReadOnlyList<AbilityId> GetAbilitiesForHandlerWithKeyword(AbilityHandler handler, AbilityKeyword keyword) =>
+        queryAbilityService.GetAbilitiesForHandlerWithKeyword(handler, keyword)
             .Select(ability => ability.AbilityIdentifier)
             .ToList();
 
-    public IReadOnlyList<AbilityId> GetAbilitiesForCharacterWithKeywordAction(GameCharacterId character, EffectKeyword keywordAction) =>
-        queryAbilityService.GetAbilitiesForCharacterWithKeywordAction(character, keywordAction)
+    public IReadOnlyList<AbilityId> GetAbilitiesForHandlerWithKeywordAction(AbilityHandler handler, EffectKeyword keywordAction) =>
+        queryAbilityService.GetAbilitiesForHandlerWithKeywordAction(handler, keywordAction)
             .Select(ability => ability.AbilityIdentifier)
             .ToList();
 
@@ -71,8 +71,8 @@ internal sealed class AbilityService : IAbilityService
     public bool HasTiming(AbilityId abilityId, Timing timing) =>
         queryAbilityService.HasTiming(queryAbilityService.GetAbilityById(abilityId), timing);
 
-    public IReadOnlyList<AbilityId> GetAbilitiesForCharacterWithTiming(GameCharacterId character, Timing timing) =>
-        queryAbilityService.GetAbilitiesForCharacterWithTiming(character, timing)
+    public IReadOnlyList<AbilityId> GetAbilitiesForHandlerWithTiming(AbilityHandler handler, Timing timing) =>
+        queryAbilityService.GetAbilitiesForHandlerWithTiming(handler, timing)
             .Select(ability => ability.AbilityIdentifier)
             .ToList();
 

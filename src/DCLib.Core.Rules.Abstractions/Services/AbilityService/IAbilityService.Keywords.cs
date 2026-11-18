@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.Abstractions.Services.AbilityService;
 
 using Abstractions.Models;
+using Models;
 using Types;
 
 /// <summary>
@@ -53,18 +54,18 @@ public partial interface IAbilityService
     public bool HasKeywordAction(AbilityId abilityId, EffectKeyword keywordAction);
 
     /// <summary>
-    /// Gets the abilities of a character that <em>are</em> the given keyword, including abilities from its other cards.
+    /// Gets the abilities of a handler (a character or a card) that <em>are</em> the given keyword, including abilities from its other cards.
     /// </summary>
-    /// <param name="character">The character to look at.</param>
+    /// <param name="handler">The handler to look at: a character (which includes abilities from its other cards) or a card.</param>
     /// <param name="keyword">The keyword. <see cref="AbilityKeyword.None"/> matches nothing.</param>
     /// <returns>The matching abilities.</returns>
-    public IReadOnlyList<AbilityId> GetAbilitiesForCharacterWithKeyword(GameCharacterId character, AbilityKeyword keyword);
+    public IReadOnlyList<AbilityId> GetAbilitiesForHandlerWithKeyword(AbilityHandler handler, AbilityKeyword keyword);
 
     /// <summary>
-    /// Gets the abilities of a character that <em>perform</em> every one of the given keyword actions.
+    /// Gets the abilities of a handler (a character or a card) that <em>perform</em> every one of the given keyword actions.
     /// </summary>
-    /// <param name="character">The character to look at.</param>
+    /// <param name="handler">The handler to look at: a character (which includes abilities from its other cards) or a card.</param>
     /// <param name="keywordAction">The keyword action flags. <see cref="EffectKeyword.None"/> matches nothing.</param>
     /// <returns>The matching abilities.</returns>
-    public IReadOnlyList<AbilityId> GetAbilitiesForCharacterWithKeywordAction(GameCharacterId character, EffectKeyword keywordAction);
+    public IReadOnlyList<AbilityId> GetAbilitiesForHandlerWithKeywordAction(AbilityHandler handler, EffectKeyword keywordAction);
 }

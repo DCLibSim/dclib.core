@@ -20,8 +20,8 @@ using DCLib.Core.Rules.UnitTests.EndToEndHandlerTests.Mocking;
 /// <item><description>An ability can perform several <see cref="EffectKeyword"/> actions, so <c>HasKeywordAction</c> is true only when every
 /// requested flag is set. It never matches <see cref="EffectKeyword.None"/>.</description></item>
 /// <item><description>Custom values are matched the same way, and are stored as given.</description></item>
-/// <item><description>The queries are always asked of a character: <c>GetAbilitiesForCharacterWithKeyword</c> returns the abilities that character
-/// handles, and not another character's.</description></item>
+/// <item><description>The queries are asked of a handler, a character or a card (agreed 2026-11-18, widened from character only): <c>GetAbilitiesForHandlerWithKeyword</c> returns the abilities that handler
+/// has, and not another handler's.</description></item>
 /// </list>
 /// ASSUMED (not verified, check before running): that an ability registered to a card with the Character modifier is handled by the card's
 /// character, which is how <c>QueryAbilityService.GetAbilitiesRegisteredToHandler</c> resolves it.
@@ -102,7 +102,7 @@ public sealed class KeywordQueriesShould
         RegisterOnCharacter(setup, firstCard, keyword: AbilityKeyword.Rush);
         RegisterOnCharacter(setup, secondCard, keyword: AbilityKeyword.Blocker);
 
-        var found = setup.GetRequiredService<IAbilityService>().GetAbilitiesForCharacterWithKeyword(firstCharacter, AbilityKeyword.Blocker);
+        var found = setup.GetRequiredService<IAbilityService>().GetAbilitiesForHandlerWithKeyword(firstCharacter, AbilityKeyword.Blocker);
 
         Assert.Equal(new[] { firstBlocker }, found);
     }
@@ -119,9 +119,9 @@ public sealed class KeywordQueriesShould
         RegisterOnCharacter(setup, secondCard, keywordAction: EffectKeyword.Recover | CustomAction);
         var abilityService = setup.GetRequiredService<IAbilityService>();
 
-        Assert.Equal(new[] { recovers }, abilityService.GetAbilitiesForCharacterWithKeywordAction(firstCharacter, EffectKeyword.Recover));
-        Assert.Equal(new[] { recovers }, abilityService.GetAbilitiesForCharacterWithKeywordAction(firstCharacter, CustomAction));
-        Assert.Empty(abilityService.GetAbilitiesForCharacterWithKeywordAction(firstCharacter, EffectKeyword.Delay));
+        Assert.Equal(new[] { recovers }, abilityService.GetAbilitiesForHandlerWithKeywordAction(firstCharacter, EffectKeyword.Recover));
+        Assert.Equal(new[] { recovers }, abilityService.GetAbilitiesForHandlerWithKeywordAction(firstCharacter, CustomAction));
+        Assert.Empty(abilityService.GetAbilitiesForHandlerWithKeywordAction(firstCharacter, EffectKeyword.Delay));
     }
 
     [Fact]
@@ -133,9 +133,25 @@ public sealed class KeywordQueriesShould
         var (cardId, characterId) = AddDigimon(setup);
         RegisterOnCharacter(setup, cardId, keyword: AbilityKeyword.Blocker, modifier: AbilityTypeModifier.None);
 
-        var found = setup.GetRequiredService<IAbilityService>().GetAbilitiesForCharacterWithKeyword(characterId, AbilityKeyword.Blocker);
+        var found = setup.GetRequiredService<IAbilityService>().GetAbilitiesForHandlerWithKeyword(characterId, AbilityKeyword.Blocker);
 
         Assert.Empty(found);
+    }
+
+    [Fact]
+    public void ReturnTheAbilitiesOfACardWhenAskedOfTheCard()
+    {
+        // Requirement (agreed 2026-11-18): the query takes any handler, not just a character. Asked of a card, it returns the abilities
+        // registered to that card, including one that is handled by the card itself (no Character modifier), and not another card's.
+        var setup = NewDuel();
+        var (cardId, _) = AddDigimon(setup, "KW-FIRST");
+        var (otherCardId, _) = AddDigimon(setup, "KW-SECOND");
+        var cardBlocker = RegisterOnCharacter(setup, cardId, keyword: AbilityKeyword.Blocker, modifier: AbilityTypeModifier.None);
+        RegisterOnCharacter(setup, otherCardId, keyword: AbilityKeyword.Blocker, modifier: AbilityTypeModifier.None);
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+
+        Assert.Equal(new[] { cardBlocker }, abilityService.GetAbilitiesForHandlerWithKeyword(cardId, AbilityKeyword.Blocker));
+        Assert.Empty(abilityService.GetAbilitiesForHandlerWithKeyword(cardId, AbilityKeyword.Rush));
     }
 
     [Fact]
@@ -147,8 +163,8 @@ public sealed class KeywordQueriesShould
         RegisterOnCharacter(setup, cardId);
         var abilityService = setup.GetRequiredService<IAbilityService>();
 
-        Assert.Empty(abilityService.GetAbilitiesForCharacterWithKeyword(characterId, AbilityKeyword.None));
-        Assert.Empty(abilityService.GetAbilitiesForCharacterWithKeywordAction(characterId, EffectKeyword.None));
+        Assert.Empty(abilityService.GetAbilitiesForHandlerWithKeyword(characterId, AbilityKeyword.None));
+        Assert.Empty(abilityService.GetAbilitiesForHandlerWithKeywordAction(characterId, EffectKeyword.None));
     }
 
     [Fact]
@@ -160,7 +176,7 @@ public sealed class KeywordQueriesShould
         var abilityId = RegisterOnCharacter(setup, cardId, keyword: AbilityKeyword.Piercing, keywordAction: EffectKeyword.Blitz);
         var query = setup.GetRequiredService<IQueryAbilityService>();
 
-        var registered = query.GetAbilitiesForCharacterWithKeyword(characterId, AbilityKeyword.Piercing).Single();
+        var registered = query.GetAbilitiesForHandlerWithKeyword(characterId, AbilityKeyword.Piercing).Single();
 
         Assert.Equal(abilityId, registered.AbilityIdentifier);
         Assert.True(query.IsKeyword(registered, AbilityKeyword.Piercing));
