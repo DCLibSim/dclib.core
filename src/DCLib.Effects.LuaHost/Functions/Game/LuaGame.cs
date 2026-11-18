@@ -1,6 +1,8 @@
 namespace DCLib.Effects.LuaHost.Functions.Game;
 
 using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Effects.LuaHost.Builder;
@@ -60,6 +62,9 @@ internal static class LuaGame
         builder.CreateTable("Game")
             .CreateFunction<GetMatchingCharactersFunction, GetMatchingCharactersFunction.Request>("GetMatchingCharacters")
             .CreateFunction<GetMatchingCardsFunction, GetMatchingCardsFunction.Request>("GetMatchingCards")
+            .CreateFunction<GetAbilitiesForHandlerWithKeywordFunction, GetAbilitiesForHandlerWithKeywordFunction.Request>("GetAbilitiesForHandlerWithKeyword")
+            .CreateFunction<GetAbilitiesForHandlerWithKeywordActionFunction, GetAbilitiesForHandlerWithKeywordActionFunction.Request>("GetAbilitiesForHandlerWithKeywordAction")
+            .CreateFunction<GetAbilitiesForHandlerWithTimingFunction, GetAbilitiesForHandlerWithTimingFunction.Request>("GetAbilitiesForHandlerWithTiming")
             .CreateFunction<IsExistingMatchingCharacterFunction, IsExistingMatchingCharacterFunction.Request>("IsExistingMatchingCharacter")
             .CreateFunction<PreventDeletionFunction, PreventDeletionFunction.Request>("PreventDeletion")
             .CreateAsyncFunction<SelectMatchingCharacterFunction, SelectMatchingCharacterFunction.Request>("SelectMatchingCharacter")
@@ -463,5 +468,95 @@ internal static class LuaGame
                 cancellationToken);
             return groupConverter.ConvertToScript(selected);
         }
+    }
+
+    /// <summary>
+    /// <c>Game.GetAbilitiesForHandlerWithKeyword(handler, keyword)</c>: the handler's abilities (a character, or a card) that <em>are</em> the keyword,
+    /// including abilities from its other cards, as a plain Lua array of abilities. Not filtered by location.
+    /// </summary>
+    public sealed class GetAbilitiesForHandlerWithKeywordFunction : ILuaFunction<GetAbilitiesForHandlerWithKeywordFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaConverter<IReadOnlyList<AbilityId>> groupConverter;
+        private readonly IAbilityService abilityService;
+
+        public record Request(
+            [LuaFuncArgument(0)] AbilityHandler Handler,
+            [LuaFuncArgument(1, typeof(ILuaConverter<int>))] AbilityKeyword Keyword);
+
+        public GetAbilitiesForHandlerWithKeywordFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<IReadOnlyList<AbilityId>> groupConverter,
+            IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.groupConverter = groupConverter;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            groupConverter.ConvertToScript(abilityService.GetAbilitiesForHandlerWithKeyword(request.Handler, request.Keyword));
+    }
+
+    /// <summary>
+    /// <c>Game.GetAbilitiesForHandlerWithKeywordAction(handler, action)</c>: the handler's abilities (a character, or a card) that <em>perform</em> every
+    /// keyword action in <c>action</c>, as a plain Lua array of abilities. Not filtered by location.
+    /// </summary>
+    public sealed class GetAbilitiesForHandlerWithKeywordActionFunction : ILuaFunction<GetAbilitiesForHandlerWithKeywordActionFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaConverter<IReadOnlyList<AbilityId>> groupConverter;
+        private readonly IAbilityService abilityService;
+
+        public record Request(
+            [LuaFuncArgument(0)] AbilityHandler Handler,
+            [LuaFuncArgument(1, typeof(ILuaConverter<int>))] EffectKeyword KeywordAction);
+
+        public GetAbilitiesForHandlerWithKeywordActionFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<IReadOnlyList<AbilityId>> groupConverter,
+            IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.groupConverter = groupConverter;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            groupConverter.ConvertToScript(abilityService.GetAbilitiesForHandlerWithKeywordAction(request.Handler, request.KeywordAction));
+    }
+
+    /// <summary>
+    /// <c>Game.GetAbilitiesForHandlerWithTiming(handler, timing)</c>: the handler's abilities (a character, or a card) that have the timing, including
+    /// abilities from its other cards, as a plain Lua array of abilities. Not filtered by location.
+    /// </summary>
+    public sealed class GetAbilitiesForHandlerWithTimingFunction : ILuaFunction<GetAbilitiesForHandlerWithTimingFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaConverter<IReadOnlyList<AbilityId>> groupConverter;
+        private readonly IAbilityService abilityService;
+
+        public record Request(
+            [LuaFuncArgument(0)] AbilityHandler Handler,
+            [LuaFuncArgument(1, typeof(ILuaConverter<int>))] Timing Timing);
+
+        public GetAbilitiesForHandlerWithTimingFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<IReadOnlyList<AbilityId>> groupConverter,
+            IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.groupConverter = groupConverter;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            groupConverter.ConvertToScript(abilityService.GetAbilitiesForHandlerWithTiming(request.Handler, request.Timing));
     }
 }

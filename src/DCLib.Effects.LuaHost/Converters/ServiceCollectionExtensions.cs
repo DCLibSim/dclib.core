@@ -46,6 +46,7 @@ internal static class ServiceCollectionExtensions
                 serviceProvider.GetRequiredService<LuaIdFactory>()));
         services.TryAddScoped<ILuaConverter<IReadOnlyList<GameCardId>>, LuaGroupConverter<GameCardId>>();
         services.TryAddScoped<ILuaConverter<IReadOnlyList<GameCharacterId>>, LuaGroupConverter<GameCharacterId>>();
+        services.TryAddScoped<ILuaConverter<IReadOnlyList<AbilityId>>, LuaAbilityListConverter>();
         services.TryAddScoped<ILuaConverter<AbilityHandler>, LuaAbilityHandlerConverter>();
         services.TryAddScoped<ILuaConverter<ConditionFunc>, LuaConditionFuncConverter>();
         services.TryAddScoped<ILuaConverter<OperationFunc>, LuaOperationFuncConverter>();

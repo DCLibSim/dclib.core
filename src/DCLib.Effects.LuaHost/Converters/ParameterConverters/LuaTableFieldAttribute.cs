@@ -1,7 +1,5 @@
 namespace DCLib.Effects.LuaHost.Converters.ParameterConverters;
 
-using TypeConverters;
-
 /// <summary>Describes how a request-record constructor parameter is decoded from a Lua table field.</summary>
 [AttributeUsage(AttributeTargets.Parameter)]
 internal sealed class LuaTableFieldAttribute(

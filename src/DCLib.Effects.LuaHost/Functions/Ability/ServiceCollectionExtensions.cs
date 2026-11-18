@@ -8,6 +8,9 @@ internal static class ServiceCollectionExtensions
     {
         services.AddScoped<LuaAbility.RegisterAbilityFunction>();
         services.AddScoped<LuaAbility.GetHandlerFunction>();
+        services.AddScoped<LuaAbility.IsKeywordFunction>();
+        services.AddScoped<LuaAbility.HasKeywordActionFunction>();
+        services.AddScoped<LuaAbility.HasTimingFunction>();
         return services;
     }
 }

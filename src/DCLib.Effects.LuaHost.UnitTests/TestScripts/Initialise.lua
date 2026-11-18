@@ -78,3 +78,69 @@ Digivolve.Register = function(spec)
         value = spec.cost
     })
 end
+
+-- Keywords. An ability IS one keyword (an id), so ability keywords are plain numbers and are matched exactly.
+KEYWORD_BLOCKER          = 1
+KEYWORD_SECURITY_ATTACK  = 2
+KEYWORD_PIERCING         = 3
+KEYWORD_JAMMING          = 4
+KEYWORD_DIGISORPTION     = 5
+KEYWORD_REBOOT           = 6
+KEYWORD_DE_DIGIVOLVE     = 7
+KEYWORD_RETALIATION      = 8
+KEYWORD_RUSH             = 9
+KEYWORD_DECOY            = 10
+KEYWORD_ARMOR_PURGE      = 11
+KEYWORD_MATERIAL_SAVE    = 12
+KEYWORD_EVADE            = 13
+KEYWORD_RAID             = 14
+KEYWORD_ALLIANCE         = 15
+KEYWORD_BARRIER          = 16
+KEYWORD_FORTITUDE        = 17
+KEYWORD_PARTITION        = 18
+KEYWORD_COLLISION        = 19
+KEYWORD_SCAPEGOAT        = 20
+KEYWORD_VORTEX           = 21
+KEYWORD_OVERCLOCK        = 22
+KEYWORD_ICECLAD          = 23
+KEYWORD_DECODE           = 24
+KEYWORD_FRAGMENT         = 25
+KEYWORD_EXECUTE          = 26
+
+-- Keyword actions. An ability can PERFORM several keyword actions, so these are bits that combine with |.
+KEYWORD_ACTION_RECOVER            = 1 << 0
+KEYWORD_ACTION_DRAW               = 1 << 1
+KEYWORD_ACTION_DIGIBURST          = 1 << 2
+KEYWORD_ACTION_BLITZ              = 1 << 3
+KEYWORD_ACTION_DELAY              = 1 << 4
+KEYWORD_ACTION_SAVE               = 1 << 5
+KEYWORD_ACTION_BLAST_DIGIVOLVE    = 1 << 6
+KEYWORD_ACTION_MIND_LINK          = 1 << 7
+KEYWORD_ACTION_BLAST_DNA_DIGIVOLVE = 1 << 8
+
+
+-- Timings are categorical only (the engine uses them for no rules), and an ability has exactly one. The built-ins above and below are the
+-- values of the Timing enum. TIMING_NONE means "no timing" and never matches a HasTiming check.
+-- A custom timing is CUSTOM_TIMING + id, and sits above every built-in timing. Collisions between scripts are the script author's responsibility.
+TIMING_NONE                   = 0x0
+TIMING_PLAY                   = 0x1
+TIMING_ATTACKING              = 0x3
+TIMING_DELETION               = 0x5
+TIMING_OPPONENTTURN           = 0x7
+TIMING_STARTOFYOURTURN        = 0x9
+TIMING_STARTOFOPPONENTSTURN   = 0xa
+TIMING_ENDOFYOURTURN          = 0xb
+TIMING_ENDOFOPPONENTSTURN     = 0xc
+TIMING_ENDOFALLTURNS          = 0xd
+TIMING_SECURITY               = 0xe
+TIMING_STARTOFYOURMAINPHASE   = 0x10
+TIMING_STARTOFOPPONENTSMAINPHASE = 0x11
+TIMING_STARTOFALLMAINPHASE    = 0x12
+TIMING_COUNTER                = 0x13
+
+-- Custom Keywords and Timing, these shouldn't be defined in the official constant file.
+-- If a new keyword is required, the test is to make sure that a new keyword from the not defined in the rules engine.
+-- 
+CUSTOM_KEYWORD          = 1 << 16
+CUSTOM_KEYWORD_ACTION   = 1 << 16
+CUSTOM_TIMING           = 1 << 16
