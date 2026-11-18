@@ -38,6 +38,44 @@ internal sealed class AbilityService : IAbilityService
         );
     }
 
+    public AbilityKeyword GetKeyword(AbilityId abilityId) => (AbilityKeyword) abilityRepository.GetCategoryKeywordAbility(abilityId);
+
+    public void SetKeyword(AbilityId abilityId, AbilityKeyword keyword) =>
+        abilityRepository.SetCategoryKeywordAbility(abilityId, (uint) keyword);
+
+    public EffectKeyword GetKeywordAction(AbilityId abilityId) => (EffectKeyword) abilityRepository.GetCategoryKeywordEffect(abilityId);
+
+    public void SetKeywordAction(AbilityId abilityId, EffectKeyword keywordAction) =>
+        abilityRepository.SetCategoryKeywordEffect(abilityId, (uint) keywordAction);
+
+    public bool IsKeyword(AbilityId abilityId, AbilityKeyword keyword) =>
+        queryAbilityService.IsKeyword(queryAbilityService.GetAbilityById(abilityId), keyword);
+
+    public bool HasKeywordAction(AbilityId abilityId, EffectKeyword keywordAction) =>
+        queryAbilityService.HasKeywordAction(queryAbilityService.GetAbilityById(abilityId), keywordAction);
+
+    public IReadOnlyList<AbilityId> GetAbilitiesForHandlerWithKeyword(AbilityHandler handler, AbilityKeyword keyword) =>
+        queryAbilityService.GetAbilitiesForHandlerWithKeyword(handler, keyword)
+            .Select(ability => ability.AbilityIdentifier)
+            .ToList();
+
+    public IReadOnlyList<AbilityId> GetAbilitiesForHandlerWithKeywordAction(AbilityHandler handler, EffectKeyword keywordAction) =>
+        queryAbilityService.GetAbilitiesForHandlerWithKeywordAction(handler, keywordAction)
+            .Select(ability => ability.AbilityIdentifier)
+            .ToList();
+
+    public Timing GetTiming(AbilityId abilityId) => (Timing) abilityRepository.GetCategoryTiming(abilityId);
+
+    public void SetTiming(AbilityId abilityId, Timing timing) => abilityRepository.SetCategoryTiming(abilityId, (uint) timing);
+
+    public bool HasTiming(AbilityId abilityId, Timing timing) =>
+        queryAbilityService.HasTiming(queryAbilityService.GetAbilityById(abilityId), timing);
+
+    public IReadOnlyList<AbilityId> GetAbilitiesForHandlerWithTiming(AbilityHandler handler, Timing timing) =>
+        queryAbilityService.GetAbilitiesForHandlerWithTiming(handler, timing)
+            .Select(ability => ability.AbilityIdentifier)
+            .ToList();
+
     public AbilityTypeModifier GetAbilityTypeModifier(AbilityId abilityId) => abilityRepository.GetAbilityTypeModifier(abilityId);
     
     public AbilityHandler? GetHandler(AbilityId abilityId) =>

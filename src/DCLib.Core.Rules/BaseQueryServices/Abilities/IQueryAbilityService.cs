@@ -29,6 +29,66 @@ internal interface IQueryAbilityService
     public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler);
 
     /// <summary>
+    /// Gets the abilities of a handler (a character or a card) that <em>are</em> the given keyword (for example Blocker), including abilities that come
+    /// from the character's other cards (inherited and link effects).
+    /// </summary>
+    /// <param name="handler">The handler to look at: a character (which includes abilities from its other cards) or a card.</param>
+    /// <param name="keyword">The keyword. <see cref="AbilityKeyword.None"/> matches nothing.</param>
+    /// <returns>The abilities of the character with exactly that keyword.</returns>
+    /// <remarks>
+    /// Abilities are not filtered by location, and continuous abilities are only as up to date as the last applied effect refresh,
+    /// as for <see cref="GetAbilitiesRegisteredToHandler"/>. A custom keyword is just another value: the match never interprets it.
+    /// </remarks>
+    public IEnumerable<RegisteredAbility> GetAbilitiesForHandlerWithKeyword(AbilityHandler handler, AbilityKeyword keyword);
+
+    /// <summary>
+    /// Gets the abilities of a handler (a character or a card) that <em>perform</em> every one of the given keyword actions (for example Recover and Draw).
+    /// </summary>
+    /// <param name="handler">The handler to look at: a character (which includes abilities from its other cards) or a card.</param>
+    /// <param name="keywordAction">The keyword action flags. <see cref="EffectKeyword.None"/> matches nothing.</param>
+    /// <returns>The abilities of the character whose keyword actions include all the given flags.</returns>
+    /// <remarks>The same rules about location and refreshing apply as for <see cref="GetAbilitiesForHandlerWithKeyword"/>.</remarks>
+    public IEnumerable<RegisteredAbility> GetAbilitiesForHandlerWithKeywordAction(AbilityHandler handler, EffectKeyword keywordAction);
+
+    /// <summary>
+    /// Checks whether an ability <em>is</em> the given keyword. An ability is one keyword, so this is an exact match.
+    /// </summary>
+    /// <param name="ability">The ability to check.</param>
+    /// <param name="keyword">The keyword. <see cref="AbilityKeyword.None"/> never matches.</param>
+    /// <returns><see langword="true"/> if the ability is that keyword; otherwise <see langword="false"/>.</returns>
+    public bool IsKeyword(Ability ability, AbilityKeyword keyword);
+
+    /// <summary>
+    /// Checks whether an ability <em>performs</em> every one of the given keyword actions.
+    /// </summary>
+    /// <param name="ability">The ability to check.</param>
+    /// <param name="keywordAction">The keyword action flags. <see cref="EffectKeyword.None"/> never matches.</param>
+    /// <returns><see langword="true"/> if every given flag is set on the ability; otherwise <see langword="false"/>.</returns>
+    public bool HasKeywordAction(Ability ability, EffectKeyword keywordAction);
+
+    /// <summary>
+    /// Gets the abilities of a handler (a character or a card) that have the given timing (for example When Attacking), including abilities that come
+    /// from the character's other cards (inherited and link effects).
+    /// </summary>
+    /// <param name="handler">The handler to look at: a character (which includes abilities from its other cards) or a card.</param>
+    /// <param name="timing">The timing. <see cref="Timing.None"/> matches nothing.</param>
+    /// <returns>The abilities of the character with exactly that timing.</returns>
+    /// <remarks>
+    /// Abilities are not filtered by location, and continuous abilities are only as up to date as the last applied effect refresh,
+    /// as for <see cref="GetAbilitiesRegisteredToHandler"/>. A timing is a categorical marker: a custom timing is just another value,
+    /// and the match never interprets it.
+    /// </remarks>
+    public IEnumerable<RegisteredAbility> GetAbilitiesForHandlerWithTiming(AbilityHandler handler, Timing timing);
+
+    /// <summary>
+    /// Checks whether an ability has the given timing. An ability has one timing, so this is an exact match.
+    /// </summary>
+    /// <param name="ability">The ability to check.</param>
+    /// <param name="timing">The timing. <see cref="Timing.None"/> never matches.</param>
+    /// <returns><see langword="true"/> if the ability has that timing; otherwise <see langword="false"/>.</returns>
+    public bool HasTiming(Ability ability, Timing timing);
+
+    /// <summary>
     /// Gets the activation count information for a registered ability.
     /// </summary>
     /// <param name="ability">The ability to get the activation count information for.</param>
