@@ -42,7 +42,7 @@ public sealed record EventProperties
     /// </summary>
     public required TriggerEvent TriggerEvent { get; init; }
 
-    /// <summary>w
+    /// <summary>
     /// Additional information regarding the event, and what may have caused it.
     /// </summary>
     public required Reason EventReason { get; init; } = Reason.None;
