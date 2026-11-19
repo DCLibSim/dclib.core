@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.Repositories.GameStateChangeTracker;
 
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 
 /// <summary>
 /// A single generic wrapper that reports mutations on any repository interface to an
@@ -42,7 +43,18 @@ internal class TrackedRepositoryProxy<TInterface> : DispatchProxy
     {
         ArgumentNullException.ThrowIfNull(targetMethod);
  
-        var result = targetMethod.Invoke(target, args);
+        object? result;
+        try
+        {
+            result = targetMethod.Invoke(target, args);
+        }
+        catch (TargetInvocationException exception) when (exception.InnerException is not null)
+        {
+            // MethodInfo.Invoke wraps whatever the repository throws. The proxy is meant to be invisible, so hand the caller the real
+            // exception, with its original stack, instead of a reflection wrapper that hides it.
+            ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
+            throw;
+        }
  
         var isMutating = IsMutatingCache.GetOrAdd(
             targetMethod,
