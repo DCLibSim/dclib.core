@@ -196,9 +196,31 @@ internal sealed class GameStateService : IGameStateService
 
     public TurnPhase GetTurnPhase() => gameStateRepository.GetTurnPhase();
 
-    public Task RaiseEvent(EventProperties eventProperties, CancellationToken cancellationToken = default)
+    public async Task RaiseEvent(EventProperties eventProperties, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(eventProperties?.TriggerEvent);
-        return triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(eventProperties);
+        ArgumentNullException.ThrowIfNull(eventProperties);
+
+        // The engine raises the built-in events itself, so a script cannot fake one.
+        if (eventProperties.TriggerEvent < TriggerEvent.Custom)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(eventProperties),
+                eventProperties.TriggerEvent,
+                $"Only a custom trigger event (at or above {(uint) TriggerEvent.Custom}) can be raised, but {(uint) eventProperties.TriggerEvent} is not.");
+        }
+
+        // An ability with the Character modifier is handled by its card's character, and a character is not the card. So an event aimed at
+        // a card must also reach the character that card is in, or "only this card specifically" would never reach a character ability.
+        var targetCards = eventProperties.TargetCards.ToList();
+        var targetCharacters = eventProperties.TargetCharacters
+            .Concat(targetCards
+                .Select(queryCharacterService.GetCharacterWithCardInStack)
+                .OfType<GameCharacter>()
+                .Select(character => character.CharacterIdentifier))
+            .Distinct()
+            .ToList();
+
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(
+            eventProperties with { TargetCards = targetCards, TargetCharacters = targetCharacters });
     }
 }

@@ -31,7 +31,7 @@ using NSubstitute;
 /// </remarks>
 public sealed class CustomEventFiringShould
 {
-    private static readonly TriggerEvent CustomA = (TriggerEvent)((ulong)TriggerEvent.Custom + 1);
+    private static readonly TriggerEvent CustomA = (TriggerEvent)((uint)TriggerEvent.Custom + 1);
 
     [Fact]
     public async Task NotTriggerWhenTheConditionIsFalse()

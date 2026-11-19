@@ -61,11 +61,11 @@ TRIGGER_DELETE          = 0x4
 TRIGGER_SECURITYREMOVED = 0x10 
 TRIGGER_ENDOFATTACK     = 0x8000
 
--- Custom values. The engine treats any TriggerEvent with the top bit set as one opaque custom event, and any
--- applied effect at or above CUSTOM_EFFECT as one opaque custom effect. It never interprets the rest of the value,
--- and collisions between scripts are the script author's responsibility.
--- Lua integers are 64-bit, so 0x8000000000000000 is math.mininteger. That is intended: the engine reads it as unsigned.
-CUSTOM_TRIGGER          = 0x8000000000000000
+-- Custom values. A trigger event is a plain id: one of the built-in TRIGGER_* values above, or CUSTOM_TRIGGER + n for a custom one. An applied effect
+-- at or above CUSTOM_EFFECT is a custom effect in the same way. The engine never interprets a custom value, and collisions between scripts are the
+-- script author's responsibility. An ability has exactly one trigger event, so register it once per event: TRIGGER_X | TRIGGER_Y is not an event.
+-- Lua numbers are doubles, so keep ids below 2^31.
+CUSTOM_TRIGGER          = 1 << 24
 CUSTOM_EFFECT           = 1 << 24
 
 Digivolve = {}

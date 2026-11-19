@@ -183,16 +183,6 @@ public class Ability
     public Guid LabelObject { get; set; }
 
     /// <summary>
-    /// Separates the trigger events individually from flags into explicit values.
-    /// </summary>
-    /// <returns>A list of trigger events that this ability's trigger event comprises.</returns>
-    public IEnumerable<TriggerEvent> GetEventsForAbility()
-    {
-        var values = Enum.GetValues<TriggerEvent>();
-        return values.Where(ev => (Event & ev) > 0);
-    }
-
-    /// <summary>
     /// Separates the reset events individually from flags into explicit values.
     /// </summary>
     /// <returns>A list of reset events that this ability's reset event comprises.</returns>

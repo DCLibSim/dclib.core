@@ -18,7 +18,7 @@ internal sealed class TriggeredAbilityList : ICollection<RegisteredAbility>
     public TriggeredAbilityList()
     {
         abilities = new();
-        abilitiesByEvent = Enum.GetValues<TriggerEvent>().ToDictionary(v => v, _ => new List<RegisteredAbility>());
+        abilitiesByEvent = new();
     }
 
     public int Count => abilities.Count;
@@ -69,63 +69,47 @@ internal sealed class TriggeredAbilityList : ICollection<RegisteredAbility>
 
     private void AddToList(RegisteredAbility ability)
     {
-        switch (ability.Event)
+        // Don't add the ability if it does not have a trigger event.
+        // As it won't ever be usable.
+        if (ability.Event == TriggerEvent.None)
         {
-            // Don't add the ability if it does not have a trigger event.
-            // As it won't ever be usable.
-            case TriggerEvent.None:
-                return;
-            case >= TriggerEvent.Custom:
-                {
-                    // Add to full list
-                    abilities.Add(ability);
-                    
-                    // Add to event map
-                    if (abilitiesByEvent.TryGetValue(ability.Event, out var list))
-                    {
-                        list.Add(ability);
-                    }
-                    else
-                    {
-                        abilitiesByEvent[ability.Event] = [ability];
-                    }
+            return;
+        }
 
-                    return;
-                }
+        // An event is one id, so an ability is listed under exactly one event. A value that is not an event (for example two built-in
+        // events combined the old flag way) would be listed under an id that nothing raises, so it is refused instead.
+        if (!IsEvent(ability.Event))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(ability),
+                ability.Event,
+                $"Trigger event {(uint) ability.Event} is not a built-in event, and is below the custom events that start at {(uint) TriggerEvent.Custom}. " +
+                "An ability has exactly one trigger event, so register it once for each event instead of combining events.");
         }
 
         abilities.Add(ability);
 
-        var triggerEvents = ability.GetEventsForAbility();
-        foreach (var triggerEvent in triggerEvents)
+        if (!abilitiesByEvent.TryGetValue(ability.Event, out var list))
         {
-            abilitiesByEvent[triggerEvent].Add(ability);
+            list = [];
+            abilitiesByEvent[ability.Event] = list;
         }
+
+        list.Add(ability);
     }
 
     private bool RemoveFromList(RegisteredAbility ability)
     {
-        switch (ability.Event)
-        {
-            // No events to loop over, so simply attempt to remove it from the list.
-            case TriggerEvent.None:
-                return abilities.Remove(ability);
-            case >= TriggerEvent.Custom:
-                {
-                    var removedFromEvents = abilitiesByEvent.TryGetValue(ability.Event, out var list) && list.Remove(ability);
-                    var removedFromAll = abilities.Remove(ability);
-                    return removedFromAll || removedFromEvents;
-                }
-        }
-
         var result = abilities.Remove(ability);
 
-        var triggerEvents = ability.GetEventsForAbility();
-        foreach (var triggerEvent in triggerEvents)
+        // An ability with no event, or one that was never added, has no list to leave.
+        if (ability.Event != TriggerEvent.None && abilitiesByEvent.TryGetValue(ability.Event, out var list))
         {
-            result |= abilitiesByEvent[triggerEvent].Remove(ability);
+            result |= list.Remove(ability);
         }
 
         return result;
     }
+
+    private static bool IsEvent(TriggerEvent triggerEvent) => triggerEvent >= TriggerEvent.Custom || Enum.IsDefined(triggerEvent);
 }

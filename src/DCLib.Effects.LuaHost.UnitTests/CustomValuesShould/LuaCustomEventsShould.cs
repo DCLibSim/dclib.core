@@ -24,13 +24,15 @@ using Xunit;
 /// unless the other ability has the Field modifier.</description></item>
 /// <item><description>An event raised with no target triggers only Field abilities.</description></item>
 /// <item><description>A different custom id never reacts.</description></item>
-/// <item><description>A trigger that is not a whole number in range is rejected when the script registers it.</description></item>
+/// <item><description>A trigger that is not an event (not a whole number in range, or a combination of built-in events) is rejected when it is passed in.</description></item>
 /// </list>
-/// These are written before the code exists and are expected to fail until it does. NuLua cannot read a Lua number as a 64-bit integer, so a script passes an
-/// ordinary int at or above <c>CUSTOM_TRIGGER</c> (a Lua-safe int; applied effects have their own <c>CUSTOM_EFFECT</c> start), and the host turns it into <c>TriggerEvent.Custom | value</c>.
-/// They need: that conversion for the <c>trigger</c> field, a new
-/// <c>Game.RaiseEvent</c> binding that takes the <c>EventProperties</c> fields as positional arguments (the last five optional) and raises the event (adds triggered abilities to the cluster), and the Lua constant
-/// <c>CUSTOM_TRIGGER</c> from the supplied <c>TestScripts/Initialise.lua</c>.
+/// Agreed 2026-11-19: a trigger event is a plain integer id, not a set of flags. NuLua stores every Lua number as a double, which holds a whole number
+/// below 2^53 exactly, so a script passes <c>CUSTOM_TRIGGER + id</c> (<c>CUSTOM_TRIGGER</c> is <c>1 &lt;&lt; 24</c>) and the host reads it as a <see cref="TriggerEvent"/>
+/// without any translation. The reader rejects anything that is not a whole number from 0 to <c>int.MaxValue</c>, and anything that is neither a built-in
+/// event nor at or above <c>CUSTOM_TRIGGER</c> (so <c>TRIGGER_DELETE | TRIGGER_SECURITYREMOVED</c> is an error, not an event). An ability has one event, so a script that
+/// wants two registers the ability twice. Only custom events can be raised from a script. A rejected <c>Ability.Register</c> trigger is not tested here, because
+/// that function is a synchronous callback, where the same error would abort the process; the same reader is tested through <c>Game.RaiseEvent</c> instead.
+/// The two old precision tests (<c>CUSTOM_TRIGGER + 42</c> against <c>+ 43</c>) are the ones that this change makes pass.
 /// ASSUMED (not verified): that a manual ability only needs <c>type</c>, <c>location</c> and <c>operation</c> to register and to appear as a
 /// <see cref="ManualAbilityAction"/>; that the engine asks <c>ChooseYesNo</c> when an optional triggered ability is offered, as in the Tai tests;
 /// and that a card on the field can aim an event at itself by passing <c>card</c> as the target card.
@@ -128,27 +130,27 @@ public sealed class LuaCustomEventsShould
     [InlineData("'delete'")]            // not a number
     [InlineData("true")]
     [InlineData("1.5")]                 // not a whole number
-    public async Task RejectARaisedTriggerThatIsNotAWholeNumberInRange(string trigger)
+    [InlineData("2.0^70")]              // far outside the range
+    [InlineData("-1")]                  // negative
+    [InlineData("2^31")]                // one above the largest id (int.MaxValue)
+    [InlineData("CUSTOM_TRIGGER - 1")]  // below the custom range, and not a built-in event
+    [InlineData("TRIGGER_DELETE | TRIGGER_SECURITYREMOVED")] // two built-in events combined the old flag way is not an event
+    public async Task RejectARaisedTriggerThatIsNotAnEvent(string trigger)
     {
         // Game.RaiseEvent is an async function, so its argument errors come back as ordinary exceptions. (Ability.Register is a synchronous
         // callback, where the same error would abort the process, so the rejection is tested here instead.)
-        await Assert.ThrowsAnyAsync<InvalidLuaDataTypeException<ulong>>(() => Run(raiser: Raise(trigger, aim: "card"), bystander: null));
+        await Assert.ThrowsAnyAsync<InvalidLuaDataTypeException<TriggerEvent>>(() => Run(raiser: Raise(trigger, aim: "card"), bystander: null));
     }
-    
-    // KNOWN GAP, skipped on purpose. These need the trigger to be range-checked, and they can't be while the trigger crosses the
-// Lua boundary as a signed 64-bit value:
-//  - NuLua stores every Lua number as a double, and LuaValue.Read<long>/Read<ulong> cast it without a range check.
-//  - The custom bit (0x8000000000000000) is itself a negative long in Lua, so -1 looks like a legitimate custom trigger.
-//  - 2.0^70 is a whole number as a double, and the unchecked cast to long gives a garbage value instead of an error.
-// The same limit means ids above 2^53 are rounded, so CUSTOM_TRIGGER | 42 and | 43 both arrive as the bare custom bit.
-// Un-skip these (and see NotOfferAnAbilityForADifferentCustomId) when the trigger moves to a Lua-safe int
-// (CUSTOM_TRIGGER = 1 << 24) with the custom bit added in the C# converter, which can read a double and range-check it.
-    [Theory(Skip = "NuLua reads Lua numbers as double and casts to long/ulong without a range check; see comment above.")]
-    [InlineData("2.0^70")]              // far outside the range
-    [InlineData("-1")]                  // negative
-    public async Task RejectARaisedTriggerThatIsOutOfRange(string trigger)
+
+    [Theory]
+    [InlineData("TRIGGER_DELETE")]
+    [InlineData("TRIGGER_ENDOFATTACK")]
+    [InlineData("0")]
+    public async Task RejectRaisingAnEventThatIsNotCustom(string trigger)
     {
-        await Assert.ThrowsAnyAsync<InvalidLuaDataTypeException<ulong>>(() => Run(raiser: Raise(trigger, aim: "card"), bystander: null));
+        // Requirement (2026-11-19): only custom events can be raised from a script. The engine raises the built-in ones itself. These are valid events
+        // for a script to listen for, so the reader accepts them and the engine refuses to raise them.
+        await Assert.ThrowsAnyAsync<ArgumentOutOfRangeException>(() => Run(raiser: Raise(trigger, aim: "card"), bystander: null));
     }
 
     /// <summary>A manual ability on the card that raises <paramref name="trigger"/> aimed at the card itself ("card") or at nothing ("nil").</summary>

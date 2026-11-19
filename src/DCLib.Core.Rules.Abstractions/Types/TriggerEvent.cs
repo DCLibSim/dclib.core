@@ -3,8 +3,13 @@ namespace DCLib.Core.Rules.Abstractions.Types;
 /// <summary>
 /// Denotes when a triggered or immediate ability is triggered.
 /// </summary>
-[Flags]
-public enum TriggerEvent : ulong
+/// <remarks>
+/// A trigger event is a single id, not a set of flags: an ability listens to exactly one event, and an ability that should react to two events is
+/// registered twice. The built-in values keep the numbers they had when this was a flags enumeration, so a script that mirrors them stays correct,
+/// but they are never combined. A custom event is any value from <see cref="Custom"/> up to <see cref="int.MaxValue"/>, which the engine never
+/// interprets. (Lua numbers are doubles that hold whole numbers exactly up to 2^53, so ids are kept below 2^31.)
+/// </remarks>
+public enum TriggerEvent : uint
 {
     /// <summary>
     /// An unknown trigger event, should not be used.
@@ -83,7 +88,8 @@ public enum TriggerEvent : ulong
     /// </summary>
     ToHand = 1 << 17,
     /// <summary>
-    /// Custom trigger event that is associated with a card's identifier instead.
+    /// The first custom trigger event. Every value from here up is a custom event that a script defines and the engine treats as opaque.
+    /// Everything below it, other than the named events, is not an event.
     /// </summary>
-    Custom = 1UL << 63,
+    Custom = 1 << 24,
 }

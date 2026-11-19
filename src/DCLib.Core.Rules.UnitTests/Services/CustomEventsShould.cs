@@ -15,27 +15,24 @@ using NSubstitute;
 
 /// <summary>
 /// End-to-end scenarios for custom trigger events: an integer at or above the custom start that a Lua script passes in,
-/// and that the engine treats as one opaque event.
+/// and that the engine treats as one opaque event. A trigger event is a plain id, not a set of flags.
 /// </summary>
 /// <remarks>
 /// Developer requirements (agreed 2026-11-12):
 /// <list type="bullet">
-/// <item><description>Any int at or above <c>CustomStart</c> is a custom event. The engine never interprets its bits and never
-/// splits it into built-in flag events.</description></item>
-/// <item><description>A built-in flag combination (for example <c>Played | Digivolved</c>) still splits into its events.</description></item>
+/// <item><description>Any int at or above <c>CustomStart</c> is a custom event. The engine never interprets its bits.</description></item>
+/// <item><description>Agreed 2026-11-19: events are ids, not flags. An ability has exactly one event, so a combination of built-in events
+/// (for example <c>Played | Digivolved</c>) is rejected when the ability is registered. A script registers the ability once per event.</description></item>
 /// <item><description>Looking up a custom event that no ability uses returns nothing and does not throw.</description></item>
 /// <item><description>A custom event is a trigger, not an interrupt. A card can raise it aimed at a specific card or character, and an
 /// ability only triggers if its handler is among the targets, or if it has the Field modifier. This is the existing rule.</description></item>
 /// </list>
-/// These tests are written before the engine change and are expected to fail until it is made.
-/// ASSUMED (not verified against the source, check before running): that <c>ITriggeredAbilityStackService.AddTriggeredAbilitiesToCluster</c>
-/// takes an <see cref="EventProperties"/> and that <c>CustomStart</c> will be <c>1 &lt;&lt; 24</c>. Replace the local constant with the
-/// engine's once it exists.
+/// These tests are written before the engine change (the swap from flags to ids) and are expected to fail until it is made.
+/// <c>CustomStart</c> is <c>TriggerEvent.Custom</c>, which is <c>1 &lt;&lt; 24</c>.
 /// </remarks>
 public sealed class CustomEventsShould
 {
-    // TODO: replace with the engine's constant once it exists.
-    private const ulong CustomStart = (ulong) TriggerEvent.Custom;
+    private const uint CustomStart = (uint) TriggerEvent.Custom;
 
     private static readonly TriggerEvent CustomA = (TriggerEvent)(CustomStart + 1);
     private static readonly TriggerEvent CustomB = (TriggerEvent)(CustomStart + 2);
@@ -59,11 +56,11 @@ public sealed class CustomEventsShould
     [Fact]
     public void NotLeakACustomEventIntoTheBuiltInEventsWhoseBitsItContains()
     {
-        // Requirement: the engine never splits a custom value into flags. This value has the Played and Deleted bits set
-        // as well, but it is one custom event and must not appear under either built-in event.
+        // Requirement: a custom id is never read as flags. CustomStart + 5 has the Played and Deleted bits (1 | 4) set as well, but it is
+        // one custom event and must not appear under either built-in event.
         var setup = NewDuel();
         var (cardId, _) = AddDigimon(setup, new Player(0));
-        var customWithLowBits = (TriggerEvent)(CustomStart | (int)(TriggerEvent.Played | TriggerEvent.Deleted));
+        var customWithLowBits = (TriggerEvent)(CustomStart + 5);
         var abilityId = Register(setup, cardId, AbilityType.Triggered, customWithLowBits, AbilityTypeModifier.Character, () => { });
 
         var repository = setup.GetRequiredService<IAbilityRepository>();
@@ -73,20 +70,49 @@ public sealed class CustomEventsShould
         Assert.DoesNotContain(abilityId, repository.GetTriggeredAbilitiesByEvent(TriggerEvent.Deleted).Select(a => a.AbilityIdentifier));
     }
 
-    [Fact]
-    public void KeepSplittingABuiltInFlagCombination()
+    [Theory]
+    [InlineData(AbilityType.Triggered)]
+    [InlineData(AbilityType.Immediate)]
+    [InlineData(AbilityType.EventHook)]
+    public void RejectACombinationOfBuiltInEventsWhenTheAbilityIsRegistered(AbilityType type)
     {
-        // Requirement: custom events must not change how built-in flags work. Played | Digivolved is found under both events.
+        // Requirement (2026-11-19): events are ids, so Played | Digivolved is not an event. Registering it fails loudly, for every ability type
+        // that is looked up by event, instead of the ability silently never triggering.
         var setup = NewDuel();
         var (cardId, _) = AddDigimon(setup, new Player(0));
-        var abilityId = Register(
-            setup, cardId, AbilityType.Triggered, TriggerEvent.Played | TriggerEvent.Digivolved, AbilityTypeModifier.Character, () => { });
+        var combined = (TriggerEvent)((uint)TriggerEvent.Played | (uint)TriggerEvent.Digivolved);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            Register(setup, cardId, type, combined, AbilityTypeModifier.Character, () => { });
+        });
+    }
+
+    [Fact]
+    public void RejectAValueJustBelowTheCustomRangeWhenTheAbilityIsRegistered()
+    {
+        // Requirement: the custom range starts exactly at CustomStart. The value below it is not a built-in event either.
+        var setup = NewDuel();
+        var (cardId, _) = AddDigimon(setup, new Player(0));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            Register(setup, cardId, AbilityType.Triggered, (TriggerEvent)(CustomStart - 1), AbilityTypeModifier.Character, () => { });
+        });
+    }
+
+    [Fact]
+    public void KeepRegisteringABuiltInEventAsBefore()
+    {
+        // Requirement (control): the swap from flags to ids must not change a single built-in event.
+        var setup = NewDuel();
+        var (cardId, _) = AddDigimon(setup, new Player(0));
+        var abilityId = Register(setup, cardId, AbilityType.Triggered, TriggerEvent.Digivolved, AbilityTypeModifier.Character, () => { });
 
         var repository = setup.GetRequiredService<IAbilityRepository>();
 
-        Assert.Contains(abilityId, repository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played).Select(a => a.AbilityIdentifier));
         Assert.Contains(abilityId, repository.GetTriggeredAbilitiesByEvent(TriggerEvent.Digivolved).Select(a => a.AbilityIdentifier));
-        Assert.DoesNotContain(abilityId, repository.GetTriggeredAbilitiesByEvent(TriggerEvent.Deleted).Select(a => a.AbilityIdentifier));
+        Assert.DoesNotContain(abilityId, repository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played).Select(a => a.AbilityIdentifier));
     }
 
     [Fact]

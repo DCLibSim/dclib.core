@@ -14,15 +14,17 @@ using DCLib.Core.Rules.Repositories.AbilityRepository.Models;
 /// <list type="bullet">
 /// <item><description>An ability with no event is never tracked.</description></item>
 /// <item><description>Every tracked ability, built-in or custom, is visible through enumeration, <c>Count</c> and <c>Contains</c>.</description></item>
-/// <item><description>A custom event (<c>&gt;= TriggerEvent.Custom</c>) is one opaque key. It is never split into built-in flag events.</description></item>
-/// <item><description>Built-in flag combinations still split into their events.</description></item>
+/// <item><description>A trigger event is one plain id (agreed 2026-11-19, replacing flags). A built-in event and a custom event
+/// (<c>&gt;= TriggerEvent.Custom</c>) are both one key, and nothing is ever split into several events.</description></item>
+/// <item><description>A value that is neither a built-in event nor at or above <c>TriggerEvent.Custom</c> (for example two built-in events combined
+/// the old flag way) is rejected when it is added, because it would otherwise be tracked under an id that nothing raises.</description></item>
 /// <item><description>Removing an ability removes it from every index it was in, and removing one that was never added does not throw.</description></item>
 /// </list>
 /// ASSUMED (not verified): <see cref="RegisteredAbility"/> has a public parameterless constructor (it does) and a settable <c>Event</c>.
 /// </remarks>
 public sealed class TriggeredAbilityListShould
 {
-    private const ulong Custom = (ulong)TriggerEvent.Custom;
+    private const uint Custom = (uint)TriggerEvent.Custom;
 
     private static readonly TriggerEvent CustomA = (TriggerEvent)(Custom + 1);
     private static readonly TriggerEvent CustomB = (TriggerEvent)(Custom + 2);
@@ -71,24 +73,65 @@ public sealed class TriggeredAbilityListShould
     }
 
     [Fact]
-    public void SplitABuiltInFlagCombinationIntoEachEvent()
+    public void RejectACombinationOfBuiltInEvents()
     {
+        // Requirement: an ability has exactly one event. Two built-in events combined with | is not an event, and the list says so
+        // instead of tracking the ability under an id that nothing will ever raise.
         var list = new TriggeredAbilityList();
-        var ability = NewAbility(TriggerEvent.Played | TriggerEvent.Digivolved);
+        var combined = (TriggerEvent)((uint)TriggerEvent.Played | (uint)TriggerEvent.Digivolved);
+        var ability = NewAbility(combined);
 
-        list.Add(ability);
+        Assert.Throws<ArgumentOutOfRangeException>(() => list.Add(ability));
 
-        Assert.Contains(ability, list[TriggerEvent.Played]);
-        Assert.Contains(ability, list[TriggerEvent.Digivolved]);
-        Assert.DoesNotContain(ability, list[TriggerEvent.Deleted]);
-        Assert.Equal(1, list.Count);
+        Assert.Equal(0, list.Count);
+        Assert.False(list.Contains(ability));
+        Assert.Empty(list[TriggerEvent.Played]);
+        Assert.Empty(list[TriggerEvent.Digivolved]);
     }
 
     [Fact]
-    public void NotSplitACustomEventWhoseValueContainsBuiltInBits()
+    public void RejectAValueJustBelowTheCustomRange()
+    {
+        // Requirement: the custom range starts exactly at TriggerEvent.Custom. The value below it is not a built-in event either.
+        var list = new TriggeredAbilityList();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => list.Add(NewAbility((TriggerEvent)(Custom - 1))));
+        Assert.Equal(0, list.Count);
+    }
+
+    [Fact]
+    public void AcceptTheFirstCustomEvent()
     {
         var list = new TriggeredAbilityList();
-        var withLowBits = (TriggerEvent)(Custom | (ulong)(TriggerEvent.Played | TriggerEvent.Deleted));
+        var ability = NewAbility(TriggerEvent.Custom);
+
+        list.Add(ability);
+
+        Assert.Contains(ability, list[TriggerEvent.Custom]);
+    }
+
+    [Fact]
+    public void KeepEachBuiltInEventSeparate()
+    {
+        var list = new TriggeredAbilityList();
+        var played = NewAbility(TriggerEvent.Played);
+        var digivolved = NewAbility(TriggerEvent.Digivolved);
+
+        list.Add(played);
+        list.Add(digivolved);
+
+        Assert.Equal([played], list[TriggerEvent.Played]);
+        Assert.Equal([digivolved], list[TriggerEvent.Digivolved]);
+        Assert.Empty(list[TriggerEvent.Deleted]);
+        Assert.Equal(2, list.Count);
+    }
+
+    [Fact]
+    public void KeepACustomEventWhoseValueContainsBuiltInBitsAsOneEvent()
+    {
+        // Regression guard from the flag days: Custom + 5 has the Played and Deleted bits set (1 | 4), but it is one custom id.
+        var list = new TriggeredAbilityList();
+        var withLowBits = (TriggerEvent)(Custom + 5);
         var ability = NewAbility(withLowBits);
 
         list.Add(ability);
@@ -180,18 +223,27 @@ public sealed class TriggeredAbilityListShould
     }
 
     [Fact]
-    public void RemoveABuiltInFlagCombinationFromEveryEvent()
+    public void RemoveABuiltInAbilityFromItsEvent()
     {
         var list = new TriggeredAbilityList();
-        var ability = NewAbility(TriggerEvent.Played | TriggerEvent.Digivolved);
+        var ability = NewAbility(TriggerEvent.Played);
         list.Add(ability);
 
         var removed = list.Remove(ability);
 
         Assert.True(removed);
         Assert.Empty(list[TriggerEvent.Played]);
-        Assert.Empty(list[TriggerEvent.Digivolved]);
         Assert.Equal(0, list.Count);
+    }
+
+    [Fact]
+    public void ReportNothingRemovedForAnInvalidEventThatWasNeverAdded()
+    {
+        // Removing never throws, even for a value that Add would have rejected.
+        var list = new TriggeredAbilityList();
+        var combined = (TriggerEvent)((uint)TriggerEvent.Played | (uint)TriggerEvent.Digivolved);
+
+        Assert.False(list.Remove(NewAbility(combined)));
     }
 
     [Fact]
