@@ -9,7 +9,9 @@ using DCLib.Core.Rules.Repositories.GameStateChangeTracker;
 /// Developer requirement (found 2026-11-19, when a registration error reached a test as a <see cref="System.Reflection.TargetInvocationException"/>):
 /// the proxy is meant to be invisible. A call through it behaves exactly like a call to the repository, so an exception the repository throws
 /// reaches the caller as that exception, and not wrapped in the reflection exception that <c>MethodInfo.Invoke</c> adds.
-/// The tracker is told about a call that succeeded, and is not told about one that threw (nothing changed).
+/// The tracker is told about a successful call to a method marked <see cref="MutatesGameState"/>, and is not told about a read (an unmarked method) or
+/// about a call that threw (nothing changed). (The doc comments on the attribute and the proxy say the opposite default, but the code and the
+/// repository interfaces that use the attribute (game state and game field) mark the methods that mutate, so that is the rule tested here.)
 /// </remarks>
 public sealed class TrackedRepositoryProxyShould
 {
@@ -53,6 +55,17 @@ public sealed class TrackedRepositoryProxyShould
     }
 
     [Fact]
+    public void NotReportAReadToTheTracker()
+    {
+        var tracker = new FakeTracker();
+        var proxy = TrackedRepositoryProxy<ISample>.Create(new Sample(), tracker);
+
+        Assert.Equal(3, proxy.Peek(3));
+
+        Assert.Equal(0, tracker.Version);
+    }
+
+    [Fact]
     public void NotReportACallThatThrewToTheTracker()
     {
         var tracker = new FakeTracker();
@@ -65,14 +78,20 @@ public sealed class TrackedRepositoryProxyShould
 
     public interface ISample
     {
+        [MutatesGameState]
         public int Echo(int value);
 
+        public int Peek(int value);
+
+        [MutatesGameState]
         public void Fail();
     }
 
     private sealed class Sample : ISample
     {
         public int Echo(int value) => value;
+
+        public int Peek(int value) => value;
 
         public void Fail() => throw new InvalidOperationException("The repository refused.");
     }
