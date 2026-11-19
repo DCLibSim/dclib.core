@@ -20,15 +20,15 @@ using NSubstitute;
 /// <remarks>
 /// Developer requirements (agreed 2026-11-12):
 /// <list type="bullet">
-/// <item><description>Any int at or above <c>CustomStart</c> is a custom event. The engine never interprets its bits.</description></item>
-/// <item><description>Agreed 2026-11-19: events are ids, not flags. An ability has exactly one event, so a combination of built-in events
-/// (for example <c>Played | Digivolved</c>) is rejected when the ability is registered. A script registers the ability once per event.</description></item>
+/// <item><description>Any int at or above <c>CustomStart</c> is a custom event. The engine never interprets it.</description></item>
+/// <item><description>Agreed 2026-11-19: events are ids, not flags. An ability has exactly one event, so a value that is neither a built-in event
+/// nor in the custom range is rejected when the ability is registered. A script registers the ability once per event.</description></item>
 /// <item><description>Looking up a custom event that no ability uses returns nothing and does not throw.</description></item>
 /// <item><description>A custom event is a trigger, not an interrupt. A card can raise it aimed at a specific card or character, and an
 /// ability only triggers if its handler is among the targets, or if it has the Field modifier. This is the existing rule.</description></item>
 /// </list>
 /// These tests are written before the engine change (the swap from flags to ids) and are expected to fail until it is made.
-/// <c>CustomStart</c> is <c>TriggerEvent.Custom</c>, which is <c>1 &lt;&lt; 24</c>.
+/// <c>CustomStart</c> is <c>TriggerEvent.Custom</c>, which is 16777216.
 /// </remarks>
 public sealed class CustomEventsShould
 {
@@ -54,13 +54,12 @@ public sealed class CustomEventsShould
     }
 
     [Fact]
-    public void NotLeakACustomEventIntoTheBuiltInEventsWhoseBitsItContains()
+    public void NotLeakACustomEventIntoTheBuiltInEventWithTheSameLowNumber()
     {
-        // Requirement: a custom id is never read as flags. CustomStart + 5 has the Played and Deleted bits (1 | 4) set as well, but it is
-        // one custom event and must not appear under either built-in event.
+        // Requirement: a custom id is one opaque value. CustomStart + Deleted must not appear under the built-in Deleted event, or any other.
         var setup = NewDuel();
         var (cardId, _) = AddDigimon(setup, new Player(0));
-        var customWithLowBits = (TriggerEvent)(CustomStart + 5);
+        var customWithLowBits = (TriggerEvent)(CustomStart + (uint)TriggerEvent.Deleted);
         var abilityId = Register(setup, cardId, AbilityType.Triggered, customWithLowBits, AbilityTypeModifier.Character, () => { });
 
         var repository = setup.GetRequiredService<IAbilityRepository>();
@@ -74,17 +73,17 @@ public sealed class CustomEventsShould
     [InlineData(AbilityType.Triggered)]
     [InlineData(AbilityType.Immediate)]
     [InlineData(AbilityType.EventHook)]
-    public void RejectACombinationOfBuiltInEventsWhenTheAbilityIsRegistered(AbilityType type)
+    public void RejectAValueThatIsNotAnEventWhenTheAbilityIsRegistered(AbilityType type)
     {
-        // Requirement (2026-11-19): events are ids, so Played | Digivolved is not an event. Registering it fails loudly, for every ability type
+        // Requirement (2026-11-19): events are ids, so an undefined number is not an event. Registering it fails loudly, for every ability type
         // that is looked up by event, instead of the ability silently never triggering.
         var setup = NewDuel();
         var (cardId, _) = AddDigimon(setup, new Player(0));
-        var combined = (TriggerEvent)((uint)TriggerEvent.Played | (uint)TriggerEvent.Digivolved);
+        var notAnEvent = (TriggerEvent)500;
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
-            Register(setup, cardId, type, combined, AbilityTypeModifier.Character, () => { });
+            Register(setup, cardId, type, notAnEvent, AbilityTypeModifier.Character, () => { });
         });
     }
 

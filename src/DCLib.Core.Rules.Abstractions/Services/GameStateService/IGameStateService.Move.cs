@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.Abstractions.Services.GameStateService;
 
-using AbilityService.Models;
 using Abstractions.Types;
 using Models;
 
@@ -39,12 +38,4 @@ public partial interface IGameStateService
     /// <param name="character">The character that is about to be deleted.</param>
     /// <returns>True if the deletion was prevented for the character; false if no deletion window is open for it, or it was already prevented.</returns>
     public bool PreventDeletion(GameCharacterId character);
-
-    /// <summary>
-    /// Adds all triggered abilities, and runs all event hooks for the triggered event.
-    /// </summary>
-    /// <param name="eventProperties">The properties of the event.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>A task representing completion.</returns>
-    public Task RaiseEvent(EventProperties eventProperties, CancellationToken cancellationToken = default);
 }

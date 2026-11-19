@@ -70,7 +70,7 @@ internal static partial class LuaAbility
             [LuaTableField("effect", typeof(ILuaConverter<int>), Required = false)] AppliedEffect Effect,
             [LuaTableField("value", Required = false)] ValueFunc? Value,
             [LuaTableField("target", Required = false)] TargetFunc? Target,
-            [LuaTableField("trigger", typeof(ILuaConverter<TriggerEvent>), Required = false)] TriggerEvent? Trigger,
+            [LuaTableField("trigger", typeof(ILuaConverter<int>), Required = false)] TriggerEvent? Trigger,
             [LuaTableField("activation", Required = false)] ConditionFunc? Activation,
             [LuaTableField("condition", Required = false)] ConditionFunc? Condition,
             [LuaTableField("operation", Required = false)] OperationFunc? Operation,

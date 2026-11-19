@@ -16,8 +16,7 @@ using DCLib.Core.Rules.Repositories.AbilityRepository.Models;
 /// <item><description>Every tracked ability, built-in or custom, is visible through enumeration, <c>Count</c> and <c>Contains</c>.</description></item>
 /// <item><description>A trigger event is one plain id (agreed 2026-11-19, replacing flags). A built-in event and a custom event
 /// (<c>&gt;= TriggerEvent.Custom</c>) are both one key, and nothing is ever split into several events.</description></item>
-/// <item><description>A value that is neither a built-in event nor at or above <c>TriggerEvent.Custom</c> (for example two built-in events combined
-/// the old flag way) is rejected when it is added, because it would otherwise be tracked under an id that nothing raises.</description></item>
+/// <item><description>A value that is neither a built-in event nor at or above <c>TriggerEvent.Custom</c> (for example an undefined number) is rejected when it is added, because it would otherwise be tracked under an id that nothing raises.</description></item>
 /// <item><description>Removing an ability removes it from every index it was in, and removing one that was never added does not throw.</description></item>
 /// </list>
 /// ASSUMED (not verified): <see cref="RegisteredAbility"/> has a public parameterless constructor (it does) and a settable <c>Event</c>.
@@ -26,6 +25,8 @@ public sealed class TriggeredAbilityListShould
 {
     private const uint Custom = (uint)TriggerEvent.Custom;
 
+    // Neither a built-in event nor in the custom range.
+    private static readonly TriggerEvent NotAnEvent = (TriggerEvent)500;
     private static readonly TriggerEvent CustomA = (TriggerEvent)(Custom + 1);
     private static readonly TriggerEvent CustomB = (TriggerEvent)(Custom + 2);
 
@@ -73,20 +74,18 @@ public sealed class TriggeredAbilityListShould
     }
 
     [Fact]
-    public void RejectACombinationOfBuiltInEvents()
+    public void RejectAValueThatIsNotAnEvent()
     {
-        // Requirement: an ability has exactly one event. Two built-in events combined with | is not an event, and the list says so
-        // instead of tracking the ability under an id that nothing will ever raise.
+        // Requirement: an ability has exactly one event. A value that is neither a built-in event nor in the custom range is not an event, and
+        // the list says so instead of tracking the ability under an id that nothing will ever raise.
         var list = new TriggeredAbilityList();
-        var combined = (TriggerEvent)((uint)TriggerEvent.Played | (uint)TriggerEvent.Digivolved);
-        var ability = NewAbility(combined);
+        var ability = NewAbility(NotAnEvent);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => list.Add(ability));
 
         Assert.Equal(0, list.Count);
         Assert.False(list.Contains(ability));
-        Assert.Empty(list[TriggerEvent.Played]);
-        Assert.Empty(list[TriggerEvent.Digivolved]);
+        Assert.Empty(list[NotAnEvent]);
     }
 
     [Fact]
@@ -127,11 +126,11 @@ public sealed class TriggeredAbilityListShould
     }
 
     [Fact]
-    public void KeepACustomEventWhoseValueContainsBuiltInBitsAsOneEvent()
+    public void KeepACustomEventSeparateFromTheBuiltInEventWithTheSameLowNumber()
     {
-        // Regression guard from the flag days: Custom + 5 has the Played and Deleted bits set (1 | 4), but it is one custom id.
+        // Regression guard from the flag days: Custom + Deleted is one custom id, and is not read as the built-in Deleted event.
         var list = new TriggeredAbilityList();
-        var withLowBits = (TriggerEvent)(Custom + 5);
+        var withLowBits = (TriggerEvent)(Custom + (uint)TriggerEvent.Deleted);
         var ability = NewAbility(withLowBits);
 
         list.Add(ability);
@@ -241,9 +240,8 @@ public sealed class TriggeredAbilityListShould
     {
         // Removing never throws, even for a value that Add would have rejected.
         var list = new TriggeredAbilityList();
-        var combined = (TriggerEvent)((uint)TriggerEvent.Played | (uint)TriggerEvent.Digivolved);
 
-        Assert.False(list.Remove(NewAbility(combined)));
+        Assert.False(list.Remove(NewAbility(NotAnEvent)));
     }
 
     [Fact]

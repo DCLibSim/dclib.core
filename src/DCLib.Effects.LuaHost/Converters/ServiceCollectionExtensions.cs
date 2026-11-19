@@ -4,7 +4,6 @@ using Builder;
 using Core.Rules.Abstractions.Delegates;
 using Core.Rules.Abstractions.Models;
 using Core.Rules.Abstractions.Services.AbilityService.Models;
-using Core.Rules.Abstractions.Types;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NuLua;
@@ -25,7 +24,6 @@ internal static class ServiceCollectionExtensions
     {
         services.TryAddScoped<LuaIdFactory>();
         services.TryAddScoped<ILuaConverter<int>, LuaIntConverter>();
-        services.TryAddScoped<ILuaConverter<TriggerEvent>, LuaTriggerEventConverter>();
         services.TryAddScoped<ILuaConverter<string>, LuaStringConverter>();
         services.TryAddScoped<ILuaConverter<LuaFunction>, LuaFunctionConverter>();
         services.TryAddScoped<LuaGameCardIdConverter>();

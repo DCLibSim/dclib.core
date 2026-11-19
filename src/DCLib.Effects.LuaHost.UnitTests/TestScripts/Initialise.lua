@@ -57,13 +57,13 @@ LOCATION_TRASH          = 0x200
 LOCATION_ALLZONES       = LOCATION_TRASH | LOCATION_SECURITY | LOCATION_CHARACTER | LOCATION_FIELD | LOCATION_HAND | LOCATION_EGGDECK | LOCATION_DECK
 LOCATION_REMOVED        = 0x400
 
-TRIGGER_DELETE          = 0x4
-TRIGGER_SECURITYREMOVED = 0x10 
-TRIGGER_ENDOFATTACK     = 0x8000
+TRIGGER_DELETE          = 3
+TRIGGER_SECURITYREMOVED = 5
+TRIGGER_ENDOFATTACK     = 16
 
 -- Custom values. A trigger event is a plain id: one of the built-in TRIGGER_* values above, or CUSTOM_TRIGGER + n for a custom one. An applied effect
 -- at or above CUSTOM_EFFECT is a custom effect in the same way. The engine never interprets a custom value, and collisions between scripts are the
--- script author's responsibility. An ability has exactly one trigger event, so register it once per event: TRIGGER_X | TRIGGER_Y is not an event.
+-- script author's responsibility. An ability has exactly one trigger event, so register it once per event.
 -- Lua numbers are doubles, so keep ids below 2^31.
 CUSTOM_TRIGGER          = 1 << 24
 CUSTOM_EFFECT           = 1 << 24

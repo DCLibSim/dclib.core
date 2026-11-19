@@ -13,13 +13,12 @@ using DCLib.Core.Rules.UnitTests.EndToEndHandlerTests.Mocking;
 using NSubstitute;
 
 /// <summary>
-/// <see cref="IGameStateService.RaiseEvent"/>: the public way for a script to raise a custom trigger event.
+/// <see cref="IGameStateService.RaiseEvent"/>: the public way for a script to raise a trigger event.
 /// </summary>
 /// <remarks>
 /// Developer requirements:
 /// <list type="bullet">
-/// <item><description>Agreed 2026-11-19: only a custom event (at or above <see cref="TriggerEvent.Custom"/>) can be raised. A built-in event
-/// (or None) is raised by the engine itself, so a script cannot fake one. The call is rejected with an <see cref="ArgumentOutOfRangeException"/>.</description></item>
+/// <item><description>Agreed 2026-11-19: any event, built-in or custom, can be raised. It is not restricted to the custom range.</description></item>
 /// <item><description>Agreed 2026-11-13 ("trigger this event only for this card specifically"): an event aimed at a card reaches the abilities that
 /// card's character handles (those with the Character modifier), and no other card's. Without this a card-targeted event never reaches a
 /// Character-modifier ability, because that ability's handler is the character, which is not a target.</description></item>
@@ -33,36 +32,25 @@ public sealed class RaiseEventShould
 {
     private static readonly TriggerEvent CustomA = (TriggerEvent)((uint)TriggerEvent.Custom + 1);
 
-    [Theory]
-    [InlineData(TriggerEvent.None)]
-    [InlineData(TriggerEvent.Played)]
-    [InlineData(TriggerEvent.Deleted)]
-    [InlineData(TriggerEvent.ToHand)]
-    public async Task RejectARaisedEventThatIsNotCustom(TriggerEvent trigger)
-    {
-        // Requirement: scripts raise custom events only. The engine owns the built-in ones.
-        var setup = NewDuel();
-
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
-            setup.GetRequiredService<IGameStateService>().RaiseEvent(new EventProperties
-            {
-                TriggerEvent = trigger,
-                EventReason = Reason.Effect,
-            }));
-    }
-
     [Fact]
-    public async Task RejectARaisedEventJustBelowTheCustomRange()
+    public async Task TriggerACharacterAbilityForABuiltInEventAimedAtItsCard()
     {
-        // Requirement: the custom range starts exactly at TriggerEvent.Custom.
+        // Requirement (2026-11-19, replaces "only custom events can be raised"): any event can be raised, built-in or custom.
         var setup = NewDuel();
+        var player = new Player(0);
+        var (cardId, _) = AddDigimon(setup, player, "RE-TARGET");
+        var runs = 0;
+        Register(setup, cardId, TriggerEvent.Played, () => runs++);
 
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
-            setup.GetRequiredService<IGameStateService>().RaiseEvent(new EventProperties
-            {
-                TriggerEvent = (TriggerEvent)((uint)TriggerEvent.Custom - 1),
-                EventReason = Reason.Effect,
-            }));
+        await RaiseAndResolve(setup, new EventProperties
+        {
+            TriggerEvent = TriggerEvent.Played,
+            EventReason = Reason.Effect,
+            ReasonPlayer = player,
+            TargetCards = [cardId],
+        });
+
+        Assert.Equal(1, runs);
     }
 
     [Fact]

@@ -570,12 +570,10 @@ internal static class LuaGame
     /// and <c>reason</c> is a REASON_* value. Everything after <c>reason</c> is optional. <c>targetCards</c> and <c>targetCharacters</c>
     /// are nil, a single id, or a group, and an ability triggers only if its handler is among them or it has the Field modifier. A card
     /// target also reaches the abilities of the character that card is in.
-    /// <c>targetPlayer</c> and <c>reasonPlayer</c> are player numbers, and <c>reasonAbility</c> is an ability id. Built-in events
-    /// cannot be raised from a script.
+    /// <c>targetPlayer</c> and <c>reasonPlayer</c> are player numbers, and <c>reasonAbility</c> is an ability id.
     /// </summary>
     public sealed class RaiseEventFunction : IAsyncLuaFunction<RaiseEventFunction.Request>
     {
-        private readonly ILuaConverter<TriggerEvent> triggerEventConverter;
         private readonly ILuaConverter<int> intConverter;
         private readonly ILuaConverter<GameCardId> cardConverter;
         private readonly ILuaConverter<IReadOnlyList<GameCardId>> cardGroupConverter;
@@ -594,7 +592,6 @@ internal static class LuaGame
             Player? ReasonPlayer);
 
         public RaiseEventFunction(
-            ILuaConverter<TriggerEvent> triggerEventConverter,
             ILuaConverter<int> intConverter,
             ILuaConverter<GameCardId> cardConverter,
             ILuaConverter<IReadOnlyList<GameCardId>> cardGroupConverter,
@@ -603,7 +600,6 @@ internal static class LuaGame
             ILuaConverter<AbilityId> abilityConverter,
             IGameStateService gameStateService)
         {
-            this.triggerEventConverter = triggerEventConverter;
             this.intConverter = intConverter;
             this.cardConverter = cardConverter;
             this.cardGroupConverter = cardGroupConverter;
@@ -614,7 +610,7 @@ internal static class LuaGame
         }
 
         public Request Decode(LuaFuncArguments args) => new(
-            triggerEventConverter.ConvertToEngine(Arg(args, 0)),
+            (TriggerEvent) intConverter.ConvertToEngine(Arg(args, 0)),
             (Reason) intConverter.ConvertToEngine(Arg(args, 1)),
             ReadTargets(Arg(args, 2), cardConverter, cardGroupConverter),
             ReadTargets(Arg(args, 3), characterConverter, characterGroupConverter),
