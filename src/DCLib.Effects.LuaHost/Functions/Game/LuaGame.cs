@@ -1,5 +1,6 @@
 namespace DCLib.Effects.LuaHost.Functions.Game;
 
+using Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
@@ -8,6 +9,7 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Effects.LuaHost.Builder;
 using DCLib.Effects.LuaHost.Converters.ParameterConverters;
 using DCLib.Effects.LuaHost.Converters.TypeConverters;
+using Exceptions;
 using NuLua;
 
 /// <summary>
@@ -70,7 +72,8 @@ internal static class LuaGame
             .CreateAsyncFunction<SelectMatchingCharacterFunction, SelectMatchingCharacterFunction.Request>("SelectMatchingCharacter")
             .CreateAsyncFunction<SelectMatchingCardFunction, SelectMatchingCardFunction.Request>("SelectMatchingCard")
             .CreateAsyncFunction<DeleteFunction, DeleteFunction.Request>("Delete")
-            .CreateAsyncFunction<AddSecurityFunction, AddSecurityFunction.Request>("AddSecurity");
+            .CreateAsyncFunction<AddSecurityFunction, AddSecurityFunction.Request>("AddSecurity")
+            .CreateAsyncFunction<RaiseEventFunction, RaiseEventFunction.Request>("RaiseEvent");
         return builder;
     }
 
@@ -114,8 +117,8 @@ internal static class LuaGame
             return new Request(
                 filter.Type is LuaValueType.Nil ? null : filter.Read<LuaFunction>(),
                 intConverter.ConvertToEngine(Arg(args, 1)),
-                (Location)intConverter.ConvertToEngine(Arg(args, 2)),
-                (Location)intConverter.ConvertToEngine(Arg(args, 3)),
+                (Location) intConverter.ConvertToEngine(Arg(args, 2)),
+                (Location) intConverter.ConvertToEngine(Arg(args, 3)),
                 exclude.Type is LuaValueType.Nil ? [] : groupConverter.ConvertToEngine(exclude),
                 ExtraArguments(args, 5));
         }
@@ -123,7 +126,7 @@ internal static class LuaGame
         public LuaValue Handle(Request request) =>
             groupConverter.ConvertToScript(
                 gameStateService.GetMatchingCharacters(
-                    (Player)request.Player,
+                    (Player) request.Player,
                     CreateFilter(request.Filter, request.FilterArguments, characterConverter),
                     request.OwnLocation,
                     request.OpponentLocation,
@@ -169,8 +172,8 @@ internal static class LuaGame
             return new Request(
                 filter.Type is LuaValueType.Nil ? null : filter.Read<LuaFunction>(),
                 intConverter.ConvertToEngine(Arg(args, 1)),
-                (Location)intConverter.ConvertToEngine(Arg(args, 2)),
-                (Location)intConverter.ConvertToEngine(Arg(args, 3)),
+                (Location) intConverter.ConvertToEngine(Arg(args, 2)),
+                (Location) intConverter.ConvertToEngine(Arg(args, 3)),
                 exclude.Type is LuaValueType.Nil ? [] : groupConverter.ConvertToEngine(exclude),
                 ExtraArguments(args, 5));
         }
@@ -178,7 +181,7 @@ internal static class LuaGame
         public LuaValue Handle(Request request) =>
             groupConverter.ConvertToScript(
                 gameStateService.GetMatchingCards(
-                    (Player)request.Player,
+                    (Player) request.Player,
                     CreateFilter(request.Filter, request.FilterArguments, cardConverter),
                     request.OwnLocation,
                     request.OpponentLocation,
@@ -226,8 +229,8 @@ internal static class LuaGame
             return new Request(
                 filter.Type is LuaValueType.Nil ? null : filter.Read<LuaFunction>(),
                 intConverter.ConvertToEngine(Arg(args, 1)),
-                (Location)intConverter.ConvertToEngine(Arg(args, 2)),
-                (Location)intConverter.ConvertToEngine(Arg(args, 3)),
+                (Location) intConverter.ConvertToEngine(Arg(args, 2)),
+                (Location) intConverter.ConvertToEngine(Arg(args, 3)),
                 count.Type is LuaValueType.Nil ? 1 : intConverter.ConvertToEngine(count),
                 exclude.Type is LuaValueType.Nil ? [] : groupConverter.ConvertToEngine(exclude),
                 ExtraArguments(args, 6));
@@ -235,7 +238,7 @@ internal static class LuaGame
 
         public LuaValue Handle(Request request) =>
             gameStateService.GetMatchingCharacters(
-                (Player)request.Player,
+                (Player) request.Player,
                 CreateFilter(request.Filter, request.FilterArguments, characterConverter),
                 request.OwnLocation,
                 request.OpponentLocation,
@@ -326,11 +329,11 @@ internal static class LuaGame
             return new Request(
                 cards.Type is LuaValueType.UserData ? [cardConverter.ConvertToEngine(cards)] : groupConverter.ConvertToEngine(cards),
                 intConverter.ConvertToEngine(Arg(args, 1)),
-                (Reason)intConverter.ConvertToEngine(Arg(args, 2)));
+                (Reason) intConverter.ConvertToEngine(Arg(args, 2)));
         }
 
         public async ValueTask<LuaValue> HandleAsync(Request request, CancellationToken cancellationToken) =>
-            await gameStateService.AddSecurity(request.Cards, (Player)request.Player, request.Reason, 0, cancellationToken) > 0;
+            await gameStateService.AddSecurity(request.Cards, (Player) request.Player, request.Reason, 0, cancellationToken) > 0;
     }
 
     /// <summary>
@@ -376,8 +379,8 @@ internal static class LuaGame
             return new Request(
                 intConverter.ConvertToEngine(Arg(args, 0)),
                 filter.Type is LuaValueType.Nil ? null : filter.Read<LuaFunction>(),
-                (Location)intConverter.ConvertToEngine(Arg(args, 3)),
-                (Location)intConverter.ConvertToEngine(Arg(args, 4)),
+                (Location) intConverter.ConvertToEngine(Arg(args, 3)),
+                (Location) intConverter.ConvertToEngine(Arg(args, 4)),
                 intConverter.ConvertToEngine(Arg(args, 5)),
                 intConverter.ConvertToEngine(Arg(args, 6)),
                 exclude.Type is LuaValueType.Nil ? [] : groupConverter.ConvertToEngine(exclude),
@@ -390,7 +393,7 @@ internal static class LuaGame
             var matches = CreateFilter(request.Filter, request.FilterArguments, characterConverter);
 
             var selected = await gameStateService.SelectTargetCharacter(
-                (Player)request.Player,
+                (Player) request.Player,
                 matches,
                 request.OwnLocation,
                 request.OpponentLocation,
@@ -401,6 +404,7 @@ internal static class LuaGame
             return groupConverter.ConvertToScript(selected);
         }
     }
+
     /// <summary>
     /// <c>Game.SelectMatchingCard(player, filter, referencePlayer, ownLocation, opponentLocation, min, max, exclude, ...)</c>:
     /// asks <c>player</c> to choose between <c>min</c> and <c>max</c> cards for which <c>filter(card, ...)</c> is truthy
@@ -444,8 +448,8 @@ internal static class LuaGame
             return new Request(
                 intConverter.ConvertToEngine(Arg(args, 0)),
                 filter.Type is LuaValueType.Nil ? null : filter.Read<LuaFunction>(),
-                (Location)intConverter.ConvertToEngine(Arg(args, 3)),
-                (Location)intConverter.ConvertToEngine(Arg(args, 4)),
+                (Location) intConverter.ConvertToEngine(Arg(args, 3)),
+                (Location) intConverter.ConvertToEngine(Arg(args, 4)),
                 intConverter.ConvertToEngine(Arg(args, 5)),
                 intConverter.ConvertToEngine(Arg(args, 6)),
                 exclude.Type is LuaValueType.Nil ? [] : groupConverter.ConvertToEngine(exclude),
@@ -458,7 +462,7 @@ internal static class LuaGame
             var matches = CreateFilter(request.Filter, request.FilterArguments, cardConverter);
 
             var selected = await gameStateService.SelectTargetCard(
-                (Player)request.Player,
+                (Player) request.Player,
                 matches,
                 request.OwnLocation,
                 request.OpponentLocation,
@@ -558,5 +562,97 @@ internal static class LuaGame
 
         public LuaValue Handle(Request request) =>
             groupConverter.ConvertToScript(abilityService.GetAbilitiesForHandlerWithTiming(request.Handler, request.Timing));
+    }
+
+    /// <summary>
+    /// <c>Game.RaiseEvent(trigger, reason, targetCards, targetCharacters, targetPlayer, reasonAbility, reasonPlayer)</c>: raises a
+    /// custom trigger event so abilities listening for it are triggered. <c>trigger</c> is an integer at or above <c>CUSTOM_TRIGGER</c>
+    /// and <c>reason</c> is a REASON_* value. Everything after <c>reason</c> is optional. <c>targetCards</c> and <c>targetCharacters</c>
+    /// are nil, a single id, or a group, and an ability triggers only if its handler is among them or it has the Field modifier. A card
+    /// target also reaches the abilities of the character that card is in.
+    /// <c>targetPlayer</c> and <c>reasonPlayer</c> are player numbers, and <c>reasonAbility</c> is an ability id.
+    /// </summary>
+    public sealed class RaiseEventFunction : IAsyncLuaFunction<RaiseEventFunction.Request>
+    {
+        private readonly ILuaConverter<int> intConverter;
+        private readonly ILuaConverter<GameCardId> cardConverter;
+        private readonly ILuaConverter<IReadOnlyList<GameCardId>> cardGroupConverter;
+        private readonly ILuaConverter<GameCharacterId> characterConverter;
+        private readonly ILuaConverter<IReadOnlyList<GameCharacterId>> characterGroupConverter;
+        private readonly ILuaConverter<AbilityId> abilityConverter;
+        private readonly IGameStateService gameStateService;
+
+        public record Request(
+            TriggerEvent Trigger,
+            Reason Reason,
+            IReadOnlyList<GameCardId> TargetCards,
+            IReadOnlyList<GameCharacterId> TargetCharacters,
+            Player? TargetPlayer,
+            AbilityId? ReasonAbility,
+            Player? ReasonPlayer);
+
+        public RaiseEventFunction(
+            ILuaConverter<int> intConverter,
+            ILuaConverter<GameCardId> cardConverter,
+            ILuaConverter<IReadOnlyList<GameCardId>> cardGroupConverter,
+            ILuaConverter<GameCharacterId> characterConverter,
+            ILuaConverter<IReadOnlyList<GameCharacterId>> characterGroupConverter,
+            ILuaConverter<AbilityId> abilityConverter,
+            IGameStateService gameStateService)
+        {
+            this.intConverter = intConverter;
+            this.cardConverter = cardConverter;
+            this.cardGroupConverter = cardGroupConverter;
+            this.characterConverter = characterConverter;
+            this.characterGroupConverter = characterGroupConverter;
+            this.abilityConverter = abilityConverter;
+            this.gameStateService = gameStateService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => new(
+            (TriggerEvent) intConverter.ConvertToEngine(Arg(args, 0)),
+            (Reason) intConverter.ConvertToEngine(Arg(args, 1)),
+            ReadTargets(Arg(args, 2), cardConverter, cardGroupConverter),
+            ReadTargets(Arg(args, 3), characterConverter, characterGroupConverter),
+            ReadPlayer(Arg(args, 4)),
+            ReadAbility(Arg(args, 5)),
+            ReadPlayer(Arg(args, 6)));
+
+        public async ValueTask<LuaValue> HandleAsync(Request request, CancellationToken cancellationToken)
+        {
+            await gameStateService.RaiseEvent(
+                new EventProperties
+                {
+                    TriggerEvent = request.Trigger,
+                    EventReason = request.Reason,
+                    TargetCards = request.TargetCards,
+                    TargetCharacters = request.TargetCharacters,
+                    TargetPlayer = request.TargetPlayer,
+                    ReasonAbility = request.ReasonAbility,
+                    ReasonPlayer = request.ReasonPlayer,
+                },
+                cancellationToken);
+            return LuaValue.Nil;
+        }
+
+        // nil is no player, anything else is a player number.
+        private Player? ReadPlayer(LuaValue value) =>
+            value.Type is LuaValueType.Nil ? null : (Player) intConverter.ConvertToEngine(value);
+
+        // nil is no ability, anything else is an ability id.
+        private AbilityId? ReadAbility(LuaValue value) =>
+            value.Type is LuaValueType.Nil ? null : abilityConverter.ConvertToEngine(value);
+
+        // nil is no target, a single id is a one-item list, and anything else is read as a group.
+        private static IReadOnlyList<TId> ReadTargets<TId>(
+            LuaValue value,
+            ILuaConverter<TId> single,
+            ILuaConverter<IReadOnlyList<TId>> group) =>
+            value.Type switch
+            {
+                LuaValueType.Nil => [],
+                LuaValueType.UserData => [single.ConvertToEngine(value)],
+                _ => group.ConvertToEngine(value),
+            };
     }
 }

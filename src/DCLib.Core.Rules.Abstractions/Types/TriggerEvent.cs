@@ -3,8 +3,12 @@ namespace DCLib.Core.Rules.Abstractions.Types;
 /// <summary>
 /// Denotes when a triggered or immediate ability is triggered.
 /// </summary>
-[Flags]
-public enum TriggerEvent : ulong
+/// <remarks>
+/// A trigger event is a single id, not a set of flags: an ability listens to exactly one event, and an ability that should react to two events is
+/// registered twice. The built-in events are numbered 1 upwards, and they are never combined. A custom event is any value
+/// from <see cref="Custom"/> up to <see cref="int.MaxValue"/>, which the engine never interprets. (Lua numbers are doubles that hold whole numbers exactly up to 2^53, so ids are kept below 2^31.)
+/// </remarks>
+public enum TriggerEvent : uint
 {
     /// <summary>
     /// An unknown trigger event, should not be used.
@@ -13,77 +17,78 @@ public enum TriggerEvent : ulong
     /// <summary>
     /// If a card(s) is played, regardless of whether it was an effect or not.
     /// </summary>
-    Played = 1 << 0,
+    Played = 1,
     /// <summary>
     /// If an attack is declared.
     /// </summary>
-    AttackDeclaration = 1 << 1,
+    AttackDeclaration = 2,
     /// <summary>
     /// If an instance is deleted from the battle area.
     /// </summary>
-    Deleted = 1 << 2,
+    Deleted = 3,
     /// <summary>
     /// If a card was added to a player's security.
     /// </summary>
-    SecurityAdded = 1 << 3,
+    SecurityAdded = 4,
     /// <summary>
     /// If a card was added to a player's security.
     /// </summary>
-    SecurityRemoved = 1 << 4,
+    SecurityRemoved = 5,
     /// <summary>
     /// The first step in the unsuspend phase.
     /// </summary>
-    TurnStart = 1 << 5,
+    TurnStart = 6,
     /// <summary>
     /// The first step in the draw phase.
     /// </summary>
-    DrawStart = 1 << 6,
+    DrawStart = 7,
     /// <summary>
     /// The first step in the breeding phase.
     /// </summary>
-    BreedingStart = 1 << 7,
+    BreedingStart = 8,
     /// <summary>
     /// The first step in the main phase.
     /// </summary>
-    MainStart = 1 << 8,
+    MainStart = 9,
     /// <summary>
     /// When the current turn starts ending.
     /// </summary>
-    TurnEnd = 1 << 9,
+    TurnEnd = 10,
     /// <summary>
     /// When a character digivolves. This includes variants, such as DNA Digivolution, Burst Digivolve, and App Fusion.
     /// </summary>
-    Digivolved = 1 << 10,
+    Digivolved = 11,
     /// <summary>
     /// When an attack reaches the counter timing.
     /// </summary>
-    Counter = 1 << 11,
+    Counter = 12,
     /// <summary>
     /// When an attack is blocked by a Blocker character.
     /// </summary>
-    Block = 1 << 12,
+    Block = 13,
     /// <summary>
     /// When a battle has been won.
     /// </summary>
-    WinBattle = 1 << 13,
+    WinBattle = 14,
     /// <summary>
     /// When a battle has been completed.
     /// </summary>
-    EndOfBattle = 1 << 14,
+    EndOfBattle = 15,
     /// <summary>
     /// When an attack has been completed.
     /// </summary>
-    EndOfAttack = 1 << 15,
+    EndOfAttack = 16,
     /// <summary>
     /// When a card is linked to a Character.
     /// </summary>
-    Linked = 1 << 16,
+    Linked = 17,
     /// <summary>
     /// Card is added to the hand.
     /// </summary>
-    ToHand = 1 << 17,
+    ToHand = 18,
     /// <summary>
-    /// Custom trigger event that is associated with a card's identifier instead.
+    /// The first custom trigger event. Every value from here up is a custom event that a script defines and the engine treats as opaque.
+    /// Everything below it, other than the named events, is not an event.
     /// </summary>
-    Custom = 1UL << 63,
+    Custom = 1000000000,
 }
