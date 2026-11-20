@@ -6,3 +6,4 @@
 
 Game.LoadScript("Constants.lua")
 Game.LoadScript("Digivolve.lua")
+Game.LoadScript("DnaDigivolve.lua")

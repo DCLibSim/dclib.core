@@ -9,8 +9,9 @@ using Xunit;
 
 /// <summary>
 /// Game.LoadScript reads another Lua script through the host's <see cref="ILuaScriptSource"/>, which <see cref="LuaPuzzleMockCreator"/> provides
-/// from TestScripts. The tests use the real scripts and no dedicated ones: Initialise.lua loads Constants.lua and Digivolve.lua, and
-/// Digivolve.lua loads Constants.lua in turn, which is the chain of loads that these tests cover.
+/// from TestScripts. The tests use the real scripts and no dedicated ones: Initialise.lua loads Constants.lua, Digivolve.lua and
+/// DnaDigivolve.lua, and BlastDnaDigivolve.lua loads Digivolve.lua and DnaDigivolve.lua when they are not loaded yet, which is the chain
+/// of loads that these tests cover.
 /// </summary>
 public class LuaLoadScriptShould
 {
@@ -31,20 +32,32 @@ public class LuaLoadScriptShould
 
         await setup.LuaScriptRuntime.InitialiseAsync(await EmbeddedScripts.ReadAsync("Initialise.lua"), new Dictionary<string, string>());
 
-        Assert.Equal(["Constants.lua", "Digivolve.lua"], setup.ScriptSource.Reads);
-        Assert.True(GlobalIsTrue(setup, "COLOUR_RED == 1 and type(Digivolve.Register) == 'function' and type(Digivolve.Operation) == 'function'"));
+        Assert.Equal(["Constants.lua", "Digivolve.lua", "DnaDigivolve.lua"], setup.ScriptSource.Reads);
+        Assert.True(GlobalIsTrue(setup, "COLOUR_RED == 1 and type(Digivolve.Register) == 'function' and type(Digivolve.Operation) == 'function' and type(DnaDigivolve.Register) == 'function'"));
     }
 
     [Fact]
-    public async Task LoadAScriptFromWithinALoadedScript()
+    public async Task LoadTheScriptsABlastDnaScriptNeeds()
     {
         var setup = LuaPuzzleMockCreator.Create();
 
-        // Digivolve.lua asks for Constants.lua itself, so loading only Digivolve.lua brings both in.
-        await InitialiseAsync(setup, "Game.LoadScript('Digivolve.lua')");
+        // BlastDnaDigivolve.lua loads Digivolve.lua and DnaDigivolve.lua itself, so loading only it brings all three in.
+        // DnaDigivolve.lua sees that Digivolve is already defined, so Digivolve.lua is read only once.
+        await InitialiseAsync(setup, "Game.LoadScript('BlastDnaDigivolve.lua')");
 
-        Assert.Equal(["Digivolve.lua", "Constants.lua"], setup.ScriptSource.Reads);
-        Assert.True(GlobalIsTrue(setup, "COLOUR_RED == 1 and type(Digivolve.Register) == 'function'"));
+        Assert.Equal(["BlastDnaDigivolve.lua", "Digivolve.lua", "DnaDigivolve.lua"], setup.ScriptSource.Reads);
+        Assert.True(GlobalIsTrue(setup, "BlastDnaDigivolve ~= nil and type(Digivolve.Register) == 'function' and type(DnaDigivolve.Register) == 'function'"));
+    }
+
+    [Fact]
+    public async Task NotReadTheScriptsABlastDnaScriptNeedsWhenTheyAreAlreadyLoaded()
+    {
+        var setup = LuaPuzzleMockCreator.Create();
+
+        await InitialiseAsync(setup, "Game.LoadScript('DnaDigivolve.lua')\nGame.LoadScript('BlastDnaDigivolve.lua')");
+
+        // DnaDigivolve.lua brings in Digivolve.lua, and neither is read again for BlastDnaDigivolve.lua.
+        Assert.Equal(["DnaDigivolve.lua", "Digivolve.lua", "BlastDnaDigivolve.lua"], setup.ScriptSource.Reads);
     }
 
     [Fact]
@@ -80,7 +93,7 @@ public class LuaLoadScriptShould
         // Constants.lua is already loaded when Digivolve.lua asks for it, so the source is not asked a second time.
         await InitialiseAsync(setup, "Game.LoadScript('Constants.lua')\nGame.LoadScript('Digivolve.lua')");
 
-        Assert.Equal(["Constants.lua", "Digivolve.lua"], setup.ScriptSource.Reads);
+        Assert.Equal(["Constants.lua", "Digivolve.lua", "DnaDigivolve.lua"], setup.ScriptSource.Reads);
     }
 
     [Fact]

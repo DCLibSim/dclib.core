@@ -29,6 +29,11 @@ internal sealed class CharacterService : ICharacterService
             queryCharacterService.GetCharacter(characterId),
             queryCardService.GetCardById(cardId));
 
+    public bool MergeCharacters(GameCharacterId intoId, GameCharacterId otherId) =>
+        moveZoneService.MergeCharacters(
+            queryCharacterService.GetCharacter(intoId),
+            queryCharacterService.GetCharacter(otherId));
+
     public Player GetController(GameCharacterId characterId)
     {
         return queryCharacterService.GetController(characterId);

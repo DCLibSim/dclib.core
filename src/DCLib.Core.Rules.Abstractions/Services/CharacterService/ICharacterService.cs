@@ -49,4 +49,17 @@ public partial interface ICharacterService
     /// <param name="cardId">The card to place on top of the character.</param>
     /// <returns>True if the card was added. False if the move was not allowed (for example, either card is a token).</returns>
     public bool AddAsTopCard(GameCharacterId characterId, GameCardId cardId);
+
+    /// <summary>
+    /// Merges <paramref name="otherId"/> into <paramref name="intoId"/>, as in DNA Digivolution: the other character stops existing and its
+    /// stack goes under the survivor's, after the survivor's own cards. The survivor is Unsuspended.
+    /// </summary>
+    /// <remarks>
+    /// This is only the move. It does not pay a cost, check a requirement, or raise <see cref="TriggerEvent.Digivolved"/>.
+    /// Call <see cref="AddAsTopCard"/> first to place the digivolution card on top.
+    /// </remarks>
+    /// <param name="intoId">The character that survives.</param>
+    /// <param name="otherId">The character that is merged into it.</param>
+    /// <returns>True if merged. False, with nothing changed, if the characters are the same or either has a token.</returns>
+    public bool MergeCharacters(GameCharacterId intoId, GameCharacterId otherId);
 }

@@ -14,12 +14,18 @@ Digivolve.Operation = function(self, player, _, characters)
     return 1
 end
 
+--A character meets a requirement ({ filter, colour, level }) by passing its filter, or by having both its colour and its level.
+--Shared by the other types of Digivolution, which describe each character they need as a requirement.
+Digivolve.Meets = function(requirement, character)
+    if requirement.filter and requirement.filter(character) then return true end
+    if requirement.colour and requirement.level then return character:IsColour(requirement.colour) and character:IsLevel(requirement.level) end
+    return false
+end
+
 --Register Normal Digivolution only, other types of Digivolution should have their own tables.
 Digivolve.Register = function(spec)
     local function requirements(self, _, character)
-        if spec.filter and spec.filter(character) then return true end
-        if spec.colour and spec.level then return character:IsColour(spec.colour) and character:IsLevel(spec.level) end
-        return false
+        return Digivolve.Meets(spec, character)
     end
     return Ability.Register({
         source = spec.card,

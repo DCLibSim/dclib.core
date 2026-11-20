@@ -22,7 +22,8 @@ internal static class LuaCharacter
             .CreateFunction<GetTopCardFunction, GetTopCardFunction.Request>("GetTopCard")
             .CreateFunction<GetDigivolutionCardsFunction, GetDigivolutionCardsFunction.Request>("GetDigivolutionCards")
             .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP")
-            .CreateFunction<DigivolveFunction, DigivolveFunction.Request>("Digivolve");
+            .CreateFunction<DigivolveFunction, DigivolveFunction.Request>("Digivolve")
+            .CreateFunction<MergeFunction, MergeFunction.Request>("Merge");
         return builder;
     }
 
@@ -218,5 +219,31 @@ internal static class LuaCharacter
 
         public LuaValue Handle(Request request) =>
             characterService.AddAsTopCard(request.CharacterId, request.CardId);
+    }
+
+    /// <summary>
+    /// <c>character:Merge(other)</c>: merges <c>other</c> into the character, as in DNA Digivolution. <c>other</c> stops existing and its cards go
+    /// under the character's own, and the character is Unsuspended. Returns true if merged, false if the engine refused. It only moves the cards:
+    /// the cost, the draw and the Digivolved trigger event belong to the Procedure that runs it.
+    /// </summary>
+    public sealed class MergeFunction : ILuaFunction<MergeFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ICharacterService characterService;
+
+        public record Request(
+            [LuaFuncArgument(0)] GameCharacterId CharacterId,
+            [LuaFuncArgument(1)] GameCharacterId OtherId);
+
+        public MergeFunction(ILuaFuncArgumentsReader argumentsReader, ICharacterService characterService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.characterService = characterService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            characterService.MergeCharacters(request.CharacterId, request.OtherId);
     }
 }

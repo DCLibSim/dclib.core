@@ -143,6 +143,59 @@ internal partial class MoveZoneService
     }
 
     /// <summary>
+    /// Merges one character into another, as in DNA Digivolution. The merged character keeps its identity and gains the other character's whole stack.
+    /// </summary>
+    /// <remarks>
+    /// The final stack, top to bottom, is: the surviving character's existing cards (top card, then digivolution cards), followed by the other
+    /// character's top card and digivolution cards in their existing order. The other character's linked cards are linked to the survivor.
+    /// The other character stops existing (its LeaveZone events are reset) and the survivor is Unsuspended, as if it was newly created.
+    /// This is only the move: it does not pay a cost, check a requirement, or raise an event.
+    /// </remarks>
+    /// <param name="into">The character that survives.</param>
+    /// <param name="other">The character whose cards are added under the survivor.</param>
+    /// <returns>True if merged. False, with nothing changed, if the characters are the same or either has a token.</returns>
+    public bool MergeCharacters(GameCharacter into, GameCharacter other)
+    {
+        if (into.CharacterIdentifier.Equals(other.CharacterIdentifier))
+        {
+            return false;
+        }
+
+        var stack = new List<GameCardId> { other.TopCard };
+        stack.AddRange(other.DigivolutionCards);
+        var linked = other.LinkedCards.ToList();
+
+        foreach (var cardId in into.AllCards.Concat(stack))
+        {
+            var card = gameCardRepository.Get(cardId);
+            if (card is null || card.CardData.CardType.HasFlag(CardTypes.Token))
+            {
+                return false;
+            }
+        }
+
+        resetService.ResetEventForCharacters([other.CharacterIdentifier], ResetEvent.LeaveZone);
+        resetService.ResetEventForCharacters([other.CharacterIdentifier], ResetEvent.LeaveZoneStackResolved);
+
+        // Unmaps all of the other character's cards, so they can be added to the survivor.
+        gameCharacterRepository.Remove(other.CharacterIdentifier);
+        gameFieldRepository.RemoveCharacter(other.CharacterIdentifier);
+
+        foreach (var cardId in stack)
+        {
+            AddCardToCharacterBottomDigivolutionCard(gameCardRepository.Get(cardId)!, into);
+        }
+
+        foreach (var cardId in linked)
+        {
+            gameCharacterRepository.AddLinkedCard(into.CharacterIdentifier, cardId);
+        }
+
+        gameCharacterRepository.SetSuspended(into.CharacterIdentifier, Position.Unsuspended);
+        return true;
+    }
+
+    /// <summary>
     /// Moves a character between the battle area and breeding area, including its stack, and refreshes applied effects.
     /// </summary>
     /// <param name="gameCharacter">The character to move.</param>
