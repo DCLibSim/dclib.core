@@ -24,7 +24,7 @@ using Xunit;
 /// to the player when its <c>condition</c> is true, so each test puts the check in that condition and asks whether the manual ability was offered.
 /// ASSUMED (not verified): the same as the keyword Lua tests (a manual ability needs only <c>type</c>, <c>modifier</c>, <c>location</c>,
 /// <c>condition</c> and <c>operation</c>; <c>Ability.GetHandler(self)</c> returns the character for a Character-modifier ability; the query returns a
-/// plain table, so <c>#</c> works on it). The constants <c>TIMING_*</c> and <c>CUSTOM_TIMING</c> must exist in <c>TestScripts/Initialise.lua</c>.
+/// plain table, so <c>#</c> works on it). The constants <c>TIMING_*</c> and <c>CUSTOM_TIMING</c> must exist in <c>TestScripts/Constants.lua</c>.
 /// </remarks>
 public sealed class LuaTimingsShould
 {
@@ -82,7 +82,7 @@ public sealed class LuaTimingsShould
                 -- Fail here, with a clear message, if the constants are missing. A nil argument to Ability.HasTiming would otherwise
                 -- throw inside a synchronous Lua callback, which aborts the whole test run.
                 assert(TIMING_NONE and TIMING_PLAY and TIMING_DIGIVOLVE and TIMING_COUNTER and CUSTOM_TIMING,
-                    "TestScripts/Initialise.lua is missing the timing constants (TIMING_*, CUSTOM_TIMING).")
+                    "TestScripts/Constants.lua is missing the timing constants (TIMING_*, CUSTOM_TIMING).")
                 local timed = Ability.Register({
                     source = card,
                     handler = card,

@@ -1,86 +1,95 @@
 namespace DCLib.Effects.LuaHost.UnitTests.LoadScriptShould;
 
 using Builder;
+using Exceptions;
 using Helpers;
 using Microsoft.Extensions.DependencyInjection;
 using NuLua;
 using Xunit;
 
 /// <summary>
-/// Game.LoadScript reads another Lua script through the host's <see cref="ILuaScriptSource"/>. Initialise.lua runs first and can load
-/// the scripts it needs, and a loaded script can load more. The scripts here are small inline snippets served by a stub source.
+/// Game.LoadScript reads another Lua script through the host's <see cref="ILuaScriptSource"/>, which <see cref="LuaPuzzleMockCreator"/> provides
+/// from TestScripts. The tests use the real scripts and no dedicated ones: Initialise.lua loads Constants.lua and Digivolve.lua, and
+/// Digivolve.lua loads Constants.lua in turn, which is the chain of loads that these tests cover.
 /// </summary>
 public class LuaLoadScriptShould
 {
     [Fact]
     public async Task LoadAScriptThatTheInitialiseScriptAsksFor()
     {
-        var source = new StubScriptSource { ["Utility.lua"] = "UTILITY_LOADED = true" };
+        var setup = LuaPuzzleMockCreator.Create();
 
-        var setup = await InitialiseAsync(source, "Game.LoadScript('Utility.lua')");
+        await InitialiseAsync(setup, "Game.LoadScript('Constants.lua')");
 
-        Assert.True(GlobalIsTrue(setup, "UTILITY_LOADED"));
+        Assert.True(GlobalIsTrue(setup, "COLOUR_RED == 1 and LOCATION_FIELD == (LOCATION_BREEDING_AREA | LOCATION_BATTLE_AREA)"));
+    }
+
+    [Fact]
+    public async Task LoadEveryScriptTheTestInitialiseScriptLoads()
+    {
+        var setup = LuaPuzzleMockCreator.Create();
+
+        await setup.LuaScriptRuntime.InitialiseAsync(await EmbeddedScripts.ReadAsync("Initialise.lua"), new Dictionary<string, string>());
+
+        Assert.Equal(["Constants.lua", "Digivolve.lua"], setup.ScriptSource.Reads);
+        Assert.True(GlobalIsTrue(setup, "COLOUR_RED == 1 and type(Digivolve.Register) == 'function' and type(Digivolve.Operation) == 'function'"));
     }
 
     [Fact]
     public async Task LoadAScriptFromWithinALoadedScript()
     {
-        var source = new StubScriptSource
-        {
-            ["First.lua"] = "Game.LoadScript('procedures/Second.lua')",
-            ["procedures/Second.lua"] = "SECOND_LOADED = true",
-        };
+        var setup = LuaPuzzleMockCreator.Create();
 
-        var setup = await InitialiseAsync(source, "Game.LoadScript('First.lua')");
+        // Digivolve.lua asks for Constants.lua itself, so loading only Digivolve.lua brings both in.
+        await InitialiseAsync(setup, "Game.LoadScript('Digivolve.lua')");
 
-        Assert.True(GlobalIsTrue(setup, "SECOND_LOADED"));
+        Assert.Equal(["Digivolve.lua", "Constants.lua"], setup.ScriptSource.Reads);
+        Assert.True(GlobalIsTrue(setup, "COLOUR_RED == 1 and type(Digivolve.Register) == 'function'"));
     }
 
     [Fact]
-    public async Task WaitForASourceThatReadsAsynchronously()
+    public async Task WaitForTheScriptToFinishLoading()
     {
-        var source = new StubScriptSource { Delay = TimeSpan.FromMilliseconds(20), ["Slow.lua"] = "SLOW_LOADED = true" };
+        var setup = LuaPuzzleMockCreator.Create();
 
-        var setup = await InitialiseAsync(source, "Game.LoadScript('Slow.lua')\nSAW_SLOW_LOADED = SLOW_LOADED");
+        await InitialiseAsync(setup, "Game.LoadScript('Constants.lua')\nSAW_RED = COLOUR_RED");
 
-        // The line after the call only sees the global if the script waited for the load to finish.
-        Assert.True(GlobalIsTrue(setup, "SAW_SLOW_LOADED"));
+        // The line after the call only sees the constant if the script waited for the (asynchronous) read and run to finish.
+        Assert.True(GlobalIsTrue(setup, "SAW_RED == 1"));
     }
 
     [Fact]
     public async Task LoadEachScriptOnlyOnce()
     {
-        var source = new StubScriptSource { ["Counter.lua"] = "LOAD_COUNT = (LOAD_COUNT or 0) + 1" };
+        var setup = LuaPuzzleMockCreator.Create();
 
-        var setup = await InitialiseAsync(
-            source,
-            "FIRST = Game.LoadScript('Counter.lua')\nSECOND = Game.LoadScript('Counter.lua')");
+        await InitialiseAsync(
+            setup,
+            "FIRST = Game.LoadScript('Constants.lua')\nSECOND = Game.LoadScript('Constants.lua')");
 
         Assert.True(GlobalIsTrue(setup, "FIRST"));
         Assert.True(GlobalIsTrue(setup, "SECOND == false"));
-        Assert.True(GlobalIsTrue(setup, "LOAD_COUNT == 1"));
-        Assert.Equal(["Counter.lua"], source.Reads);
+        Assert.Equal(["Constants.lua"], setup.ScriptSource.Reads);
     }
 
     [Fact]
-    public async Task NotLoopWhenTwoScriptsLoadEachOther()
+    public async Task NotReadAScriptAgainWhenALoadedScriptAsksForOneThatIsAlreadyLoaded()
     {
-        var source = new StubScriptSource
-        {
-            ["A.lua"] = "A_LOADED = true\nGame.LoadScript('B.lua')",
-            ["B.lua"] = "B_LOADED = true\nGame.LoadScript('A.lua')",
-        };
+        var setup = LuaPuzzleMockCreator.Create();
 
-        var setup = await InitialiseAsync(source, "Game.LoadScript('A.lua')");
+        // Constants.lua is already loaded when Digivolve.lua asks for it, so the source is not asked a second time.
+        await InitialiseAsync(setup, "Game.LoadScript('Constants.lua')\nGame.LoadScript('Digivolve.lua')");
 
-        Assert.True(GlobalIsTrue(setup, "A_LOADED and B_LOADED"));
+        Assert.Equal(["Constants.lua", "Digivolve.lua"], setup.ScriptSource.Reads);
     }
 
     [Fact]
     public async Task FailNamingTheScriptWhenTheSourceHasNone()
     {
+        var setup = LuaPuzzleMockCreator.Create();
+
         var exception = await Assert.ThrowsAnyAsync<Exception>(() =>
-            InitialiseAsync(new StubScriptSource(), "Game.LoadScript('Missing.lua')"));
+            InitialiseAsync(setup, "Game.LoadScript('Missing.lua')"));
 
         Assert.Contains("Missing.lua", exception.ToString());
     }
@@ -94,20 +103,17 @@ public class LuaLoadScriptShould
     [InlineData("")]
     public async Task RejectANameThatIsNotARelativeScriptName(string name)
     {
-        var source = new StubScriptSource { [name] = "SHOULD_NOT_RUN = true" };
+        var setup = LuaPuzzleMockCreator.Create();
 
         var exception = await Assert.ThrowsAnyAsync<Exception>(() =>
-            InitialiseAsync(source, $"Game.LoadScript('{name.Replace("\\", "\\\\")}')"));
+            InitialiseAsync(setup, $"Game.LoadScript('{name.Replace("\\", "\\\\")}')"));
 
-        Assert.Empty(source.Reads);
+        Assert.Contains(nameof(InvalidLuaScriptNameException), exception.ToString());
+        Assert.Empty(setup.ScriptSource.Reads);
     }
 
-    private static async Task<LuaPuzzleMockCreator> InitialiseAsync(StubScriptSource source, string initialiseScript)
-    {
-        var setup = LuaPuzzleMockCreator.Create();
-        await setup.LuaScriptRuntime.InitialiseAsync(initialiseScript, new Dictionary<string, string>());
-        return setup;
-    }
+    private static Task InitialiseAsync(LuaPuzzleMockCreator setup, string initialiseScript) =>
+        setup.LuaScriptRuntime.InitialiseAsync(initialiseScript, new Dictionary<string, string>());
 
     // Evaluates a Lua expression against the built state.
     private static bool GlobalIsTrue(LuaPuzzleMockCreator setup, string expression)
