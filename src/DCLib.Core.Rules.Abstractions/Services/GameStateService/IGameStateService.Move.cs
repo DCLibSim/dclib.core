@@ -38,4 +38,17 @@ public partial interface IGameStateService
     /// <param name="character">The character that is about to be deleted.</param>
     /// <returns>True if the deletion was prevented for the character; false if no deletion window is open for it, or it was already prevented.</returns>
     public bool PreventDeletion(GameCharacterId character);
+
+    /// <summary>
+    /// Draws cards from the top of a player's deck into their hand, one after another.
+    /// </summary>
+    /// <remarks>
+    /// Asynchronous like the other actions, so that drawing can open an interrupt window without changing this signature.
+    /// Drawing stops when the deck runs out. It does not itself end the game.
+    /// </remarks>
+    /// <param name="player">The player who draws.</param>
+    /// <param name="count">How many cards to draw.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task representing how many cards were drawn, which is less than <paramref name="count"/> when the deck runs out.</returns>
+    public Task<int> DrawCards(Player player, int count, CancellationToken cancellationToken = default);
 }

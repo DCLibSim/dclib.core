@@ -66,6 +66,12 @@ internal sealed class GameStateService : IGameStateService
         return await moveZoneService.AddToSecurity(allCards, reason, index, cancellationToken);
     }
 
+    public Task<int> DrawCards(Player player, int count, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(moveZoneService.DrawCards(player, count));
+    }
+
     public bool PreventDeletion(GameCharacterId character) => interruptiveHandler.CancelInterruptingEventForTarget(TriggerEvent.Deleted, character);
 
     public async Task<IReadOnlyList<GameCharacterId>> SelectTargetCharacter(

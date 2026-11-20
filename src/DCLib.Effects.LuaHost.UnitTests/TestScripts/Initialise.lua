@@ -57,9 +57,25 @@ LOCATION_TRASH          = 0x200
 LOCATION_ALLZONES       = LOCATION_TRASH | LOCATION_SECURITY | LOCATION_CHARACTER | LOCATION_FIELD | LOCATION_HAND | LOCATION_EGGDECK | LOCATION_DECK
 LOCATION_REMOVED        = 0x400
 
-TRIGGER_DELETE          = 3
-TRIGGER_SECURITYREMOVED = 5
-TRIGGER_ENDOFATTACK     = 16
+-- Built-in trigger events: the values of the TriggerEvent enum. An ability listens to exactly one.
+TRIGGER_PLAYED            = 1
+TRIGGER_ATTACKDECLARATION = 2
+TRIGGER_DELETE            = 3
+TRIGGER_SECURITYADDED     = 4
+TRIGGER_SECURITYREMOVED   = 5
+TRIGGER_TURNSTART         = 6
+TRIGGER_DRAWSTART         = 7
+TRIGGER_BREEDINGSTART     = 8
+TRIGGER_MAINSTART         = 9
+TRIGGER_TURNEND           = 10
+TRIGGER_DIGIVOLVED        = 11
+TRIGGER_COUNTER           = 12
+TRIGGER_BLOCK             = 13
+TRIGGER_WINBATTLE         = 14
+TRIGGER_ENDOFBATTLE       = 15
+TRIGGER_ENDOFATTACK       = 16
+TRIGGER_LINKED            = 17
+TRIGGER_TOHAND            = 18
 
 -- Custom values. A trigger event is a plain id: one of the built-in TRIGGER_* values above, or CUSTOM_TRIGGER + n for a custom one. An applied effect
 -- at or above CUSTOM_EFFECT is a custom effect in the same way. The engine never interprets a custom value, and collisions between scripts are the
@@ -69,6 +85,18 @@ CUSTOM_TRIGGER          = 1000000000
 CUSTOM_EFFECT           = 1000000000
 
 Digivolve = {}
+
+-- The default Digivolve operation, in two steps:
+--   1. The Procedure's card (its handler) goes on top of the chosen character.
+--   2. The player draws a card. A refused move stops here, so there is no draw.
+-- Returns 1 when the card was added, which makes the engine raise the Digivolved trigger event, and 0 when the move was refused.
+Digivolve.Operation = function(self, player, _, characters)
+    local character = characters[1]
+    if not (character and character:Digivolve(self:GetHandler())) then return 0 end
+    Game.DrawCards(player, 1)
+    return 1
+end
+
 Digivolve.Register = function(spec)
     local function requirements(self, _, character)
         if spec.filter and spec.filter(character) then return true end
@@ -81,8 +109,10 @@ Digivolve.Register = function(spec)
         type = ABILITY_TYPE_PROCEDURE,
         modifier = ABILITY_MODIFIER_RULE,
         location = LOCATION_HAND,
+        trigger = TRIGGER_DIGIVOLVED,
         target = requirements,
-        value = spec.cost
+        value = spec.cost,
+        operation = spec.operation or Digivolve.Operation
     })
 end
 

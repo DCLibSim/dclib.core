@@ -37,4 +37,16 @@ public partial interface ICharacterService
     /// <param name="characterId">The character to get the digivolution cards of.</param>
     /// <returns>The digivolution cards, top-most first.</returns>
     public IReadOnlyList<GameCardId> GetDigivolutionCards(GameCharacterId characterId);
+
+    /// <summary>
+    /// Digivolves a character: the card becomes the character's new top card, and the previous top card becomes its top digivolution card.
+    /// </summary>
+    /// <remarks>
+    /// This is only the move. It does not pay a cost or check any requirement, and it does not raise <see cref="TriggerEvent.Digivolved"/>:
+    /// a Procedure ability that calls it from its operation has the engine raise its trigger event once the operation reports success.
+    /// </remarks>
+    /// <param name="characterId">The character that digivolves.</param>
+    /// <param name="cardId">The card to place on top of the character.</param>
+    /// <returns>True if the card was added. False if the move was not allowed (for example, either card is a token).</returns>
+    public bool AddAsTopCard(GameCharacterId characterId, GameCardId cardId);
 }

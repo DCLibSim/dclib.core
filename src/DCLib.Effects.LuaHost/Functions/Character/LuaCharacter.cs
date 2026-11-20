@@ -21,7 +21,8 @@ internal static class LuaCharacter
             .CreateFunction<IsNameFunction, IsNameFunction.Request>("IsName")
             .CreateFunction<GetTopCardFunction, GetTopCardFunction.Request>("GetTopCard")
             .CreateFunction<GetDigivolutionCardsFunction, GetDigivolutionCardsFunction.Request>("GetDigivolutionCards")
-            .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP");
+            .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP")
+            .CreateFunction<DigivolveFunction, DigivolveFunction.Request>("Digivolve");
         return builder;
     }
 
@@ -191,5 +192,31 @@ internal static class LuaCharacter
 
         public LuaValue Handle(Request request) =>
             LuaValue.FromNumber(characterService.GetDp(request.CharacterId));
+    }
+
+    /// <summary>
+    /// <c>character:Digivolve(card)</c>: places the card on top of the character, which pushes the old top card down into its digivolution cards.
+    /// Returns true if the card was added, false if the engine refused the move. It only moves the cards: the memory cost is paid by the Procedure
+    /// that runs it, and the Digivolved trigger event is raised by the engine once that Procedure's operation succeeds.
+    /// </summary>
+    public sealed class DigivolveFunction : ILuaFunction<DigivolveFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ICharacterService characterService;
+
+        public record Request(
+            [LuaFuncArgument(0)] GameCharacterId CharacterId,
+            [LuaFuncArgument(1)] GameCardId CardId);
+
+        public DigivolveFunction(ILuaFuncArgumentsReader argumentsReader, ICharacterService characterService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.characterService = characterService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            characterService.AddAsTopCard(request.CharacterId, request.CardId);
     }
 }

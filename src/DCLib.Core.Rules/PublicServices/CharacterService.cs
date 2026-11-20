@@ -3,17 +3,31 @@ namespace DCLib.Core.Rules.PublicServices;
 using Abstractions.Models;
 using Abstractions.Services.CharacterService;
 using Abstractions.Types;
+using AtomicActions.Move;
 using Data.Types;
+using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
 
 internal sealed class CharacterService : ICharacterService
 {
+    private readonly MoveZoneService moveZoneService;
+    private readonly IQueryCardService queryCardService;
     private readonly IQueryCharacterService queryCharacterService;
 
-    public CharacterService(IQueryCharacterService queryCharacterService)
+    public CharacterService(
+        MoveZoneService moveZoneService,
+        IQueryCardService queryCardService,
+        IQueryCharacterService queryCharacterService)
     {
+        this.moveZoneService = moveZoneService;
+        this.queryCardService = queryCardService;
         this.queryCharacterService = queryCharacterService;
     }
+
+    public bool AddAsTopCard(GameCharacterId characterId, GameCardId cardId) =>
+        moveZoneService.DigivolveCharacter(
+            queryCharacterService.GetCharacter(characterId),
+            queryCardService.GetCardById(cardId));
 
     public Player GetController(GameCharacterId characterId)
     {
