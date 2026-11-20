@@ -37,9 +37,18 @@ s.bonus = 1000
 |---|---|
 | `GetId()` | Returns the card's own helper table `s` and set number `id` |
 | `Ability.Register({...})` | Register an ability; returns its id |
+| `Game.LoadScript(name)` | Run another Lua script, read through the host's `ILuaScriptSource`. Each name runs once; returns false if it was already loaded |
 | `character:IsColour(colour)`, `character:IsLevel(level)`, `character:IsName(cardName)` | Query a character |
 
 Cards, characters and abilities appear in Lua as ID objects. Methods are called on them with `:` (for example `target:IsColour(COLOUR_RED)`).
+
+## Loading other scripts
+
+`Initialise.lua` runs first and can call `Game.LoadScript("Utility.lua")` for the scripts it needs, and any loaded script can load more. The host
+implements `ILuaScriptSource` (an async `ReadAsync(name)`) and registers it next to `AddDcLibLuaHost`; it decides where a name is found
+(by convention, beside `Initialise.lua`). Names are relative with forward slashes: rooted paths, `..` and backslashes are rejected. A missing
+script throws `LuaScriptNotFoundException`. Scripts run through NuLua's async API, so `Game.LoadScript` can be called from a script body or an
+`operation`, but not from `value`, `target` or `condition`, which the engine calls synchronously.
 
 ## Layout
 

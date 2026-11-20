@@ -60,11 +60,10 @@ internal sealed class LuaStateBuilder<TLuaState> where TLuaState : ILuaState<TLu
     public LuaStateBuilder<TLuaState> AddScript(string script)
     {
         ArgumentNullException.ThrowIfNull(script);
-        registrations.Add((state, cancellationToken) =>
+        registrations.Add(async (state, cancellationToken) =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            state.DoString(script);
-            return ValueTask.CompletedTask;
+            await LuaScriptRunner.RunAsync(state, script, cancellationToken);
         });
         return this;
     }

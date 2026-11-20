@@ -1,9 +1,8 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
-using AtomicActions.Move;
 using Abstractions.Exceptions;
 using Abstractions.Models;
-using DerivedQueryServices.Characters;
+using AtomicActions.Move;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
@@ -12,6 +11,7 @@ using DCLib.Core.Rules.InterruptiveHandler;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using DerivedQueryServices.Characters;
 using Mocking;
 using NSubstitute;
 using Xunit;
