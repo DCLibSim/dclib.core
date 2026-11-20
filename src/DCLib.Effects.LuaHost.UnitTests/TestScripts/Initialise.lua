@@ -38,7 +38,21 @@ ABILITY_MODIFIER_GRANTED    = 0x80
 
 EFFECT_UPDATE_DP = 13
 
-REASON_EFFECT = 0x1
+-- The values of the Reason enum. Reasons are flags: the kinds of digivolution include REASON_DIGIVOLVE, so they combine with | and test with &.
+REASON_NONE             = 0
+REASON_EFFECT           = 1 << 0
+REASON_RULE             = 1 << 1
+REASON_DELETED          = 1 << 2
+REASON_COST             = 1 << 3
+REASON_GAIN             = 1 << 4
+REASON_LOSE             = 1 << 5
+REASON_BATTLE           = 1 << 10
+REASON_ICECLAD          = (1 << 11) | REASON_BATTLE
+REASON_DIGIVOLVE        = 1 << 15
+REASON_NORMAL_DIGIVOLVE = (1 << 16) | REASON_DIGIVOLVE
+REASON_DNA_DIGIVOLVE    = (1 << 17) | REASON_DIGIVOLVE
+REASON_BURST_DIGIVOLVE  = (1 << 18) | REASON_DIGIVOLVE
+REASON_APP_FUSE         = (1 << 19) | REASON_DIGIVOLVE
 
 RESET_END_OF_TURN = 0x4
 
@@ -97,6 +111,7 @@ Digivolve.Operation = function(self, player, _, characters)
     return 1
 end
 
+--Register Normal Digivolution only, other types of Digivolution should have their own tables.
 Digivolve.Register = function(spec)
     local function requirements(self, _, character)
         if spec.filter and spec.filter(character) then return true end
@@ -110,6 +125,7 @@ Digivolve.Register = function(spec)
         modifier = ABILITY_MODIFIER_RULE,
         location = LOCATION_HAND,
         trigger = TRIGGER_DIGIVOLVED,
+        reason_modifier = REASON_NORMAL_DIGIVOLVE,
         target = requirements,
         value = spec.cost,
         operation = spec.operation or Digivolve.Operation
