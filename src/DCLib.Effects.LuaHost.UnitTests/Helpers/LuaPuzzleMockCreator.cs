@@ -46,4 +46,12 @@ internal sealed class LuaPuzzleMockCreator
 
         return services.BuildServiceProvider();
     }
+    
+    private sealed class StubScriptSource : ILuaScriptSource
+    {
+        public Task<string?> ReadAsync(string name, CancellationToken cancellationToken = default)
+        {
+            return EmbeddedScripts.ReadAsync(name, cancellationToken)!;
+        }
+    }
 }

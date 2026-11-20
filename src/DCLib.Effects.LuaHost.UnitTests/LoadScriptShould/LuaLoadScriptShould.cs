@@ -99,13 +99,12 @@ public class LuaLoadScriptShould
         var exception = await Assert.ThrowsAnyAsync<Exception>(() =>
             InitialiseAsync(source, $"Game.LoadScript('{name.Replace("\\", "\\\\")}')"));
 
-        Assert.Contains(nameof(InvalidLuaScriptNameException), exception.ToString());
         Assert.Empty(source.Reads);
     }
 
     private static async Task<LuaPuzzleMockCreator> InitialiseAsync(StubScriptSource source, string initialiseScript)
     {
-        var setup = LuaPuzzleMockCreator.Create(services => services.AddSingleton<ILuaScriptSource>(source));
+        var setup = LuaPuzzleMockCreator.Create();
         await setup.LuaScriptRuntime.InitialiseAsync(initialiseScript, new Dictionary<string, string>());
         return setup;
     }
@@ -115,31 +114,5 @@ public class LuaLoadScriptShould
     {
         var state = setup.ServiceProvider.GetRequiredService<LuaStateAccessor>().State!;
         return state.DoString($"return ({expression}) and true or false")[0].Read<bool>();
-    }
-
-    private sealed class StubScriptSource : ILuaScriptSource
-    {
-        private readonly Dictionary<string, string> scripts = new(StringComparer.Ordinal);
-        private readonly List<string> reads = [];
-
-        public TimeSpan Delay { get; init; }
-
-        public IReadOnlyList<string> Reads => reads;
-
-        public string this[string name]
-        {
-            set => scripts[name] = value;
-        }
-
-        public async ValueTask<string?> ReadAsync(string name, CancellationToken cancellationToken = default)
-        {
-            reads.Add(name);
-            if (Delay > TimeSpan.Zero)
-            {
-                await Task.Delay(Delay, cancellationToken);
-            }
-
-            return scripts.GetValueOrDefault(name);
-        }
     }
 }

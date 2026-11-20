@@ -18,5 +18,5 @@ public interface ILuaScriptSource
     /// <param name="name">The relative script name, for example <c>"Utility.lua"</c> or <c>"procedures/Digivolve.lua"</c>.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The Lua source, or <see langword="null"/> if there is no script with that name.</returns>
-    public ValueTask<string?> ReadAsync(string name, CancellationToken cancellationToken = default);
+    public Task<string?> ReadAsync(string name, CancellationToken cancellationToken = default);
 }
