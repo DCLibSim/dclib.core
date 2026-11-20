@@ -17,7 +17,7 @@ using Xunit;
 /// TDD: written against the desired runtime contract, not against what DCLibScriptRuntime does today.
 /// Smoke tests of the Lua interpreter path, not of the rules engine.
 /// Agumon (ST1-03.lua) registers a Digivolve Procedure from the hand through the shared
-/// <c>Digivolve.Register({ colour = RED, level = 2, cost = 0 })</c> utility in Initialise.lua.
+/// <c>Digivolve.Register({ colour = RED, level = 2, cost = 0 })</c> utility in Digivolve.lua (loaded by Initialise.lua).
 /// The scripts are used exactly as written, so the runtime must provide what they rely on:
 /// <c>GetId()</c>, and the target queries <c>target:IsColour(...)</c> and <c>target:IsLevel(...)</c>.
 /// The engine is driven through <c>PuzzleHandler.HandleAsync()</c>; what it offers the player is observed
@@ -70,7 +70,7 @@ public class LuaDigivolveShould
     /// <summary>
     /// Scenario: a red level 2 character is on the field, Agumon (level 3) is in hand, and the player chooses the offered Digivolve Procedure.
     /// Expected: Agumon is the character's new top card (so it is now level 3 and named Agumon), and the old top card is its digivolution card.
-    /// The default operation, <c>Digivolve.Operation</c> in Initialise.lua, does the move through <c>character:Digivolve(card)</c>.
+    /// The default operation, <c>Digivolve.Operation</c> in Digivolve.lua, does the move through <c>character:Digivolve(card)</c>.
     /// </summary>
     [Fact]
     public async Task DigivolveTheCharacterWhenTheProcedureIsChosen()

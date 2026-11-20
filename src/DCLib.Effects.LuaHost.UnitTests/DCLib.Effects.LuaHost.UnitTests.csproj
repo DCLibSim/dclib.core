@@ -30,7 +30,7 @@
     </ItemGroup>
     
     <ItemGroup>
-        <EmbeddedResource Include="TestScripts\*.lua" />
+        <EmbeddedResource Include="TestScripts\**\*.lua" />
     </ItemGroup>
 
 </Project>
