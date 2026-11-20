@@ -66,7 +66,9 @@ internal sealed class DcLibScriptRuntime : IDisposable
         {
             luaStateBuilder.AddFunction("GetId", state =>
             {
-                var scriptTable = state.CreateTable();
+                // Create the table on the main state, not on the state this callback is given. Scripts run through InvokeAsync, which runs them
+                // on a Lua thread whose state is disposed once the script finishes, and the table is read after that, by the initializer below.
+                var scriptTable = (luaStateAccessor.State ?? throw new InvalidOperationException("The Lua state is not initialized.")).CreateTable();
                 cardScriptTables.Add(cardScript.Key, scriptTable);
                 state.Push(scriptTable);
                 state.Push(cardScript.Key);
