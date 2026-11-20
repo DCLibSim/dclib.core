@@ -65,8 +65,8 @@ TRIGGER_ENDOFATTACK     = 16
 -- at or above CUSTOM_EFFECT is a custom effect in the same way. The engine never interprets a custom value, and collisions between scripts are the
 -- script author's responsibility. An ability has exactly one trigger event, so register it once per event.
 -- Lua numbers are doubles, so keep ids below 2^31.
-CUSTOM_TRIGGER          = 1 << 24
-CUSTOM_EFFECT           = 1 << 24
+CUSTOM_TRIGGER          = 1000000000
+CUSTOM_EFFECT           = 1000000000
 
 Digivolve = {}
 Digivolve.Register = function(spec)
