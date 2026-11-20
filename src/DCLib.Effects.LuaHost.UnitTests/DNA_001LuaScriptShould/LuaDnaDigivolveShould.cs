@@ -15,54 +15,72 @@ using Xunit;
 /// <summary>
 /// DNA Digivolution (DNA-001.lua) registers a Procedure from the hand through <c>DnaDigivolve.Register</c> in DnaDigivolve.lua.
 /// The card needs a Red Level 3 character first and a Blue Level 3 character second, in the order the colours are printed on it.
+///
+/// Written against the intended design, not the current code: the Procedure creates a NEW character from the DNA card
+/// (<c>Game.CreateCharacter</c>, which skips the play trigger) and then merges the first and the second character into it
+/// (<c>character:Merge</c>, once each). Both old characters therefore leave the field, and the new character is Unsuspended.
 /// Not compiled or run when written. The draw and the Unsuspended state have no public query, so they are not asserted here.
 /// </summary>
 public class LuaDnaDigivolveShould
 {
     private const string DnaNumber = "DNA-001";
-    private const int RedCardName = 1;
-    private const int BlueCardName = 2;
-    private const int DnaCardName = 3;
+    private const int FirstBaseName = 1;
+    private const int FirstTopName = 2;
+    private const int SecondBaseName = 3;
+    private const int SecondTopName = 4;
+    private const int DnaCardName = 5;
 
     /// <summary>
-    /// Scenario: a Red Level 3 and a Blue Level 3 character are in the Battle Area, and the DNA card is in hand. The player chooses the Procedure.
-    /// Expected: the DNA card is the top card of the Red character, under it are the Red character's old top card and then the Blue
-    /// character's top card, and the Blue character no longer exists.
+    /// Scenario: a Red Level 3 character (a Level 2 card under a Level 3 card) and a Blue Level 3 character (the same shape) are in the Battle Area,
+    /// and the DNA card is in hand. The player chooses the Procedure.
+    /// Expected: one character is left in the Battle Area and it is a new one. The DNA card is its top card, and under it are, in order, the first
+    /// character's old top card and its base card, then the second character's old top card and its base card.
     /// </summary>
     [Fact]
-    public async Task MergeBothCharactersUnderTheDnaCardInColourOrder()
+    public async Task CreateOneNewCharacterWithTheFirstCharactersCardsThenTheSecondsUnderTheDnaCard()
     {
-        var (setup, firstId, secondId) = await ArrangeAsync(firstColour: Colour.Red, secondColour: Colour.Blue);
-        var characterService = setup.ServiceProvider.GetRequiredService<ICharacterService>();
-        var firstTop = characterService.GetTopCard(firstId);
-        var secondTop = characterService.GetTopCard(secondId);
+        var arranged = await ArrangeAsync(firstColour: Colour.Red, secondColour: Colour.Blue);
+        var characterService = arranged.Setup.ServiceProvider.GetRequiredService<ICharacterService>();
+        var firstCards = Stack(characterService, arranged.FirstId);
+        var secondCards = Stack(characterService, arranged.SecondId);
 
-        await ChooseProcedure(setup);
+        await ChooseProcedure(arranged.Setup);
 
-        Assert.Equal(DnaCardName, characterService.GetNames(firstId).Single());
-        Assert.Equal([firstTop, secondTop], characterService.GetDigivolutionCards(firstId));
-        var gameStateService = setup.ServiceProvider.GetRequiredService<IGameStateService>();
-        Assert.Equal([firstId], gameStateService.GetMatchingCharacters(new Player(0), _ => true, Location.BattleArea, 0, []));
+        var remaining = BattleAreaCharacters(arranged.Setup);
+        var merged = Assert.Single(remaining);
+        Assert.NotEqual(arranged.FirstId, merged);
+        Assert.NotEqual(arranged.SecondId, merged);
+        Assert.Equal(arranged.DnaCardId, characterService.GetTopCard(merged));
+        Assert.Equal(DnaCardName, characterService.GetNames(merged).Single());
+        Assert.Equal([..firstCards, ..secondCards], characterService.GetDigivolutionCards(merged));
     }
 
     /// <summary>
-    /// Scenario: the character that would go second does not match (both are Red). Expected: the Procedure is not offered and nothing merges.
+    /// Scenario: no other character matches the second requirement (both characters are Red).
+    /// Expected: the Procedure is not offered, and both characters are untouched.
     /// </summary>
     [Fact]
     public async Task NotOfferProcedureWithoutASecondMatchingCharacter()
     {
-        var (setup, _, _) = await ArrangeAsync(firstColour: Colour.Red, secondColour: Colour.Red);
+        var arranged = await ArrangeAsync(firstColour: Colour.Red, secondColour: Colour.Red);
         IEnumerable<IGameStateAction>? offered = null;
-        CaptureOfferedActions(setup, actions => offered = actions);
+        CaptureOfferedActions(arranged.Setup, actions => offered = actions);
 
-        await ProceedToMainPhase(setup);
-        await setup.PuzzleHandler.HandleAsync();
+        await ProceedToMainPhase(arranged.Setup);
+        await arranged.Setup.PuzzleHandler.HandleAsync();
 
         Assert.NotNull(offered);
         Assert.DoesNotContain(offered, action => action is ProcedureCardAction);
-        var gameStateService = setup.ServiceProvider.GetRequiredService<IGameStateService>();
-        Assert.Equal(2, gameStateService.GetMatchingCharacters(new Player(0), _ => true, Location.BattleArea, 0, []).Count);
+        Assert.Equal([arranged.FirstId, arranged.SecondId], BattleAreaCharacters(arranged.Setup).OrderBy(c => c.Equals(arranged.FirstId) ? 0 : 1));
     }
+
+    // The character's cards, top card first, then its digivolution cards.
+    private static List<GameCardId> Stack(ICharacterService characterService, GameCharacterId characterId) =>
+        [characterService.GetTopCard(characterId), ..characterService.GetDigivolutionCards(characterId)];
+
+    private static IReadOnlyList<GameCharacterId> BattleAreaCharacters(LuaPuzzleMockCreator setup) =>
+        setup.ServiceProvider.GetRequiredService<IGameStateService>()
+            .GetMatchingCharacters(new Player(0), _ => true, Location.BattleArea, 0, []);
 
     private static void CaptureOfferedActions(LuaPuzzleMockCreator setup, Action<IEnumerable<IGameStateAction>> capture)
     {
@@ -84,9 +102,9 @@ public class LuaDnaDigivolveShould
         await setup.PuzzleHandler.HandleAsync();
     }
 
-    private static async Task<(LuaPuzzleMockCreator Setup, GameCharacterId FirstId, GameCharacterId SecondId)> ArrangeAsync(
-        Colour firstColour,
-        Colour secondColour)
+    private record Arranged(LuaPuzzleMockCreator Setup, GameCharacterId FirstId, GameCharacterId SecondId, GameCardId DnaCardId);
+
+    private static async Task<Arranged> ArrangeAsync(Colour firstColour, Colour secondColour)
     {
         var initialiseScript = await EmbeddedScripts.ReadAsync("Initialise.lua");
         var dnaScript = await EmbeddedScripts.ReadAsync("DNA-001.lua");
@@ -95,23 +113,32 @@ public class LuaDnaDigivolveShould
         var puzzleHandler = setup.PuzzleHandler;
         puzzleHandler.InitializeDuelPuzzle();
         var player = new Player(0);
+        var characterService = setup.ServiceProvider.GetRequiredService<ICharacterService>();
 
-        GameCharacterId CreateCharacter(Colour colour, int name)
+        Card Digimon(Colour colour, int level, int name) => new()
         {
-            var card = new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = colour, Level = 3, CardName = name, PlayCost = 3, DP = 3000 };
-            var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
-            return puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+            SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = colour, Level = level, CardName = name, PlayCost = level, DP = level * 1000,
+        };
+
+        // A Level 2 base card with a Level 3 card digivolved onto it, so each character has a top card and a digivolution card.
+        GameCharacterId CreateStackedCharacter(Colour colour, int baseName, int topName)
+        {
+            var baseCardId = puzzleHandler.AddCardToLocation(player, Digimon(colour, 2, baseName), Location.BattleArea | Location.TopCard);
+            var characterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
+            var topCardId = puzzleHandler.AddCardToLocation(player, Digimon(colour, 3, topName), Location.Hand);
+            Assert.True(characterService.AddAsTopCard(characterId, topCardId));
+            return characterId;
         }
 
-        var firstId = CreateCharacter(firstColour, RedCardName);
-        var secondId = CreateCharacter(secondColour, BlueCardName);
+        var firstId = CreateStackedCharacter(firstColour, FirstBaseName, FirstTopName);
+        var secondId = CreateStackedCharacter(secondColour, SecondBaseName, SecondTopName);
 
         var dna = new Card { SetId = DnaNumber, CardType = CardTypes.Digimon, Colour = Colour.Red, Level = 4, CardName = DnaCardName, PlayCost = 6, DP = 6000 };
         var dnaCardId = puzzleHandler.AddCardToLocation(player, dna, Location.Hand);
 
         await setup.LuaScriptRuntime.InitialiseAsync(initialiseScript, new Dictionary<string, string> { { DnaNumber, dnaScript } });
         await setup.LuaScriptRuntime.RegisterCardAbilitiesAsync(dnaCardId, DnaNumber);
-        return (setup, firstId, secondId);
+        return new Arranged(setup, firstId, secondId, dnaCardId);
     }
 
     private static async Task ProceedToMainPhase(LuaPuzzleMockCreator setup)
