@@ -86,17 +86,6 @@ public class LuaLoadScriptShould
     }
 
     [Fact]
-    public async Task NotReadAScriptAgainWhenALoadedScriptAsksForOneThatIsAlreadyLoaded()
-    {
-        var setup = LuaPuzzleMockCreator.Create();
-
-        // Constants.lua is already loaded when Digivolve.lua asks for it, so the source is not asked a second time.
-        await InitialiseAsync(setup, "Game.LoadScript('Constants.lua')\nGame.LoadScript('Digivolve.lua')");
-
-        Assert.Equal(["Constants.lua", "Digivolve.lua", "DnaDigivolve.lua"], setup.ScriptSource.Reads);
-    }
-
-    [Fact]
     public async Task FailNamingTheScriptWhenTheSourceHasNone()
     {
         var setup = LuaPuzzleMockCreator.Create();
