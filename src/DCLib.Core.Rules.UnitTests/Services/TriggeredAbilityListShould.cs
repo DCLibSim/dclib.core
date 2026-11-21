@@ -183,8 +183,7 @@ public sealed class TriggeredAbilityListShould
     [Fact]
     public void ReturnNothingForACustomEventAfterItsAbilitiesAreRemoved()
     {
-        var list = new TriggeredAbilityList();
-        list.Add(NewAbility(CustomA));
+        var list = new TriggeredAbilityList { NewAbility(CustomA) };
         list.Clear();
 
         Assert.Empty(list[CustomA]);
@@ -266,9 +265,7 @@ public sealed class TriggeredAbilityListShould
     [Fact]
     public void ClearTheSetAndEveryEventIncludingCustomOnes()
     {
-        var list = new TriggeredAbilityList();
-        list.Add(NewAbility(TriggerEvent.Played));
-        list.Add(NewAbility(CustomA));
+        var list = new TriggeredAbilityList { NewAbility(TriggerEvent.Played), NewAbility(CustomA) };
 
         list.Clear();
 
