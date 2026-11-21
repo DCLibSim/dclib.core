@@ -57,7 +57,6 @@ internal static class LuaCharacter
         }
     }
 
-
     public sealed class GetDigivolutionCardsFunction : ILuaFunction<GetDigivolutionCardsFunction.Request>
     {
         private readonly ILuaFuncArgumentsReader argumentsReader;

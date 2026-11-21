@@ -55,14 +55,11 @@ internal sealed class LuaTableBuilder<TLuaState> where TLuaState : ILuaState<TLu
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(handler);
-        functionRegistrations.Add((state, table) =>
+        functionRegistrations.Add((state, table) => table[name] = state.CreateFunction((luaState, args) =>
         {
-            table[name] = state.CreateFunction((luaState, args) =>
-            {
-                luaState.Push(handler(args));
-                return 1;
-            });
-        });
+            luaState.Push(handler(args));
+            return 1;
+        }));
 
         return this;
     }

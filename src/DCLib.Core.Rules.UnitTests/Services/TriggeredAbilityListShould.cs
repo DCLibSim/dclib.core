@@ -39,8 +39,8 @@ public sealed class TriggeredAbilityListShould
         list.Add(ability);
 
         Assert.Empty(list);
-        Assert.Equal(0, list.Count);
-        Assert.False(list.Contains(ability));
+        Assert.Empty(list);
+        Assert.DoesNotContain(ability, list);
     }
 
     [Fact]
@@ -51,8 +51,8 @@ public sealed class TriggeredAbilityListShould
 
         list.Add(ability);
 
-        Assert.Equal(1, list.Count);
-        Assert.True(list.Contains(ability));
+        Assert.Single(list);
+        Assert.Contains(ability, list);
         Assert.Contains(ability, list);
         Assert.Contains(ability, list[TriggerEvent.Played]);
     }
@@ -67,8 +67,8 @@ public sealed class TriggeredAbilityListShould
 
         list.Add(ability);
 
-        Assert.Equal(1, list.Count);
-        Assert.True(list.Contains(ability));
+        Assert.Single(list);
+        Assert.Contains(ability, list);
         Assert.Contains(ability, list);
         Assert.Contains(ability, list[CustomA]);
     }
@@ -83,8 +83,8 @@ public sealed class TriggeredAbilityListShould
 
         Assert.Throws<ArgumentOutOfRangeException>(() => list.Add(ability));
 
-        Assert.Equal(0, list.Count);
-        Assert.False(list.Contains(ability));
+        Assert.Empty(list);
+        Assert.DoesNotContain(ability, list);
         Assert.Empty(list[NotAnEvent]);
     }
 
@@ -95,7 +95,7 @@ public sealed class TriggeredAbilityListShould
         var list = new TriggeredAbilityList();
 
         Assert.Throws<ArgumentOutOfRangeException>(() => list.Add(NewAbility((TriggerEvent)(Custom - 1))));
-        Assert.Equal(0, list.Count);
+        Assert.Empty(list);
     }
 
     [Fact]
@@ -201,9 +201,9 @@ public sealed class TriggeredAbilityListShould
         var removed = list.Remove(ability);
 
         Assert.True(removed);
-        Assert.False(list.Contains(ability));
+        Assert.DoesNotContain(ability, list);
         Assert.Empty(list[CustomA]);
-        Assert.Equal(0, list.Count);
+        Assert.Empty(list);
     }
 
     [Fact]
@@ -218,7 +218,7 @@ public sealed class TriggeredAbilityListShould
         list.Remove(removedAbility);
 
         Assert.Equal([kept], list[CustomA]);
-        Assert.Equal(1, list.Count);
+        Assert.Single(list);
     }
 
     [Fact]
@@ -232,7 +232,7 @@ public sealed class TriggeredAbilityListShould
 
         Assert.True(removed);
         Assert.Empty(list[TriggerEvent.Played]);
-        Assert.Equal(0, list.Count);
+        Assert.Empty(list);
     }
 
     [Fact]

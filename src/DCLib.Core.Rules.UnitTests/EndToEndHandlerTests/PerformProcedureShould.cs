@@ -282,7 +282,7 @@ public sealed class PerformProcedureShould
         }
 
         abilityService.SetValue(abilityId, (_, _, _, _, _, _) => memoryCost);
-        abilityService.SetOperation(abilityId, (OperationFunc) operation.Run);
+        abilityService.SetOperation(abilityId, operation.Run);
         abilityService.RegisterAbility(abilityId, scenario.Handler);
         return abilityId;
     }
@@ -365,6 +365,7 @@ public sealed class PerformProcedureShould
             AbilityId? reasonAbility,
             Player? reasonPlayer)
         {
+            _ = (ability, user, targetPlayer, reasonAbility, reasonPlayer);
             this.Runs++;
             this.Cards = cards.ToList();
             this.Characters = characters.ToList();

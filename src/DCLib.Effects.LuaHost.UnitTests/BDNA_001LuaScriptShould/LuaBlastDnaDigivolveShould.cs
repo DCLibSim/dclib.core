@@ -243,11 +243,6 @@ public sealed class LuaBlastDnaDigivolveShould
         puzzleHandler.InitializeDuelPuzzle();
         var characterService = setup.ServiceProvider.GetRequiredService<ICharacterService>();
 
-        Card Digimon(Colour colour, int level, int name, string setId = "BT1-001") => new()
-        {
-            SetId = setId, CardType = CardTypes.Digimon, Colour = colour, Level = level, CardName = name, PlayCost = (short) level, DP = level * 1000,
-        };
-
         // Player 0 attacks with a Digimon of their own.
         var attackerCard = puzzleHandler.AddCardToLocation(Attacking, Digimon(Colour.Yellow, 3, 20), Location.BattleArea | Location.TopCard);
         var attackerId = puzzleHandler.CreateCharacterOnField(Attacking, attackerCard, Location.BattleArea);
@@ -280,6 +275,11 @@ public sealed class LuaBlastDnaDigivolveShould
         }
 
         return new Arranged(setup, attackerId, fieldId, handMaterialId, blastCardId);
+
+        static Card Digimon(Colour colour, int level, int name, string setId = "BT1-001") => new()
+        {
+            SetId = setId, CardType = CardTypes.Digimon, Colour = colour, Level = level, CardName = name, PlayCost = (short) level, DP = level * 1000,
+        };
     }
 
     /// <summary>
