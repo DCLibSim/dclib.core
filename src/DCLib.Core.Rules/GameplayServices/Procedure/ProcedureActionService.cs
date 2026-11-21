@@ -118,8 +118,8 @@ internal sealed class ProcedureActionService : IProcedureActionService
         
         // Pay the memory cost.
         var cost = overrideCost ?? ability.Value!(ability.AbilityIdentifier,
-            targetCards.SingleOrDefault(),
-            targetCharacters.SingleOrDefault(),
+            targetCards.Count() == 1 ? targetCards.Single() : null,
+            targetCharacters.Count() == 1 ? targetCharacters.Single() : null,
             null,
             null,
             additionalReasons);
@@ -135,7 +135,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
             memoryService.PayCost(handlerPlayer, paidCost);
         }
         
-        var result = await ability.Operation(ability.AbilityIdentifier, handlerPlayer, [], targetCharacters, handlerPlayer, null, null);
+        var result = await ability.Operation(ability.AbilityIdentifier, handlerPlayer, targetCards, targetCharacters, handlerPlayer, null, null);
         if (result <= 0)
         {
             return false;
@@ -177,7 +177,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
             overrideCost);
 
         // Choose the procedure to perform.
-        var chosenAbility = availableProcedures.SingleOrDefault();
+        var chosenAbility = availableProcedures.FirstOrDefault();
         if (availableProcedures.Count() > 1)
         {
             // As there is more than one, we need the executing player to choose one of the procedures.

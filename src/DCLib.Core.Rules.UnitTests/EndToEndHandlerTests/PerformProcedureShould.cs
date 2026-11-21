@@ -239,7 +239,7 @@ public sealed class PerformProcedureShould
             TriggerEvent.Digivolved,
             reason,
             cards,
-            characters,
+            characters ?? [scenario.Character],
             skipRequirements,
             overrideCost);
 

@@ -141,7 +141,7 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
 
     public async Task<InterruptInformation> TriggerInterruptiveAbilities(EventProperties eventProperties, CancellationToken cancellationToken)
     {
-        if (interruptData.Count == MaximumInterruptiveWindows)
+        if (interruptData.Count >= MaximumInterruptiveWindows)
         {
             // In the special case, where there are 50 immediate abilities interrupting each other, we should limit it to 50 to avoid
             // a memory overflow or leak.
