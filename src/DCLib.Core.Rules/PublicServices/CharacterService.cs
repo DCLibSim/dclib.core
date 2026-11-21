@@ -29,10 +29,14 @@ internal sealed class CharacterService : ICharacterService
             queryCharacterService.GetCharacter(characterId),
             queryCardService.GetCardById(cardId));
 
-    public bool MergeCharacters(GameCharacterId intoId, GameCharacterId otherId) =>
+    public GameCharacterId? CreateCharacter(GameCardId cardId, Player player, Location location) =>
+        moveZoneService.CreateCharacter(queryCardService.GetCardById(cardId), player, location)?.CharacterIdentifier;
+
+    public Task<bool> MergeCharacters(GameCharacterId intoId, GameCharacterId otherId, CancellationToken cancellationToken = default) =>
         moveZoneService.MergeCharacters(
             queryCharacterService.GetCharacter(intoId),
-            queryCharacterService.GetCharacter(otherId));
+            queryCharacterService.GetCharacter(otherId),
+            cancellationToken);
 
     public Player GetController(GameCharacterId characterId)
     {

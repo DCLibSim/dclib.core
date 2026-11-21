@@ -117,7 +117,7 @@ public class LuaDnaDigivolveShould
 
         Card Digimon(Colour colour, int level, int name) => new()
         {
-            SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = colour, Level = level, CardName = name, PlayCost = level, DP = level * 1000,
+            SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = colour, Level = level, CardName = name, PlayCost = (short) level, DP = level * 1000,
         };
 
         // A Level 2 base card with a Level 3 card digivolved onto it, so each character has a top card and a digivolution card.

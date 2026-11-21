@@ -1,10 +1,11 @@
 DnaDigivolve = {}
 if not Digivolve then Game.LoadScript("Digivolve.lua") end
 
---DNA Digivolution: two of your Digimon merge under the card, which becomes the top card of one merged Digimon.
+--DNA Digivolution: two of your Digimon merge under the card, which becomes a new Digimon.
 --spec.requirements lists the two requirements ({ filter, colour, level }) in the order the colours are printed on the card, left to right.
---The first requirement picks the character that is digivolved, and the second picks the character merged under it.
---The merged Digimon keeps the first character's cards first, then the second's, and it is Unsuspended like a newly created Digimon.
+--The first requirement picks the first character, and the second requirement picks the second one.
+--Both characters leave the field. The new Digimon is created from the card (without the play trigger, so it starts Unsuspended) and
+--the first character, then the second, is merged into it, which keeps the first character's cards first and the second's after them.
 DnaDigivolve.Operation = function(spec)
     local second = function(character) return Digivolve.Meets(spec.requirements[2], character) end
     return function(self, player, _, characters)
@@ -12,9 +13,10 @@ DnaDigivolve.Operation = function(spec)
         if not first then return 0 end
         local selected = Game.SelectMatchingCharacter(player, second, player, LOCATION_BATTLE_AREA, 0, 1, 1, CharacterGroup.New(first))
         local other = CharacterGroup.ToTable(selected)[1]
-        --The merge goes first: if the engine refuses it, nothing has moved. Then the card is placed on top of the merged stack.
-        if not other or not first:Merge(other) then return 0 end
-        if not first:Digivolve(self:GetHandler()) then return 0 end
+        if not other then return 0 end
+        local merged = Game.CreateCharacter(self:GetHandler(), player, LOCATION_BATTLE_AREA)
+        if not merged then return 0 end
+        if not (merged:Merge(first) and merged:Merge(other)) then return 0 end
         Game.DrawCards(player, 1)
         return 1
     end

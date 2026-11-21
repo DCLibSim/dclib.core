@@ -143,29 +143,28 @@ internal partial class MoveZoneService
     }
 
     /// <summary>
-    /// Merges one character into another, as in DNA Digivolution. The merged character keeps its identity and gains the other character's whole stack.
+    /// Merges one character into another, as one step of DNA Digivolution. The other character leaves the field and its cards go under the
+    /// character it merges into.
     /// </summary>
     /// <remarks>
-    /// The final stack, top to bottom, is: the surviving character's existing cards (top card, then digivolution cards), followed by the other
-    /// character's top card and digivolution cards in their existing order. The other character's linked cards are linked to the survivor.
-    /// The other character stops existing (its LeaveZone events are reset) and the survivor is Unsuspended, as if it was newly created.
-    /// This is only the move: it does not pay a cost, check a requirement, or raise an event.
+    /// The other character leaving the field is treated like any other character leaving: effects that stop it leaving the field apply,
+    /// interrupting abilities can stop it, and its LeaveZone effects are reset. The resulting stack, top to bottom, is the cards the
+    /// character already has, then the other character's top card and digivolution cards in their existing order. The other character's
+    /// linked cards are linked to the character. This does not pay a cost, check a requirement, or raise an event, and it does not change
+    /// whether the character is suspended.
     /// </remarks>
-    /// <param name="into">The character that survives.</param>
-    /// <param name="other">The character whose cards are added under the survivor.</param>
-    /// <returns>True if merged. False, with nothing changed, if the characters are the same or either has a token.</returns>
-    public bool MergeCharacters(GameCharacter into, GameCharacter other)
+    /// <param name="into">The character that the other one merges into.</param>
+    /// <param name="other">The character that leaves the field, whose cards are added under the first.</param>
+    /// <param name="cancellationToken">Cancels the interrupt prompts.</param>
+    /// <returns>True if merged. False, with nothing changed, if the characters are the same, either has a token, or the other character could not leave the field.</returns>
+    public async Task<bool> MergeCharacters(GameCharacter into, GameCharacter other, CancellationToken cancellationToken = default)
     {
         if (into.CharacterIdentifier.Equals(other.CharacterIdentifier))
         {
             return false;
         }
 
-        var stack = new List<GameCardId> { other.TopCard };
-        stack.AddRange(other.DigivolutionCards);
-        var linked = other.LinkedCards.ToList();
-
-        foreach (var cardId in into.AllCards.Concat(stack))
+        foreach (var cardId in into.AllCards.Concat(other.AllCards))
         {
             var card = gameCardRepository.Get(cardId);
             if (card is null || card.CardData.CardType.HasFlag(CardTypes.Token))
@@ -174,24 +173,58 @@ internal partial class MoveZoneService
             }
         }
 
-        resetService.ResetEventForCharacters([other.CharacterIdentifier], ResetEvent.LeaveZone);
-        resetService.ResetEventForCharacters([other.CharacterIdentifier], ResetEvent.LeaveZoneStackResolved);
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        var leaveEvent = new EventProperties
+        {
+            EventReason = reason,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
+            ReasonPlayer = reasonPlayer,
+            TargetCards = [],
+            TargetCharacters = [other.CharacterIdentifier],
+            TargetPlayer = null,
+            TriggerEvent = TriggerEvent.None,
+        };
 
-        // Unmaps all of the other character's cards, so they can be added to the survivor.
-        gameCharacterRepository.Remove(other.CharacterIdentifier);
-        gameFieldRepository.RemoveCharacter(other.CharacterIdentifier);
+        if (!CanBeAffectedByAction(other, leaveEvent, AppliedEffect.CannotLeaveField))
+        {
+            return false;
+        }
+
+        var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(leaveEvent, cancellationToken);
+        if (interruptResult.CancelAction || interruptResult.CancelledOnCharacters.Contains(other.CharacterIdentifier))
+        {
+            return false;
+        }
+
+        // Interrupts may have changed the stacks, so read both characters again.
+        var survivor = gameCharacterRepository.Get(into.CharacterIdentifier);
+        var leaving = gameCharacterRepository.Get(other.CharacterIdentifier);
+        if (survivor is null || leaving is null)
+        {
+            return false;
+        }
+
+        var stack = new List<GameCardId> { leaving.TopCard };
+        stack.AddRange(leaving.DigivolutionCards);
+        var linked = leaving.LinkedCards.ToList();
+
+        resetService.ResetEventForCharacters([leaving.CharacterIdentifier], ResetEvent.LeaveZone);
+        resetService.ResetEventForCharacters([leaving.CharacterIdentifier], ResetEvent.LeaveZoneStackResolved);
+
+        // Unmaps all of the leaving character's cards, so they can be added to the survivor.
+        gameCharacterRepository.Remove(leaving.CharacterIdentifier);
+        gameFieldRepository.RemoveCharacter(leaving.CharacterIdentifier);
 
         foreach (var cardId in stack)
         {
-            AddCardToCharacterBottomDigivolutionCard(gameCardRepository.Get(cardId)!, into);
+            AddCardToCharacterBottomDigivolutionCard(gameCardRepository.Get(cardId)!, survivor);
         }
 
         foreach (var cardId in linked)
         {
-            gameCharacterRepository.AddLinkedCard(into.CharacterIdentifier, cardId);
+            gameCharacterRepository.AddLinkedCard(survivor.CharacterIdentifier, cardId);
         }
 
-        gameCharacterRepository.SetSuspended(into.CharacterIdentifier, Position.Unsuspended);
         return true;
     }
 

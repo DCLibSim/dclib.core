@@ -51,15 +51,29 @@ public partial interface ICharacterService
     public bool AddAsTopCard(GameCharacterId characterId, GameCardId cardId);
 
     /// <summary>
-    /// Merges <paramref name="otherId"/> into <paramref name="intoId"/>, as in DNA Digivolution: the other character stops existing and its
-    /// stack goes under the survivor's, after the survivor's own cards. The survivor is Unsuspended.
+    /// Creates a new character from a card and places it on the field, as the first step of DNA Digivolution.
     /// </summary>
     /// <remarks>
-    /// This is only the move. It does not pay a cost, check a requirement, or raise <see cref="TriggerEvent.Digivolved"/>.
-    /// Call <see cref="AddAsTopCard"/> first to place the digivolution card on top.
+    /// This is only the creation. It does not pay a cost, check a requirement, or raise <see cref="TriggerEvent.Played"/>, which the
+    /// play action raises. The new character is Unsuspended.
     /// </remarks>
-    /// <param name="intoId">The character that survives.</param>
-    /// <param name="otherId">The character that is merged into it.</param>
-    /// <returns>True if merged. False, with nothing changed, if the characters are the same or either has a token.</returns>
-    public bool MergeCharacters(GameCharacterId intoId, GameCharacterId otherId);
+    /// <param name="cardId">The card that becomes the new character's top card.</param>
+    /// <param name="player">The player whose field the character is created on.</param>
+    /// <param name="location">The location to create the character in, such as the Battle Area.</param>
+    /// <returns>The new character, or null if it could not be created.</returns>
+    public GameCharacterId? CreateCharacter(GameCardId cardId, Player player, Location location);
+
+    /// <summary>
+    /// Merges <paramref name="otherId"/> into <paramref name="intoId"/>, as one step of DNA Digivolution: the other character leaves the
+    /// field and its stack goes under the first character's cards.
+    /// </summary>
+    /// <remarks>
+    /// The other character leaving is subject to effects that stop characters leaving the field and to interrupting abilities.
+    /// It does not pay a cost, check a requirement, or raise an event, and it does not change whether the character is suspended.
+    /// </remarks>
+    /// <param name="intoId">The character that the other one merges into.</param>
+    /// <param name="otherId">The character that leaves the field.</param>
+    /// <param name="cancellationToken">Cancels the interrupt prompts.</param>
+    /// <returns>True if merged. False, with nothing changed, if the characters are the same, either has a token, or the other character could not leave the field.</returns>
+    public Task<bool> MergeCharacters(GameCharacterId intoId, GameCharacterId otherId, CancellationToken cancellationToken = default);
 }
