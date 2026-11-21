@@ -38,7 +38,7 @@ public sealed class RaiseEventShould
         // Requirement (2026-11-19, replaces "only custom events can be raised"): any event can be raised, built-in or custom.
         var setup = NewDuel();
         var player = new Player(0);
-        var (cardId, _) = AddDigimon(setup, player, "RE-TARGET");
+        var (cardId, characterId) = AddDigimon(setup, player, "RE-TARGET");
         var runs = 0;
         Register(setup, cardId, TriggerEvent.Played, () => runs++);
 
@@ -47,7 +47,7 @@ public sealed class RaiseEventShould
             TriggerEvent = TriggerEvent.Played,
             EventReason = Reason.Effect,
             ReasonPlayer = player,
-            TargetCards = [cardId],
+            TargetCharacters = [characterId],
         });
 
         Assert.Equal(1, runs);
@@ -59,7 +59,7 @@ public sealed class RaiseEventShould
         // Requirement: aimed at the card, the event reaches the ability its character handles.
         var setup = NewDuel();
         var player = new Player(0);
-        var (cardId, _) = AddDigimon(setup, player, "RE-TARGET");
+        var (cardId, characterId) = AddDigimon(setup, player, "RE-TARGET");
         var runs = 0;
         Register(setup, cardId, CustomA, () => runs++);
 
@@ -68,7 +68,7 @@ public sealed class RaiseEventShould
             TriggerEvent = CustomA,
             EventReason = Reason.Effect,
             ReasonPlayer = player,
-            TargetCards = [cardId],
+            TargetCharacters = [characterId],
         });
 
         Assert.Equal(1, runs);
@@ -80,7 +80,7 @@ public sealed class RaiseEventShould
         // Requirement: "only this card specifically". Two cards have an ability on the same custom event and only the targeted card's runs.
         var setup = NewDuel();
         var player = new Player(0);
-        var (targetCard, _) = AddDigimon(setup, player, "RE-TARGET");
+        var (targetCard, targetCharacter) = AddDigimon(setup, player, "RE-TARGET");
         var (otherCard, _) = AddDigimon(setup, player, "RE-OTHER");
         var targetRuns = 0;
         var otherRuns = 0;
@@ -92,7 +92,7 @@ public sealed class RaiseEventShould
             TriggerEvent = CustomA,
             EventReason = Reason.Effect,
             ReasonPlayer = player,
-            TargetCards = [targetCard],
+            TargetCharacters = [targetCharacter]
         });
 
         Assert.Equal(1, targetRuns);
