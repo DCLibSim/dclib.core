@@ -133,7 +133,8 @@ internal sealed class ProcedureService : IProcedureService
     {
         return queryAbilityService.GetAbilitiesRegisteredToHandler(handler, AbilityType.Procedure)
             // Get only procedures for the particular procedure type(s) defined by event and modifier.
-            .Where(ability => ability.Event == procedureType && (ability.ReasonModifier & (ulong) procedureSubtype) > 0)
+            // The Procedure Sub-type should always be an exact match, and never a bitwise match.
+            .Where(ability => ability.Event == procedureType && (ability.ReasonModifier == (ulong) procedureSubtype))
             // Make sure that the procedures are registered to be allowed for the performing player.
             // This may be irrelevant, and we might be able to remove this depending on future rules.
             .Where(ability => !player.HasValue || queryAbilityService.GetHandlerPlayer(ability) == player);

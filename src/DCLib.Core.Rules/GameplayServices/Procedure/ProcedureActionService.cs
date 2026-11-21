@@ -65,6 +65,9 @@ internal sealed class ProcedureActionService : IProcedureActionService
             return false;
         }
         
+        
+        // Set up event properties.
+        // Setting up event reason properties.
         var reasonAbility = abilityActivateService.GetCurrentlyActivatingAbility();
         var reasonPlayer = reasonAbility is not null ? (Player?) queryAbilityService.GetHandlerPlayer(reasonAbility) : null;
         var additionalReasons = reasonAbility?.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Rule) switch
@@ -73,7 +76,15 @@ internal sealed class ProcedureActionService : IProcedureActionService
             false => Reason.Effect,
             null => Reason.None
         };
+        
+        // Get the handler and the player.
         var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
+        var handler = queryAbilityService.GetHandler(ability);
+        
+        // Append to the target cards or characters depending on the handler's type.
+        targetCards = handler.IsCard ? [.. targetCards, handler.AsCard] : targetCards;
+        targetCharacters = handler.IsCharacter ? [.. targetCharacters, handler.AsCharacter] : targetCharacters;
+        
         var eventProperties = new EventProperties
         {
             TriggerEvent = ability.Event,
@@ -91,7 +102,14 @@ internal sealed class ProcedureActionService : IProcedureActionService
             TargetCards = targetCards.Except(interruptResult.CancelledOnCards),
             TargetCharacters = targetCharacters.Except(interruptResult.CancelledOnCharacters),
         };
-        
+
+        if ((handler.IsCard && interruptResult.CancelledOnCards.Contains(handler.AsCard))
+            || (handler.IsCharacter && interruptResult.CancelledOnCharacters.Contains(handler.AsCharacter)))
+        {
+            // If the cancellation was done on the handler of the procedure, we cannot proceed any further.
+            return false;
+        }
+
         // The activation condition is checked to make sure the conditions are still satisfied after interruption.
         if (!procedureService.IsSatisfyActivationCondition(ability, filteredEventProperties))
         {

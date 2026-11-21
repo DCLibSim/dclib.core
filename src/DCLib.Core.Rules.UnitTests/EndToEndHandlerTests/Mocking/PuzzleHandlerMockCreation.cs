@@ -121,6 +121,7 @@ internal sealed class PuzzleHandlerMockCreation
         var abilityId = abilityService.CreateAbility(linkedCardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Procedure);
         abilityService.SetEvent(abilityId, TriggerEvent.Linked);
+        abilityService.SetReasonModifier(abilityId, Reason.None);
         abilityService.SetLocation(abilityId, Location.Hand);
         abilityService.SetTargetLocation(abilityId, Location.BattleArea, Location.Unknown);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
