@@ -29,6 +29,11 @@ internal sealed class CharacterService : ICharacterService
             queryCharacterService.GetCharacter(characterId),
             queryCardService.GetCardById(cardId));
 
+    public bool AddAsBottomCard(GameCharacterId characterId, GameCardId cardId) =>
+        moveZoneService.AddCardToCharacterBottomDigivolutionCard(
+            queryCardService.GetCardById(cardId),
+            queryCharacterService.GetCharacter(characterId));
+
     public GameCharacterId? CreateCharacter(GameCardId cardId, Player player, Location location) =>
         moveZoneService.CreateCharacter(queryCardService.GetCardById(cardId), player, location)?.CharacterIdentifier;
 
