@@ -77,7 +77,8 @@ internal static class LuaGame
             .CreateAsyncFunction<LoadScriptFunction, LoadScriptFunction.Request>("LoadScript")
             .CreateAsyncFunction<DrawCardsFunction, DrawCardsFunction.Request>("DrawCards")
             .CreateFunction<CreateCharacterFunction, CreateCharacterFunction.Request>("CreateCharacter")
-            .CreateAsyncFunction<PerformProcedureFunction, PerformProcedureFunction.Request>("PerformProcedure")
+            .CreateAsyncFunction<PerformProcedureFunction, ProcedureRequest>("PerformProcedure")
+            .CreateAsyncFunction<DnaDigivolveFunction, ProcedureRequest>("DNADigivolve")
             .CreateAsyncFunction<RaiseEventFunction, RaiseEventFunction.Request>("RaiseEvent");
         return builder;
     }
@@ -335,18 +336,19 @@ internal static class LuaGame
     }
 
     /// <summary>
-    /// <c>Game.PerformProcedure({ ability, handler, cards, characters, operation, trigger, reason, pay_cost })</c>: performs a Procedure from
-    /// the parameters it is given, for an effect that performs a Procedure differently from the one its card registers (such as Blast DNA
-    /// Digivolution performing a DNA Digivolution with a card from the hand).
-    /// <c>ability</c> is the ability performing it, which the operation receives as <c>self</c>. The rest comes from it: it is the reason
-    /// ability, the controller of its handler performs it and is the target player, and its <c>value</c> is the cost.
-    /// <c>pay_cost</c> (default true) says whether the engine pays that cost or pays nothing at all. If it cannot be paid, nothing runs and
-    /// false is returned. The engine then runs <c>operation</c>, and once it succeeds (its result is above 0, and a result that is not a
-    /// number counts as success) raises <c>trigger</c> with <c>reason</c>. <c>handler</c> is the card the Procedure is for, and a target of the
-    /// event. <c>cards</c> and <c>characters</c> are each nil, a single id or a group, and they are the operation's <c>tgcd</c> and
-    /// <c>tgch</c> (and are on the event too). It returns true if the Procedure succeeded.
+    /// <c>Game.PerformProcedure({ player, handler, trigger, reason, cards, characters, skip_requirements, override_cost })</c>: performs a Procedure
+    /// of the card <c>handler</c>, found from the trigger event and exact reason modifier it is given and not from an ability. An effect uses it
+    /// to perform a Procedure the card registers differently, such as Blast DNA Digivolution performing the card's DNA Digivolution with a card
+    /// from the hand.
+    /// <c>player</c> is the player performing it. The engine finds the Procedures of <c>handler</c> that are valid for <c>trigger</c> and
+    /// <c>reason</c> and their targets, and if more than one is valid the player chooses. The chosen Procedure pays its cost, runs its own
+    /// operation, and raises its event once it succeeds.
+    /// <c>cards</c> and <c>characters</c> are each nil, a single id or a group: the targets the Procedure is performed with.
+    /// <c>skip_requirements</c> (default false) skips the Procedure's activation condition and target function when it is found, for an effect that
+    /// has already made sure its targets are acceptable. <c>override_cost</c> (optional) is a memory cost that replaces the Procedure's own.
+    /// It returns true if the Procedure succeeded.
     /// </summary>
-    public sealed class PerformProcedureFunction : IAsyncLuaFunction<PerformProcedureFunction.Request>
+    public class PerformProcedureFunction : IAsyncLuaFunction<ProcedureRequest>
     {
         private readonly ILuaFuncArgumentsReader argumentsReader;
         private readonly ILuaConverter<GameCardId> cardConverter;
@@ -354,19 +356,6 @@ internal static class LuaGame
         private readonly ILuaConverter<GameCharacterId> characterConverter;
         private readonly ILuaConverter<IReadOnlyList<GameCharacterId>> characterGroupConverter;
         private readonly IGameStateService gameStateService;
-
-        public record ProcedureTable(
-            [LuaTableField("ability")] AbilityId Ability,
-            [LuaTableField("handler")] GameCardId Handler,
-            [LuaTableField("operation")] OperationFunc Operation,
-            [LuaTableField("trigger", typeof(ILuaConverter<int>))] TriggerEvent Trigger,
-            [LuaTableField("reason", typeof(ILuaConverter<int>))] Reason Reason);
-
-        public record Request(
-            ProcedureTable Table,
-            IReadOnlyList<GameCardId> Cards,
-            IReadOnlyList<GameCharacterId> Characters,
-            bool PayCost);
 
         public PerformProcedureFunction(
             ILuaFuncArgumentsReader argumentsReader,
@@ -384,34 +373,45 @@ internal static class LuaGame
             this.gameStateService = gameStateService;
         }
 
-        public Request Decode(LuaFuncArguments args)
+        public ProcedureRequest Decode(LuaFuncArguments args)
         {
             if (!Arg(args, 0).TryRead<LuaTable>(out var table))
             {
-                throw new InvalidLuaDataTypeException<Request>(Arg(args, 0));
+                throw new InvalidLuaDataTypeException<ProcedureRequest>(Arg(args, 0));
             }
 
-            var payCost = table["pay_cost"];
-            return new Request(
-                argumentsReader.ReadTable<ProcedureTable>(table),
+            var procedure = argumentsReader.ReadTable<ProcedureTable>(table);
+            var skipRequirements = table["skip_requirements"];
+            return new ProcedureRequest(
+                (Player) procedure.Player,
+                procedure.Handler,
+                FixedTrigger ?? procedure.Trigger
+                    ?? throw new InvalidLuaDataTypeException<ProcedureRequest>("A Procedure needs a 'trigger' (the trigger event it raises)."),
+                FixedReason ?? procedure.Reason
+                    ?? throw new InvalidLuaDataTypeException<ProcedureRequest>("A Procedure needs a 'reason' (its exact reason modifier)."),
                 ReadTargets(table["cards"], cardConverter, cardGroupConverter),
                 ReadTargets(table["characters"], characterConverter, characterGroupConverter),
-                payCost.Type is LuaValueType.Nil || payCost.Read<bool>());
+                skipRequirements.Type is not LuaValueType.Nil && skipRequirements.Read<bool>(),
+                procedure.OverrideCost);
         }
 
-        public async ValueTask<LuaValue> HandleAsync(Request request, CancellationToken cancellationToken)
-        {
-            var table = request.Table;
-            return await gameStateService.PerformProcedure(
-                table.Ability,
-                table.Handler,
+        public async ValueTask<LuaValue> HandleAsync(ProcedureRequest request, CancellationToken cancellationToken) =>
+            await gameStateService.PerformProcedure(
+                request.Player,
+                request.Handler,
+                request.Trigger,
+                request.Reason,
                 request.Cards,
                 request.Characters,
-                request.PayCost,
-                table.Operation,
-                table.Reason,
+                request.SkipRequirements,
+                request.OverrideCost,
                 cancellationToken);
-        }
+
+        /// <summary>The trigger event a re-mapped function fixes, or null if the script gives it.</summary>
+        protected virtual TriggerEvent? FixedTrigger => null;
+
+        /// <summary>The reason modifier a re-mapped function fixes, or null if the script gives it.</summary>
+        protected virtual Reason? FixedReason => null;
 
         // nil is no targets, a single id is one target, and anything else is a group.
         private static IReadOnlyList<TId> ReadTargets<TId>(
@@ -425,6 +425,48 @@ internal static class LuaGame
                 _ => group.ConvertToEngine(value),
             };
     }
+
+    /// <summary>
+    /// <c>Game.DNADigivolve({ player, handler, cards, characters, skip_requirements, override_cost })</c>: <c>Game.PerformProcedure</c> for a DNA
+    /// Digivolution. It is the same function with the trigger event fixed to Digivolved and the reason modifier to DNA Digivolve
+    /// (<c>TRIGGER_DIGIVOLVED</c> and <c>REASON_DNA_DIGIVOLVE</c>), so the script does not give them: the engine finds the card's DNA Digivolution
+    /// Procedure itself.
+    /// </summary>
+    public sealed class DnaDigivolveFunction : PerformProcedureFunction
+    {
+        public DnaDigivolveFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<GameCardId> cardConverter,
+            ILuaConverter<IReadOnlyList<GameCardId>> cardGroupConverter,
+            ILuaConverter<GameCharacterId> characterConverter,
+            ILuaConverter<IReadOnlyList<GameCharacterId>> characterGroupConverter,
+            IGameStateService gameStateService)
+            : base(argumentsReader, cardConverter, cardGroupConverter, characterConverter, characterGroupConverter, gameStateService)
+        {
+        }
+
+        protected override TriggerEvent? FixedTrigger => TriggerEvent.Digivolved;
+
+        protected override Reason? FixedReason => Reason.DnaDigivolve;
+    }
+
+    /// <summary>The table fields every Game.PerformProcedure style function reads. The targets are read from the same table by hand.</summary>
+    public record ProcedureTable(
+        [LuaTableField("player", typeof(ILuaConverter<int>))] int Player,
+        [LuaTableField("handler")] GameCardId Handler,
+        [LuaTableField("trigger", typeof(ILuaConverter<int>), false)] TriggerEvent? Trigger,
+        [LuaTableField("reason", typeof(ILuaConverter<int>), false)] Reason? Reason,
+        [LuaTableField("override_cost", typeof(ILuaConverter<int>), false)] int? OverrideCost);
+
+    public record ProcedureRequest(
+        Player Player,
+        GameCardId Handler,
+        TriggerEvent Trigger,
+        Reason Reason,
+        IReadOnlyList<GameCardId> Cards,
+        IReadOnlyList<GameCharacterId> Characters,
+        bool SkipRequirements,
+        int? OverrideCost);
 
     /// <summary>
     /// <c>Game.CreateCharacter(card, player, location)</c>: creates a new character from the card on <c>player</c>'s field in <c>location</c>

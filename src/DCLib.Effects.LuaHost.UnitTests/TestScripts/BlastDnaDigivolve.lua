@@ -7,11 +7,13 @@ if not DnaDigivolve then Game.LoadScript("DnaDigivolve.lua") end
 --It is built on DNA Digivolution: it needs the card's DNA Digivolution requirement, so spec.requirements is the same list
 --DnaDigivolve.Register takes, and it is read with DnaDigivolve.Requirements. The field character can meet either requirement,
 --and the hand card meets the other.
---Blast DNA Digivolution performs a DNA Digivolution Procedure through Game.PerformProcedure with the parameters it is handing it (the
---field character as the target character, the event and the reason), so the engine pays the cost (the ability's value, spec.cost) and raises Digivolved, as it does for the
---DNA Digivolution Procedure the card registers. Only the materials (and so the operation) differ.
---The materials are a character and a card, and DnaDigivolve.Perform takes them in requirement order without telling them apart, so the
---material that meets the first requirement goes first. Requirements are checked with Digivolve.Meets, which works on both.
+--The card must also register that DNA Digivolution Procedure (DnaDigivolve.Register): Blast DNA Digivolution does not have a Procedure of its own,
+--it performs the card's through Game.DNADigivolve (Game.PerformProcedure with the trigger Digivolved and the reason DNA Digivolve). The engine
+--finds the Procedure, pays its cost (so the cost is the DNA Digivolution's, and the Blast ability has no value of its own) and raises Digivolved,
+--as it does from the Main phase. The field character is the target character and the hand card is a target card, and the Procedure's operation
+--puts the two materials in requirement order (see DnaDigivolve.Operation).
+--The requirements are skipped (skip_requirements), because the Procedure's target function expects two characters: this effect has already
+--checked the field character and the hand card against the requirements itself, with Digivolve.Meets.
 BlastDnaDigivolve.Register = function(spec)
     local first, second = DnaDigivolve.Requirements(spec)
 
@@ -47,16 +49,8 @@ BlastDnaDigivolve.Register = function(spec)
         local selectedCard = Game.SelectMatchingCard(player, meets, player, LOCATION_HAND, 0, 1, 1, CardGroup.New(self:GetHandler()))
         local handCard = CardGroup.ToTable(selectedCard)[1]
         if not handCard then return end
-        local materials = fieldFirst and { field, handCard } or { handCard, field }
-        Game.PerformProcedure({
-            ability = self, handler = self:GetHandler(), characters = field,
-            trigger = TRIGGER_DIGIVOLVED, reason = REASON_DNA_DIGIVOLVE,
-            operation = function()
-                local merged = DnaDigivolve.Perform(self, player, materials)
-                if not merged then return 0 end
-                DnaDigivolve.Finish(player, merged)
-                return 1
-            end
+        Game.DNADigivolve({
+            player = player, handler = self:GetHandler(), cards = handCard, characters = field, skip_requirements = true
         })
     end
 
@@ -64,7 +58,6 @@ BlastDnaDigivolve.Register = function(spec)
         source = spec.card, handler = spec.card,
         type = ABILITY_TYPE_COUNTER, modifier = ABILITY_MODIFIER_RULE, location = LOCATION_HAND,
         timing = TIMING_COUNTER,
-        value = spec.cost or 0,
         condition = condition,
         operation = spec.operation or operation
     })

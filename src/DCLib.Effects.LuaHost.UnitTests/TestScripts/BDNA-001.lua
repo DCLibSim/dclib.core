@@ -19,9 +19,9 @@ function s.initial_function(card)
         requirements = dnaRequirements,
     })
     -- Blast DNA Digivolution: the [Counter] effect, with a character on the field and a card in the hand.
+    -- It performs the DNA Digivolution Procedure above, so its cost is that Procedure's.
     BlastDnaDigivolve.Register({
         card = card,
-        cost = 0,
         requirements = dnaRequirements,
     })
 end
