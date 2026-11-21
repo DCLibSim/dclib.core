@@ -50,18 +50,25 @@ internal sealed class GameStateService : IGameStateService
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
-    public Task<bool> PerformProcedure(
-        AbilityId ability,
+    public Task<bool> PerformProcedure(Player performingPlayer,
         GameCardId handler,
-        IEnumerable<GameCardId> targetCards,
-        IEnumerable<GameCharacterId> targetCharacters,
-        bool payCost,
-        OperationFunc operation,
-        TriggerEvent trigger,
-        Reason reason,
+        TriggerEvent procedureType,
+        Reason procedureReasonType,
+        IEnumerable<GameCardId>? targetCards = null,
+        IEnumerable<GameCharacterId>? targetCharacters = null,
+        bool skipRequirements = false,
+        int? overrideCost = null,
         CancellationToken cancellationToken = default) =>
-        procedureActionService.PerformProcedure(
-            ability, handler, targetCards, targetCharacters, payCost, operation, trigger, reason);
+        procedureActionService.SelectAndPerformProcedure(
+            performingPlayer,
+            handler,
+            procedureType,
+            procedureReasonType,
+            targetCards ?? [],
+            targetCharacters ?? [],
+            skipRequirements,
+            overrideCost,
+            cancellationToken);
 
     public Task<int> DeleteCharacters(IEnumerable<GameCharacterId> characters, Reason reason, CancellationToken cancellationToken = default)
     {
@@ -224,18 +231,7 @@ internal sealed class GameStateService : IGameStateService
     {
         ArgumentNullException.ThrowIfNull(eventProperties);
 
-        // An ability with the Character modifier is handled by its card's character, and a character is not the card. So an event aimed at
-        // a card must also reach the character that card is in, or "only this card specifically" would never reach a character ability.
-        var targetCards = eventProperties.TargetCards.ToList();
-        var targetCharacters = eventProperties.TargetCharacters
-            .Concat(targetCards
-                .Select(queryCharacterService.GetCharacterWithCardInStack)
-                .OfType<GameCharacter>()
-                .Select(character => character.CharacterIdentifier))
-            .Distinct()
-            .ToList();
-
-        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(
-            eventProperties with { TargetCards = targetCards, TargetCharacters = targetCharacters });
+        // TODO: Handle invalid cards or characters passed (null cards/characters) passed in via the event properties from the script.
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(eventProperties, cancellationToken);
     }
 }

@@ -106,7 +106,7 @@ internal partial class AbilityRepository
                 immediateAbilities.Remove(registered);  
                 break;
             case AbilityType.Procedure:
-                digivolveAbilities.Remove(registered);
+                procedureAbilities.Remove(registered);
                 break;
             case AbilityType.Counter:
                 counterAbilities.Remove(registered);
@@ -139,7 +139,7 @@ internal partial class AbilityRepository
                 immediateAbilities.Add(registered);   
                 break;
             case AbilityType.Procedure:
-                digivolveAbilities.Add(registered);
+                procedureAbilities.Add(registered);
                 break;
             case AbilityType.Counter:
                 counterAbilities.Add(registered);
@@ -485,18 +485,37 @@ internal partial class AbilityRepository
     
     public Ability? GetAbilityById(AbilityId abilityId) => ResolveAbility(abilityId);
     
-    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToOriginalHandler(AbilityHandler handler)
+    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToOriginalHandler(AbilityHandler handler, AbilityType? type = null)
     {
-        return
-        [
-            .. continuousAbilities.Where(ability => ability.Handler == handler),
-            .. activatedAbilities.Where(ability => ability.Handler == handler),
-            .. triggeredAbilities.Where(ability => ability.Handler == handler),
-            .. immediateAbilities.Where(ability => ability.Handler == handler),
-            .. securityAbilities.Where(ability => ability.Handler == handler),
-            .. counterAbilities.Where(ability => ability.Handler == handler),
-            .. digivolveAbilities.Where(ability => ability.Handler == handler),
-            .. eventHooks.Where(ability => ability.Handler == handler)
-        ];
+        if (type is null)
+        {
+            return
+            [
+                .. continuousAbilities.Where(AbilityIsHandler),
+                .. activatedAbilities.Where(AbilityIsHandler),
+                .. triggeredAbilities.Where(AbilityIsHandler),
+                .. immediateAbilities.Where(AbilityIsHandler),
+                .. securityAbilities.Where(AbilityIsHandler),
+                .. counterAbilities.Where(AbilityIsHandler),
+                .. procedureAbilities.Where(AbilityIsHandler),
+                .. eventHooks.Where(AbilityIsHandler)
+            ];
+        }
+
+        return type switch
+        {
+            AbilityType.Unknown => [],
+            AbilityType.Continuous => continuousAbilities.Where(AbilityIsHandler),
+            AbilityType.Manual => activatedAbilities.Where(AbilityIsHandler),
+            AbilityType.Triggered => triggeredAbilities.Where(AbilityIsHandler),
+            AbilityType.Immediate => immediateAbilities.Where(AbilityIsHandler),
+            AbilityType.Procedure => procedureAbilities.Where(AbilityIsHandler),
+            AbilityType.Counter => counterAbilities.Where(AbilityIsHandler),
+            AbilityType.Security => securityAbilities.Where(AbilityIsHandler),
+            AbilityType.EventHook => securityAbilities.Where(AbilityIsHandler),
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unhandled Ability Type.")
+        };
+
+        bool AbilityIsHandler(RegisteredAbility ability) => ability.Handler == handler;
     }
 }

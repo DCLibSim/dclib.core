@@ -204,7 +204,7 @@ public sealed class PuzzleHandler
             case AttackStep.Declaration:
                 // As the attack's "when attack" effects should've triggered already before this by the attack declaration method.
                 // We simply need to trigger Counter effects and progress to Counter step.
-                await attackService.ProceedToCounterStep(attackingPlayer);
+                await attackService.ProceedToCounterStep(attackingPlayer, cancellationToken);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.Counter:
@@ -235,7 +235,7 @@ public sealed class PuzzleHandler
                         : null;
                     if (selectedBlocker is not null)
                     {
-                        await attackService.BlockWithTarget(selectedBlocker);
+                        await attackService.BlockWithTarget(selectedBlocker, cancellationToken);
                     }
                 }
                 
@@ -372,11 +372,11 @@ public sealed class PuzzleHandler
                     ? queryCharacterService.GetCharacter(targetId)
                       ?? throw new InvalidGameStateException($"Character was not found for {targetId}.")
                     : null;
-                await playerActionService.DeclareAttack(turnPlayer, attacker, attackTarget);
+                await playerActionService.DeclareAttack(turnPlayer, attacker, attackTarget, cancellationToken);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
             case ProcedureCardAction procedureAction:
-                await playerActionService.PerformProcedure(procedureAction);
+                await playerActionService.PerformProcedure(procedureAction, cancellationToken);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 break;
         }
@@ -399,7 +399,7 @@ public sealed class PuzzleHandler
                             TriggerEvent = TriggerEvent.TurnStart,
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
-                        });
+                        }, cancellationToken);
                         await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                         turnService.IncrementPhaseStep();
                         break;
@@ -424,7 +424,7 @@ public sealed class PuzzleHandler
                             TriggerEvent = TriggerEvent.DrawStart,
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
-                        });
+                        }, cancellationToken);
                         await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                         turnService.IncrementPhaseStep();
                         break;
@@ -449,7 +449,7 @@ public sealed class PuzzleHandler
                             TriggerEvent = TriggerEvent.TurnStart,
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
-                        });
+                        }, cancellationToken);
                         await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                         turnService.IncrementPhaseStep();
                         break;
@@ -474,7 +474,7 @@ public sealed class PuzzleHandler
                             TriggerEvent = TriggerEvent.MainStart,
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
-                        });
+                        }, cancellationToken);
                         await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                         turnService.IncrementPhaseStep();
                         return true;
@@ -527,7 +527,7 @@ public sealed class PuzzleHandler
             TriggerEvent = TriggerEvent.TurnEnd,
             ReasonPlayer = turnPlayer,
             EventReason = Reason.Rule,
-        });
+        }, cancellationToken);
         return await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
     }
 
@@ -591,7 +591,12 @@ public sealed class PuzzleHandler
                 
                 // Check which links don't satisfy their link requirement before trashing all of those links and proceeding onwards.
                 var trashByCondition = character.LinkedCards
-                    .Where(linkedCard => !procedureService.IsValidLinkTarget(queryCardService.GetCardById(linkedCard), character));
+                    .Where(linkedCard => !procedureService.IsValidTarget(
+                        linkedCard,
+                        TriggerEvent.Linked,
+                        Reason.None,
+                        null,
+                        character.CharacterIdentifier));
                 cardsToTrash.AddRange(trashByCondition);
 
                 // Trash cards from the character until the max link limit is reached.

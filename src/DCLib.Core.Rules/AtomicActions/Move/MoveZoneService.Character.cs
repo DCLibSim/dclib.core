@@ -108,7 +108,7 @@ internal partial class MoveZoneService
             .Where(r => r.Result)
             .ToList();
         resetService.ResetEventForCharacters(results.Select(r => r.GameCharacter.CharacterIdentifier), ResetEvent.LeaveZone);
-        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent);
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent, cancellationToken);
         return results.Count();
     }
 

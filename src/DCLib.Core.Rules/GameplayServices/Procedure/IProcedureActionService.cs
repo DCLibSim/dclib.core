@@ -1,56 +1,56 @@
 namespace DCLib.Core.Rules.GameplayServices.Procedure;
 
-using Abstractions.Delegates;
 using Abstractions.Models;
 using Abstractions.Types;
 using Models;
 
 /// <summary>
-/// A service for performing the procedure ability.
+/// A service for performing procedure abilities.
 /// </summary>
 internal interface IProcedureActionService
 {
     /// <summary>
-    /// Performs a procedure ability against an optional target, paying its cost and triggering any
-    /// abilities that respond to the procedure.
+    /// Performs a specific procedure ability against targets that have already been chosen, paying its cost
+    /// and raising its event if its operation succeeds.
     /// </summary>
     /// <param name="ability">The procedure ability to perform.</param>
-    /// <param name="targetCharacter">The character to perform the procedure on, or <c>null</c> if it has no target.</param>
-    /// <param name="payCost">
-    /// Whether the memory cost should be paid. Pass <c>false</c> when the cost has already been paid or is being skipped.
-    /// Defaults to <c>true</c>.
-    /// </param>
-    /// <returns>A task representing the asynchronous procedure execution.</returns>
-    /// <remarks>
-    /// Does nothing if the ability has no operation or cost definition, or if <paramref name="targetCharacter"/> does not
-    /// satisfy the ability's target requirement. Triggered abilities are only queued if the operation
-    /// returns a positive result.
-    /// </remarks>
-    public Task PerformProcedure(RegisteredAbility ability, GameCharacterId? targetCharacter, bool payCost = true);
-
-    /// <summary>
-    /// Performs a Procedure from the parameters it is given, instead of from a registered Procedure ability. It is for an effect that
-    /// performs a Procedure differently from the one the card registers (such as Blast DNA Digivolution performing a DNA Digivolution).
-    /// It pays the cost, runs the operation, and if the operation succeeds, raises <paramref name="trigger"/> with <paramref name="reason"/>,
-    /// as a registered Procedure does.
-    /// </summary>
-    /// <param name="ability">The ability that is performing it. It is the reason ability, and its handler's controller is the player who performs
-    /// it, pays the cost, and is the target player. It is also passed to the operation as its ability.</param>
-    /// <param name="handler">The card the Procedure is for. It is a target of the event.</param>
-    /// <param name="targetCards">The cards the Procedure is for, passed to the operation (and, with the handler, the targets of the event).</param>
-    /// <param name="targetCharacters">The characters the Procedure is for, passed to the operation and the event.</param>
-    /// <param name="payCost">Whether to pay the ability's cost (the value of <paramref name="ability"/>), or to pay nothing at all.</param>
-    /// <param name="operation">What the Procedure does. A result above 0 means it succeeded.</param>
-    /// <param name="trigger">The event to raise when it succeeds.</param>
-    /// <param name="reason">The reason of that event.</param>
-    /// <returns>True if the Procedure succeeded. False, with nothing paid, if the cost cannot be paid, or false if the operation did not succeed.</returns>
+    /// <param name="targetCards">The cards the procedure is performed with.</param>
+    /// <param name="targetCharacters">The characters the procedure is performed on.</param>
+    /// <param name="overrideCost">If given, this memory cost is paid instead of the cost the procedure calculates for itself.</param>
+    /// <param name="cancellationToken">Cancels the procedure.</param>
+    /// <returns>
+    /// <c>true</c> if the procedure succeeded and its event was raised. <c>false</c> if it could not be performed,
+    /// including when its cost cannot be paid or its operation did not succeed.
+    /// </returns>
     public Task<bool> PerformProcedure(
-        AbilityId ability,
-        GameCardId handler,
+        RegisteredAbility ability,
         IEnumerable<GameCardId> targetCards,
         IEnumerable<GameCharacterId> targetCharacters,
-        bool payCost,
-        OperationFunc operation,
-        TriggerEvent trigger,
-        Reason reason);
+        int? overrideCost = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds the procedure of a card for a trigger event and reason, has the performing player choose if more than one is valid,
+    /// and performs it.
+    /// </summary>
+    /// <param name="performingPlayer">The player performing the procedure.</param>
+    /// <param name="handler">The card whose procedure is performed.</param>
+    /// <param name="procedureType">The trigger event the procedure raises.</param>
+    /// <param name="procedureReasonType">The reason modifier the procedure is registered with.</param>
+    /// <param name="targetCards">The cards the procedure is performed with.</param>
+    /// <param name="targetCharacters">The characters the procedure is performed on.</param>
+    /// <param name="skipRequirements">If <c>true</c>, the activation condition and target function are not checked when finding procedures.</param>
+    /// <param name="overrideCost">If given, this memory cost is used instead of the cost the procedure calculates for itself.</param>
+    /// <param name="cancellationToken">Cancels the procedure.</param>
+    /// <returns><c>true</c> if a procedure was found and succeeded. <c>false</c> if none was valid or chosen, or it failed.</returns>
+    public Task<bool> SelectAndPerformProcedure(
+        Player performingPlayer,
+        GameCardId handler,
+        TriggerEvent procedureType,
+        Reason procedureReasonType,
+        IEnumerable<GameCardId> targetCards,
+        IEnumerable<GameCharacterId> targetCharacters,
+        bool skipRequirements = false,
+        int? overrideCost = null,
+        CancellationToken cancellationToken = default);
 }

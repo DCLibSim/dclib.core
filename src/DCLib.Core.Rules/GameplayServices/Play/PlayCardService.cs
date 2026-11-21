@@ -44,7 +44,7 @@ internal sealed class PlayCardService
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
-    public async Task<int> PlayCards(IEnumerable<GameCard> gameCards, Player reasonPlayer, Player playToField, Location? location = null, bool? ignoreMemoryCost = false)
+    public async Task<int> PlayCards(IEnumerable<GameCard> gameCards, Player reasonPlayer, Player playToField, Location? location = null, bool? ignoreMemoryCost = false, CancellationToken cancellationToken = default)
     {
         var reasonAbility = abilityActivateService.GetCurrentlyActivatingAbility();
         var successfulPlays = 0;
@@ -94,7 +94,7 @@ internal sealed class PlayCardService
             TargetCards = gameCards.Select(c => c.GlobalId),
             TargetCharacters = targets,
             EventReason = queryAbilityService.GetEventReasonForAbility(reasonAbility)
-        });
+        }, cancellationToken);
 
         return successfulPlays;
     }

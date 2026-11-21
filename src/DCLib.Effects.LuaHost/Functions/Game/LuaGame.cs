@@ -409,7 +409,6 @@ internal static class LuaGame
                 request.Characters,
                 request.PayCost,
                 table.Operation,
-                table.Trigger,
                 table.Reason,
                 cancellationToken);
         }

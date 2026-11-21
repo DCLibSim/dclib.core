@@ -85,7 +85,7 @@ internal sealed class AttackService
         return abilityActivateService.ActivateSingleAbilityFromOptions(defendingPlayer, counterAbilities, counterProps, true, cancellationToken);
     }
     
-    public async Task BlockWithTarget(GameCharacter blocker)
+    public async Task BlockWithTarget(GameCharacter blocker, CancellationToken cancellationToken)
     {
         gameStateRepository.SetAttackTarget(blocker.CharacterIdentifier);
         
@@ -98,10 +98,10 @@ internal sealed class AttackService
             TargetPlayer = Player.InvertPlayer(blockingPlayer),
             ReasonPlayer = blockingPlayer,
             EventReason = Reason.Rule
-        });
+        }, cancellationToken);
     }
 
-    public async Task<bool> DeclareAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget)
+    public async Task<bool> DeclareAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget, CancellationToken cancellationToken = default)
     {
         if (!IsAbleToAttackTarget(attacker, attackTarget, true) || !PayAttackCost(attacker))
         {
@@ -117,11 +117,11 @@ internal sealed class AttackService
             return false;
         }
 
-        await AddAttackTriggers(attacker, null);
+        await AddAttackTriggers(attacker, null, cancellationToken);
         return true;
     }
 
-    public async Task<bool> DeclareAttackOnPlayer(GameCharacter attacker, Player targetPlayer)
+    public async Task<bool> DeclareAttackOnPlayer(GameCharacter attacker, Player targetPlayer, CancellationToken cancellationToken = default)
     {
         if (!IsAbleToAttackPlayer(attacker, true) || !PayAttackCost(attacker))
         {
@@ -135,7 +135,7 @@ internal sealed class AttackService
             return false;
         }
 
-        await AddAttackTriggers(attacker, targetPlayer);
+        await AddAttackTriggers(attacker, targetPlayer, cancellationToken);
         return true;
     }
 
@@ -194,7 +194,7 @@ internal sealed class AttackService
         return validBlockers.Select(blocker => blocker.CharacterIdentifier);
     }
 
-    public async Task RemoveSecurityCard(GameCard card, Player attackingPlayer)
+    public async Task RemoveSecurityCard(GameCard card, Player attackingPlayer, CancellationToken cancellationToken)
     {
         gameStateRepository.SetAttackSecurityCheck(card);
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
@@ -204,7 +204,7 @@ internal sealed class AttackService
             TargetPlayer = gameFieldRepository.GetCardController(card.GlobalId),
             ReasonPlayer = attackingPlayer,
             EventReason = Reason.Battle
-        });
+        }, cancellationToken);
     }
 
     public async Task<bool> PerformBattle(GameCharacter attacker, GameCharacter attackTarget, CancellationToken cancellationToken = default)
@@ -237,7 +237,7 @@ internal sealed class AttackService
                 TriggerEvent = TriggerEvent.WinBattle,
                 TargetCharacters = [ battleWinner.CharacterIdentifier ],
                 EventReason = Reason.Battle | Reason.Rule,
-            });
+            }, cancellationToken);
         }
         
         // Trigger end of battle effects.
@@ -246,7 +246,7 @@ internal sealed class AttackService
             TriggerEvent = TriggerEvent.EndOfBattle,
             TargetCharacters = [attacker.CharacterIdentifier, attackTarget.CharacterIdentifier],
             EventReason = Reason.Battle,
-        });
+        }, cancellationToken);
         
         resetService.ResetAllForEvent(ResetEvent.BattleEnd);
         return true;
@@ -264,7 +264,7 @@ internal sealed class AttackService
                 TriggerEvent = TriggerEvent.WinBattle,
                 TargetCards = [topSecurityCard.GlobalId],
                 EventReason = Reason.Battle
-            });
+            }, cancellationToken);
         } 
         else if (targetPower < attackerPower)
         {
@@ -273,7 +273,7 @@ internal sealed class AttackService
                 TriggerEvent = TriggerEvent.WinBattle,
                 TargetCharacters = [attacker.CharacterIdentifier],
                 EventReason = Reason.Battle
-            });
+            }, cancellationToken);
         }
         else
         {
@@ -285,7 +285,7 @@ internal sealed class AttackService
             TriggerEvent = TriggerEvent.EndOfBattle,
             TargetCharacters = [attacker.CharacterIdentifier],
             EventReason = Reason.Battle
-        });
+        }, cancellationToken);
         
         resetService.ResetAllForEvent(ResetEvent.BattleEnd);
         return true;
@@ -300,7 +300,7 @@ internal sealed class AttackService
         }
         
         var topSecurityCard = queryCardService.GetCardById(securityCards.First());
-        await RemoveSecurityCard(topSecurityCard, attackingPlayer);
+        await RemoveSecurityCard(topSecurityCard, attackingPlayer, cancellationToken);
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvent = TriggerEvent.SecurityRemoved,
@@ -308,7 +308,7 @@ internal sealed class AttackService
             TargetPlayer = defendingPlayer,
             ReasonPlayer = attackingPlayer,
             EventReason = Reason.Rule,
-        });
+        }, cancellationToken);
         
         // Abilities triggered by the activated security effect take priority over the effects triggered by removing a security.
         // So we add the effects triggered by the security removal first to the stack. Effects triggered by the [Security] effect
@@ -358,7 +358,8 @@ internal sealed class AttackService
 
     private async Task AddAttackTriggers(
         GameCharacter attacker,
-        Player? targetPlayer)
+        Player? targetPlayer,
+        CancellationToken cancellationToken)
     {
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
@@ -369,10 +370,10 @@ internal sealed class AttackService
             TargetCharacters = [attacker.CharacterIdentifier],
             TargetCards = [],
             TargetPlayer = targetPlayer,
-        });
+        }, cancellationToken);
     }
 
-    public async Task ProceedToCounterStep(Player attackingPlayer)
+    public async Task ProceedToCounterStep(Player attackingPlayer, CancellationToken cancellationToken)
     {
         gameStateRepository.AdvanceToAttackStep(AttackStep.Counter);
         var attacker = gameStateRepository.GetAttackState()?.Attacker;
@@ -386,7 +387,7 @@ internal sealed class AttackService
             TargetCharacters = targetCharacters,
             ReasonPlayer = attackingPlayer,
             EventReason = Reason.None
-        });
+        }, cancellationToken);
     }
 
     public void ProceedToBlockerStep() =>

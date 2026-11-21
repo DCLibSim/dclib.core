@@ -82,11 +82,11 @@ internal sealed class PlayerActionService
         return result;
     }
 
-    public async Task DeclareAttack(Player turnPlayer, GameCharacter attacker, GameCharacter? attackTarget)
+    public async Task DeclareAttack(Player turnPlayer, GameCharacter attacker, GameCharacter? attackTarget, CancellationToken cancellationToken)
     {
         var result = attackTarget is not null
-            ? await attackService.DeclareAttackOnCharacter(attacker, attackTarget)
-            : await attackService.DeclareAttackOnPlayer(attacker, Player.InvertPlayer(turnPlayer));
+            ? await attackService.DeclareAttackOnCharacter(attacker, attackTarget, cancellationToken)
+            : await attackService.DeclareAttackOnPlayer(attacker, Player.InvertPlayer(turnPlayer), cancellationToken);
 
         // As no attack was declared we don't trigger anything.
         if (!result)
@@ -103,7 +103,7 @@ internal sealed class PlayerActionService
             TargetCharacters = [attacker.CharacterIdentifier],
             TargetPlayer = Player.InvertPlayer(turnPlayer),
             ReasonPlayer = turnPlayer,
-        });
+        }, cancellationToken);
     }
 
     public IEnumerable<RegisteredAbility> GetAbilitiesToActivate()
@@ -144,7 +144,7 @@ internal sealed class PlayerActionService
         memoryService.SetMemory(turnPlayer, -3);
     }
     
-    public Task PerformProcedure(ProcedureCardAction procedureAction)
+    public Task PerformProcedure(ProcedureCardAction procedureAction, CancellationToken cancellationToken)
     {
         var ability = queryAbilityService.GetAbilityById(procedureAction.ProcedureAbilityId);
         if (ability is not RegisteredAbility registeredAbility)
@@ -152,7 +152,12 @@ internal sealed class PlayerActionService
             throw new InvalidGameOperationException($"The ability {procedureAction.ProcedureAbilityId} is not a registered procedure ability.");
         }
 
-        return procedureActionService.PerformProcedure(registeredAbility, procedureAction.GameCharacterId, payCost: true);
+        return procedureActionService.PerformProcedure(
+            registeredAbility,
+            [],
+            procedureAction.GameCharacterId.HasValue ? [procedureAction.GameCharacterId.Value] : [],
+            null,
+            cancellationToken);
     }
 
     public async Task<bool> PlayCard(Player actionPlayer, GameCard card)

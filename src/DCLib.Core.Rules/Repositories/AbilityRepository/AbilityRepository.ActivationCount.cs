@@ -18,7 +18,7 @@ internal partial class AbilityRepository
                ?? continuousAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
                ?? triggeredAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
                ?? immediateAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
-               ?? digivolveAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
+               ?? procedureAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
                ?? securityAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
                ?? counterAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId);
     }
@@ -29,7 +29,7 @@ internal partial class AbilityRepository
 
     public IEnumerable<RegisteredAbility> GetManualAbilities() => activatedAbilities;
 
-    public IEnumerable<RegisteredAbility> GetProcedureAbilities() => digivolveAbilities;
+    public IEnumerable<RegisteredAbility> GetProcedureAbilities() => procedureAbilities;
 
     public IEnumerable<RegisteredAbility> GetCounterAbiilities() => counterAbilities;
 
