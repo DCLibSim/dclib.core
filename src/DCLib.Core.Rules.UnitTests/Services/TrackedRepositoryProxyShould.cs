@@ -20,7 +20,7 @@ public sealed class TrackedRepositoryProxyShould
     {
         var proxy = TrackedRepositoryProxy<ISample>.Create(new Sample(), new FakeTracker());
 
-        var exception = Assert.Throws<InvalidOperationException>(() => proxy.Fail());
+        var exception = Assert.Throws<InvalidOperationException>(proxy.Fail);
 
         Assert.Equal("The repository refused.", exception.Message);
     }
@@ -30,7 +30,7 @@ public sealed class TrackedRepositoryProxyShould
     {
         var proxy = TrackedRepositoryProxy<ISample>.Create(new Sample(), new FakeTracker());
 
-        var exception = Assert.Throws<InvalidOperationException>(() => proxy.Fail());
+        var exception = Assert.Throws<InvalidOperationException>(proxy.Fail);
 
         Assert.Contains(nameof(Sample.Fail), exception.StackTrace);
     }
@@ -71,7 +71,7 @@ public sealed class TrackedRepositoryProxyShould
         var tracker = new FakeTracker();
         var proxy = TrackedRepositoryProxy<ISample>.Create(new Sample(), tracker);
 
-        Assert.Throws<InvalidOperationException>(() => proxy.Fail());
+        Assert.Throws<InvalidOperationException>(proxy.Fail);
 
         Assert.Equal(0, tracker.Version);
     }
