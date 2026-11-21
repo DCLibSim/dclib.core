@@ -171,16 +171,16 @@ public class LuaFinalXrosBladeMagnamonShould
 
         Assert.True(optionUsed, "Final Xros Blade should have been used on Magnamon.");
         Assert.Equal([opponent], yesNoPlayers);
-        var choice = Assert.Single(shoutmonChoices);
+        var (onField, names) = Assert.Single(shoutmonChoices);
         if (acceptInterrupt)
         {
             // Magnamon's top card is already in security: it is no longer on the character, and the card under it is on top.
-            Assert.True(choice.OnField);
-            Assert.Equal([BaseDigimonName], choice.Names);
+            Assert.True(onField);
+            Assert.Equal([BaseDigimonName], names);
         }
         else
         {
-            Assert.False(choice.OnField, "Magnamon should already have been deleted.");
+            Assert.False(onField, "Magnamon should already have been deleted.");
         }
     }
 }

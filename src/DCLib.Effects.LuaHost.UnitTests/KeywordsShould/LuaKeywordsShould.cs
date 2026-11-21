@@ -2,8 +2,6 @@ namespace DCLib.Effects.LuaHost.UnitTests.KeywordsShould;
 
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Rules;
-using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using Helpers;
@@ -146,7 +144,7 @@ public sealed class LuaKeywordsShould
                 -- Fail here, with a clear message, if the constants are missing. A nil argument to Ability.IsKeyword would otherwise
                 -- throw inside a synchronous Lua callback, which aborts the whole test run.
                 assert(KEYWORD_BLOCKER and KEYWORD_RUSH and CUSTOM_KEYWORD and KEYWORD_ACTION_RECOVER and CUSTOM_KEYWORD_ACTION,
-                    "TestScripts/Initialise.lua is missing the keyword constants (KEYWORD_*, KEYWORD_ACTION_*, CUSTOM_KEYWORD, CUSTOM_KEYWORD_ACTION).")
+                    "TestScripts/Constants.lua is missing the keyword constants (KEYWORD_*, KEYWORD_ACTION_*, CUSTOM_KEYWORD, CUSTOM_KEYWORD_ACTION).")
                 local keyworded = Ability.Register({
                     source = card,
                     handler = card,

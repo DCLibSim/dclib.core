@@ -315,7 +315,7 @@ public class OnDeletionTriggerShould
                                   ?? throw new InvalidOperationException($"Character {characterId} not found after digivolving.");
         await moveZoneService.DeleteCharacters([digivolvedCharacter], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
-        moveZoneService.AddToHand([cardQueryService.GetCardById(baseCardId)], Reason.Effect);
+        await moveZoneService.AddToHand([cardQueryService.GetCardById(baseCardId)], Reason.Effect);
 
         var (_, pendingAbilities) = triggeredAbilityStackService.GetTriggeredAbilitiesToActivate();
 
@@ -386,7 +386,7 @@ public class OnDeletionTriggerShould
                         ?? throw new InvalidOperationException($"Character {characterId} not found.");
         await moveZoneService.DeleteCharacters([character], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
-        moveZoneService.AddToHand([cardQueryService.GetCardById(linkedCardId)], Reason.Effect);
+        await moveZoneService.AddToHand([cardQueryService.GetCardById(linkedCardId)], Reason.Effect);
 
         var (_, pendingAbilities) = triggeredAbilityStackService.GetTriggeredAbilitiesToActivate();
 
@@ -458,7 +458,7 @@ public class OnDeletionTriggerShould
                                   ?? throw new InvalidOperationException($"Character {characterId} not found after digivolving.");
         await moveZoneService.DeleteCharacters([digivolvedCharacter], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
-        moveZoneService.AddToHand([cardQueryService.GetCardById(topCardId)], Reason.Effect);
+        await moveZoneService.AddToHand([cardQueryService.GetCardById(topCardId)], Reason.Effect);
 
         var (_, pendingAbilities) = triggeredAbilityStackService.GetTriggeredAbilitiesToActivate();
 
@@ -529,7 +529,7 @@ public class OnDeletionTriggerShould
                         ?? throw new InvalidOperationException($"Character {characterId} not found.");
         await moveZoneService.DeleteCharacters([character], Reason.None);
         triggeredAbilityStackService.AddTriggerClusterToAbilityStack();
-        moveZoneService.AddToHand([cardQueryService.GetCardById(topCardId)], Reason.Effect);
+        await moveZoneService.AddToHand([cardQueryService.GetCardById(topCardId)], Reason.Effect);
 
         var (_, pendingAbilities) = triggeredAbilityStackService.GetTriggeredAbilitiesToActivate();
 
@@ -657,7 +657,7 @@ public class OnDeletionTriggerShould
 
         // TODO: Change this to use the MoveZoneService's other public methods to return to hand.
         var topCard = cardService.GetCardById(cardId);
-        moveZoneService.AddToHand([topCard], Reason.Effect);
+        await moveZoneService.AddToHand([topCard], Reason.Effect);
 
         var (_, pendingAbilities) = triggeredAbilityStackService.GetTriggeredAbilitiesToActivate();
         var pendingAbilityIds = pendingAbilities.Select(a => a.AbilityIdentifier).ToList();

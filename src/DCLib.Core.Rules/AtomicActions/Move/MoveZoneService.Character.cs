@@ -108,7 +108,7 @@ internal partial class MoveZoneService
             .Where(r => r.Result)
             .ToList();
         resetService.ResetEventForCharacters(results.Select(r => r.GameCharacter.CharacterIdentifier), ResetEvent.LeaveZone);
-        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent);
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent, cancellationToken);
         return results.Count();
     }
 
@@ -140,6 +140,92 @@ internal partial class MoveZoneService
                 eventProperties.EventReason);
             return resolvedValue is null or 0;
         });
+    }
+
+    /// <summary>
+    /// Merges one character into another, as one step of DNA Digivolution. The other character leaves the field and its cards go under the
+    /// character it merges into.
+    /// </summary>
+    /// <remarks>
+    /// The other character leaving the field is treated like any other character leaving: effects that stop it leaving the field apply,
+    /// interrupting abilities can stop it, and its LeaveZone effects are reset. The resulting stack, top to bottom, is the cards the
+    /// character already has, then the other character's top card and digivolution cards in their existing order. The other character's
+    /// linked cards are linked to the character. This does not pay a cost, check a requirement, or raise an event, and it does not change
+    /// whether the character is suspended.
+    /// </remarks>
+    /// <param name="into">The character that the other one merges into.</param>
+    /// <param name="other">The character that leaves the field, whose cards are added under the first.</param>
+    /// <param name="cancellationToken">Cancels the interrupt prompts.</param>
+    /// <returns>True if merged. False, with nothing changed, if the characters are the same, either has a token, or the other character could not leave the field.</returns>
+    public async Task<bool> MergeCharacters(GameCharacter into, GameCharacter other, CancellationToken cancellationToken = default)
+    {
+        if (into.CharacterIdentifier.Equals(other.CharacterIdentifier))
+        {
+            return false;
+        }
+
+        foreach (var cardId in into.AllCards.Concat(other.AllCards))
+        {
+            var card = gameCardRepository.Get(cardId);
+            if (card is null || card.CardData.CardType.HasFlag(CardTypes.Token))
+            {
+                return false;
+            }
+        }
+
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        var leaveEvent = new EventProperties
+        {
+            EventReason = reason,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
+            ReasonPlayer = reasonPlayer,
+            TargetCards = [],
+            TargetCharacters = [other.CharacterIdentifier],
+            TargetPlayer = null,
+            TriggerEvent = TriggerEvent.None,
+        };
+
+        if (!CanBeAffectedByAction(other, leaveEvent, AppliedEffect.CannotLeaveField))
+        {
+            return false;
+        }
+
+        var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(leaveEvent, cancellationToken);
+        if (interruptResult.CancelAction || interruptResult.CancelledOnCharacters.Contains(other.CharacterIdentifier))
+        {
+            return false;
+        }
+
+        // Interrupts may have changed the stacks, so read both characters again.
+        var survivor = gameCharacterRepository.Get(into.CharacterIdentifier);
+        var leaving = gameCharacterRepository.Get(other.CharacterIdentifier);
+        if (survivor is null || leaving is null)
+        {
+            return false;
+        }
+
+        var stack = new List<GameCardId> { leaving.TopCard };
+        stack.AddRange(leaving.DigivolutionCards);
+        var linked = leaving.LinkedCards.ToList();
+
+        resetService.ResetEventForCharacters([leaving.CharacterIdentifier], ResetEvent.LeaveZone);
+        resetService.ResetEventForCharacters([leaving.CharacterIdentifier], ResetEvent.LeaveZoneStackResolved);
+
+        // Unmaps all of the leaving character's cards, so they can be added to the survivor.
+        gameCharacterRepository.Remove(leaving.CharacterIdentifier);
+        gameFieldRepository.RemoveCharacter(leaving.CharacterIdentifier);
+
+        foreach (var cardId in stack)
+        {
+            AddCardToCharacterBottomDigivolutionCard(gameCardRepository.Get(cardId)!, survivor);
+        }
+
+        foreach (var cardId in linked)
+        {
+            gameCharacterRepository.AddLinkedCard(survivor.CharacterIdentifier, cardId);
+        }
+
+        return true;
     }
 
     /// <summary>

@@ -21,8 +21,9 @@ internal interface ITriggeredAbilityStackService
     /// Is considered 'triggering' an ability.
     /// </summary>
     /// <param name="properties">The properties of the triggering event.</param>
+    /// <param name="cancellationToken">A cancellation token to observe while executing the event hooks.</param>
     /// <returns>A task containing the read-only list of abilities added to the cluster.</returns>
-    public Task<IReadOnlyList<RegisteredAbility>> AddTriggeredAbilitiesToCluster(EventProperties properties);
+    public Task<IReadOnlyList<RegisteredAbility>> AddTriggeredAbilitiesToCluster(EventProperties properties, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Retrieves the player and their triggered abilities ready for activation.

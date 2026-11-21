@@ -1,5 +1,7 @@
 namespace DCLib.Core.Rules.GameplayServices.Procedure;
 
+using AbilityActivationService.Activate;
+using Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.AbilityStateServices.Procedures;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
 using DCLib.Core.Rules.Abstractions.Models;
@@ -9,72 +11,190 @@ using DCLib.Core.Rules.AtomicActions.Memory;
 using DCLib.Core.Rules.BaseQueryServices.Abilities;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using InterruptiveHandler;
 
 internal sealed class ProcedureActionService : IProcedureActionService
 {
+    private readonly IAbilityActivateService abilityActivateService;
+    private readonly IGameMessageService gameMessageService;
     private IGameStateRepository gameStateRepository;
+    private readonly IInterruptiveHandler interruptiveHandler;
     private IMemoryService memoryService;
     private IQueryAbilityService queryAbilityService;
     private readonly IProcedureService procedureService;
     private ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public ProcedureActionService(
+        IAbilityActivateService abilityActivateService,
+        IGameMessageService gameMessageService,
         IGameStateRepository gameStateRepository,
+        IInterruptiveHandler interruptiveHandler,
         IMemoryService memoryService,
         IQueryAbilityService queryAbilityService,
         IProcedureService procedureService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
+        this.abilityActivateService = abilityActivateService;
+        this.gameMessageService = gameMessageService;
         this.gameStateRepository = gameStateRepository;
+        this.interruptiveHandler = interruptiveHandler;
         this.memoryService = memoryService;
         this.queryAbilityService = queryAbilityService;
         this.procedureService = procedureService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
-    public async Task PerformProcedure(RegisteredAbility ability, GameCharacterId? targetCharacter, bool payCost = true)
+    public async Task<bool> PerformProcedure(
+        RegisteredAbility ability,
+        IEnumerable<GameCardId> targetCards,
+        IEnumerable<GameCharacterId> targetCharacters,
+        int? overrideCost = null,
+        CancellationToken cancellationToken = default)
     {
         if (!procedureService.IsActive(ability))
         {
-            return;
+            // To perform the procedure, the procedure still needs to be active and satisfy its condition.
+            return false;
         }
         
-        if (ability.Operation is null || ability.Value is null
-            || (ability.Target is not null && !ability.Target(ability.AbilityIdentifier, null, targetCharacter, null, null)))
+        // As we are at the execution stage, we do not need to check the target and simply assume that either the requirements are being ignored or already satisfied.
+        if (ability.Operation is null || (ability.Value is null && !overrideCost.HasValue))
         {
-            return;
+            // If operation is null, there's no procedure we can perform.
+            // If the value is null we don't have a cost we can pay unless the cost is overridden. 
+            return false;
         }
         
-        var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
-        GameCharacterId[] targetCharacters = targetCharacter.HasValue ? [targetCharacter.Value] : [];
         
-        // TODO: Perform interruptive effects for the trigger event.
+        // Set up event properties.
+        // Setting up event reason properties.
+        var reasonAbility = abilityActivateService.GetCurrentlyActivatingAbility();
+        var reasonPlayer = reasonAbility is not null ? (Player?) queryAbilityService.GetHandlerPlayer(reasonAbility) : null;
+        var additionalReasons = reasonAbility?.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Rule) switch
+        {
+            true => Reason.Rule,
+            false => Reason.Effect,
+            null => Reason.None
+        };
+        
+        // Get the handler and the player.
+        var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
+        var handler = queryAbilityService.GetHandler(ability);
+        
+        // Append to the target cards or characters depending on the handler's type.
+        targetCards = handler.IsCard ? [.. targetCards, handler.AsCard] : targetCards;
+        targetCharacters = handler.IsCharacter ? [.. targetCharacters, handler.AsCharacter] : targetCharacters;
+        
+        var eventProperties = new EventProperties
+        {
+            TriggerEvent = ability.Event,
+            EventReason = (Reason) ability.ReasonModifier | additionalReasons,
+            TargetCards = targetCards,
+            TargetCharacters = targetCharacters,
+            TargetPlayer = handlerPlayer,
+            ReasonPlayer = reasonPlayer,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
+        };
+        
+        var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(eventProperties, cancellationToken);
+        var filteredEventProperties = eventProperties with
+        {
+            TargetCards = targetCards.Except(interruptResult.CancelledOnCards),
+            TargetCharacters = targetCharacters.Except(interruptResult.CancelledOnCharacters),
+        };
+
+        if ((handler.IsCard && interruptResult.CancelledOnCards.Contains(handler.AsCard))
+            || (handler.IsCharacter && interruptResult.CancelledOnCharacters.Contains(handler.AsCharacter)))
+        {
+            // If the cancellation was done on the handler of the procedure, we cannot proceed any further.
+            return false;
+        }
+
+        // The activation condition is checked to make sure the conditions are still satisfied after interruption.
+        if (!procedureService.IsSatisfyActivationCondition(ability, filteredEventProperties))
+        {
+            return false;
+        }
         
         // Pay the memory cost.
-        if (payCost)
+        var cost = overrideCost ?? ability.Value!(ability.AbilityIdentifier,
+            targetCards.Count() == 1 ? targetCards.Single() : null,
+            targetCharacters.Count() == 1 ? targetCharacters.Single() : null,
+            null,
+            null,
+            additionalReasons);
+        var paidCost = cost - interruptResult.ReducePaidCost;
+        if (paidCost > 0 && !gameStateRepository.CanPayCost(handlerPlayer, paidCost))
         {
-            var cost = ability.Value(ability.AbilityIdentifier, ability.Handler.AsCard, targetCharacter, null, null, Reason.None);
-            if (gameStateRepository.CanPayCost(handlerPlayer, cost))
-            {
-                memoryService.PayCost(handlerPlayer, cost);
-            }
+            // The cost could not be paid, so we do not proceed with the procedure's actions.
+            return false;
+        }
+
+        if (paidCost > 0)
+        {
+            memoryService.PayCost(handlerPlayer, paidCost);
         }
         
-        var result = await ability.Operation(ability.AbilityIdentifier, handlerPlayer, [], targetCharacters, handlerPlayer, null, null);
-        if (result > 0)
+        var result = await ability.Operation(ability.AbilityIdentifier, handlerPlayer, targetCards, targetCharacters, handlerPlayer, null, null);
+        if (result <= 0)
         {
-            // If the result is positive, the procedure is considered successful meaning we trigger the event(s).
-            var eventReason = (Reason) ability.ReasonModifier;
-            
-            await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
-            {
-                TriggerEvent = ability.Event,
-                TargetCards = [ability.Handler.AsCard],
-                TargetCharacters = targetCharacters,
-                TargetPlayer = handlerPlayer,
-                EventReason = eventReason,
-                ReasonPlayer = handlerPlayer,
-            });
+            return false;
         }
+
+        // If the result is positive, the procedure is considered successful meaning we trigger the event(s).
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEventProperties, cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> SelectAndPerformProcedure(Player performingPlayer,
+        GameCardId handler,
+        TriggerEvent procedureType,
+        Reason procedureReasonType,
+        IEnumerable<GameCardId> targetCards,
+        IEnumerable<GameCharacterId> targetCharacters,
+        bool skipRequirements = false,
+        int? overrideCost = null,
+        CancellationToken cancellationToken = default)
+    {
+        var eventProperties = new EventProperties
+        {
+            // Trigger Event and Reason should generally not be checked against for Procedure conditions, but we are passing them anyways for extra information.
+            TriggerEvent = procedureType,
+            EventReason = procedureReasonType,
+            // Define the target(s)
+            TargetCards = targetCards,
+            TargetCharacters = targetCharacters,
+            // Despite the possibility of an opponent activating the ability, the reason player for a procedure remains
+            // the owner of the procedure.
+            ReasonPlayer = performingPlayer,
+            TargetPlayer = performingPlayer,
+            ReasonAbility = abilityActivateService.GetCurrentlyActivatingAbility()?.AbilityIdentifier,
+        };
+
+        var availableProcedures = procedureService.GetProceduresOnExistingTargets(handler,
+            eventProperties,
+            skipRequirements,
+            overrideCost);
+
+        // Choose the procedure to perform.
+        var chosenAbility = availableProcedures.FirstOrDefault();
+        if (availableProcedures.Count() > 1)
+        {
+            // As there is more than one, we need the executing player to choose one of the procedures.
+            var chosenAbilityId = await gameMessageService.ChooseAbility(
+                performingPlayer,
+                availableProcedures.Select(a => a.AbilityIdentifier),
+                false,
+                cancellationToken);
+            chosenAbility = availableProcedures.SingleOrDefault(a => a.AbilityIdentifier == chosenAbilityId);
+        }
+
+        if (chosenAbility is null)
+        {
+            // No ability was available to be chosen, so we stop performing it.
+            return false;
+        }
+
+        return await PerformProcedure(chosenAbility, targetCards, targetCharacters, overrideCost, cancellationToken);
     }
 }

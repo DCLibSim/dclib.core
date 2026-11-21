@@ -9,7 +9,10 @@ using Abstractions.Types;
 /// <param name="triggerEvent">The event that this information is related.</param>
 /// <param name="cancelAction">Whether the action being interrupted was cancelled.</param>
 /// <param name="reducePaidCost">Whether the action being interrupted has its paid cost reduced.</param>
-/// <remarks>Use a struct instead of a record, because we need to maintain memory identity in the computer's RAM.</remarks>
+/// <remarks>
+/// Use a struct instead of a record, because we need to maintain memory identity in the computer's RAM.
+/// It's possible we may need to define reduced pay cost by an integer and its associated causing ability, for a CANNOT_REDUCE_PAID_COST effect.
+/// </remarks>
 public struct InterruptInformation(TriggerEvent triggerEvent, bool cancelAction = false, int reducePaidCost = 0)
 {
     /// <summary>

@@ -3,6 +3,8 @@ namespace DCLib.Effects.LuaHost.UnitTests.ST1_03LuaScriptShould;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.CardService;
+using DCLib.Core.Rules.Abstractions.Services.CharacterService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -15,7 +17,7 @@ using Xunit;
 /// TDD: written against the desired runtime contract, not against what DCLibScriptRuntime does today.
 /// Smoke tests of the Lua interpreter path, not of the rules engine.
 /// Agumon (ST1-03.lua) registers a Digivolve Procedure from the hand through the shared
-/// <c>Digivolve.Register({ colour = RED, level = 2, cost = 0 })</c> utility in Initialise.lua.
+/// <c>Digivolve.Register({ colour = RED, level = 2, cost = 0 })</c> utility in Digivolve.lua (loaded by Initialise.lua).
 /// The scripts are used exactly as written, so the runtime must provide what they rely on:
 /// <c>GetId()</c>, and the target queries <c>target:IsColour(...)</c> and <c>target:IsLevel(...)</c>.
 /// The engine is driven through <c>PuzzleHandler.HandleAsync()</c>; what it offers the player is observed
@@ -24,6 +26,10 @@ using Xunit;
 public class LuaDigivolveShould
 {
     private const string AgumonNumber = "ST1-03";
+
+    // The CardName ids that ArrangeAsync gives the base card and Agumon.
+    private const int BaseCardName = 1;
+    private const int AgumonCardName = 2;
 
     [Fact]
     public async Task OfferProcedureForRedLevel2Character()
@@ -54,6 +60,39 @@ public class LuaDigivolveShould
         Assert.NotNull(offered);
         Assert.DoesNotContain(offered, action => action is ProcedureCardAction procedure
             && procedure.GameCharacterId == baseCharacterId);
+
+        // Nothing was digivolved: the character is still the level 2 base card, with nothing underneath it.
+        var characterService = setup.ServiceProvider.GetRequiredService<ICharacterService>();
+        Assert.Equal(BaseCardName, characterService.GetNames(baseCharacterId).Single());
+        Assert.Empty(characterService.GetDigivolutionCards(baseCharacterId));
+    }
+
+    /// <summary>
+    /// Scenario: a red level 2 character is on the field, Agumon (level 3) is in hand, and the player chooses the offered Digivolve Procedure.
+    /// Expected: Agumon is the character's new top card (so it is now level 3 and named Agumon), and the old top card is its digivolution card.
+    /// The default operation, <c>Digivolve.Operation</c> in Digivolve.lua, does the move through <c>character:Digivolve(card)</c>.
+    /// </summary>
+    [Fact]
+    public async Task DigivolveTheCharacterWhenTheProcedureIsChosen()
+    {
+        var (setup, baseCharacterId) = await ArrangeAsync(baseColour: Colour.Red);
+        CaptureOfferedActionsOnce(setup, _ => { });
+        var characterService = setup.ServiceProvider.GetRequiredService<ICharacterService>();
+        var originalTopCard = characterService.GetTopCard(baseCharacterId);
+        var cardService = setup.ServiceProvider.GetRequiredService<ICardService>();
+
+        await ProceedToMainPhase(setup);
+        await setup.PuzzleHandler.HandleAsync();
+
+        // Agumon is on top: the character takes on its name and level.
+        Assert.NotEqual(originalTopCard, characterService.GetTopCard(baseCharacterId));
+        Assert.Equal(AgumonCardName, characterService.GetNames(baseCharacterId).Single());
+        Assert.Equal(3, characterService.GetLevel(baseCharacterId));
+
+        // The old top card is now the only digivolution card.
+        var digivolutionCards = characterService.GetDigivolutionCards(baseCharacterId);
+        Assert.Equal([originalTopCard], digivolutionCards);
+        Assert.Equal(BaseCardName, cardService.GetNames(digivolutionCards[0]).Single());
     }
 
     /// <summary>

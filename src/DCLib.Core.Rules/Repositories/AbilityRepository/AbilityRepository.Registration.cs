@@ -107,7 +107,7 @@ internal partial class AbilityRepository
                     throw new InvalidGameOperationException($"Cannot register a procedure ability '{abilityId}' to a non-card handler '{handler}'.");
                 }
                 
-                digivolveAbilities.Add(registeredAbility);
+                procedureAbilities.Add(registeredAbility);
                 break;
             case AbilityType.Manual:
                 activatedAbilities.Add(registeredAbility);
@@ -266,7 +266,7 @@ internal partial class AbilityRepository
             AbilityType.Manual => activatedAbilities.Remove(ability),
             AbilityType.Triggered => triggeredAbilities.Remove(ability),
             AbilityType.Immediate => immediateAbilities.Remove(ability),
-            AbilityType.Procedure => digivolveAbilities.Remove(ability),
+            AbilityType.Procedure => procedureAbilities.Remove(ability),
             AbilityType.Security => securityAbilities.Remove(ability),
             AbilityType.Counter => counterAbilities.Remove(ability),
             _ => false,

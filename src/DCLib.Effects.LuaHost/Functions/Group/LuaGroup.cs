@@ -102,7 +102,7 @@ internal sealed class LuaGroup<TId>(
         }
 
         var table = value.Read<LuaTable>();
-        var count = (int)table.Length;
+        var count = table.Length;
         var items = new List<TId>(count);
         for (var index = 1; index <= count; index++)
         {
@@ -114,7 +114,11 @@ internal sealed class LuaGroup<TId>(
 
     // Lua side (registered on the CardGroup / CharacterGroup tables) ---------------
 
-    public LuaValue CreateGroup(LuaFuncArguments args) => Create([]);
+    public LuaValue CreateGroup(LuaFuncArguments args)
+    {
+        _ = args;
+        return Create([]);
+    }
 
     /// <summary>CardGroup.New(id, id, ...)</summary>
     public LuaValue New(LuaFuncArguments args)
@@ -276,7 +280,7 @@ internal sealed class LuaGroup<TId>(
 
     private void Write(LuaTable table, IReadOnlyList<TId> items)
     {
-        var previousCount = (int)table.Length;
+        var previousCount = table.Length;
         for (var index = 0; index < items.Count; index++)
         {
             table[index + 1] = idConverter.ConvertToScript(items[index]);

@@ -20,9 +20,9 @@ internal partial class AbilityRepository
     private readonly List<RegisteredAbility> continuousAbilities = [];
 
     /// <summary>
-    /// A list of registered digivolution condition abilities to track.
+    /// A list of registered procedures to track.
     /// </summary>
-    private readonly List<RegisteredAbility> digivolveAbilities = [];
+    private readonly List<RegisteredAbility> procedureAbilities = [];
 
     /// <summary>Z
     /// A list of registered abilities that can be manually activated in an open game state.

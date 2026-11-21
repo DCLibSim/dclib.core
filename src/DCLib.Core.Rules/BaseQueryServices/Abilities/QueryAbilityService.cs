@@ -95,11 +95,11 @@ internal sealed class QueryAbilityService : IQueryAbilityService
         }
     }
 
-    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler)
+    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler, AbilityType? type = null)
     {
         if (!handler.IsCharacter)
         {
-            return abilityRepository.GetAbilitiesRegisteredToOriginalHandler(handler);
+            return abilityRepository.GetAbilitiesRegisteredToOriginalHandler(handler, type);
         }
 
         var character = characterRepository.Get(handler.AsCharacter);
@@ -108,7 +108,7 @@ internal sealed class QueryAbilityService : IQueryAbilityService
             .Where(a => GetHandler(a) == handler)
                 ?? [];
             
-        return [..additionalAbilities, ..abilityRepository.GetAbilitiesRegisteredToOriginalHandler(handler)];
+        return [..additionalAbilities, ..abilityRepository.GetAbilitiesRegisteredToOriginalHandler(handler, type)];
     }
     
     public IEnumerable<RegisteredAbility> GetAbilitiesForHandlerWithKeyword(AbilityHandler handler, AbilityKeyword keyword) =>

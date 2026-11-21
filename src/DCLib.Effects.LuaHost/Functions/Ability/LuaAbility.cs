@@ -78,7 +78,8 @@ internal static partial class LuaAbility
             [LuaTableField("reset", typeof(ILuaConverter<int>), Required = false)] ResetEvent? Reset,
             [LuaTableField("keyword", typeof(ILuaConverter<int>), Required = false)] AbilityKeyword? Keyword,
             [LuaTableField("keyword_action", typeof(ILuaConverter<int>), Required = false)] EffectKeyword? KeywordAction,
-            [LuaTableField("timing", typeof(ILuaConverter<int>), Required = false)] Timing? Timing);
+            [LuaTableField("timing", typeof(ILuaConverter<int>), Required = false)] Timing? Timing,
+            [LuaTableField("reason_modifier", typeof(ILuaConverter<int>), Required = false)] Reason? ReasonModifier);
         
         public record Request(RegisterAbilityTable Table);
 
@@ -171,6 +172,11 @@ internal static partial class LuaAbility
             if (request.Table.Timing is { } timing)
             {
                 abilityService.SetTiming(abilityId, timing);
+            }
+
+            if (request.Table.ReasonModifier is { } reasonModifier)
+            {
+                abilityService.SetReasonModifier(abilityId, reasonModifier);
             }
 
             abilityService.RegisterAbility(abilityId, request.Table.Handler ?? request.Table.Source);

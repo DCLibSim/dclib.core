@@ -29,7 +29,7 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
         this.gameStateRepository = gameStateRepository;
     }
 
-    public async Task<IReadOnlyList<RegisteredAbility>> AddTriggeredAbilitiesToCluster(EventProperties properties)
+    public async Task<IReadOnlyList<RegisteredAbility>> AddTriggeredAbilitiesToCluster(EventProperties properties, CancellationToken cancellationToken)
     {
         // Fire off all event hooks, as event hooks are mandatory and are not allowed to mutate game state
         // we can fire all of them off in any order. However, we should do them sequentially so as not to disrupt
@@ -45,7 +45,7 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
 
         // Execute event hooks after triggering abilities, as event hooks could change the game state that would affect
         // the triggering of abilities. (e.g. Overflow might change memory)
-        await ExecuteEventHooks(properties, eventHooks);
+        await ExecuteEventHooks(properties, eventHooks, cancellationToken);
 
         return abilitiesTriggered;
     }
@@ -84,12 +84,13 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
         return true;
     }
 
-    private async Task ExecuteEventHooks(EventProperties properties, List<RegisteredAbility> eventHooks)
+    private async Task ExecuteEventHooks(EventProperties properties, List<RegisteredAbility> eventHooks, CancellationToken cancellationToken)
     {
         // Automatically run the event hooks, we do this after triggering abilities. Because the event hook could change state
         // that would affect the triggering of abilities. (e.g. Overflow might change memory)
         foreach (var ability in eventHooks)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (ability.Operation is null)
             {
                 continue;

@@ -9,6 +9,10 @@ internal static class ServiceCollectionExtensions
     {
         services.TryAddScoped<CardScriptRegistry>();
         services.TryAddScoped<LuaCard.IsName>();
+        services.TryAddScoped<LuaCard.IsColourFunction>();
+        services.TryAddScoped<LuaCard.IsLevelFunction>();
+        services.TryAddScoped<LuaCard.GetControllerFunction>();
+        services.TryAddScoped<LuaCard.GetDpFunction>();
         return services;
     }
 }

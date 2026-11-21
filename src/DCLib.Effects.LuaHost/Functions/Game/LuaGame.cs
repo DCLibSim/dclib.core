@@ -1,9 +1,10 @@
 namespace DCLib.Effects.LuaHost.Functions.Game;
 
 using Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
-using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Services.CharacterService;
 using DCLib.Core.Rules.Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Effects.LuaHost.Builder;
@@ -73,6 +74,11 @@ internal static class LuaGame
             .CreateAsyncFunction<SelectMatchingCardFunction, SelectMatchingCardFunction.Request>("SelectMatchingCard")
             .CreateAsyncFunction<DeleteFunction, DeleteFunction.Request>("Delete")
             .CreateAsyncFunction<AddSecurityFunction, AddSecurityFunction.Request>("AddSecurity")
+            .CreateAsyncFunction<LoadScriptFunction, LoadScriptFunction.Request>("LoadScript")
+            .CreateAsyncFunction<DrawCardsFunction, DrawCardsFunction.Request>("DrawCards")
+            .CreateFunction<CreateCharacterFunction, CreateCharacterFunction.Request>("CreateCharacter")
+            .CreateAsyncFunction<PerformProcedureFunction, ProcedureRequest>("PerformProcedure")
+            .CreateAsyncFunction<DnaDigivolveFunction, ProcedureRequest>("DNADigivolve")
             .CreateAsyncFunction<RaiseEventFunction, RaiseEventFunction.Request>("RaiseEvent");
         return builder;
     }
@@ -296,6 +302,265 @@ internal static class LuaGame
         public async ValueTask<LuaValue> HandleAsync(Request request, CancellationToken cancellationToken) =>
             intConverter.ConvertToScript(
                 await gameStateService.DeleteCharacters(request.Characters, request.Reason, cancellationToken));
+    }
+
+    /// <summary>
+    /// <c>Game.DrawCards(player, count)</c>: <c>player</c> draws <c>count</c> cards from the top of their deck.
+    /// Returns how many were drawn, which is fewer than <c>count</c> when the deck runs out.
+    /// </summary>
+    public sealed class DrawCardsFunction : IAsyncLuaFunction<DrawCardsFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaConverter<int> intConverter;
+        private readonly IGameStateService gameStateService;
+
+        public record Request(
+            [LuaFuncArgument(0)] int Player,
+            [LuaFuncArgument(1)] int Count);
+
+        public DrawCardsFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<int> intConverter,
+            IGameStateService gameStateService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.intConverter = intConverter;
+            this.gameStateService = gameStateService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public async ValueTask<LuaValue> HandleAsync(Request request, CancellationToken cancellationToken) =>
+            intConverter.ConvertToScript(
+                await gameStateService.DrawCards((Player) request.Player, request.Count, cancellationToken));
+    }
+
+    /// <summary>
+    /// <c>Game.PerformProcedure({ player, handler, trigger, reason, cards, characters, skip_requirements, override_cost })</c>: performs a Procedure
+    /// of the card <c>handler</c>, found from the trigger event and exact reason modifier it is given and not from an ability. An effect uses it
+    /// to perform a Procedure the card registers differently, such as Blast DNA Digivolution performing the card's DNA Digivolution with a card
+    /// from the hand.
+    /// <c>player</c> is the player performing it. The engine finds the Procedures of <c>handler</c> that are valid for <c>trigger</c> and
+    /// <c>reason</c> and their targets, and if more than one is valid the player chooses. The chosen Procedure pays its cost, runs its own
+    /// operation, and raises its event once it succeeds.
+    /// <c>cards</c> and <c>characters</c> are each nil, a single id or a group: the targets the Procedure is performed with.
+    /// <c>skip_requirements</c> (default false) skips the Procedure's activation condition and target function when it is found, for an effect that
+    /// has already made sure its targets are acceptable. <c>override_cost</c> (optional) is a memory cost that replaces the Procedure's own.
+    /// It returns true if the Procedure succeeded.
+    /// </summary>
+    public class PerformProcedureFunction : IAsyncLuaFunction<ProcedureRequest>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaConverter<GameCardId> cardConverter;
+        private readonly ILuaConverter<IReadOnlyList<GameCardId>> cardGroupConverter;
+        private readonly ILuaConverter<GameCharacterId> characterConverter;
+        private readonly ILuaConverter<IReadOnlyList<GameCharacterId>> characterGroupConverter;
+        private readonly IGameStateService gameStateService;
+
+        public PerformProcedureFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<GameCardId> cardConverter,
+            ILuaConverter<IReadOnlyList<GameCardId>> cardGroupConverter,
+            ILuaConverter<GameCharacterId> characterConverter,
+            ILuaConverter<IReadOnlyList<GameCharacterId>> characterGroupConverter,
+            IGameStateService gameStateService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.cardConverter = cardConverter;
+            this.cardGroupConverter = cardGroupConverter;
+            this.characterConverter = characterConverter;
+            this.characterGroupConverter = characterGroupConverter;
+            this.gameStateService = gameStateService;
+        }
+
+        public ProcedureRequest Decode(LuaFuncArguments args)
+        {
+            if (!Arg(args, 0).TryRead<LuaTable>(out var table))
+            {
+                throw new InvalidLuaDataTypeException<ProcedureRequest>(Arg(args, 0));
+            }
+
+            var procedure = argumentsReader.ReadTable<ProcedureTable>(table);
+            var skipRequirements = table["skip_requirements"];
+            return new ProcedureRequest(
+                (Player) procedure.Player,
+                procedure.Handler,
+                FixedTrigger ?? procedure.Trigger
+                    ?? throw new InvalidLuaDataTypeException<ProcedureRequest>("A Procedure needs a 'trigger' (the trigger event it raises)."),
+                FixedReason ?? procedure.Reason
+                    ?? throw new InvalidLuaDataTypeException<ProcedureRequest>("A Procedure needs a 'reason' (its exact reason modifier)."),
+                ReadTargets(table["cards"], cardConverter, cardGroupConverter),
+                ReadTargets(table["characters"], characterConverter, characterGroupConverter),
+                skipRequirements.Type is not LuaValueType.Nil && skipRequirements.Read<bool>(),
+                procedure.OverrideCost);
+        }
+
+        public async ValueTask<LuaValue> HandleAsync(ProcedureRequest request, CancellationToken cancellationToken) =>
+            await gameStateService.PerformProcedure(
+                request.Player,
+                request.Handler,
+                request.Trigger,
+                request.Reason,
+                request.Cards,
+                request.Characters,
+                request.SkipRequirements,
+                request.OverrideCost,
+                cancellationToken);
+
+        /// <summary>The trigger event a re-mapped function fixes, or null if the script gives it.</summary>
+        protected virtual TriggerEvent? FixedTrigger => null;
+
+        /// <summary>The reason modifier a re-mapped function fixes, or null if the script gives it.</summary>
+        protected virtual Reason? FixedReason => null;
+
+        // nil is no targets, a single id is one target, and anything else is a group.
+        private static IReadOnlyList<TId> ReadTargets<TId>(
+            LuaValue value,
+            ILuaConverter<TId> single,
+            ILuaConverter<IReadOnlyList<TId>> group) =>
+            value.Type switch
+            {
+                LuaValueType.Nil => [],
+                LuaValueType.UserData => [single.ConvertToEngine(value)],
+                _ => group.ConvertToEngine(value),
+            };
+    }
+
+    /// <summary>
+    /// <c>Game.DNADigivolve({ player, handler, cards, characters, skip_requirements, override_cost })</c>: <c>Game.PerformProcedure</c> for a DNA
+    /// Digivolution. It is the same function with the trigger event fixed to Digivolved and the reason modifier to DNA Digivolve
+    /// (<c>TRIGGER_DIGIVOLVED</c> and <c>REASON_DNA_DIGIVOLVE</c>), so the script does not give them: the engine finds the card's DNA Digivolution
+    /// Procedure itself.
+    /// </summary>
+    public sealed class DnaDigivolveFunction : PerformProcedureFunction
+    {
+        public DnaDigivolveFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<GameCardId> cardConverter,
+            ILuaConverter<IReadOnlyList<GameCardId>> cardGroupConverter,
+            ILuaConverter<GameCharacterId> characterConverter,
+            ILuaConverter<IReadOnlyList<GameCharacterId>> characterGroupConverter,
+            IGameStateService gameStateService)
+            : base(argumentsReader, cardConverter, cardGroupConverter, characterConverter, characterGroupConverter, gameStateService)
+        {
+        }
+
+        protected override TriggerEvent? FixedTrigger => TriggerEvent.Digivolved;
+
+        protected override Reason? FixedReason => Reason.DnaDigivolve;
+    }
+
+    /// <summary>The table fields every Game.PerformProcedure style function reads. The targets are read from the same table by hand.</summary>
+    public record ProcedureTable(
+        [LuaTableField("player", typeof(ILuaConverter<int>))] int Player,
+        [LuaTableField("handler")] GameCardId Handler,
+        [LuaTableField("trigger", typeof(ILuaConverter<int>), false)] TriggerEvent? Trigger,
+        [LuaTableField("reason", typeof(ILuaConverter<int>), false)] Reason? Reason,
+        [LuaTableField("override_cost", typeof(ILuaConverter<int>), false)] int? OverrideCost);
+
+    public record ProcedureRequest(
+        Player Player,
+        GameCardId Handler,
+        TriggerEvent Trigger,
+        Reason Reason,
+        IReadOnlyList<GameCardId> Cards,
+        IReadOnlyList<GameCharacterId> Characters,
+        bool SkipRequirements,
+        int? OverrideCost);
+
+    /// <summary>
+    /// <c>Game.CreateCharacter(card, player, location)</c>: creates a new character from the card on <c>player</c>'s field in <c>location</c>
+    /// (such as LOCATION_BATTLE_AREA), and returns it, or nil if it could not be created. It is only the creation: it does not raise the play
+    /// trigger, which is what makes it suitable for DNA Digivolution. The new character is Unsuspended.
+    /// </summary>
+    public sealed class CreateCharacterFunction : ILuaFunction<CreateCharacterFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaConverter<GameCharacterId> characterConverter;
+        private readonly ICharacterService characterService;
+
+        public record Request(
+            [LuaFuncArgument(0)] GameCardId CardId,
+            [LuaFuncArgument(1)] int Player,
+            [LuaFuncArgument(2)] int Location);
+
+        public CreateCharacterFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<GameCharacterId> characterConverter,
+            ICharacterService characterService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.characterConverter = characterConverter;
+            this.characterService = characterService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request)
+        {
+            var created = characterService.CreateCharacter(request.CardId, (Player) request.Player, (Location) request.Location);
+            return created is { } id ? characterConverter.ConvertToScript(id) : LuaValue.Nil;
+        }
+    }
+
+    /// <summary>
+    /// <c>Game.LoadScript(name)</c>: reads the named script through the host's <see cref="ILuaScriptSource"/> and runs it in this state,
+    /// waiting for it to finish, so a loaded script can load further scripts. Each name is loaded once per state: it returns
+    /// true when it ran the script, and false when the script had already been loaded (or is still loading, which is how two
+    /// scripts that load each other avoid looping). It can be called from <c>Initialise.lua</c>, a card script's body, or an operation, but not
+    /// from <c>value</c>, <c>target</c> or <c>condition</c>, which the engine calls synchronously.
+    /// </summary>
+    public sealed class LoadScriptFunction : IAsyncLuaFunction<LoadScriptFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly LuaStateAccessor stateAccessor;
+        private readonly ILuaScriptSource? scriptSource;
+
+        // This function is scoped, so there is one set per Lua state.
+        private readonly HashSet<string> loadedScripts = new(StringComparer.Ordinal);
+
+        public record Request([LuaFuncArgument(0)] string Name);
+
+        public LoadScriptFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            LuaStateAccessor stateAccessor,
+            ILuaScriptSource? scriptSource = null)
+        {
+            this.argumentsReader = argumentsReader;
+            this.stateAccessor = stateAccessor;
+            this.scriptSource = scriptSource;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public async ValueTask<LuaValue> HandleAsync(Request request, CancellationToken cancellationToken)
+        {
+            var name = ValidateName(request.Name);
+            if (loadedScripts.Contains(name))
+            {
+                return false;
+            }
+
+            var source = scriptSource
+                ?? throw new InvalidOperationException("Game.LoadScript needs an ILuaScriptSource: register one next to AddDcLibLuaHost.");
+            var script = await source.ReadAsync(name, cancellationToken) ?? throw new LuaScriptNotFoundException(name);
+            var state = stateAccessor.State ?? throw new InvalidOperationException("The Lua state is not initialized.");
+
+            // Marked before it runs, so a script that (indirectly) loads itself does not recurse.
+            loadedScripts.Add(name);
+            await LuaScriptRunner.RunAsync(state, script, cancellationToken);
+            return true;
+        }
+
+        private static string ValidateName(string name)
+        {
+            var valid = !string.IsNullOrWhiteSpace(name)
+                && !name.Contains('\\')
+                && !name.Contains(':')
+                && !name.StartsWith('/')
+                && name.Split('/').All(segment => segment.Length > 0 && segment != "." && segment != "..");
+            return valid ? name : throw new InvalidLuaScriptNameException(name);
+        }
     }
 
     /// <summary>

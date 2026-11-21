@@ -37,9 +37,21 @@ s.bonus = 1000
 |---|---|
 | `GetId()` | Returns the card's own helper table `s` and set number `id` |
 | `Ability.Register({...})` | Register an ability; returns its id |
+| `Game.LoadScript(name)` | Run another Lua script, read through the host's `ILuaScriptSource`. Each name runs once; returns false if it was already loaded |
+| `Game.CreateCharacter(card, player, location)` | Create a new character from a card on the player's field, without the play trigger. Returns the character, or nil |
+| `Game.PerformProcedure({ player, handler, trigger, reason, cards, characters, skip_requirements, override_cost })` | Perform a Procedure of the card `handler` for `player`, found from the trigger event and exact reason modifier (not from an ability). If more than one is valid the player chooses. The Procedure pays its cost, runs its own operation with `cards` and `characters` (nil, an id or a group), and raises its event once it succeeds. `skip_requirements` (default false) skips its activation condition and target function; `override_cost` replaces its memory cost. Returns true if it succeeded |
+| `Game.DNADigivolve({ player, handler, cards, characters, skip_requirements, override_cost })` | `Game.PerformProcedure` with the trigger fixed to `TRIGGER_DIGIVOLVED` and the reason to `REASON_DNA_DIGIVOLVE` |
 | `character:IsColour(colour)`, `character:IsLevel(level)`, `character:IsName(cardName)` | Query a character |
 
 Cards, characters and abilities appear in Lua as ID objects. Methods are called on them with `:` (for example `target:IsColour(COLOUR_RED)`).
+
+## Loading other scripts
+
+`Initialise.lua` runs first and can call `Game.LoadScript("Utility.lua")` for the scripts it needs, and any loaded script can load more. The host
+implements `ILuaScriptSource` (an async `ReadAsync(name)`) and registers it next to `AddDcLibLuaHost`; it decides where a name is found
+(by convention, beside `Initialise.lua`). Names are relative with forward slashes: rooted paths, `..` and backslashes are rejected. A missing
+script throws `LuaScriptNotFoundException`. Scripts run through NuLua's async API, so `Game.LoadScript` can be called from a script body or an
+`operation`, but not from `value`, `target` or `condition`, which the engine calls synchronously.
 
 ## Layout
 

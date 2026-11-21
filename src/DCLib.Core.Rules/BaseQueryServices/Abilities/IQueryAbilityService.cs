@@ -25,8 +25,9 @@ internal interface IQueryAbilityService
     /// Refresh the applied effect service first if continuous abilities must be up to date.
     /// </summary>
     /// <param name="handler">The handler to check against.</param>
+    /// <param name="type"></param>
     /// <returns>The abilities registered to the handler, including character abilities.</returns>
-    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler);
+    public IEnumerable<RegisteredAbility> GetAbilitiesRegisteredToHandler(AbilityHandler handler, AbilityType? type = null);
 
     /// <summary>
     /// Gets the abilities of a handler (a character or a card) that <em>are</em> the given keyword (for example Blocker), including abilities that come

@@ -6,6 +6,8 @@ using DCLib.Core.Rules.Abstractions.Services.CharacterService;
 using DCLib.Effects.LuaHost.Builder;
 using DCLib.Effects.LuaHost.Converters.ParameterConverters;
 using DCLib.Effects.LuaHost.Converters.TypeConverters;
+using DCLib.Effects.LuaHost.Converters.TypeConverters.LuaUserData;
+using DCLib.Effects.LuaHost.Exceptions;
 using NuLua;
 
 internal static class LuaCharacter
@@ -21,7 +23,9 @@ internal static class LuaCharacter
             .CreateFunction<IsNameFunction, IsNameFunction.Request>("IsName")
             .CreateFunction<GetTopCardFunction, GetTopCardFunction.Request>("GetTopCard")
             .CreateFunction<GetDigivolutionCardsFunction, GetDigivolutionCardsFunction.Request>("GetDigivolutionCards")
-            .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP");
+            .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP")
+            .CreateFunction<DigivolveFunction, DigivolveFunction.Request>("Digivolve")
+            .CreateAsyncFunction<MergeFunction, MergeFunction.Request>("Merge");
         return builder;
     }
 
@@ -52,7 +56,6 @@ internal static class LuaCharacter
             return LuaValue.FromNumber((int)result);
         }
     }
-
 
     public sealed class GetDigivolutionCardsFunction : ILuaFunction<GetDigivolutionCardsFunction.Request>
     {
@@ -191,5 +194,83 @@ internal static class LuaCharacter
 
         public LuaValue Handle(Request request) =>
             LuaValue.FromNumber(characterService.GetDp(request.CharacterId));
+    }
+
+    /// <summary>
+    /// <c>character:Digivolve(card)</c>: places the card on top of the character, which pushes the old top card down into its digivolution cards.
+    /// Returns true if the card was added, false if the engine refused the move. It only moves the cards: the memory cost is paid by the Procedure
+    /// that runs it, and the Digivolved trigger event is raised by the engine once that Procedure's operation succeeds.
+    /// </summary>
+    public sealed class DigivolveFunction : ILuaFunction<DigivolveFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ICharacterService characterService;
+
+        public record Request(
+            [LuaFuncArgument(0)] GameCharacterId CharacterId,
+            [LuaFuncArgument(1)] GameCardId CardId);
+
+        public DigivolveFunction(ILuaFuncArgumentsReader argumentsReader, ICharacterService characterService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.characterService = characterService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            characterService.AddAsTopCard(request.CharacterId, request.CardId);
+    }
+
+    /// <summary>
+    /// <c>character:Merge(material)</c>: adds a DNA Digivolution material under the character's own cards. The material is either a character
+    /// or a card, and the engine tells which from the kind of id, so a script runs the same call for both:
+    /// a character leaves the field (which effects and interrupting abilities can stop) and its whole stack goes under the character's cards,
+    /// and a card (for example, one from the hand) goes under the character's cards on its own.
+    /// Returns true if it was merged, false if it was refused. It only moves the cards: the cost, the draw and the Digivolved trigger event
+    /// belong to the Procedure or effect that runs it.
+    /// </summary>
+    public sealed class MergeFunction : IAsyncLuaFunction<MergeFunction.Request>
+    {
+        private readonly ILuaConverter<GameCharacterId> characterConverter;
+        private readonly ILuaConverter<GameCardId> cardConverter;
+        private readonly ICharacterService characterService;
+
+        /// <param name="CharacterId">The character that receives the material.</param>
+        /// <param name="MaterialCharacter">The material, when it is a character.</param>
+        /// <param name="MaterialCard">The material, when it is a card.</param>
+        public record Request(GameCharacterId CharacterId, GameCharacterId? MaterialCharacter, GameCardId? MaterialCard);
+
+        public MergeFunction(
+            ILuaConverter<GameCharacterId> characterConverter,
+            ILuaConverter<GameCardId> cardConverter,
+            ICharacterService characterService)
+        {
+            this.characterConverter = characterConverter;
+            this.cardConverter = cardConverter;
+            this.characterService = characterService;
+        }
+
+        public Request Decode(LuaFuncArguments args)
+        {
+            var characterId = characterConverter.ConvertToEngine(args[0]);
+            var material = args[1];
+            if (material.Type is not LuaValueType.UserData)
+            {
+                throw new InvalidLuaDataTypeException<GameCharacterId>(material);
+            }
+
+            return material.Read<LuaId>().Kind switch
+            {
+                LuaIdKind.Card => new Request(characterId, null, cardConverter.ConvertToEngine(material)),
+                LuaIdKind.Character => new Request(characterId, characterConverter.ConvertToEngine(material), null),
+                _ => throw new InvalidLuaDataTypeException<GameCharacterId>(material),
+            };
+        }
+
+        public async ValueTask<LuaValue> HandleAsync(Request request, CancellationToken cancellationToken) =>
+            request.MaterialCharacter is { } character
+                ? await characterService.MergeCharacters(request.CharacterId, character, cancellationToken)
+                : characterService.AddAsBottomCard(request.CharacterId, request.MaterialCard!.Value);
     }
 }

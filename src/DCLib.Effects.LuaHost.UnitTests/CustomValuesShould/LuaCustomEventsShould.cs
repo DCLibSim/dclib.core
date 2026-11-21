@@ -153,7 +153,9 @@ public sealed class LuaCustomEventsShould
                 modifier = ABILITY_MODIFIER_CHARACTER,
                 location = LOCATION_BATTLE_AREA,
                 operation = function(self, player)
-                    Game.RaiseEvent({{trigger}}, REASON_EFFECT, {{aim}})
+                    local handler = self:GetHandler()
+                    if {{aim}} == nil then handler = nil end
+                    Game.RaiseEvent({{trigger}}, REASON_EFFECT, {{aim}}, handler)
                 end
             })
 

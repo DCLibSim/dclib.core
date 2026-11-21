@@ -1,6 +1,8 @@
 namespace DCLib.Core.Rules.Abstractions.Services.CardService;
 
+using Data.Types;
 using Models;
+using Types;
 
 /// <summary>
 /// The public API for getting information about cards.
@@ -13,4 +15,32 @@ public partial interface ICardService
     /// <param name="gameCardId">The card to retrieve the name identifiers for.</param>
     /// <returns>A list of name identifiers assigned to the card.</returns>
     public int[] GetNames(GameCardId gameCardId);
+
+    /// <summary>
+    /// Gets the colour (or colours) printed on the card.
+    /// </summary>
+    /// <param name="gameCardId">The card to get the colour of.</param>
+    /// <returns>The colour flags of the card.</returns>
+    public Colour GetColour(GameCardId gameCardId);
+
+    /// <summary>
+    /// Gets the level printed on the card.
+    /// </summary>
+    /// <param name="gameCardId">The card to get the level of.</param>
+    /// <returns>The level, or null if the card has none.</returns>
+    public int? GetLevel(GameCardId gameCardId);
+
+    /// <summary>
+    /// Gets the player that controls the card.
+    /// </summary>
+    /// <param name="gameCardId">The card to get the controller of.</param>
+    /// <returns>The controlling player.</returns>
+    public Player GetController(GameCardId gameCardId);
+
+    /// <summary>
+    /// Gets the DP printed on the card.
+    /// </summary>
+    /// <param name="gameCardId">The card to get the DP of.</param>
+    /// <returns>The printed DP, or -1 if the card has none.</returns>
+    public int GetDp(GameCardId gameCardId);
 }

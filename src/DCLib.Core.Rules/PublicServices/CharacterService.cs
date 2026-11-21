@@ -3,17 +3,45 @@ namespace DCLib.Core.Rules.PublicServices;
 using Abstractions.Models;
 using Abstractions.Services.CharacterService;
 using Abstractions.Types;
+using AtomicActions.Move;
 using Data.Types;
+using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
 
 internal sealed class CharacterService : ICharacterService
 {
+    private readonly MoveZoneService moveZoneService;
+    private readonly IQueryCardService queryCardService;
     private readonly IQueryCharacterService queryCharacterService;
 
-    public CharacterService(IQueryCharacterService queryCharacterService)
+    public CharacterService(
+        MoveZoneService moveZoneService,
+        IQueryCardService queryCardService,
+        IQueryCharacterService queryCharacterService)
     {
+        this.moveZoneService = moveZoneService;
+        this.queryCardService = queryCardService;
         this.queryCharacterService = queryCharacterService;
     }
+
+    public bool AddAsTopCard(GameCharacterId characterId, GameCardId cardId) =>
+        moveZoneService.DigivolveCharacter(
+            queryCharacterService.GetCharacter(characterId),
+            queryCardService.GetCardById(cardId));
+
+    public bool AddAsBottomCard(GameCharacterId characterId, GameCardId cardId) =>
+        moveZoneService.AddCardToCharacterBottomDigivolutionCard(
+            queryCardService.GetCardById(cardId),
+            queryCharacterService.GetCharacter(characterId));
+
+    public GameCharacterId? CreateCharacter(GameCardId cardId, Player player, Location location) =>
+        moveZoneService.CreateCharacter(queryCardService.GetCardById(cardId), player, location)?.CharacterIdentifier;
+
+    public Task<bool> MergeCharacters(GameCharacterId intoId, GameCharacterId otherId, CancellationToken cancellationToken = default) =>
+        moveZoneService.MergeCharacters(
+            queryCharacterService.GetCharacter(intoId),
+            queryCharacterService.GetCharacter(otherId),
+            cancellationToken);
 
     public Player GetController(GameCharacterId characterId)
     {

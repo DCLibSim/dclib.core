@@ -125,7 +125,7 @@ internal partial class MoveZoneService
         if (successfullyMoved.Any())
         {
             filteredEvent = filteredEvent with { TargetCards = successfullyMoved.Select(c => c.GameCard.GlobalId).ToList() };
-            await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent);
+            await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent, cancellationToken);
         }
 
         // Tokens are included as part of the number of cards moved, despite not triggering the event.
@@ -195,7 +195,7 @@ internal partial class MoveZoneService
         if (successfullyMoved.Count > 0)
         {
             filteredEvent = filteredEvent with { TargetCards = successfullyMoved.Select(c => c.GameCard.GlobalId).ToList() };
-            await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent);
+            await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent, cancellationToken);
         }
 
         // Tokens are included as part of the number of cards moved, despite not triggering the event.

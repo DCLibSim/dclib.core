@@ -1,28 +1,56 @@
 namespace DCLib.Core.Rules.GameplayServices.Procedure;
 
 using Abstractions.Models;
+using Abstractions.Types;
 using Models;
 
 /// <summary>
-/// A service for performing the procedure ability.
+/// A service for performing procedure abilities.
 /// </summary>
 internal interface IProcedureActionService
 {
     /// <summary>
-    /// Performs a procedure ability against an optional target, paying its cost and triggering any
-    /// abilities that respond to the procedure.
+    /// Performs a specific procedure ability against targets that have already been chosen, paying its cost
+    /// and raising its event if its operation succeeds.
     /// </summary>
     /// <param name="ability">The procedure ability to perform.</param>
-    /// <param name="targetCharacter">The character to perform the procedure on, or <c>null</c> if it has no target.</param>
-    /// <param name="payCost">
-    /// Whether the memory cost should be paid. Pass <c>false</c> when the cost has already been paid or is being skipped.
-    /// Defaults to <c>true</c>.
-    /// </param>
-    /// <returns>A task representing the asynchronous procedure execution.</returns>
-    /// <remarks>
-    /// Does nothing if the ability has no operation or cost definition, or if <paramref name="targetCharacter"/> does not
-    /// satisfy the ability's target requirement. Triggered abilities are only queued if the operation
-    /// returns a positive result.
-    /// </remarks>
-    public Task PerformProcedure(RegisteredAbility ability, GameCharacterId? targetCharacter, bool payCost = true);
+    /// <param name="targetCards">The cards the procedure is performed with.</param>
+    /// <param name="targetCharacters">The characters the procedure is performed on.</param>
+    /// <param name="overrideCost">If given, this memory cost is paid instead of the cost the procedure calculates for itself.</param>
+    /// <param name="cancellationToken">Cancels the procedure.</param>
+    /// <returns>
+    /// <c>true</c> if the procedure succeeded and its event was raised. <c>false</c> if it could not be performed,
+    /// including when its cost cannot be paid or its operation did not succeed.
+    /// </returns>
+    public Task<bool> PerformProcedure(
+        RegisteredAbility ability,
+        IEnumerable<GameCardId> targetCards,
+        IEnumerable<GameCharacterId> targetCharacters,
+        int? overrideCost = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds the procedure of a card for a trigger event and reason, has the performing player choose if more than one is valid,
+    /// and performs it.
+    /// </summary>
+    /// <param name="performingPlayer">The player performing the procedure.</param>
+    /// <param name="handler">The card whose procedure is performed.</param>
+    /// <param name="procedureType">The trigger event the procedure raises.</param>
+    /// <param name="procedureReasonType">The reason modifier the procedure is registered with.</param>
+    /// <param name="targetCards">The cards the procedure is performed with.</param>
+    /// <param name="targetCharacters">The characters the procedure is performed on.</param>
+    /// <param name="skipRequirements">If <c>true</c>, the activation condition and target function are not checked when finding procedures.</param>
+    /// <param name="overrideCost">If given, this memory cost is used instead of the cost the procedure calculates for itself.</param>
+    /// <param name="cancellationToken">Cancels the procedure.</param>
+    /// <returns><c>true</c> if a procedure was found and succeeded. <c>false</c> if none was valid or chosen, or it failed.</returns>
+    public Task<bool> SelectAndPerformProcedure(
+        Player performingPlayer,
+        GameCardId handler,
+        TriggerEvent procedureType,
+        Reason procedureReasonType,
+        IEnumerable<GameCardId> targetCards,
+        IEnumerable<GameCharacterId> targetCharacters,
+        bool skipRequirements = false,
+        int? overrideCost = null,
+        CancellationToken cancellationToken = default);
 }
