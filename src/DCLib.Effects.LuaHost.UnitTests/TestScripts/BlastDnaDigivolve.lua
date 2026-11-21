@@ -7,9 +7,11 @@ if not DnaDigivolve then Game.LoadScript("DnaDigivolve.lua") end
 --It is built on DNA Digivolution: it needs the card's DNA Digivolution requirement, so spec.requirements is the same list
 --DnaDigivolve.Register takes, and it is read with DnaDigivolve.Requirements. The field character can meet either requirement,
 --and the hand card meets the other.
+--Blast DNA Digivolution performs a DNA Digivolution Procedure through Game.PerformProcedure with the parameters it is handing it (the
+--field character as the target character, the event and the reason), so the engine pays the cost (the ability's value, spec.cost) and raises Digivolved, as it does for the
+--DNA Digivolution Procedure the card registers. Only the materials (and so the operation) differ.
 --The materials are a character and a card, and DnaDigivolve.Perform takes them in requirement order without telling them apart, so the
 --material that meets the first requirement goes first. Requirements are checked with Digivolve.Meets, which works on both.
---TODO: the memory cost (spec.cost) is not paid, because a [Counter] ability has no Procedure cost to pay it.
 BlastDnaDigivolve.Register = function(spec)
     local first, second = DnaDigivolve.Requirements(spec)
 
@@ -46,15 +48,23 @@ BlastDnaDigivolve.Register = function(spec)
         local handCard = CardGroup.ToTable(selectedCard)[1]
         if not handCard then return end
         local materials = fieldFirst and { field, handCard } or { handCard, field }
-        local merged = DnaDigivolve.Perform(self, player, materials)
-        if not merged then return end
-        DnaDigivolve.Finish(player, merged, true)
+        Game.PerformProcedure({
+            ability = self, handler = self:GetHandler(), characters = field,
+            trigger = TRIGGER_DIGIVOLVED, reason = REASON_DNA_DIGIVOLVE,
+            operation = function()
+                local merged = DnaDigivolve.Perform(self, player, materials)
+                if not merged then return 0 end
+                DnaDigivolve.Finish(player, merged)
+                return 1
+            end
+        })
     end
 
     return Ability.Register({
         source = spec.card, handler = spec.card,
         type = ABILITY_TYPE_COUNTER, modifier = ABILITY_MODIFIER_RULE, location = LOCATION_HAND,
         timing = TIMING_COUNTER,
+        value = spec.cost or 0,
         condition = condition,
         operation = spec.operation or operation
     })

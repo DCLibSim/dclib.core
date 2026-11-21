@@ -2,6 +2,7 @@ namespace DCLib.Core.Rules.GameplayServices.Procedure;
 
 using DCLib.Core.Rules.AbilityStateServices.Procedures;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
+using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -30,6 +31,53 @@ internal sealed class ProcedureActionService : IProcedureActionService
         this.queryAbilityService = queryAbilityService;
         this.procedureService = procedureService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
+    }
+
+    public async Task<bool> PerformProcedure(
+        AbilityId ability,
+        GameCardId handler,
+        IEnumerable<GameCardId> targetCards,
+        IEnumerable<GameCharacterId> targetCharacters,
+        bool payCost,
+        OperationFunc operation,
+        TriggerEvent trigger,
+        Reason reason)
+    {
+        // The performing ability gives the rest: it is the reason ability, its handler's controller performs it and pays, and the cost is its value.
+        var registeredAbility = queryAbilityService.GetRegisteredAbilityById(ability);
+        var player = queryAbilityService.GetHandlerPlayer(registeredAbility);
+        var cards = targetCards.ToList();
+        var characters = targetCharacters.ToList();
+
+        if (payCost)
+        {
+            var cost = registeredAbility.Value?.Invoke(ability, handler, characters.Count > 0 ? characters[0] : null, null, null, Reason.None) ?? 0;
+            if (!gameStateRepository.CanPayCost(player, cost))
+            {
+                return false;
+            }
+
+            memoryService.PayCost(player, cost);
+        }
+
+        var result = await operation(ability, player, cards, characters, player, ability, player);
+        if (result <= 0)
+        {
+            return false;
+        }
+
+        // The handler card is a target of the event, which reaches the abilities of the character it is now in. A target character may no longer exist.
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvent = trigger,
+            TargetCards = [handler, ..cards.Where(c => !c.Equals(handler))],
+            TargetCharacters = characters,
+            TargetPlayer = player,
+            ReasonAbility = ability,
+            EventReason = reason,
+            ReasonPlayer = player,
+        });
+        return true;
     }
 
     public async Task PerformProcedure(RegisteredAbility ability, GameCharacterId? targetCharacter, bool payCost = true)

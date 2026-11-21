@@ -38,6 +38,8 @@ s.bonus = 1000
 | `GetId()` | Returns the card's own helper table `s` and set number `id` |
 | `Ability.Register({...})` | Register an ability; returns its id |
 | `Game.LoadScript(name)` | Run another Lua script, read through the host's `ILuaScriptSource`. Each name runs once; returns false if it was already loaded |
+| `Game.CreateCharacter(card, player, location)` | Create a new character from a card on the player's field, without the play trigger. Returns the character, or nil |
+| `Game.PerformProcedure({ ability, handler, cards, characters, operation, trigger, reason, pay_cost })` | Perform a Procedure from the parameters given (for an effect that performs a Procedure differently from the one its card registers). The reason ability, the player and the cost (the `value` of `ability`) come from `ability`; `pay_cost` (default true) says whether to pay it. `cards` and `characters` (nil, an id or a group) are the operation's targets. The engine runs `operation`, and raises `trigger` with `reason` once it succeeds. Returns true if it succeeded |
 | `character:IsColour(colour)`, `character:IsLevel(level)`, `character:IsName(cardName)` | Query a character |
 
 Cards, characters and abilities appear in Lua as ID objects. Methods are called on them with `:` (for example `target:IsColour(COLOUR_RED)`).

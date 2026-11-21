@@ -21,6 +21,7 @@ function s.initial_function(card)
     -- Blast DNA Digivolution: the [Counter] effect, with a character on the field and a card in the hand.
     BlastDnaDigivolve.Register({
         card = card,
+        cost = 0,
         requirements = dnaRequirements,
     })
 end

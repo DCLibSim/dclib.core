@@ -1,6 +1,7 @@
 namespace DCLib.Effects.LuaHost.Functions.Game;
 
 using Core.Rules.Abstractions.Services.AbilityService.Models;
+using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.CharacterService;
@@ -76,6 +77,7 @@ internal static class LuaGame
             .CreateAsyncFunction<LoadScriptFunction, LoadScriptFunction.Request>("LoadScript")
             .CreateAsyncFunction<DrawCardsFunction, DrawCardsFunction.Request>("DrawCards")
             .CreateFunction<CreateCharacterFunction, CreateCharacterFunction.Request>("CreateCharacter")
+            .CreateAsyncFunction<PerformProcedureFunction, PerformProcedureFunction.Request>("PerformProcedure")
             .CreateAsyncFunction<RaiseEventFunction, RaiseEventFunction.Request>("RaiseEvent");
         return builder;
     }
@@ -330,6 +332,99 @@ internal static class LuaGame
         public async ValueTask<LuaValue> HandleAsync(Request request, CancellationToken cancellationToken) =>
             intConverter.ConvertToScript(
                 await gameStateService.DrawCards((Player) request.Player, request.Count, cancellationToken));
+    }
+
+    /// <summary>
+    /// <c>Game.PerformProcedure({ ability, handler, cards, characters, operation, trigger, reason, pay_cost })</c>: performs a Procedure from
+    /// the parameters it is given, for an effect that performs a Procedure differently from the one its card registers (such as Blast DNA
+    /// Digivolution performing a DNA Digivolution with a card from the hand).
+    /// <c>ability</c> is the ability performing it, which the operation receives as <c>self</c>. The rest comes from it: it is the reason
+    /// ability, the controller of its handler performs it and is the target player, and its <c>value</c> is the cost.
+    /// <c>pay_cost</c> (default true) says whether the engine pays that cost or pays nothing at all. If it cannot be paid, nothing runs and
+    /// false is returned. The engine then runs <c>operation</c>, and once it succeeds (its result is above 0, and a result that is not a
+    /// number counts as success) raises <c>trigger</c> with <c>reason</c>. <c>handler</c> is the card the Procedure is for, and a target of the
+    /// event. <c>cards</c> and <c>characters</c> are each nil, a single id or a group, and they are the operation's <c>tgcd</c> and
+    /// <c>tgch</c> (and are on the event too). It returns true if the Procedure succeeded.
+    /// </summary>
+    public sealed class PerformProcedureFunction : IAsyncLuaFunction<PerformProcedureFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaConverter<GameCardId> cardConverter;
+        private readonly ILuaConverter<IReadOnlyList<GameCardId>> cardGroupConverter;
+        private readonly ILuaConverter<GameCharacterId> characterConverter;
+        private readonly ILuaConverter<IReadOnlyList<GameCharacterId>> characterGroupConverter;
+        private readonly IGameStateService gameStateService;
+
+        public record ProcedureTable(
+            [LuaTableField("ability")] AbilityId Ability,
+            [LuaTableField("handler")] GameCardId Handler,
+            [LuaTableField("operation")] OperationFunc Operation,
+            [LuaTableField("trigger", typeof(ILuaConverter<int>))] TriggerEvent Trigger,
+            [LuaTableField("reason", typeof(ILuaConverter<int>))] Reason Reason);
+
+        public record Request(
+            ProcedureTable Table,
+            IReadOnlyList<GameCardId> Cards,
+            IReadOnlyList<GameCharacterId> Characters,
+            bool PayCost);
+
+        public PerformProcedureFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<GameCardId> cardConverter,
+            ILuaConverter<IReadOnlyList<GameCardId>> cardGroupConverter,
+            ILuaConverter<GameCharacterId> characterConverter,
+            ILuaConverter<IReadOnlyList<GameCharacterId>> characterGroupConverter,
+            IGameStateService gameStateService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.cardConverter = cardConverter;
+            this.cardGroupConverter = cardGroupConverter;
+            this.characterConverter = characterConverter;
+            this.characterGroupConverter = characterGroupConverter;
+            this.gameStateService = gameStateService;
+        }
+
+        public Request Decode(LuaFuncArguments args)
+        {
+            if (!Arg(args, 0).TryRead<LuaTable>(out var table))
+            {
+                throw new InvalidLuaDataTypeException<Request>(Arg(args, 0));
+            }
+
+            var payCost = table["pay_cost"];
+            return new Request(
+                argumentsReader.ReadTable<ProcedureTable>(table),
+                ReadTargets(table["cards"], cardConverter, cardGroupConverter),
+                ReadTargets(table["characters"], characterConverter, characterGroupConverter),
+                payCost.Type is LuaValueType.Nil || payCost.Read<bool>());
+        }
+
+        public async ValueTask<LuaValue> HandleAsync(Request request, CancellationToken cancellationToken)
+        {
+            var table = request.Table;
+            return await gameStateService.PerformProcedure(
+                table.Ability,
+                table.Handler,
+                request.Cards,
+                request.Characters,
+                request.PayCost,
+                table.Operation,
+                table.Trigger,
+                table.Reason,
+                cancellationToken);
+        }
+
+        // nil is no targets, a single id is one target, and anything else is a group.
+        private static IReadOnlyList<TId> ReadTargets<TId>(
+            LuaValue value,
+            ILuaConverter<TId> single,
+            ILuaConverter<IReadOnlyList<TId>> group) =>
+            value.Type switch
+            {
+                LuaValueType.Nil => [],
+                LuaValueType.UserData => [single.ConvertToEngine(value)],
+                _ => group.ConvertToEngine(value),
+            };
     }
 
     /// <summary>

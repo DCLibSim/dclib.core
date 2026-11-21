@@ -9,6 +9,8 @@ using Abstractions.Services.GameStateService;
 using Abstractions.Types;
 using AtomicActions.Move;
 using BaseQueryServices.Field;
+using Abstractions.Delegates;
+using GameplayServices.Procedure;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
 using InterruptiveHandler;
@@ -22,6 +24,7 @@ internal sealed class GameStateService : IGameStateService
     private readonly MoveZoneService moveZoneService;
     private readonly IQueryCardService queryCardService;
     private readonly IQueryCharacterService queryCharacterService;
+    private readonly IProcedureActionService procedureActionService;
     private readonly IQueryFieldService queryFieldService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
@@ -32,6 +35,7 @@ internal sealed class GameStateService : IGameStateService
         MoveZoneService moveZoneService,
         IQueryCardService queryCardService,
         IQueryCharacterService queryCharacterService,
+        IProcedureActionService procedureActionService,
         IQueryFieldService queryFieldService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
@@ -41,9 +45,23 @@ internal sealed class GameStateService : IGameStateService
         this.moveZoneService = moveZoneService;
         this.queryCardService = queryCardService;
         this.queryCharacterService = queryCharacterService;
+        this.procedureActionService = procedureActionService;
         this.queryFieldService = queryFieldService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
+
+    public Task<bool> PerformProcedure(
+        AbilityId ability,
+        GameCardId handler,
+        IEnumerable<GameCardId> targetCards,
+        IEnumerable<GameCharacterId> targetCharacters,
+        bool payCost,
+        OperationFunc operation,
+        TriggerEvent trigger,
+        Reason reason,
+        CancellationToken cancellationToken = default) =>
+        procedureActionService.PerformProcedure(
+            ability, handler, targetCards, targetCharacters, payCost, operation, trigger, reason);
 
     public Task<int> DeleteCharacters(IEnumerable<GameCharacterId> characters, Reason reason, CancellationToken cancellationToken = default)
     {

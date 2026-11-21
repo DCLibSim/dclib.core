@@ -12,13 +12,9 @@ DnaDigivolve.Requirements = function(spec)
 end
 
 --What every DNA Digivolution does once the new Digimon holds its cards: it draws one card, as a normal Digivolution does.
---A Procedure's DNA Digivolution has the engine raise Digivolved afterwards. An effect that performs a DNA Digivolution (Blast DNA
---Digivolution) has no Procedure to do that, so it passes raiseDigivolved to raise it here.
-DnaDigivolve.Finish = function(player, merged, raiseDigivolved)
+--The engine raises Digivolved afterwards, both for the DNA Digivolution Procedure and for Game.PerformProcedure.
+DnaDigivolve.Finish = function(player, merged)
     Game.DrawCards(player, 1)
-    if raiseDigivolved then
-        Game.RaiseEvent(TRIGGER_DIGIVOLVED, REASON_DNA_DIGIVOLVE, nil, merged, player, nil, player)
-    end
 end
 
 --Performs the DNA Digivolution itself, whatever the materials are. materials is the two DNA materials in requirement order (the first
