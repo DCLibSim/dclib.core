@@ -9,7 +9,6 @@ using Abstractions.Services.GameStateService;
 using Abstractions.Types;
 using AtomicActions.Move;
 using BaseQueryServices.Field;
-using Abstractions.Delegates;
 using GameplayServices.Procedure;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
