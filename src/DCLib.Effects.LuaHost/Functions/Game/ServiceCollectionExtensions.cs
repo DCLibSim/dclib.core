@@ -23,6 +23,8 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<LuaGame.PerformProcedureFunction>();
         services.AddScoped<LuaGame.DnaDigivolveFunction>();
         services.AddScoped<LuaGame.RaiseEventFunction>();
+        services.AddScoped<LuaGame.RegisterFlagFunction>();
+        services.AddScoped<LuaGame.GetFlagFunction>();
         return services;
     }
 }

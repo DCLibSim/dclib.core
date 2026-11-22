@@ -15,6 +15,8 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<LuaCharacter.GetDpFunction>();
         services.AddScoped<LuaCharacter.DigivolveFunction>();
         services.AddScoped<LuaCharacter.MergeFunction>();
+        services.AddScoped<LuaCharacter.RegisterFlagFunction>();
+        services.AddScoped<LuaCharacter.GetFlagFunction>();
         return services;
     }
 }

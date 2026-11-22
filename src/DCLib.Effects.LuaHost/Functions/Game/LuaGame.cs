@@ -1,7 +1,6 @@
 namespace DCLib.Effects.LuaHost.Functions.Game;
 
 using Core.Rules.Abstractions.Services.AbilityService.Models;
-using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.CharacterService;
@@ -11,6 +10,7 @@ using DCLib.Effects.LuaHost.Builder;
 using DCLib.Effects.LuaHost.Converters.ParameterConverters;
 using DCLib.Effects.LuaHost.Converters.TypeConverters;
 using Exceptions;
+using Flags;
 using NuLua;
 
 /// <summary>
@@ -70,6 +70,8 @@ internal static class LuaGame
             .CreateFunction<GetAbilitiesForHandlerWithTimingFunction, GetAbilitiesForHandlerWithTimingFunction.Request>("GetAbilitiesForHandlerWithTiming")
             .CreateFunction<IsExistingMatchingCharacterFunction, IsExistingMatchingCharacterFunction.Request>("IsExistingMatchingCharacter")
             .CreateFunction<PreventDeletionFunction, PreventDeletionFunction.Request>("PreventDeletion")
+            .CreateFunction<RegisterFlagFunction, RegisterFlagRequest>("RegisterFlag")
+            .CreateFunction<GetFlagFunction, GetFlagRequest>("GetFlag")
             .CreateAsyncFunction<SelectMatchingCharacterFunction, SelectMatchingCharacterFunction.Request>("SelectMatchingCharacter")
             .CreateAsyncFunction<SelectMatchingCardFunction, SelectMatchingCardFunction.Request>("SelectMatchingCard")
             .CreateAsyncFunction<DeleteFunction, DeleteFunction.Request>("Delete")
@@ -919,5 +921,41 @@ internal static class LuaGame
                 LuaValueType.UserData => [single.ConvertToEngine(value)],
                 _ => group.ConvertToEngine(value),
             };
+    }
+
+    /// <summary>
+    /// <c>Game.RegisterFlag(player, group [, reset])</c>: registers a flag on a player (0 is the player who started the game, 1 their opponent),
+    /// for state that belongs to the player rather than to a card, such as "a Digimon was deleted this turn". <c>group</c> is the script's own flag id
+    /// (a whole number, not negative). The optional <c>reset</c> is the event that clears the flag (for example <c>RESET_END_OF_TURN</c>);
+    /// without it the flag is never reset. Registering the same flag again adds one to its count. Read it with <c>Game.GetFlag(player, group)</c>.
+    /// </summary>
+    public sealed class RegisterFlagFunction : RegisterFlagFunctionBase
+    {
+        private readonly ILuaConverter<int> playerConverter;
+
+        public RegisterFlagFunction(ILuaConverter<int> intConverter, IAbilityService abilityService)
+            : base(intConverter, abilityService)
+        {
+            playerConverter = intConverter;
+        }
+
+        protected override AbilityHandler ReadHandler(LuaValue source) => (Player) playerConverter.ConvertToEngine(source);
+    }
+
+    /// <summary>
+    /// <c>Game.GetFlag(player, group)</c>: how many times the flag has been registered on the player without being reset. 0 means it is not set.
+    /// 0 is truthy in Lua, so test it with <c>Game.GetFlag(player, group) &gt; 0</c>.
+    /// </summary>
+    public sealed class GetFlagFunction : GetFlagFunctionBase
+    {
+        private readonly ILuaConverter<int> playerConverter;
+
+        public GetFlagFunction(ILuaConverter<int> intConverter, IAbilityService abilityService)
+            : base(intConverter, abilityService)
+        {
+            playerConverter = intConverter;
+        }
+
+        protected override AbilityHandler ReadHandler(LuaValue source) => (Player) playerConverter.ConvertToEngine(source);
     }
 }

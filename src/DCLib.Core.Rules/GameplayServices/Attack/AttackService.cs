@@ -442,7 +442,15 @@ internal sealed class AttackService
 
     public async Task ProceedByCheckingSecurityAttack(GameCharacter? attacker, Player attackingPlayer, Player defendingPlayer)
     {
-        var securityAttack = attacker is not null ? queryCharacterService.GetSecurityAttack(attacker) : 0;
+        // An attacker that has left the Battle Area (for example deleted by the [Security] effect it just revealed) can no longer check security,
+        // so the attack ends. Going back to reveal another security is not possible anyway: an attack never moves back to an earlier step.
+        if (attacker is null || !queryCharacterService.IsLocation(attacker, Location.BattleArea))
+        {
+            await ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
+            return;
+        }
+
+        var securityAttack = queryCharacterService.GetSecurityAttack(attacker);
         var securityCheckCount = gameStateRepository.GetAttackState()?.SecurityCheckCount
             ?? throw new InvalidGameStateException("Attack state is not set up.");
 
