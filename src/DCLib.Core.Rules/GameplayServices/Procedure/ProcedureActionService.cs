@@ -100,12 +100,17 @@ internal sealed class ProcedureActionService : IProcedureActionService
         };
         
         var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(eventProperties, cancellationToken);
+        if (interruptResult.CancelAction)
+        {
+            // The entire procedure was cancelled, abort performing the procedure.
+            return false;
+        }
+        
         var filteredEventProperties = eventProperties with
         {
             TargetCards = targetCards.Except(interruptResult.CancelledOnCards),
             TargetCharacters = targetCharacters.Except(interruptResult.CancelledOnCharacters),
         };
-
         if ((handler.IsCard && interruptResult.CancelledOnCards.Contains(handler.AsCard))
             || (handler.IsCharacter && interruptResult.CancelledOnCharacters.Contains(handler.AsCharacter)))
         {

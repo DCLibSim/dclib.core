@@ -16,7 +16,7 @@ internal partial class MoveZoneService
     /// <param name="toField">The player whose field to create the character on.</param>
     /// <param name="location">The location to create the character.</param>
     /// <returns>The character that was created from the card.</returns>
-    public GameCharacter? CreateCharacter(GameCard gameCard, Player toField, Location location)
+    public GameCharacter CreateCharacter(GameCard gameCard, Player toField, Location location)
     {
         var character = gameCharacterRepository.Create(gameCard.GlobalId);
         gameFieldRepository.AddCharacter(toField, character.CharacterIdentifier, location);
