@@ -20,7 +20,8 @@ internal partial class AbilityRepository
                ?? immediateAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
                ?? procedureAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
                ?? securityAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
-               ?? counterAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId);
+               ?? counterAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
+               ?? eventHooks.FirstOrDefault(a => a.AbilityIdentifier == abilityId);
     }
 
     public IEnumerable<RegisteredAbility> GetContinuousAbilities() => continuousAbilities;

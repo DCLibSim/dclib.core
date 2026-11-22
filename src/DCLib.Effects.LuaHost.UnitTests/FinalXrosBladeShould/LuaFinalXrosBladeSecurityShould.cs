@@ -59,23 +59,37 @@ public class LuaFinalXrosBladeSecurityShould
 
         var characterService = setup.ServiceProvider.GetRequiredService<ICharacterService>();
 
+        // Every prompt the players are given, in order, so a game that stops or loops can be read from the failure message.
+        var trace = new List<string>();
         setup.MockGameMessageService
             .ChooseAbility(
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<AbilityId>>(),
                 cancellable: Arg.Any<bool>(),
                 cancellationToken: Arg.Any<CancellationToken>())
-            .Returns(callInfo => Task.FromResult<AbilityId?>(callInfo.ArgAt<IEnumerable<AbilityId>>(1).First()));
+            .Returns(callInfo =>
+            {
+                trace.Add($"ChooseAbility({callInfo.ArgAt<Player>(0)})");
+                return Task.FromResult<AbilityId?>(callInfo.ArgAt<IEnumerable<AbilityId>>(1).First());
+            });
         setup.MockGameMessageService
             .ChooseYesNo(Arg.Any<Player>(), Arg.Any<int>())
-            .Returns(Task.FromResult(true));
+            .Returns(callInfo =>
+            {
+                trace.Add($"ChooseYesNo({callInfo.ArgAt<Player>(0)})");
+                return Task.FromResult(true);
+            });
         setup.MockGameMessageService
             .ChooseCharacter(
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<GameCharacterId>>(),
                 Arg.Any<bool>(),
                 Arg.Any<CancellationToken>())
-            .Returns(callInfo => Task.FromResult<GameCharacterId?>(callInfo.ArgAt<IEnumerable<GameCharacterId>>(1).First()));
+            .Returns(callInfo =>
+            {
+                trace.Add($"ChooseCharacter({callInfo.ArgAt<Player>(0)})");
+                return Task.FromResult<GameCharacterId?>(callInfo.ArgAt<IEnumerable<GameCharacterId>>(1).First());
+            });
 
         // Attack the opponent's security once, then pass at the first open game state after the attack. A deleted character is kept in limbo
         // until the next open game state, so the attacker's location is read there.
@@ -89,6 +103,7 @@ public class LuaFinalXrosBladeSecurityShould
             .Returns(callInfo =>
             {
                 var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1).ToList();
+                trace.Add($"ChooseOpenGameStateAction({callInfo.ArgAt<Player>(0)})");
                 if (!attackDeclared)
                 {
                     var attack = actions.OfType<AttackAction>()
@@ -107,15 +122,19 @@ public class LuaFinalXrosBladeSecurityShould
                 return actions.OfType<PassTurnAction>().First();
             });
 
-        for (var i = 0; i < 50 && attackerOnFieldAfterAttack is null; i++)
+        var handled = 0;
+        for (; handled < 200 && attackerOnFieldAfterAttack is null; handled++)
         {
             await puzzleHandler.HandleAsync();
         }
 
-        Assert.True(attackDeclared, "The attacker should have attacked the opponent's security.");
-        Assert.NotNull(attackerOnFieldAfterAttack);
+        var prompts = string.Join(", ", trace);
+        Assert.True(attackDeclared, $"The attacker should have attacked the opponent's security. Prompts: {prompts}");
+        Assert.True(
+            attackerOnFieldAfterAttack is not null,
+            $"The game never returned to an open game state after the attack ({handled} steps handled). Prompts: {prompts}");
         Assert.False(
             attackerOnFieldAfterAttack,
-            "Final Xros Blade's [Security] effect should have deleted the attacker when it was revealed.");
+            $"Final Xros Blade's [Security] effect should have deleted the attacker when it was revealed. Prompts: {prompts}");
     }
 }
