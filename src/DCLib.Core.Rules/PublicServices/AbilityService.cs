@@ -131,11 +131,11 @@ internal sealed class AbilityService : IAbilityService
 
     public void SetValue(AbilityId abilityId, ValueFunc func) => abilityRepository.SetValue(abilityId, func);
 
-    public int GetEffectFlag(AbilityHandler handler, uint group) =>
+    public int GetFlag(AbilityHandler handler, uint group) =>
         effectFlagRepository.GetEffectFlag(new HandlerEffectGroup(handler, group));
 
     // A countdown of 0 resets the flag the first time the event occurs. The flag repository treats a positive countdown as events to skip first.
-    public void RegisterEffectFlag(AbilityHandler handler, uint group, ResetEvent resetEvent = ResetEvent.None) =>
+    public void RegisterFlag(AbilityHandler handler, uint group, ResetEvent resetEvent = ResetEvent.None) =>
         effectFlagRepository.RegisterEffectFlag(
             new HandlerEffectGroup(handler, group),
             resetEvent == ResetEvent.None ? null : new ResetInformation(resetEvent, 0));

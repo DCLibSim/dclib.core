@@ -13,8 +13,6 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<LuaGame.GetAbilitiesForHandlerWithTimingFunction>();
         services.AddScoped<LuaGame.IsExistingMatchingCharacterFunction>();
         services.AddScoped<LuaGame.PreventDeletionFunction>();
-        services.AddScoped<LuaGame.RegisterFlagFunction>();
-        services.AddScoped<LuaGame.GetFlagFunction>();
         services.AddScoped<LuaGame.SelectMatchingCharacterFunction>();
         services.AddScoped<LuaGame.SelectMatchingCardFunction>();
         services.AddScoped<LuaGame.DeleteFunction>();
@@ -25,6 +23,8 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<LuaGame.PerformProcedureFunction>();
         services.AddScoped<LuaGame.DnaDigivolveFunction>();
         services.AddScoped<LuaGame.RaiseEventFunction>();
+        services.AddScoped<LuaGame.RegisterFlagFunction>();
+        services.AddScoped<LuaGame.GetFlagFunction>();
         return services;
     }
 }

@@ -16,23 +16,31 @@ using Xunit;
 /// The Event Hook ability type, driven from a Lua card script (EH-001) that registers a flag when a Digimon is deleted.
 /// </summary>
 /// <remarks>
-/// Developer requirement (agreed 2026-11-22): an Event Hook is mandatory and takes no player input. EH-001's hook listens to the Delete trigger with
-/// the Field modifier, so it hears every deletion, and registers the flag "a Digimon was deleted this turn" on its controller until the end of the turn
-/// (<c>Game.RegisterFlag(player, 1, RESET_END_OF_TURN)</c>).
+/// Developer requirement (agreed 2026-11-22): an Event Hook is mandatory and takes no player input, and only registers flags. A flag is registered on a
+/// card or a character (<c>card:RegisterFlag(group, reset)</c>, <c>character:RegisterFlag(group, reset)</c>) or on a player
+/// (<c>Game.RegisterFlag(player, group, reset)</c>), and read back from the same handler with <c>GetFlag</c>.
+/// EH-001 has an Event Hook on the Delete trigger with the Field modifier, so it hears every deletion, and registers one flag on the player, one on its
+/// card and one on its character until the end of the turn. It also has a Manual ability whose condition is all three flags, read through the Lua
+/// <c>GetFlag</c> functions.
 /// Scenario: the turn player controls EH-001 and a red Digimon, and uses the Option Final Xros Blade (BT12-100) to delete the opponent's Digimon.
-/// Expected: the flag is not set before the Option is used, and has been registered once by the next open game state, when the deletion has
-/// fully resolved. The hook must not prompt anyone: the only prompts are the ones Final Xros Blade itself makes.
-/// Not tested here: that the flag is cleared at the end of the turn. That is covered where the flag API is, in the Core <c>EffectFlagsShould</c>.
-/// ASSUMED (not run): that Delete raises <see cref="TriggerEvent.Delete"/> once for one deletion, with the deleted characters as its targets.
+/// Expected: before the Option is used the Manual ability is not offered and no flag is set. At the next open game state, when the deletion has
+/// fully resolved, the Manual ability is offered and each flag has been registered once (read from the engine on the player, the card and the
+/// character). The hook must not prompt anyone: the only prompts are the ones Final Xros Blade itself makes.
+/// Not tested here: that the flags are cleared at the end of the turn. That is covered where the flag API is, in the Core <c>EffectFlagsShould</c>.
+/// ASSUMED (not run): that Delete raises <see cref="TriggerEvent.Deleted"/> once for one deletion, with the deleted characters as its targets;
+/// that <c>self:GetHandler()</c> is the character for an ability with the Character modifier (as BT9-044 relies on); and that a Manual ability's
+/// condition decides whether it is offered (as the Lua timings tests rely on).
 /// </remarks>
 public class LuaEventHookFlagShould
 {
     private const string WatcherNumber = "EH-001";
     private const string FinalXrosBladeNumber = "BT12-100";
-    private const uint DeletedFlagGroup = 1;
+    private const uint PlayerFlagGroup = 1;
+    private const uint CardFlagGroup = 2;
+    private const uint CharacterFlagGroup = 3;
 
     [Fact]
-    public async Task DigimonIsDeleted_EventHookRegistersTheFlagOnItsController()
+    public async Task DigimonIsDeleted_EventHookRegistersFlagsOnPlayerCardAndCharacter()
     {
         var initialiseScript = await EmbeddedScripts.ReadAsync("Initialise.lua");
         var watcherScript = await EmbeddedScripts.ReadAsync(WatcherNumber + ".lua");
@@ -48,7 +56,7 @@ public class LuaEventHookFlagShould
             turnPlayer,
             new Card { SetId = WatcherNumber, CardType = CardTypes.Digimon, Colour = Colour.Red, Level = 3, CardName = 140, PlayCost = 3, DP = 3000 },
             Location.BattleArea | Location.TopCard);
-        puzzleHandler.CreateCharacterOnField(turnPlayer, watcherCardId, Location.BattleArea);
+        var watcherCharacterId = puzzleHandler.CreateCharacterOnField(turnPlayer, watcherCardId, Location.BattleArea);
 
         // Final Xros Blade needs a red Digimon to be used. Shoutmon is only here for that, and for its own [Main] prompt.
         var shoutmonCardId = puzzleHandler.AddCardToLocation(
@@ -81,8 +89,9 @@ public class LuaEventHookFlagShould
         var abilityService = setup.ServiceProvider.GetRequiredService<IAbilityService>();
         var characterService = setup.ServiceProvider.GetRequiredService<ICharacterService>();
 
-        // What the game looked like at each open game state: the flag, and whether the victim was still on the field.
-        var openStates = new List<(int Flag, bool VictimOnField)>();
+        // What the game looked like at each open game state: whether the Manual ability was offered, the three flags, and whether the victim was still on
+        // the field.
+        var openStates = new List<(bool ManualOffered, int[] Flags, bool VictimOnField)>();
         var optionUsed = false;
         setup.MockGameMessageService
             .ChooseOpenGameStateAction(
@@ -91,11 +100,17 @@ public class LuaEventHookFlagShould
                 Arg.Any<CancellationToken>())
             .Returns(callInfo =>
             {
+                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1).ToList();
+                var manual = actions.OfType<ManualAbilityAction>().FirstOrDefault();
                 openStates.Add((
-                    abilityService.GetEffectFlag(turnPlayer, DeletedFlagGroup),
+                    manual is not null,
+                    [
+                        abilityService.GetFlag(turnPlayer, PlayerFlagGroup),
+                        abilityService.GetFlag(watcherCardId, CardFlagGroup),
+                        abilityService.GetFlag(watcherCharacterId, CharacterFlagGroup),
+                    ],
                     characterService.IsLocation(victimCharacterId, Location.BattleArea)));
 
-                var actions = callInfo.ArgAt<IEnumerable<IGameStateAction>>(1).ToList();
                 var use = optionUsed ? null : actions.OfType<ProcedureCardAction>().FirstOrDefault();
                 if (use is null)
                 {
@@ -138,13 +153,14 @@ public class LuaEventHookFlagShould
         Assert.True(openStates.Count >= 2, "The game should have returned to an open state after the Option resolved.");
 
         var before = openStates[0];
-        Assert.Equal(0, before.Flag);
+        Assert.Equal([0, 0, 0], before.Flags);
+        Assert.False(before.ManualOffered, "The Manual ability needs the flags, so it should not be offered before a Digimon is deleted.");
         Assert.True(before.VictimOnField, "The victim should be on the field before the Option is used.");
 
         var after = openStates[1];
         Assert.False(after.VictimOnField, "Final Xros Blade should have deleted the opponent's Digimon.");
-        Assert.Equal(1, after.Flag);
-        Assert.Equal(0, abilityService.GetEffectFlag(opponent, DeletedFlagGroup));
+        Assert.Equal([1, 1, 1], after.Flags);
+        Assert.True(after.ManualOffered, "The Event Hook registered the flags, which makes the Manual ability available.");
         Assert.Equal(0, yesNoPrompts);
     }
 }
