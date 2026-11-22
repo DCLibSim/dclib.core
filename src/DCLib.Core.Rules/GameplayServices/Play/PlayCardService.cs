@@ -3,6 +3,7 @@ namespace DCLib.Core.Rules.GameplayServices.Play;
 using System;
 using AbilityActivationService.Activate;
 using Abstractions.Exceptions;
+using DCLib.Core.Rules.AbilityStateServices.AbilityStep;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
@@ -20,6 +21,7 @@ using InterruptiveHandler;
 internal sealed class PlayCardService
 {
     private readonly IAbilityActivateService abilityActivateService;
+    private readonly IAbilityStepService abilityStepService;
     private readonly IInterruptiveHandler interruptiveHandler;
     private readonly IQueryAbilityService queryAbilityService;
     private readonly IMemoryService memoryService;
@@ -30,6 +32,7 @@ internal sealed class PlayCardService
 
     public PlayCardService(
         IAbilityActivateService abilityActivateService,
+        IAbilityStepService abilityStepService,
         IInterruptiveHandler interruptiveHandler,
         IQueryAbilityService queryAbilityService,
         IMemoryService memoryService,
@@ -39,6 +42,7 @@ internal sealed class PlayCardService
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.abilityActivateService = abilityActivateService;
+        this.abilityStepService = abilityStepService;
         this.interruptiveHandler = interruptiveHandler;
         this.queryAbilityService = queryAbilityService;
         this.memoryService = memoryService;
@@ -46,6 +50,29 @@ internal sealed class PlayCardService
         this.queryCardService = queryCardService;
         this.queryCharacterService = queryCharacterService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
+    }
+
+    /// <summary>
+    /// Records cards to be played later as part of a merged step execution, instead of playing them now.
+    /// Nothing is validated, paid or triggered by recording.
+    /// </summary>
+    /// <param name="gameCards">The cards to play when the steps are executed.</param>
+    /// <param name="playToField">The player whose field the cards are played to.</param>
+    /// <param name="location">The location to create the characters in, or the default if <c>null</c>.</param>
+    /// <param name="overrideMemoryCost">If given, this total memory cost replaces the cards' play cost.</param>
+    /// <exception cref="InvalidGameOperationException">No ability is currently activating to own the step.</exception>
+    public void AddPlayStep(
+        IEnumerable<GameCard> gameCards,
+        Player playToField,
+        Location? location = null,
+        int? overrideMemoryCost = null)
+    {
+        var owner = abilityActivateService.GetCurrentlyActivatingAbility()
+            ?? throw new InvalidGameOperationException("A play step can only be recorded while an ability is activating.");
+
+        abilityStepService.AddStep(
+            owner.AbilityIdentifier,
+            AbilityStep.ForPlay(gameCards.Select(c => c.GlobalId), playToField, location, overrideMemoryCost));
     }
 
     public async Task<int> PlayCards(IEnumerable<GameCard> gameCards,
@@ -56,8 +83,9 @@ internal sealed class PlayCardService
     {
         var successfulPlays = 0;
         var targets = new List<GameCharacterId>();
-        var playableCards = gameCards.Where(queryCardService.CardIsPlayable);
-        if (!playableCards.Any())
+        // Materialised: creating the limbo characters below must not change which cards count as playable.
+        var playableCards = gameCards.Where(queryCardService.CardIsPlayable).ToList();
+        if (playableCards.Count == 0)
         {
             return 0;
         }
@@ -109,11 +137,16 @@ internal sealed class PlayCardService
         filteredAssociatedCharacters = filteredAssociatedCharacters
             .Where(c => filteredTargetCards.Contains(c.Key) && filteredTargetCharacters.Contains(c.Value.CharacterIdentifier))
             .ToDictionary();
-        filteredEventProperties = eventProperties with
+        filteredEventProperties = filteredEventProperties with
         {
             TargetCards = filteredAssociatedCharacters.Keys,
             TargetCharacters = filteredAssociatedCharacters.Values.Select(c => c.CharacterIdentifier),
         };
+        if (filteredAssociatedCharacters.Count == 0)
+        {
+            // Every card was cancelled by the interrupts, so there is nothing left to pay for or play.
+            return 0;
+        }
 
         // Gets the total play cost to play for all cards.
         var memoryCost = overrideMemoryCost ?? filteredTargetCards
