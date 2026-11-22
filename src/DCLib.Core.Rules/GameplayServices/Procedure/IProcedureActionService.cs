@@ -28,6 +28,20 @@ internal interface IProcedureActionService
         IEnumerable<GameCharacterId> targetCharacters,
         int? overrideCost = null,
         CancellationToken cancellationToken = default);
+    
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="ability">The procedure ability to perform.</param>
+    /// <param name="targetCards">The cards the procedure ability will target.</param>
+    /// <param name="targetCharacters">The characters the procedure ability will target.</param>
+    /// <param name="cancellationToken">A cancellation token to observe.</param>
+    /// <returns></returns>
+    public Task<bool> PerformProcedureStep(
+        RegisteredAbility ability,
+        IEnumerable<GameCardId> targetCards,
+        IEnumerable<GameCharacterId> targetCharacters,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Finds the procedure of a card for a trigger event and reason, has the performing player choose if more than one is valid,

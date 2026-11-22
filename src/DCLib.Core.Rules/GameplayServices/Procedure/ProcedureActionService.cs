@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.GameplayServices.Procedure;
 
 using AbilityActivationService.Activate;
+using AbilityStateServices.AbilityStep;
 using Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.AbilityStateServices.Procedures;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
@@ -16,16 +17,18 @@ using InterruptiveHandler;
 internal sealed class ProcedureActionService : IProcedureActionService
 {
     private readonly IAbilityActivateService abilityActivateService;
+    private readonly IAbilityStepService abilityStepService;
     private readonly IGameMessageService gameMessageService;
-    private IGameStateRepository gameStateRepository;
+    private readonly IGameStateRepository gameStateRepository;
     private readonly IInterruptiveHandler interruptiveHandler;
-    private IMemoryService memoryService;
-    private IQueryAbilityService queryAbilityService;
+    private readonly IMemoryService memoryService;
+    private readonly IQueryAbilityService queryAbilityService;
     private readonly IProcedureService procedureService;
-    private ITriggeredAbilityStackService triggeredAbilityStackService;
+    private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public ProcedureActionService(
         IAbilityActivateService abilityActivateService,
+        IAbilityStepService abilityStepService,
         IGameMessageService gameMessageService,
         IGameStateRepository gameStateRepository,
         IInterruptiveHandler interruptiveHandler,
@@ -35,6 +38,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.abilityActivateService = abilityActivateService;
+        this.abilityStepService = abilityStepService;
         this.gameMessageService = gameMessageService;
         this.gameStateRepository = gameStateRepository;
         this.interruptiveHandler = interruptiveHandler;
@@ -68,13 +72,12 @@ internal sealed class ProcedureActionService : IProcedureActionService
         
         // Set up event properties.
         // Setting up event reason properties.
-        var reasonAbility = abilityActivateService.GetCurrentlyActivatingAbility();
-        var reasonPlayer = reasonAbility is not null ? (Player?) queryAbilityService.GetHandlerPlayer(reasonAbility) : null;
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
         var additionalReasons = reasonAbility?.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Rule) switch
         {
-            true => Reason.Rule,
-            false => Reason.Effect,
-            null => Reason.None
+            true => Reason.Rule | reason,
+            false => Reason.Effect | reason,
+            null => reason
         };
         
         // Get the handler and the player.
@@ -146,6 +149,16 @@ internal sealed class ProcedureActionService : IProcedureActionService
         return true;
     }
 
+    public async Task<bool> PerformProcedureStep(
+        RegisteredAbility ability,
+        IEnumerable<GameCardId> targetCards,
+        IEnumerable<GameCharacterId> targetCharacters,
+        CancellationToken cancellationToken = default)
+    {
+        var activatingAbility = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        abilityStepService.AddStep();
+    }
+
     public async Task<bool> SelectAndPerformProcedure(Player performingPlayer,
         GameCardId handler,
         TriggerEvent procedureType,
@@ -156,11 +169,12 @@ internal sealed class ProcedureActionService : IProcedureActionService
         int? overrideCost = null,
         CancellationToken cancellationToken = default)
     {
+        var (ability, _, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
         var eventProperties = new EventProperties
         {
             // Trigger Event and Reason should generally not be checked against for Procedure conditions, but we are passing them anyways for extra information.
             TriggerEvent = procedureType,
-            EventReason = procedureReasonType,
+            EventReason = procedureReasonType | reason,
             // Define the target(s)
             TargetCards = targetCards,
             TargetCharacters = targetCharacters,
@@ -168,7 +182,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
             // the owner of the procedure.
             ReasonPlayer = performingPlayer,
             TargetPlayer = performingPlayer,
-            ReasonAbility = abilityActivateService.GetCurrentlyActivatingAbility()?.AbilityIdentifier,
+            ReasonAbility = ability?.AbilityIdentifier,
         };
 
         var availableProcedures = procedureService.GetProceduresOnExistingTargets(handler,
