@@ -5,7 +5,6 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.GameStateService;
-using DCLib.Core.Rules.Abstractions.Services.GameStateService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.DerivedQueryServices.Characters;
 using DCLib.Core.Rules.Repositories.GameStateRepository;

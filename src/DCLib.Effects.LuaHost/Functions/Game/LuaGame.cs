@@ -1,7 +1,6 @@
 namespace DCLib.Effects.LuaHost.Functions.Game;
 
 using Core.Rules.Abstractions.Services.AbilityService.Models;
-using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.CharacterService;
