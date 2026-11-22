@@ -109,7 +109,7 @@ public class LuaEventHookFlagShould
                         abilityService.GetFlag(watcherCardId, CardFlagGroup),
                         abilityService.GetFlag(watcherCharacterId, CharacterFlagGroup),
                     ],
-                    characterService.IsLocation(victimCharacterId, Location.BattleArea)));
+                    OnField(characterService, victimCharacterId)));
 
                 var use = optionUsed ? null : actions.OfType<ProcedureCardAction>().FirstOrDefault();
                 if (use is null)
@@ -162,5 +162,18 @@ public class LuaEventHookFlagShould
         Assert.Equal([1, 1, 1], after.Flags);
         Assert.True(after.ManualOffered, "The Event Hook registered the flags, which makes the Manual ability available.");
         Assert.Equal(0, yesNoPrompts);
+    }
+
+    // A deleted character is removed entirely by the next open game state, and asking where it is then throws, so a character that is gone is not on the field.
+    private static bool OnField(ICharacterService characterService, GameCharacterId characterId)
+    {
+        try
+        {
+            return characterService.IsLocation(characterId, Location.BattleArea);
+        }
+        catch (NullReferenceException)
+        {
+            return false;
+        }
     }
 }

@@ -116,7 +116,7 @@ public class LuaFinalXrosBladeSecurityShould
                 }
                 else
                 {
-                    attackerOnFieldAfterAttack ??= characterService.IsLocation(attackerCharacterId, Location.BattleArea);
+                    attackerOnFieldAfterAttack ??= OnField(characterService, attackerCharacterId);
                 }
 
                 return actions.OfType<PassTurnAction>().First();
@@ -136,5 +136,18 @@ public class LuaFinalXrosBladeSecurityShould
         Assert.False(
             attackerOnFieldAfterAttack,
             $"Final Xros Blade's [Security] effect should have deleted the attacker when it was revealed. Prompts: {prompts}");
+    }
+
+    // A deleted character is removed entirely by the next open game state, and asking where it is then throws, so a character that is gone is not on the field.
+    private static bool OnField(ICharacterService characterService, GameCharacterId characterId)
+    {
+        try
+        {
+            return characterService.IsLocation(characterId, Location.BattleArea);
+        }
+        catch (NullReferenceException)
+        {
+            return false;
+        }
     }
 }
