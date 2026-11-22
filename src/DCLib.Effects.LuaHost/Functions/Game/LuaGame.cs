@@ -70,6 +70,8 @@ internal static class LuaGame
             .CreateFunction<GetAbilitiesForHandlerWithTimingFunction, GetAbilitiesForHandlerWithTimingFunction.Request>("GetAbilitiesForHandlerWithTiming")
             .CreateFunction<IsExistingMatchingCharacterFunction, IsExistingMatchingCharacterFunction.Request>("IsExistingMatchingCharacter")
             .CreateFunction<PreventDeletionFunction, PreventDeletionFunction.Request>("PreventDeletion")
+            .CreateFunction<RegisterFlagFunction, RegisterFlagFunction.Request>("RegisterFlag")
+            .CreateFunction<GetFlagFunction, GetFlagFunction.Request>("GetFlag")
             .CreateAsyncFunction<SelectMatchingCharacterFunction, SelectMatchingCharacterFunction.Request>("SelectMatchingCharacter")
             .CreateAsyncFunction<SelectMatchingCardFunction, SelectMatchingCardFunction.Request>("SelectMatchingCard")
             .CreateAsyncFunction<DeleteFunction, DeleteFunction.Request>("Delete")
@@ -271,6 +273,86 @@ internal static class LuaGame
         public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
 
         public LuaValue Handle(Request request) => gameStateService.PreventDeletion(request.Character);
+    }
+
+    /// <summary>
+    /// <c>Game.RegisterFlag(handler, group [, reset])</c>: registers an effect flag, the state an Event Hook records for other abilities to read.
+    /// <c>handler</c> is a card, a character or a player number, and <c>group</c> is the script's own flag id (a whole number, not negative).
+    /// The optional <c>reset</c> is the event that clears the flag (for example <c>RESET_END_OF_TURN</c>); without it the flag is never reset.
+    /// Registering the same flag again adds one to its count. A card, a character and a player are different handlers: read the flag with
+    /// <c>Game.GetFlag</c> on the same one. It returns nothing.
+    /// </summary>
+    public sealed class RegisterFlagFunction : ILuaFunction<RegisterFlagFunction.Request>
+    {
+        private readonly ILuaConverter<AbilityHandler> handlerConverter;
+        private readonly ILuaConverter<int> intConverter;
+        private readonly IAbilityService abilityService;
+
+        public record Request(AbilityHandler Handler, uint Group, ResetEvent Reset);
+
+        public RegisterFlagFunction(
+            ILuaConverter<AbilityHandler> handlerConverter,
+            ILuaConverter<int> intConverter,
+            IAbilityService abilityService)
+        {
+            this.handlerConverter = handlerConverter;
+            this.intConverter = intConverter;
+            this.abilityService = abilityService;
+        }
+
+        // The reset is optional, so the arguments are read by hand: LuaFuncArgumentsReader needs every argument to be present.
+        public Request Decode(LuaFuncArguments args)
+        {
+            var reset = Arg(args, 2);
+            return new Request(
+                handlerConverter.ConvertToEngine(Arg(args, 0)),
+                ReadGroup(intConverter, Arg(args, 1)),
+                reset.Type is LuaValueType.Nil ? ResetEvent.None : (ResetEvent) intConverter.ConvertToEngine(reset));
+        }
+
+        public LuaValue Handle(Request request)
+        {
+            abilityService.RegisterEffectFlag(request.Handler, request.Group, request.Reset);
+            return LuaValue.Nil;
+        }
+    }
+
+    /// <summary>
+    /// <c>Game.GetFlag(handler, group)</c>: how many times the effect flag has been registered on the handler (a card, a character or a
+    /// player number) without being reset. 0 means it is not set. 0 is truthy in Lua, so test it with <c>Game.GetFlag(...) &gt; 0</c>.
+    /// </summary>
+    public sealed class GetFlagFunction : ILuaFunction<GetFlagFunction.Request>
+    {
+        private readonly ILuaConverter<AbilityHandler> handlerConverter;
+        private readonly ILuaConverter<int> intConverter;
+        private readonly IAbilityService abilityService;
+
+        public record Request(AbilityHandler Handler, uint Group);
+
+        public GetFlagFunction(
+            ILuaConverter<AbilityHandler> handlerConverter,
+            ILuaConverter<int> intConverter,
+            IAbilityService abilityService)
+        {
+            this.handlerConverter = handlerConverter;
+            this.intConverter = intConverter;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) =>
+            new(handlerConverter.ConvertToEngine(Arg(args, 0)), ReadGroup(intConverter, Arg(args, 1)));
+
+        public LuaValue Handle(Request request) =>
+            intConverter.ConvertToScript(abilityService.GetEffectFlag(request.Handler, request.Group));
+    }
+
+    // A flag group is a whole number that is not negative.
+    private static uint ReadGroup(ILuaConverter<int> intConverter, LuaValue source)
+    {
+        var group = intConverter.ConvertToEngine(source);
+        return group >= 0
+            ? (uint) group
+            : throw new InvalidLuaDataTypeException<uint>($"A flag group must not be negative, but it was {group}.");
     }
 
     /// <summary>
