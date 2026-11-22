@@ -90,10 +90,11 @@ internal sealed class PlayCardService
             return 0;
         }
 
-        // Create characters in the limbo zone, so we can add digivolution cards to the character.
-        // Create as Removed character so they are automatically cleaned up.
+        // Create characters in the playing zone, so we can add digivolution cards to the character.
+        // The cards themselves do not move until the character enters the field, so any play that does not go ahead
+        // only has to discard these characters and every card is still where it started.
         var associatedCharacters = playableCards
-            .ToDictionary(c => c.GlobalId, c => moveZoneService.CreateCharacter(c, playToField, Location.Removed));
+            .ToDictionary(c => c.GlobalId, c => moveZoneService.CreateCharacter(c, playToField, Location.Playing));
 
         var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
         var eventProperties = new EventProperties
@@ -110,6 +111,7 @@ internal sealed class PlayCardService
         var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(eventProperties, cancellationToken);
         if (interruptResult.CancelAction)
         {
+            moveZoneService.DiscardPlayingCharacters(associatedCharacters.Values);
             return 0;
         }
 
@@ -124,11 +126,17 @@ internal sealed class PlayCardService
             TargetCharacters = filteredAssociatedCharacters.Values.Select(c => c.CharacterIdentifier),
         };
 
+        // Characters that were cancelled on never get played.
+        moveZoneService.DiscardPlayingCharacters(associatedCharacters
+            .Where(c => !filteredAssociatedCharacters.ContainsKey(c.Key))
+            .Select(c => c.Value));
+
         // Perform DigiXros and Assembly.
         var secondResult =
             await interruptiveHandler.TriggerInterruptiveAbilities(filteredEventProperties with { TriggerEvent = TriggerEvent.PlayInterrupt }, cancellationToken);
         if (secondResult.CancelAction)
         {
+            moveZoneService.DiscardPlayingCharacters(associatedCharacters.Values);
             return 0;
         }
         
@@ -142,6 +150,9 @@ internal sealed class PlayCardService
             TargetCards = filteredAssociatedCharacters.Keys,
             TargetCharacters = filteredAssociatedCharacters.Values.Select(c => c.CharacterIdentifier),
         };
+        moveZoneService.DiscardPlayingCharacters(associatedCharacters
+            .Where(c => !filteredAssociatedCharacters.ContainsKey(c.Key))
+            .Select(c => c.Value));
         if (filteredAssociatedCharacters.Count == 0)
         {
             // Every card was cancelled by the interrupts, so there is nothing left to pay for or play.
@@ -157,6 +168,7 @@ internal sealed class PlayCardService
         // Pay the memory cost.
         if (paidCost > 0 && !memoryService.PayCost(reasonPlayer ?? playToField, paidCost))
         {
+            moveZoneService.DiscardPlayingCharacters(associatedCharacters.Values);
             return 0;
         }
 

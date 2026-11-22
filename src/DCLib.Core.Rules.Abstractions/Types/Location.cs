@@ -63,4 +63,11 @@ public enum Location
     /// All characters in this zone should be cleaned out before reaching open game state.
     /// </summary>
     Removed = (1 << 10),
+    /// <summary>
+    /// A zone for characters that are in the middle of being played. The character exists and holds its cards, but the
+    /// cards themselves have not moved: they stay where they were (hand, trash, another character, ...) until the
+    /// character enters the field, and then move with it. If the play is cancelled the character is discarded and
+    /// every card is still where it started.
+    /// </summary>
+    Playing = (1 << 11),
 }

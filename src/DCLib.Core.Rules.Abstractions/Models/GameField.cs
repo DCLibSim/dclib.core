@@ -66,4 +66,10 @@ public sealed record GameField
     /// All characters in this location should be cleared out before reaching an open game state.
     /// </summary>
     public List<GameCharacterId> Removed { get; } = [];
+
+    /// <summary>
+    /// A location for characters that are being played. Their cards have not moved yet.
+    /// A character here either enters the field or is discarded when the play finishes or is cancelled.
+    /// </summary>
+    public List<GameCharacterId> Playing { get; } = [];
 }

@@ -14,12 +14,23 @@ internal partial class MoveZoneService
     /// </summary>
     /// <param name="gameCard">The card to create a character from.</param>
     /// <param name="toField">The player whose field to create the character on.</param>
-    /// <param name="location">The location to create the character.</param>
+    /// <param name="location">
+    /// The location to create the character. If this includes <see cref="Location.Playing"/>, the character is created
+    /// in the playing zone: it holds the card as its top card but the card itself is not moved, and keeps its current
+    /// location until <see cref="MoveCharacterBetweenField"/> moves the character onto the field, which moves the card
+    /// with it. Use <see cref="DiscardPlayingCharacters"/> if the play does not go ahead.
+    /// </param>
     /// <returns>The character that was created from the card.</returns>
     public GameCharacter CreateCharacter(GameCard gameCard, Player toField, Location location)
     {
         var character = gameCharacterRepository.Create(gameCard.GlobalId);
         gameFieldRepository.AddCharacter(toField, character.CharacterIdentifier, location);
+        if (location.HasFlag(Location.Playing))
+        {
+            // Playing: the character only exists to hold the card. The card has not moved anywhere yet.
+            return character;
+        }
+
         var card = gameCardRepository.Get(gameCard.GlobalId)
                    ?? throw new InvalidGameStateException($"Card with id {gameCard.GlobalId} not found when creating character {character.CharacterIdentifier}.");
         MoveCardBetweenZones(card, location | Location.TopCard);
@@ -28,6 +39,31 @@ internal partial class MoveZoneService
         return character;
     }
     
+    /// <summary>
+    /// Discards characters that are still in the playing zone because the play did not go ahead (cancelled, or the cost
+    /// could not be paid). Their cards never moved, so nothing else needs to be put back.
+    /// </summary>
+    /// <param name="characters">The playing characters to discard.</param>
+    /// <returns>The number of characters discarded.</returns>
+    public int DiscardPlayingCharacters(IEnumerable<GameCharacter> characters)
+    {
+        var discarded = 0;
+        foreach (var character in characters.ToArray())
+        {
+            if (!gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier).HasFlag(Location.Playing))
+            {
+                // Already entered the field or already discarded.
+                continue;
+            }
+
+            gameFieldRepository.RemoveCharacter(character.CharacterIdentifier);
+            gameCharacterRepository.Remove(character.CharacterIdentifier);
+            discarded++;
+        }
+
+        return discarded;
+    }
+
     public int ClearSavedRemovedCharacters()
     {
         var attackState = gameStateRepository.GetAttackState();
@@ -238,12 +274,21 @@ internal partial class MoveZoneService
     {
         // Make sure that newLocation is either the battle area or breeding area, as those are the only two valid locations for this method.
         newLocation &= Location.Field;
+        var wasPlaying = gameFieldRepository.GetCharacterLocation(gameCharacter.CharacterIdentifier).HasFlag(Location.Playing);
         var result = gameFieldRepository.MoveCharacter(gameCharacter.CharacterIdentifier, newLocation);
         
         // If the character wasn't moved, then the rest of the cards in the stack should not be moved either.
         if (!result)
         {
             return result;
+        }
+
+        if (wasPlaying)
+        {
+            // A playing character's cards did not move when it was created, so they are entering the field now.
+            var enteringCards = gameCharacter.AllCards.ToArray();
+            cardsMovedSinceLastStackResolved.AddRange(enteringCards);
+            resetService.ResetEventForCards(enteringCards, ResetEvent.LeaveZone);
         }
 
         // Update all cards as part of the Game Character's stack as well, as they are considered to be moving with the character.

@@ -20,9 +20,14 @@ internal partial class MoveZoneService
             return false;
         }
 
+        // A character that is still being played has not moved its cards yet, so the card does not move or reset anything now.
+        // It, and the rest of the stack, move and reset when the character enters the field.
+        var characterLocation = gameFieldRepository.GetCharacterLocation(gameCharacter.CharacterIdentifier);
+        var characterIsPlaying = characterLocation.HasFlag(Location.Playing);
+
         // If the card is not moving between the same character, then we need to fire off all LeaveZone reset events.
         var existingCharacter = gameCharacterRepository.GetCharacterFromCard(gameCard.GlobalId)?.CharacterIdentifier;
-        if (existingCharacter is null || existingCharacter.Value != gameCharacter.CharacterIdentifier)
+        if (!characterIsPlaying && (existingCharacter is null || existingCharacter.Value != gameCharacter.CharacterIdentifier))
         {
             resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
             gameCardRepository.ResetFieldId(gameCard.GlobalId);
@@ -36,9 +41,13 @@ internal partial class MoveZoneService
             return false;
         }
         
+        if (characterIsPlaying)
+        {
+            return true;
+        }
+
         // Update the card locations to be the same as the character's location, with the appropriate flags for top card and digivolution card.
         // Don't use the private helper methods, as there are no special rules that would prevent this action.
-        var characterLocation = gameFieldRepository.GetCharacterLocation(gameCharacter.CharacterIdentifier);
         MoveCard(topCard.GlobalId, characterLocation | Location.DigivolutionCard);
         var moved = MoveCard(gameCard.GlobalId, characterLocation | Location.TopCard);
         return moved;
@@ -60,8 +69,12 @@ internal partial class MoveZoneService
             return false;
         }
 
+        // A character that is still being played has not moved its cards yet (see AddCardToCharacterTopCard).
+        var characterLocation = gameFieldRepository.GetCharacterLocation(gameCharacter.CharacterIdentifier);
+        var characterIsPlaying = characterLocation.HasFlag(Location.Playing);
+
         var existingCharacter = gameCharacterRepository.GetCharacterFromCard(gameCard.GlobalId)?.CharacterIdentifier;
-        if (existingCharacter is null || existingCharacter.Value != gameCharacter.CharacterIdentifier)
+        if (!characterIsPlaying && (existingCharacter is null || existingCharacter.Value != gameCharacter.CharacterIdentifier))
         {
             resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
             gameCardRepository.ResetFieldId(gameCard.GlobalId);
@@ -73,7 +86,11 @@ internal partial class MoveZoneService
             return false;
         }
 
-        var characterLocation = gameFieldRepository.GetCharacterLocation(gameCharacter.CharacterIdentifier);
+        if (characterIsPlaying)
+        {
+            return true;
+        }
+
         var moved = MoveCard(gameCard.GlobalId, characterLocation | Location.DigivolutionCard);
         return moved;
     }
@@ -279,7 +296,7 @@ internal partial class MoveZoneService
         
         // If the card is belonging to a character on the field, that has no digivolution cards. That card cannot be removed.
         return gameCard.GlobalId != character.TopCard || character.DigivolutionCards.Count > 0 ||
-               gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier).HasFlag(Location.Removed);
+               (gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier) & (Location.Removed | Location.Playing)) != 0;
     }
 
     /// <summary>
