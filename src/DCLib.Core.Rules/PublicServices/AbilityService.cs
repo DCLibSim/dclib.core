@@ -8,6 +8,8 @@ using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using BaseQueryServices.Abilities;
 using Repositories.AbilityRepository;
+using Repositories.EffectFlagRepository;
+using Repositories.EffectFlagRepository.Models;
 using Repositories.GameCharacterRepository;
 
 internal sealed class AbilityService : IAbilityService
@@ -16,17 +18,20 @@ internal sealed class AbilityService : IAbilityService
     private readonly IAbilityActivateService abilityActivateService;
     private readonly IGameCharacterRepository gameCharacterRepository;
     private readonly IQueryAbilityService queryAbilityService;
+    private readonly IEffectFlagRepository effectFlagRepository;
 
     public AbilityService(
         IAbilityRepository abilityRepository,
         IAbilityActivateService abilityActivateService,
         IGameCharacterRepository gameCharacterRepository,
-        IQueryAbilityService queryAbilityService)
+        IQueryAbilityService queryAbilityService,
+        IEffectFlagRepository effectFlagRepository)
     {
         this.abilityRepository = abilityRepository;
         this.abilityActivateService = abilityActivateService;
         this.gameCharacterRepository = gameCharacterRepository;
         this.queryAbilityService = queryAbilityService;
+        this.effectFlagRepository = effectFlagRepository;
     }
 
     public AbilityId CreateAbility(AbilityHandler sourceId)
@@ -125,4 +130,13 @@ internal sealed class AbilityService : IAbilityService
         abilityRepository.SetTargetLocation(abilityId, playerLocation, opponentLocation);
 
     public void SetValue(AbilityId abilityId, ValueFunc func) => abilityRepository.SetValue(abilityId, func);
+
+    public int GetFlag(AbilityHandler handler, uint group) =>
+        effectFlagRepository.GetEffectFlag(new HandlerEffectGroup(handler, group));
+
+    // A countdown of 0 resets the flag the first time the event occurs. The flag repository treats a positive countdown as events to skip first.
+    public void RegisterFlag(AbilityHandler handler, uint group, ResetEvent resetEvent = ResetEvent.None) =>
+        effectFlagRepository.RegisterEffectFlag(
+            new HandlerEffectGroup(handler, group),
+            resetEvent == ResetEvent.None ? null : new ResetInformation(resetEvent, 0));
 }

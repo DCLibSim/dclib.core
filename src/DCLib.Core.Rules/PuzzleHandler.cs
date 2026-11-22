@@ -269,7 +269,7 @@ public sealed class PuzzleHandler
                 // Afterwards, skip to the end of attack step.
                 var securityAttack = attacker is not null ? queryCharacterService.GetSecurityAttack(attacker) : 0;
                 var securityCheckCount = attackService.GetAttackSecurityCheckCount();
-                if (attacker is null || securityAttack <= securityCheckCount)
+                if (attacker is null || !queryCharacterService.IsLocation(attacker, Location.BattleArea) || securityAttack <= securityCheckCount)
                 {
                     // If the character's security attack is less than or equal to the number of security cards already checked.
                     // Go to the next step of the attack.

@@ -2,12 +2,15 @@ namespace DCLib.Effects.LuaHost.Functions.Character;
 
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Services.CharacterService;
 using DCLib.Effects.LuaHost.Builder;
 using DCLib.Effects.LuaHost.Converters.ParameterConverters;
 using DCLib.Effects.LuaHost.Converters.TypeConverters;
 using DCLib.Effects.LuaHost.Converters.TypeConverters.LuaUserData;
 using DCLib.Effects.LuaHost.Exceptions;
+using DCLib.Effects.LuaHost.Functions.Flags;
 using NuLua;
 
 internal static class LuaCharacter
@@ -25,7 +28,9 @@ internal static class LuaCharacter
             .CreateFunction<GetDigivolutionCardsFunction, GetDigivolutionCardsFunction.Request>("GetDigivolutionCards")
             .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP")
             .CreateFunction<DigivolveFunction, DigivolveFunction.Request>("Digivolve")
-            .CreateAsyncFunction<MergeFunction, MergeFunction.Request>("Merge");
+            .CreateAsyncFunction<MergeFunction, MergeFunction.Request>("Merge")
+            .CreateFunction<RegisterFlagFunction, RegisterFlagRequest>("RegisterFlag")
+            .CreateFunction<GetFlagFunction, GetFlagRequest>("GetFlag");
         return builder;
     }
 
@@ -272,5 +277,47 @@ internal static class LuaCharacter
             request.MaterialCharacter is { } character
                 ? await characterService.MergeCharacters(request.CharacterId, character, cancellationToken)
                 : characterService.AddAsBottomCard(request.CharacterId, request.MaterialCard!.Value);
+    }
+
+    /// <summary>
+    /// <c>character:RegisterFlag(group [, reset])</c>: registers a flag on the character, the state an Event Hook records for other abilities to read.
+    /// <c>group</c> is the script's own flag id (a whole number, not negative). The optional <c>reset</c> is the event that clears the flag
+    /// (for example <c>RESET_END_OF_TURN</c>); without it the flag is never reset. Registering the same flag again adds one to its count.
+    /// A character and its card are different handlers: read the flag with <c>character:GetFlag(group)</c>.
+    /// </summary>
+    public sealed class RegisterFlagFunction : RegisterFlagFunctionBase
+    {
+        private readonly ILuaConverter<GameCharacterId> characterConverter;
+
+        public RegisterFlagFunction(
+            ILuaConverter<GameCharacterId> characterConverter,
+            ILuaConverter<int> intConverter,
+            IAbilityService abilityService)
+            : base(intConverter, abilityService)
+        {
+            this.characterConverter = characterConverter;
+        }
+
+        protected override AbilityHandler ReadHandler(LuaValue source) => characterConverter.ConvertToEngine(source);
+    }
+
+    /// <summary>
+    /// <c>character:GetFlag(group)</c>: how many times the flag has been registered on the character without being reset. 0 means it is not set.
+    /// 0 is truthy in Lua, so test it with <c>character:GetFlag(group) &gt; 0</c>.
+    /// </summary>
+    public sealed class GetFlagFunction : GetFlagFunctionBase
+    {
+        private readonly ILuaConverter<GameCharacterId> characterConverter;
+
+        public GetFlagFunction(
+            ILuaConverter<GameCharacterId> characterConverter,
+            ILuaConverter<int> intConverter,
+            IAbilityService abilityService)
+            : base(intConverter, abilityService)
+        {
+            this.characterConverter = characterConverter;
+        }
+
+        protected override AbilityHandler ReadHandler(LuaValue source) => characterConverter.ConvertToEngine(source);
     }
 }

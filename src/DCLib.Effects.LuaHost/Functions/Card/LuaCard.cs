@@ -3,9 +3,12 @@ namespace DCLib.Effects.LuaHost.Functions.Card;
 using Converters.ParameterConverters;
 using Converters.TypeConverters;
 using Core.Rules.Abstractions.Models;
+using Core.Rules.Abstractions.Services.AbilityService;
+using Core.Rules.Abstractions.Services.AbilityService.Models;
 using Core.Rules.Abstractions.Services.CardService;
 using DCLib.Core.Data.Types;
 using DCLib.Effects.LuaHost.Builder;
+using Flags;
 using NuLua;
 
 internal static class LuaCard
@@ -19,7 +22,9 @@ internal static class LuaCard
             .CreateFunction<IsColourFunction, IsColourFunction.Request>("IsColour")
             .CreateFunction<IsLevelFunction, IsLevelFunction.Request>("IsLevel")
             .CreateFunction<GetControllerFunction, GetControllerFunction.Request>("GetController")
-            .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP");
+            .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP")
+            .CreateFunction<RegisterFlagFunction, RegisterFlagRequest>("RegisterFlag")
+            .CreateFunction<GetFlagFunction, GetFlagRequest>("GetFlag");
         return builder;
     }
 
@@ -120,5 +125,47 @@ internal static class LuaCard
         public Request Decode(LuaFuncArguments args) => requestReader.Read<Request>(args);
 
         public LuaValue Handle(Request request) => LuaValue.FromNumber(cardService.GetDp(request.CardId));
+    }
+
+    /// <summary>
+    /// <c>card:RegisterFlag(group [, reset])</c>: registers a flag on the card, the state an Event Hook records for other abilities to read.
+    /// <c>group</c> is the script's own flag id (a whole number, not negative). The optional <c>reset</c> is the event that clears the flag
+    /// (for example <c>RESET_END_OF_TURN</c>); without it the flag is never reset. Registering the same flag again adds one to its count.
+    /// A card and its character are different handlers: read the flag with <c>card:GetFlag(group)</c>.
+    /// </summary>
+    public sealed class RegisterFlagFunction : RegisterFlagFunctionBase
+    {
+        private readonly ILuaConverter<GameCardId> cardConverter;
+
+        public RegisterFlagFunction(
+            ILuaConverter<GameCardId> cardConverter,
+            ILuaConverter<int> intConverter,
+            IAbilityService abilityService)
+            : base(intConverter, abilityService)
+        {
+            this.cardConverter = cardConverter;
+        }
+
+        protected override AbilityHandler ReadHandler(LuaValue source) => cardConverter.ConvertToEngine(source);
+    }
+
+    /// <summary>
+    /// <c>card:GetFlag(group)</c>: how many times the flag has been registered on the card without being reset. 0 means it is not set.
+    /// 0 is truthy in Lua, so test it with <c>card:GetFlag(group) &gt; 0</c>.
+    /// </summary>
+    public sealed class GetFlagFunction : GetFlagFunctionBase
+    {
+        private readonly ILuaConverter<GameCardId> cardConverter;
+
+        public GetFlagFunction(
+            ILuaConverter<GameCardId> cardConverter,
+            ILuaConverter<int> intConverter,
+            IAbilityService abilityService)
+            : base(intConverter, abilityService)
+        {
+            this.cardConverter = cardConverter;
+        }
+
+        protected override AbilityHandler ReadHandler(LuaValue source) => cardConverter.ConvertToEngine(source);
     }
 }
