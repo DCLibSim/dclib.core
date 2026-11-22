@@ -9,7 +9,7 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
 
     private readonly Dictionary<GameCardId, GameCharacterId> cardCharacterMap = new();
 
-    public bool AddTopCard(GameCharacterId gameCharacterId, GameCardId newTop)
+    public bool AddTopCard(GameCharacterId gameCharacterId, GameCardId newTop, bool allowSharedCard = false)
     {
         var character = characters.GetValueOrDefault(gameCharacterId);
         if (character is null)
@@ -17,13 +17,17 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
             return false;
         }
 
-        character.DigivolutionCards.Insert(0, character.TopCard);
-        character.TopCard = newTop;
-        cardCharacterMap.Add(newTop, gameCharacterId);
+        MapCard(newTop, gameCharacterId, allowSharedCard);
+        if (character.TopCard != newTop)
+        {
+            character.DigivolutionCards.Insert(0, character.TopCard);
+            character.TopCard = newTop;
+        }
+
         return true;
     }
 
-    public bool AddBottomDigivolutionCard(GameCharacterId gameCharacterId, GameCardId cardId)
+    public bool AddBottomDigivolutionCard(GameCharacterId gameCharacterId, GameCardId cardId, bool allowSharedCard = false)
     {
         var character = characters.GetValueOrDefault(gameCharacterId);
         if (character is null)
@@ -31,8 +35,12 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
             return false;
         }
 
-        character.DigivolutionCards.Add(cardId);
-        cardCharacterMap.Add(cardId, gameCharacterId);
+        MapCard(cardId, gameCharacterId, allowSharedCard);
+        if (!character.DigivolutionCards.Contains(cardId))
+        {
+            character.DigivolutionCards.Add(cardId);
+        }
+
         return true;
     }
 
@@ -49,7 +57,7 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
         return true;
     }
 
-    public bool AddLinkedCard(GameCharacterId characterId, GameCardId cardId)
+    public bool AddLinkedCard(GameCharacterId characterId, GameCardId cardId, bool allowSharedCard = false)
     {
         var character = characters.GetValueOrDefault(characterId);
         if (character is null)
@@ -57,9 +65,34 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
             return false;
         }
         
-        character.LinkedCards.Add(cardId);
-        cardCharacterMap.Add(cardId, characterId);
+        MapCard(cardId, characterId, allowSharedCard);
+        if (!character.LinkedCards.Contains(cardId))
+        {
+            character.LinkedCards.Add(cardId);
+        }
+
         return true;
+    }
+
+    /// <summary>
+    /// Records which character owns a card. A card has one owner. Adding a card the character already owns changes nothing.
+    /// A card that another character owns is either rejected, or, if <paramref name="allowSharedCard"/> is set, left with
+    /// its current owner until that character lets go of it.
+    /// </summary>
+    private void MapCard(GameCardId cardId, GameCharacterId characterId, bool allowSharedCard)
+    {
+        if (!cardCharacterMap.TryGetValue(cardId, out var owner))
+        {
+            cardCharacterMap.Add(cardId, characterId);
+            return;
+        }
+
+        if (owner == characterId || allowSharedCard)
+        {
+            return;
+        }
+
+        throw new ArgumentException($"Card {cardId} already belongs to character {owner}.", nameof(cardId));
     }
     
     public GameCharacter Create(GameCardId topCardId)
@@ -135,11 +168,14 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
             return false;
         }
 
-        // Remove cards from the character map.
-        cardCharacterMap.Remove(character.TopCard);
-        foreach (var cardId in character.DigivolutionCards.Concat(character.LinkedCards))
+        // Remove cards from the character map. A card that another character still owns (it was only shared with this
+        // one, for example while it was being played) stays with its owner.
+        foreach (var cardId in character.AllCards)
         {
-            cardCharacterMap.Remove(cardId);
+            if (cardCharacterMap.TryGetValue(cardId, out var owner) && owner == characterId)
+            {
+                cardCharacterMap.Remove(cardId);
+            }
         }
         
         return characters.Remove(characterId);
