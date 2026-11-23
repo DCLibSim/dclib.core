@@ -9,6 +9,18 @@ using Data.Types;
 internal partial class MoveZoneService
 {
     /// <summary>
+    /// Places a whole character under another character: its top card becomes a digivolution card of
+    /// <paramref name="into"/>, its bottom cards are trashed, and the character stops existing.
+    /// This is different to moving a card (<see cref="AddCardToCharacterBottomDigivolutionCard"/>), which moves only that card.
+    /// STUB: not implemented yet.
+    /// </summary>
+    /// <param name="character">The character to place under the other one.</param>
+    /// <param name="into">The character that receives the top card. It may still be playing.</param>
+    /// <returns>Whether the character was placed.</returns>
+    public bool PlaceCharacterAsDigivolutionCard(GameCharacter character, GameCharacter into) =>
+        throw new NotImplementedException();
+
+    /// <summary>
     /// Discards characters that were created in the <see cref="Location.Playing"/> zone but never entered the field,
     /// because the play was cancelled or failed.
     /// STUB: does nothing yet. It should remove the characters and leave every card where it was.
