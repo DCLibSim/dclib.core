@@ -154,15 +154,15 @@ internal sealed class ProcedureActionService : IProcedureActionService
         return true;
     }
 
-    public async Task<bool> PerformProcedureStep(
-        RegisteredAbility ability,
-        IEnumerable<GameCardId> targetCards,
-        IEnumerable<GameCharacterId> targetCharacters,
-        CancellationToken cancellationToken = default)
-    {
-        var activatingAbility = abilityActivateService.GetCurrentlyActivatingReasonProperties();
-        abilityStepService.AddStep();
-    }
+    // public async Task<bool> PerformProcedureStep(
+    //     RegisteredAbility ability,
+    //     IEnumerable<GameCardId> targetCards,
+    //     IEnumerable<GameCharacterId> targetCharacters,
+    //     CancellationToken cancellationToken = default)
+    // {
+    //     var activatingAbility = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+    //     abilityStepService.AddStep();
+    // }
 
     public async Task<bool> SelectAndPerformProcedure(Player performingPlayer,
         GameCardId handler,
