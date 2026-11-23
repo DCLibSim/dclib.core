@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
+using AtomicActions.Memory;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
@@ -28,7 +29,7 @@ public class PlayCardCostShould
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
 
         puzzleHandler.InitializeDuelPuzzle();
-        gameStateRepository.SetMemory(new Player(0), 10);
+        setup.GetRequiredService<IMemoryService>().SetMemory(new Player(0), 10);
         var cardId = puzzleHandler.AddCardToLocation(
             new Player(0),
             new Card
