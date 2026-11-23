@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
 using Abstractions.Services.AbilityService;
+using AbilityStateServices.TriggeredAbilityStack;
 using AtomicActions.Memory;
 using AtomicActions.Move;
 using DCLib.Core.Data;
@@ -19,7 +20,8 @@ using Xunit;
 /// Developer requirement (rule 7-2-2-11 and the AncientTroymon / DigiXros example): while a card is being played, a
 /// character for it exists in the Playing zone (<see cref="Location.Playing"/>).
 /// <list type="bullet">
-/// <item>The card being played stays where it is (in hand). Only the character is created.</item>
+/// <item>While the play is being attempted, its card is not counted in hand. If the play fails, it returns to hand
+/// without firing a [ToHand] trigger.</item>
 /// <item>Cards placed under the Playing character really move at that moment, so everything that reacts to a card
 /// leaving its zone can react.</item>
 /// <item>If the play goes ahead, the character and everything in its stack move onto the field.</item>
@@ -34,26 +36,37 @@ public class PlayingCharacterShould
     private static readonly Player Player0 = new(0);
 
     [Fact]
-    public async Task LeaveThePlayingCardInHandWhileThePlayIsInProgress()
+    public async Task ReturnTheCardToHandWithoutTriggeringToHandWhenThePlayFails()
     {
         var setup = Create();
         var cardId = AddCard(setup, Location.Hand);
-        var observedInHand = false;
-        var observedInPlaying = false;
+        var fieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityStackService = setup.GetRequiredService<ITriggeredAbilityStackService>();
+        var wasInHandDuringPlay = true;
+
+        var toHandAbilityId = abilityService.CreateAbility(cardId);
+        abilityService.SetAbilityType(toHandAbilityId, AbilityType.Triggered);
+        abilityService.SetEvent(toHandAbilityId, TriggerEvent.ToHand);
+        abilityService.SetLocation(toHandAbilityId, Location.Hand);
+        abilityService.SetCondition(toHandAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(toHandAbilityId, (_, _, _, _, _, _, _) => Task.CompletedTask);
+        abilityService.RegisterAbility(toHandAbilityId, cardId);
 
         var played = await PlayDuringInterrupt(setup, cardId, (character, _) =>
         {
-            observedInHand = CardLocation(setup, cardId).HasFlag(Location.Hand);
-            observedInPlaying = setup.GetRequiredService<IGameFieldRepository>()
-                                    .GetCharacterLocation(character.CharacterIdentifier).HasFlag(Location.Playing)
-                                && character.TopCard == cardId;
+            wasInHandDuringPlay = fieldRepository.GetCardsInHand(Player0).Contains(cardId)
+                                  || CardLocation(setup, cardId).HasFlag(Location.Hand);
+            Assert.True(fieldRepository.GetCharacterLocation(character.CharacterIdentifier).HasFlag(Location.Playing));
+            Assert.Equal(cardId, character.TopCard);
             return Task.CompletedTask;
         }, cancelPlay: true);
 
         Assert.Equal(0, played);
-        Assert.True(observedInHand);
-        Assert.True(observedInPlaying);
-        Assert.Contains(cardId, setup.GetRequiredService<IGameFieldRepository>().GetCardsInHand(Player0));
+        Assert.False(wasInHandDuringPlay);
+        var (_, triggeredAbilities) = abilityStackService.GetTriggeredAbilitiesToActivate();
+        Assert.DoesNotContain(toHandAbilityId, triggeredAbilities.Select(ability => ability.AbilityIdentifier));
+        Assert.Contains(cardId, fieldRepository.GetCardsInHand(Player0));
     }
 
     [Fact]
