@@ -81,4 +81,63 @@ public sealed class SharedCardsShould
 
         Assert.Equal(owner, repo.GetCharacterFromCard(card));
     }
+
+    [Fact]
+    public void NotInsertTheTopCardIntoTheStackWhenItIsAlreadyTheTopCard()
+    {
+        var repo = new GameCharacterRepository();
+        var top = new GameCardId();
+        var character = repo.Create(top);
+
+        Assert.True(repo.AddTopCard(character.CharacterIdentifier, top));
+
+        Assert.Equal(top, character.TopCard);
+        Assert.Empty(character.DigivolutionCards);
+    }
+
+    [Fact]
+    public void NotLinkTheSameCardTwice()
+    {
+        var repo = new GameCharacterRepository();
+        var character = repo.Create(new GameCardId());
+        var card = new GameCardId();
+
+        repo.AddLinkedCard(character.CharacterIdentifier, card);
+        repo.AddLinkedCard(character.CharacterIdentifier, card);
+
+        Assert.Single(character.LinkedCards, card);
+    }
+
+    [Fact]
+    public void HoldASharedLinkWithoutTakingOwnership()
+    {
+        var repo = new GameCharacterRepository();
+        var owner = repo.Create(new GameCardId());
+        var card = new GameCardId();
+        repo.AddLinkedCard(owner.CharacterIdentifier, card);
+        var other = repo.Create(new GameCardId());
+
+        Assert.Throws<ArgumentException>(() => repo.AddLinkedCard(other.CharacterIdentifier, card));
+        Assert.True(repo.AddLinkedCard(other.CharacterIdentifier, card, allowSharedCard: true));
+
+        Assert.Contains(card, other.LinkedCards);
+        Assert.Equal(owner, repo.GetCharacterFromCard(card));
+    }
+
+    [Fact]
+    public void HoldASharedTopCardWithoutTakingOwnership()
+    {
+        var repo = new GameCharacterRepository();
+        var owner = repo.Create(new GameCardId());
+        var card = new GameCardId();
+        repo.AddBottomDigivolutionCard(owner.CharacterIdentifier, card);
+        var other = repo.Create(new GameCardId());
+        var previousTop = other.TopCard;
+
+        Assert.True(repo.AddTopCard(other.CharacterIdentifier, card, allowSharedCard: true));
+
+        Assert.Equal(card, other.TopCard);
+        Assert.Equal(new[] { previousTop }, other.DigivolutionCards);
+        Assert.Equal(owner, repo.GetCharacterFromCard(card));
+    }
 }
