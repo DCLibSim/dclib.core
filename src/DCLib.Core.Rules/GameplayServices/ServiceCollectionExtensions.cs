@@ -7,7 +7,6 @@ using Play;
 using PlayerAction;
 using Procedure;
 using SetUp;
-using Step;
 using Turn;
 
 /// <summary>
@@ -27,7 +26,6 @@ public static class ServiceCollectionExtensions
         serviceBuilder.TryAddScoped<PlayCardService>();
         serviceBuilder.TryAddScoped<IProcedureActionService, ProcedureActionService>();
         serviceBuilder.TryAddScoped<SetUpService>();
-        serviceBuilder.TryAddScoped<IStepExecutionService, StepExecutionService>();
         serviceBuilder.TryAddScoped<ITurnService, TurnService>();
         return serviceBuilder;
     }

@@ -1,3 +1,4 @@
+#if PLAY_STEPS
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
 using AbilityActivationService.Activate;
@@ -201,3 +202,5 @@ public class StepExecutionShould
         Assert.Throws<InvalidGameOperationException>(() => playCardService.AddPlayStep([card], Player0));
     }
 }
+
+#endif

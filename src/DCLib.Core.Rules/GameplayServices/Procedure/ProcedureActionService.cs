@@ -2,7 +2,6 @@ namespace DCLib.Core.Rules.GameplayServices.Procedure;
 
 using AbilityActivationService.Activate;
 using AbilityStateServices.AbilityStep;
-using Abstractions.Exceptions;
 using Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.AbilityStateServices.Procedures;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
@@ -155,19 +154,14 @@ internal sealed class ProcedureActionService : IProcedureActionService
         return true;
     }
 
-    public void AddProcedureStep(
+    public async Task<bool> PerformProcedureStep(
         RegisteredAbility ability,
         IEnumerable<GameCardId> targetCards,
         IEnumerable<GameCharacterId> targetCharacters,
-        int? overrideCost = null)
+        CancellationToken cancellationToken = default)
     {
-        var owner = abilityActivateService.GetCurrentlyActivatingAbility()
-            ?? throw new InvalidGameOperationException("A procedure step can only be recorded while an ability is activating.");
-
-        // Steps are only stored. Validation, interruption, cost and the event all happen when the steps are executed.
-        abilityStepService.AddStep(
-            owner.AbilityIdentifier,
-            AbilityStep.ForProcedure(ability.AbilityIdentifier, targetCards, targetCharacters, overrideCost));
+        var activatingAbility = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        abilityStepService.AddStep();
     }
 
     public async Task<bool> SelectAndPerformProcedure(Player performingPlayer,

@@ -9,38 +9,13 @@ using Data.Types;
 internal partial class MoveZoneService
 {
     /// <summary>
-    /// The calls that have been made against a playing character, in order. While it is playing they only add to the
-    /// character. Each one is run again, in full, when the character enters the field.
+    /// Discards characters that were created in the <see cref="Location.Playing"/> zone but never entered the field,
+    /// because the play was cancelled or failed.
+    /// STUB: does nothing yet. It should remove the characters and leave every card where it was.
     /// </summary>
-    private readonly Dictionary<GameCharacterId, List<Action>> pendingPlayingOperations = [];
-
-    private void QueuePlayingOperation(GameCharacterId characterId, Action replay)
-    {
-        if (!pendingPlayingOperations.TryGetValue(characterId, out var operations))
-        {
-            operations = [];
-            pendingPlayingOperations.Add(characterId, operations);
-        }
-
-        operations.Add(replay);
-    }
-
-    /// <summary>
-    /// Runs the calls that were made against a character while it was being played, in the order they were made, now that
-    /// it is on the field and they can do everything MoveZoneService normally does for them.
-    /// </summary>
-    private void CompletePlayingOperations(GameCharacterId characterId)
-    {
-        if (!pendingPlayingOperations.Remove(characterId, out var operations))
-        {
-            return;
-        }
-
-        foreach (var replay in operations)
-        {
-            replay();
-        }
-    }
+    /// <param name="characters">The characters to discard.</param>
+    /// <returns>The number of characters that were discarded.</returns>
+    public int DiscardPlayingCharacters(IEnumerable<GameCharacter> characters) => 0;
 
     /// <summary>
     /// A method for used for creating and hatching characters from a card, and placing them onto the field.
@@ -48,70 +23,20 @@ internal partial class MoveZoneService
     /// </summary>
     /// <param name="gameCard">The card to create a character from.</param>
     /// <param name="toField">The player whose field to create the character on.</param>
-    /// <param name="location">
-    /// The location to create the character. If this includes <see cref="Location.Playing"/>, the character is created
-    /// in the playing zone: it holds the card as its top card but the card itself is not moved, and keeps its current
-    /// location. The rest of the creation runs when <see cref="MoveCharacterBetweenField"/> moves the character onto the
-    /// field, after which the calls made against the character while it was playing are run again. Use <see cref="DiscardPlayingCharacters"/> if the play does not go ahead.
-    /// </param>
+    /// <param name="location">The location to create the character.</param>
     /// <returns>The character that was created from the card.</returns>
     public GameCharacter CreateCharacter(GameCard gameCard, Player toField, Location location)
     {
         var character = gameCharacterRepository.Create(gameCard.GlobalId);
         gameFieldRepository.AddCharacter(toField, character.CharacterIdentifier, location);
-        if (location.HasFlag(Location.Playing))
-        {
-            // Playing: the character only holds the card. The rest of the creation runs when the character enters the field.
-            // The card itself is moved by MoveCharacterBetweenField along with the rest of the stack, so only the
-            // bookkeeping is queued here: MoveCardBetweenZones cannot be used, as by then the card may no longer be the top card.
-            var cardId = gameCard.GlobalId;
-            QueuePlayingOperation(character.CharacterIdentifier, () =>
-            {
-                cardsMovedSinceLastStackResolved.Add(cardId);
-                resetService.ResetEventForCards([cardId], ResetEvent.LeaveZone);
-            });
-            return character;
-        }
-
-        PlaceCreatedCharacterCard(gameCard.GlobalId, character.CharacterIdentifier, location);
+        var card = gameCardRepository.Get(gameCard.GlobalId)
+                   ?? throw new InvalidGameStateException($"Card with id {gameCard.GlobalId} not found when creating character {character.CharacterIdentifier}.");
+        MoveCardBetweenZones(card, location | Location.TopCard);
+        cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
+        resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
         return character;
     }
-
-    private void PlaceCreatedCharacterCard(GameCardId cardId, GameCharacterId characterId, Location location)
-    {
-        var card = gameCardRepository.Get(cardId)
-                   ?? throw new InvalidGameStateException($"Card with id {cardId} not found when creating character {characterId}.");
-        MoveCardBetweenZones(card, location | Location.TopCard);
-        cardsMovedSinceLastStackResolved.Add(cardId);
-        resetService.ResetEventForCards([cardId], ResetEvent.LeaveZone);
-    }
     
-    /// <summary>
-    /// Discards characters that are still in the playing zone because the play did not go ahead (cancelled, or the cost
-    /// could not be paid). The calls made against them are dropped without being run, so every card is still where it was.
-    /// </summary>
-    /// <param name="characters">The playing characters to discard.</param>
-    /// <returns>The number of characters discarded.</returns>
-    public int DiscardPlayingCharacters(IEnumerable<GameCharacter> characters)
-    {
-        var discarded = 0;
-        foreach (var character in characters.ToArray())
-        {
-            if (!gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier).HasFlag(Location.Playing))
-            {
-                // Already entered the field or already discarded.
-                continue;
-            }
-
-            pendingPlayingOperations.Remove(character.CharacterIdentifier);
-            gameFieldRepository.RemoveCharacter(character.CharacterIdentifier);
-            gameCharacterRepository.Remove(character.CharacterIdentifier);
-            discarded++;
-        }
-
-        return discarded;
-    }
-
     public int ClearSavedRemovedCharacters()
     {
         var attackState = gameStateRepository.GetAttackState();
@@ -322,19 +247,12 @@ internal partial class MoveZoneService
     {
         // Make sure that newLocation is either the battle area or breeding area, as those are the only two valid locations for this method.
         newLocation &= Location.Field;
-        var wasPlaying = gameFieldRepository.GetCharacterLocation(gameCharacter.CharacterIdentifier).HasFlag(Location.Playing);
         var result = gameFieldRepository.MoveCharacter(gameCharacter.CharacterIdentifier, newLocation);
         
         // If the character wasn't moved, then the rest of the cards in the stack should not be moved either.
         if (!result)
         {
             return result;
-        }
-
-        if (wasPlaying)
-        {
-            // The character is no longer playing, so the calls made against it while it was can now do everything they normally do.
-            CompletePlayingOperations(gameCharacter.CharacterIdentifier);
         }
 
         // Update all cards as part of the Game Character's stack as well, as they are considered to be moving with the character.

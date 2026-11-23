@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.AbilityActivationService.Activate;
 
-using DCLib.Core.Rules.AbilityStateServices.AbilityStep;
 using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
 using DCLib.Core.Rules.Abstractions.Exceptions;
 using DCLib.Core.Rules.Abstractions.Models;
@@ -17,7 +16,6 @@ internal sealed class AbilityActivateService : IAbilityActivateService
     private const int ActivateAbilityString = 0; 
     
     private readonly IAbilityRepository abilityRepository;
-    private readonly IAbilityStepService abilityStepService;
     private readonly IAppliedEffectService appliedEffectService;
     private readonly IGameMessageService gameMessageService;
     private readonly IQueryAbilityService queryAbilityService;
@@ -26,13 +24,11 @@ internal sealed class AbilityActivateService : IAbilityActivateService
 
     public AbilityActivateService(
         IAbilityRepository abilityRepository,
-        IAbilityStepService abilityStepService,
         IAppliedEffectService appliedEffectService,
         IGameMessageService gameMessageService,
         IQueryAbilityService queryAbilityService)
     {
         this.abilityRepository = abilityRepository;
-        this.abilityStepService = abilityStepService;
         this.appliedEffectService = appliedEffectService;
         this.gameMessageService = gameMessageService;
         this.queryAbilityService = queryAbilityService;
@@ -77,9 +73,6 @@ internal sealed class AbilityActivateService : IAbilityActivateService
         finally
         {
             activatingAbilities.Remove(ability.AbilityIdentifier);
-
-            // Flush (discard, not execute) any steps the operation recorded but never executed itself.
-            abilityStepService.Clear(ability.AbilityIdentifier);
         }
         
         return true;

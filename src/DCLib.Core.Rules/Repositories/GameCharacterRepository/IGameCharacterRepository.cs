@@ -16,11 +16,7 @@ internal interface IGameCharacterRepository
     /// </summary>
     /// <param name="gameCharacterId">The character to add the card to.</param>
     /// <param name="cardId">The card to add to the character.</param>
-    /// <param name="allowSharedCard">
-    /// If <c>true</c>, a card that another character still owns is added to this character's stack without taking ownership
-    /// (used while a character is being played). Otherwise adding such a card throws. A card this character already
-    /// holds is not added twice.
-    /// </param>
+    /// <param name="allowSharedCard">STUB: not used yet. Intended to let the card stay owned by another character.</param>
     /// <returns>If adding the card was successful.</returns>
     [MutatesGameState]
     public bool AddBottomDigivolutionCard(GameCharacterId gameCharacterId, GameCardId cardId, bool allowSharedCard = false);
@@ -30,7 +26,7 @@ internal interface IGameCharacterRepository
     /// </summary>
     /// <param name="gameCharacterId">The character to add the card to.</param>
     /// <param name="newTop">The new card to act as the character itself.</param>
-    /// <param name="allowSharedCard">See <see cref="AddBottomDigivolutionCard"/>. A card that is already the top card is not added twice.</param>
+    /// <param name="allowSharedCard">STUB: not used yet. Intended to let the card stay owned by another character.</param>
     /// <returns>If adding the card was successful.</returns>
     [MutatesGameState]
     public bool AddTopCard(GameCharacterId gameCharacterId, GameCardId newTop, bool allowSharedCard = false);
@@ -50,7 +46,7 @@ internal interface IGameCharacterRepository
     /// </summary>
     /// <param name="characterId">The character to add the card to.</param>
     /// <param name="cardId">The card to add to the character.</param>
-    /// <param name="allowSharedCard">See <see cref="AddBottomDigivolutionCard"/>. A card that is already linked is not added twice.</param>
+    /// <param name="allowSharedCard">STUB: not used yet. Intended to let the card stay owned by another character.</param>
     /// <returns>If adding the card to the links was successful.</returns>
     [MutatesGameState]
     public bool AddLinkedCard(GameCharacterId characterId, GameCardId cardId, bool allowSharedCard = false);

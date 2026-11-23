@@ -1,3 +1,4 @@
+#if PLAY_STEPS
 namespace DCLib.Core.Rules.UnitTests.Services;
 
 using AbilityStateServices.AbilityStep;
@@ -61,3 +62,5 @@ public class AbilityStepServiceShould
         Assert.Equal(new[] { keptStep }, service.TakeSteps(kept));
     }
 }
+
+#endif

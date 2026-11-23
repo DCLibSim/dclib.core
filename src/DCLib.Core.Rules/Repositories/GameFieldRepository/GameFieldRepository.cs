@@ -143,7 +143,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         }
 
         var owner = playerFields.Values
-            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId) || f.Removed.Contains(characterId) || f.Playing.Contains(characterId)) ?
+            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId) || f.Removed.Contains(characterId)) ?
             .Player;
         if (!owner.HasValue)
         {
@@ -178,7 +178,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         }
 
         var owner = playerFields.Values
-            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId) || f.Playing.Contains(characterId))?
+            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId))?
             .Player;
         if (!owner.HasValue)
         {
@@ -242,7 +242,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
 
     private void AddCharacterInternal(GameField field, Player controller, GameCharacterId characterId, Location location)
     {
-        switch (location & (Location.Field | Location.Removed | Location.Playing))
+        switch (location & (Location.Field | Location.Removed))
         {
             case Location.BreedingArea:
                 if (field.BreedingArea.HasValue)
@@ -257,9 +257,6 @@ internal sealed class GameFieldRepository : IGameFieldRepository
                 break;
             case Location.Removed:
                 field.Removed.Add(characterId);
-                break;
-            case Location.Playing:
-                field.Playing.Add(characterId);
                 break;
             default:
                 throw new InvalidGameStateException("Invalid character location.");
@@ -305,7 +302,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
 
     private void RemoveCharacterInternal(GameField field, GameCharacterId characterId, Location location)
     {
-        switch (location & (Location.Field | Location.Removed | Location.Playing))
+        switch (location & (Location.Field | Location.Removed))
         {
             case Location.BreedingArea:
                 field.BreedingArea = null;
@@ -315,9 +312,6 @@ internal sealed class GameFieldRepository : IGameFieldRepository
                 break;
             case Location.Removed:
                 field.Removed.Remove(characterId);
-                break;
-            case Location.Playing:
-                field.Playing.Remove(characterId);
                 break;
         }
 
