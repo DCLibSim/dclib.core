@@ -6,6 +6,7 @@ using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using Data;
 using Data.Types;
+using Repositories.GameFieldRepository.Models;
 
 internal partial class MoveZoneService
 {
@@ -287,8 +288,9 @@ internal partial class MoveZoneService
     /// </summary>
     /// <param name="gameCard">The card to move between zones.</param>
     /// <param name="newLocation">The location to move the card to.</param>
+    /// <param name="locationIndex">The index of the card in the zone it will be added to.</param>
     /// <returns>If the card was successfully moved.</returns>
-    private MovedStatus MoveCardBetweenZones(GameCard gameCard, Location newLocation, int? securityIndex = null)
+    private MovedStatus MoveCardBetweenZones(GameCard gameCard, Location newLocation, int locationIndex = FieldIndex.Last)
     {
         // If it's a Token, it should be removed from the field instead of moving to a new location.
         // It is still treated as having moved to that zone.
@@ -311,7 +313,7 @@ internal partial class MoveZoneService
         }
 
         // Check that the card was moved, if it wasn't then we couldn't do anything.
-        var result = MoveCard(gameCard.GlobalId, newLocation, securityIndex)
+        var result = MoveCard(gameCard.GlobalId, newLocation, locationIndex)
             ? MovedStatus.Moved
             : MovedStatus.NotMoved;
         if (result is MovedStatus.NotMoved || character is null)
@@ -345,10 +347,10 @@ internal partial class MoveZoneService
         return result;
     }
 
-    private bool MoveCard(GameCardId cardId, Location newLocation, int? securityIndex = null)
+    private bool MoveCard(GameCardId cardId, Location newLocation, int index = FieldIndex.Last)
     {
         var oldLocation = gameFieldRepository.GetCardLocation(cardId);
-        var moved = gameFieldRepository.MoveCard(cardId, newLocation);
+        var moved = gameFieldRepository.MoveCard(cardId, newLocation, index);
         if (!moved)
         {
             return false;

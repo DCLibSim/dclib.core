@@ -5,6 +5,7 @@ using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using Data.Types;
+using Repositories.GameFieldRepository.Models;
 
 internal partial class MoveZoneService
 {
@@ -16,9 +17,12 @@ internal partial class MoveZoneService
     /// </summary>
     /// <param name="character">The character to place under the other one.</param>
     /// <param name="into">The character that receives the top card. It may still be playing.</param>
+    /// <param name="index"></param>
     /// <returns>Whether the character was placed.</returns>
-    public bool PlaceCharacterAsDigivolutionCard(GameCharacter character, GameCharacter into) =>
+    public bool PlaceCharacterAsDigivolutionCard(GameCharacter character, GameCharacter into, int index = FieldIndex.Last)
+    {
         throw new NotImplementedException();
+    }
 
     /// <summary>
     /// Discards characters that were created in the <see cref="Location.Playing"/> zone but never entered the field,
