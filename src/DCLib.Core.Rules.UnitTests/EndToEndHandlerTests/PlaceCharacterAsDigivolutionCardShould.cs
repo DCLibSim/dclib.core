@@ -181,20 +181,106 @@ public class PlaceCharacterAsDigivolutionCardShould
         Assert.Empty(setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(Player0));
     }
 
-    [Fact(Skip = "Needs a decision. Proposed: linked cards of a placed character are trashed with its bottom cards, as when a character leaves the field.")]
+    [Fact]
     public async Task TrashTheLinkedCardsOfThePlacedCharacter()
     {
+        // Requirement: placing a character keeps only its top card. Its digivolution cards and its linked cards are trashed,
+        // and none of them stays attached to anything.
         var setup = Create();
-        var placed = CreateFieldCharacter(setup, digivolutionCards: 0);
+        var placed = CreateFieldCharacter(setup, digivolutionCards: 1);
+        var placedTop = placed.TopCard;
+        var materialId = placed.DigivolutionCards[0];
         var linkId = setup.PuzzleHandler.AddCardToCharacter(NewCard(), placed.CharacterIdentifier, Location.LinkedCard);
+        var result = false;
 
         await PlayDuringInterrupt(setup, AddCard(setup, Location.Hand), (into, moveZoneService) =>
         {
-            moveZoneService.PlaceCharacterAsDigivolutionCard(placed, into);
+            result = moveZoneService.PlaceCharacterAsDigivolutionCard(placed, into);
             return Task.CompletedTask;
         });
 
-        Assert.Contains(linkId, setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(Player0));
+        Assert.True(result);
+        var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
+        var trash = setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(Player0).ToList();
+        Assert.Contains(linkId, trash);
+        Assert.Contains(materialId, trash);
+        Assert.DoesNotContain(placedTop, trash);
+        Assert.True(CardLocation(setup, linkId).HasFlag(Location.Trash));
+        Assert.Null(characterRepository.GetCharacterFromCard(linkId));
+        Assert.Null(characterRepository.GetCharacterFromCard(materialId));
+        Assert.Null(characterRepository.Get(placed.CharacterIdentifier));
+        Assert.NotNull(characterRepository.GetCharacterFromCard(placedTop));
+    }
+
+    [Fact]
+    public async Task TrashTheLinkedCardsOfThePlacedCharacter_WhenThePlayThenFails()
+    {
+        // Requirement: the placed character's linked cards are trashed when it is placed, and the play failing afterwards does not
+        // bring them back. Its top card is trashed too, as it was placed under the card being played.
+        var setup = Create();
+        var placed = CreateFieldCharacter(setup, digivolutionCards: 0);
+        var placedTop = placed.TopCard;
+        var linkId = setup.PuzzleHandler.AddCardToCharacter(NewCard(), placed.CharacterIdentifier, Location.LinkedCard);
+        var playingCardId = AddCard(setup, Location.Hand);
+
+        await PlayDuringInterrupt(setup, playingCardId, (into, moveZoneService) =>
+        {
+            moveZoneService.PlaceCharacterAsDigivolutionCard(placed, into);
+            return Task.CompletedTask;
+        }, cancelPlay: true);
+
+        var fieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+        var trash = fieldRepository.GetCardsInTrash(Player0).ToList();
+        Assert.Contains(linkId, trash);
+        Assert.Contains(placedTop, trash);
+        Assert.Contains(playingCardId, fieldRepository.GetCardsInHand(Player0));
+        Assert.Null(setup.GetRequiredService<IGameCharacterRepository>().GetCharacterFromCard(linkId));
+    }
+
+    [Fact]
+    public async Task TrashCardsLinkedToThePlayingCharacter_WhenThePlayIsCancelled()
+    {
+        // Requirement: a card linked to the playing character during the play is trashed when the play is cancelled,
+        // the same as any other card placed under it. The card being played returns to hand.
+        var setup = Create();
+        var playingCardId = AddCard(setup, Location.Hand);
+        var linkId = AddCard(setup, Location.Hand);
+        var linked = 0;
+
+        var played = await PlayDuringInterrupt(setup, playingCardId, (playing, moveZoneService) =>
+        {
+            linked = moveZoneService.LinkCardsToCharacter([Get(setup, linkId)], playing);
+            return Task.CompletedTask;
+        }, cancelPlay: true);
+
+        Assert.Equal(0, played);
+        Assert.Equal(1, linked);
+        var fieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+        Assert.Contains(linkId, fieldRepository.GetCardsInTrash(Player0));
+        Assert.DoesNotContain(linkId, fieldRepository.GetCardsInHand(Player0));
+        Assert.Contains(playingCardId, fieldRepository.GetCardsInHand(Player0));
+        Assert.Null(setup.GetRequiredService<IGameCharacterRepository>().GetCharacterFromCard(linkId));
+    }
+
+    [Fact]
+    public async Task KeepCardsLinkedToThePlayingCharacter_WhenThePlayGoesAhead()
+    {
+        // Requirement: the same link, when the play is not cancelled, stays linked to the character that enters the battle area.
+        var setup = Create();
+        var playingCardId = AddCard(setup, Location.Hand);
+        var linkId = AddCard(setup, Location.Hand);
+
+        var played = await PlayDuringInterrupt(setup, playingCardId, (playing, moveZoneService) =>
+        {
+            Assert.Equal(1, moveZoneService.LinkCardsToCharacter([Get(setup, linkId)], playing));
+            return Task.CompletedTask;
+        });
+
+        Assert.Equal(1, played);
+        var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
+        Assert.Contains(linkId, characterRepository.GetCharacterFromCard(playingCardId)!.LinkedCards);
+        Assert.True(CardLocation(setup, linkId).HasFlag(Location.BattleArea | Location.LinkedCard));
+        Assert.DoesNotContain(linkId, setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(Player0));
     }
 
     // ---------------------------------------------------------------- helpers
@@ -255,6 +341,9 @@ public class PlaceCharacterAsDigivolutionCardShould
 
     private static GameCardId AddCard(PuzzleHandlerMockCreation setup, Location location) =>
         setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), location);
+
+    private static GameCard Get(PuzzleHandlerMockCreation setup, GameCardId cardId) =>
+        setup.GetRequiredService<IGameCardRepository>().Get(cardId)!;
 
     private static Location CardLocation(PuzzleHandlerMockCreation setup, GameCardId cardId) =>
         setup.GetRequiredService<IGameFieldRepository>().GetCardLocation(cardId);
