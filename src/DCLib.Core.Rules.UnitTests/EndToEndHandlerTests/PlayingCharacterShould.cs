@@ -91,19 +91,26 @@ public class PlayingCharacterShould
             var linked = moveZoneService.LinkCardsToCharacter([Get(setup, linkId)], character);
             moveSucceeded = addedFromHand && addedFromField && linked == 1;
             return Task.CompletedTask;
-        }, cancelPlay: true);
+        }, cancelPlay: false); // The play goes ahead, so the cards stay. A cancelled play trashes them, see the test below.
 
-        Assert.Equal(0, played);
+        Assert.Equal(1, played);
         Assert.True(moveSucceeded);
         Assert.NotNull(playing);
-        Assert.Equal(new[] { materialFromHand, lastMaterial, movedTop }, playing!.DigivolutionCards);
-        Assert.Single(playing.LinkedCards, linkId);
-        Assert.Equal(nextTop, field.TopCard);
-        Assert.Equal(new[] { lastMaterial }, field.DigivolutionCards);
-        Assert.True(CardLocation(setup, materialFromHand).HasFlag(Location.Playing | Location.DigivolutionCard));
-        Assert.True(CardLocation(setup, movedTop).HasFlag(Location.Playing | Location.DigivolutionCard));
-        Assert.True(CardLocation(setup, linkId).HasFlag(Location.Playing | Location.LinkedCard));
-        Assert.Contains(field.CharacterIdentifier, setup.GetRequiredService<IGameFieldRepository>().GetCharactersInBattleArea(Player0));
+        var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
+        var playedCharacter = characterRepository.Get(playing!.CharacterIdentifier)!;
+        // Moving a card moves only that card: the field character keeps its remaining cards and its next card becomes its top card.
+        Assert.Equal(new[] { materialFromHand, movedTop }, playedCharacter.DigivolutionCards);
+        Assert.Single(playedCharacter.LinkedCards, linkId);
+        var fieldCharacter = characterRepository.Get(field.CharacterIdentifier)!;
+        Assert.Equal(nextTop, fieldCharacter.TopCard);
+        Assert.Equal(new[] { lastMaterial }, fieldCharacter.DigivolutionCards);
+        // The play went ahead, so everything moved onto the field with the played character.
+        Assert.True(CardLocation(setup, materialFromHand).HasFlag(Location.BattleArea | Location.DigivolutionCard));
+        Assert.True(CardLocation(setup, movedTop).HasFlag(Location.BattleArea | Location.DigivolutionCard));
+        Assert.True(CardLocation(setup, linkId).HasFlag(Location.BattleArea | Location.LinkedCard));
+        var battleArea = setup.GetRequiredService<IGameFieldRepository>().GetCharactersInBattleArea(Player0);
+        Assert.Contains(field.CharacterIdentifier, battleArea);
+        Assert.Contains(playedCharacter.CharacterIdentifier, battleArea);
     }
 
     [Fact]
