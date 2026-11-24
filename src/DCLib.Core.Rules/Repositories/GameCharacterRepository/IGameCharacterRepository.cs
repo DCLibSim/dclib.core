@@ -16,18 +16,20 @@ internal interface IGameCharacterRepository
     /// </summary>
     /// <param name="gameCharacterId">The character to add the card to.</param>
     /// <param name="cardId">The card to add to the character.</param>
+    /// <param name="allowSharedCard">STUB: not used yet. Intended to let the card stay owned by another character.</param>
     /// <returns>If adding the card was successful.</returns>
     [MutatesGameState]
-    public bool AddBottomDigivolutionCard(GameCharacterId gameCharacterId, GameCardId cardId);
+    public bool AddBottomDigivolutionCard(GameCharacterId gameCharacterId, GameCardId cardId, bool allowSharedCard = false);
 
     /// <summary>
     /// Adds a new top card to the specified character, moving the current top card to the stack.
     /// </summary>
     /// <param name="gameCharacterId">The character to add the card to.</param>
     /// <param name="newTop">The new card to act as the character itself.</param>
+    /// <param name="allowSharedCard">STUB: not used yet. Intended to let the card stay owned by another character.</param>
     /// <returns>If adding the card was successful.</returns>
     [MutatesGameState]
-    public bool AddTopCard(GameCharacterId gameCharacterId, GameCardId newTop);
+    public bool AddTopCard(GameCharacterId gameCharacterId, GameCardId newTop, bool allowSharedCard = false);
     
     /// <summary>
     /// Adds a card as the top digivolution card of the character.
@@ -39,14 +41,25 @@ internal interface IGameCharacterRepository
     public bool AddTopDigivolutionCard(GameCharacterId gameCharacterId, GameCardId cardId);
 
     /// <summary>
+    /// Adds a card to the character's digivolution cards at a position.
+    /// </summary>
+    /// <param name="gameCharacterId">The character to add the card to.</param>
+    /// <param name="cardId">The card to add.</param>
+    /// <param name="index">0 is directly under the top card, -1 is the bottom, positions past the end go to the bottom.</param>
+    /// <returns>Whether the card was added.</returns>
+    [MutatesGameState]
+    public bool AddDigivolutionCard(GameCharacterId gameCharacterId, GameCardId cardId, int index);
+
+    /// <summary>
     /// Adds a linked card to the character.
     /// Returns false if maximum linked cards have been reached.
     /// </summary>
     /// <param name="characterId">The character to add the card to.</param>
     /// <param name="cardId">The card to add to the character.</param>
+    /// <param name="allowSharedCard">STUB: not used yet. Intended to let the card stay owned by another character.</param>
     /// <returns>If adding the card to the links was successful.</returns>
     [MutatesGameState]
-    public bool AddLinkedCard(GameCharacterId characterId, GameCardId cardId);
+    public bool AddLinkedCard(GameCharacterId characterId, GameCardId cardId, bool allowSharedCard = false);
     
     /// <summary>
     /// Creates a new game character with the specified top card.

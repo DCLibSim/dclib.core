@@ -2,6 +2,7 @@ namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
 using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Services.AbilityService;
+using AtomicActions.Character;
 using AtomicActions.Move;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
@@ -517,6 +518,166 @@ public class RulesProcessingShould
         Assert.Equal([turnPlayer], yesNoPlayers);
         Assert.True(weakOpponentWasGoneWhenAsked, "Tai should trigger after the opponent's Digimon was deleted.");
         Assert.Equal(1, taiOperationRuns);
+    }
+
+    [Fact]
+    public async Task RapidmonXDeletions_DuringStartOfTurn_JoinTheSameClusterAsTakato()
+    {
+        // Requirement: When multiple Digimon are deleted by continuous DP reduction during the opponent's
+        // Start of Turn, their pending effects must be ordered alongside the already-triggered
+        // Start of Your Turn effect.
+        // Player 0: two Rapidmon X (10000 DP). Continuous: opponent's Digimon get -4000 DP (-8000 in total).
+        //   [All Turns] When an opponent's Digimon is deleted, gain 2 memory.
+        // Player 1 (turn player): two suspended 7000 DP Digimon and Takato.
+        //   Takato: [Start of Your Turn] If you have 2 or less memory, set it to 3.
+        // The opponent's Digimon are immune to effects until the end of player 0's turn (for example from an earlier effect), so the
+        // -8000 DP does not apply and they survive player 0's turn. That immunity resets at the end of the turn.
+        // Expected: Takato triggers at turn start, the rules check then deletes both Digimon (7000 - 8000), and both
+        // Rapidmon triggers join Takato's cluster. The turn player resolves Takato first, then player 0 is offered
+        // both Rapidmon abilities, all before the Unsuspend step runs.
+        var setup = PuzzleHandlerMockCreation.Create();
+        setup.PuzzleHandler.InitializeDuelPuzzle();
+        var player0 = new Player(0);
+        var player1 = new Player(1);
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
+        var fieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+        var characterService = setup.GetRequiredService<IQueryCharacterService>();
+        var characterActionService = setup.GetRequiredService<ICharacterActionService>();
+        var triggeredAbilityStack = setup.GetRequiredService<ITriggeredAbilityStackService>();
+
+        var rapidmon = new[]
+        {
+            CreateDigimon(setup, player0, "BT16-101", 10000),
+            CreateDigimon(setup, player0, "BT16-101", 10000),
+        };
+        var opponentDigimon = new[]
+        {
+            CreateDigimon(setup, player1, "OPPONENT-1", 7000),
+            CreateDigimon(setup, player1, "OPPONENT-2", 7000),
+        };
+        var takatoCardId = setup.PuzzleHandler.AddCardToLocation(
+            player1,
+            CreateCard("BT19-080", CardTypes.Tamer, 0),
+            Location.BattleArea | Location.TopCard);
+        var takatoCharacterId = setup.PuzzleHandler.CreateCharacterOnField(player1, takatoCardId, Location.BattleArea);
+
+        foreach (var (_, characterId) in opponentDigimon)
+        {
+            Assert.True(characterActionService.Suspend(characterService.GetCharacter(characterId)!));
+        }
+
+        // A deleted character can no longer be asked who controlled it, so record the controllers up front.
+        var controllers = opponentDigimon.Concat(rapidmon)
+            .ToDictionary(c => c.CharacterId, c => characterService.GetController(c.CharacterId));
+
+        var rapidmonAbilityIds = new List<AbilityId>();
+        var rapidmonOperationRuns = 0;
+        foreach (var (cardId, characterId) in rapidmon)
+        {
+            // Continuous: the opponent's Digimon get -4000 DP.
+            var dpReductionId = abilityService.CreateAbility(cardId);
+            abilityService.SetAbilityType(dpReductionId, AbilityType.Continuous);
+            abilityService.SetAbilityTypeModifier(dpReductionId, AbilityTypeModifier.Field);
+            abilityService.SetLocation(dpReductionId, Location.BattleArea);
+            abilityService.SetTargetLocation(dpReductionId, Location.Unknown, Location.BattleArea);
+            abilityService.SetEffect(dpReductionId, AppliedEffect.UpdateDp);
+            abilityService.SetCondition(dpReductionId, (_, _, _, _, _, _, _, _) => true);
+            abilityService.SetValue(dpReductionId, (_, _, _, _, _, _) => -4000);
+            abilityService.SetTarget(dpReductionId, (_, _, character, _, _) => character.HasValue);
+            abilityService.RegisterAbility(dpReductionId, characterId);
+
+            // [All Turns] When an opponent's Digimon is deleted, gain 2 memory.
+            var abilityId = abilityService.CreateAbility(cardId);
+            abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
+            abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
+            abilityService.SetEvent(abilityId, TriggerEvent.Deleted);
+            abilityService.SetCondition(abilityId, (_, user, _, characters, _, _, _, _) =>
+                characters.Any(id => controllers.TryGetValue(id, out var controller) && !controller.Equals(user)));
+            abilityService.SetOperation(abilityId, (_, user, _, _, _, _, _) =>
+            {
+                rapidmonOperationRuns++;
+                gameStateRepository.AddMemory(user, 2);
+                return Task.FromResult(1);
+            });
+            abilityService.RegisterAbility(abilityId, characterId);
+            rapidmonAbilityIds.Add(abilityId);
+        }
+
+        // Takato: [Start of Your Turn] If you have 2 or less memory, set it to 3.
+        var takatoOperationRuns = 0;
+        var takatoAbilityId = abilityService.CreateAbility(takatoCardId);
+        abilityService.SetAbilityType(takatoAbilityId, AbilityType.Triggered);
+        abilityService.SetAbilityTypeModifier(takatoAbilityId, AbilityTypeModifier.Field | AbilityTypeModifier.Character);
+        abilityService.SetEvent(takatoAbilityId, TriggerEvent.TurnStart);
+        abilityService.SetCondition(takatoAbilityId, (_, user, _, _, _, _, _, reasonPlayer) =>
+            Equals(reasonPlayer, user) && gameStateRepository.GetMemory(user) <= 2);
+        abilityService.SetOperation(takatoAbilityId, (_, user, _, _, _, _, _) =>
+        {
+            takatoOperationRuns++;
+            gameStateRepository.SetMemory(user, 3);
+            return Task.FromResult(1);
+        });
+        abilityService.RegisterAbility(takatoAbilityId, takatoCardId);
+
+        // Immunity: player 1's characters are immune to effects (the DP reduction among them) until the turn ends.
+        // Like Purge Shine, this is a granted effect of a player, created through the repository.
+        var immunityId = setup.GetRequiredService<IAbilityRepository>().CreateAbility(player1, takatoCardId);
+        abilityService.SetAbilityType(immunityId, AbilityType.Continuous);
+        abilityService.SetAbilityTypeModifier(immunityId, AbilityTypeModifier.Field | AbilityTypeModifier.Granted);
+        abilityService.SetLocation(immunityId, Location.AllZones); // A player handler is only "in location" for AllZones/Unknown.
+        abilityService.SetTargetLocation(immunityId, Location.BattleArea, Location.Unknown); // Player 1's Battle Area only.
+        abilityService.SetEffect(immunityId, AppliedEffect.ImmuneToEffect);
+        abilityService.SetCondition(immunityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetValue(immunityId, (_, _, _, _, _, _) => 1); // A value of 1 negates the effect.
+        abilityService.SetTarget(immunityId, (_, _, character, _, _) => character.HasValue);
+        abilityService.SetResetInformation(immunityId, ResetEvent.TurnEnd);
+        abilityService.RegisterAbility(immunityId, player1);
+
+        setup.MockGameMessageService
+            .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(callInfo => Task.FromResult<AbilityId?>(callInfo.ArgAt<IEnumerable<AbilityId>>(1).FirstOrDefault()));
+
+        // Player 0's turn is in its Main phase and their memory has dropped to -1 (player 1 therefore has 1), so the turn ends on its own.
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.IncrementPhaseStep();
+        gameStateRepository.SetMemory(player0, -1);
+
+        // Act 1: the handler enters the turn end step of player 0's turn.
+        await setup.PuzzleHandler.HandleAsync();
+        Assert.True(gameStateRepository.IsTurnEnding);
+        Assert.Equal(player0, gameStateRepository.GetTurnPlayer());
+        Assert.All(opponentDigimon, d => Assert.Contains(d.CharacterId, fieldRepository.GetCharactersInBattleArea(player1)));
+
+        // Act 2: nothing is pending, so player 1's turn begins and the immunity resets (Unsuspend phase, step 0): Takato triggers,
+        // then the rules check deletes both Digimon. Stop as soon as the new turn has started, so nothing of it is resolved yet.
+        while (gameStateRepository.IsTurnEnding)
+        {
+            await setup.PuzzleHandler.HandleAsync();
+        }
+
+        Assert.Equal(player1, gameStateRepository.GetTurnPlayer());
+        Assert.Equal(TurnPhase.Unsuspend, gameStateRepository.GetTurnPhase());
+
+        // Assert 1: both Digimon were deleted before anything was resolved or unsuspended, and the turn player must
+        // choose from the shared cluster, which holds Takato only (the opponent's triggers wait their turn).
+        Assert.DoesNotContain(opponentDigimon[0].CharacterId, fieldRepository.GetCharactersInBattleArea(player1));
+        Assert.DoesNotContain(opponentDigimon[1].CharacterId, fieldRepository.GetCharactersInBattleArea(player1));
+        Assert.Equal(0, takatoOperationRuns);
+        var (firstPlayer, firstAbilities) = triggeredAbilityStack.GetTriggeredAbilitiesToActivate();
+        Assert.Equal(player1, firstPlayer);
+        Assert.Equal([takatoAbilityId], firstAbilities.Select(a => a.AbilityIdentifier));
+
+        // Act 3: the turn player resolves Takato.
+        await setup.PuzzleHandler.HandleAsync();
+
+        // Assert 2: Rapidmon's two triggers are the next pending abilities, offered to player 0, in the same cluster.
+        Assert.Equal(1, takatoOperationRuns);
+        Assert.Equal(0, rapidmonOperationRuns);
+        Assert.Equal(1, gameStateRepository.GetTurnPhaseStep()); // The Unsuspend step has not run yet.
+        var (secondPlayer, secondAbilities) = triggeredAbilityStack.GetTriggeredAbilitiesToActivate();
+        Assert.Equal(player0, secondPlayer);
+        Assert.Equivalent(rapidmonAbilityIds, secondAbilities.Select(a => a.AbilityIdentifier).ToArray());
     }
 
     private static RulesProcessingScenario CreateScenario(Card card, Location area = Location.BattleArea)

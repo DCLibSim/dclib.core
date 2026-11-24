@@ -15,10 +15,6 @@ public enum TriggerEvent : uint
     /// </summary>
     None = 0,
     /// <summary>
-    /// If a card(s) is played, regardless of whether it was an effect or not.
-    /// </summary>
-    Played = 1,
-    /// <summary>
     /// If an attack is declared.
     /// </summary>
     AttackDeclaration = 2,
@@ -83,9 +79,17 @@ public enum TriggerEvent : uint
     /// </summary>
     Linked = 17,
     /// <summary>
+    /// If a card(s) is played, regardless of whether it was an effect or not.
+    /// </summary>
+    Played = 18,
+    /// <summary>
+    /// The timing in which Assembly and DigiXros occur, exclusively used .
+    /// </summary>
+    PlayInterrupt = 19,
+    /// <summary>
     /// Card is added to the hand.
     /// </summary>
-    ToHand = 18,
+    ToHand = 20,
     /// <summary>
     /// The first custom trigger event. Every value from here up is a custom event that a script defines and the engine treats as opaque.
     /// Everything below it, other than the named events, is not an event.

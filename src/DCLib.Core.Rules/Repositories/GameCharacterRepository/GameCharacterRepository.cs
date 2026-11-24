@@ -9,7 +9,7 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
 
     private readonly Dictionary<GameCardId, GameCharacterId> cardCharacterMap = new();
 
-    public bool AddTopCard(GameCharacterId gameCharacterId, GameCardId newTop)
+    public bool AddTopCard(GameCharacterId gameCharacterId, GameCardId newTop, bool allowSharedCard = false)
     {
         var character = characters.GetValueOrDefault(gameCharacterId);
         if (character is null)
@@ -23,7 +23,7 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
         return true;
     }
 
-    public bool AddBottomDigivolutionCard(GameCharacterId gameCharacterId, GameCardId cardId)
+    public bool AddBottomDigivolutionCard(GameCharacterId gameCharacterId, GameCardId cardId, bool allowSharedCard = false)
     {
         var character = characters.GetValueOrDefault(gameCharacterId);
         if (character is null)
@@ -49,7 +49,28 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
         return true;
     }
 
-    public bool AddLinkedCard(GameCharacterId characterId, GameCardId cardId)
+    public bool AddDigivolutionCard(GameCharacterId gameCharacterId, GameCardId cardId, int index)
+    {
+        var character = characters.GetValueOrDefault(gameCharacterId);
+        if (character is null)
+        {
+            return false;
+        }
+
+        if (index < 0 || index > character.DigivolutionCards.Count)
+        {
+            character.DigivolutionCards.Add(cardId);
+        }
+        else
+        {
+            character.DigivolutionCards.Insert(index, cardId);
+        }
+
+        cardCharacterMap.Add(cardId, gameCharacterId);
+        return true;
+    }
+
+    public bool AddLinkedCard(GameCharacterId characterId, GameCardId cardId, bool allowSharedCard = false)
     {
         var character = characters.GetValueOrDefault(characterId);
         if (character is null)

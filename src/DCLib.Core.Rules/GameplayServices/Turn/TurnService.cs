@@ -87,7 +87,8 @@ internal sealed class TurnService : ITurnService
     public void StartNewTurn()
     {
         gameStateRepository.NewTurn();
-        
+        gameStateRepository.SetTurnEndingStep(false);
+
         // TODO: Move trigger of abilities to this service away from the Puzzle Handler.
     }
 

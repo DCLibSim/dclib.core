@@ -162,7 +162,7 @@ internal sealed class PlayerActionService
 
     public async Task<bool> PlayCard(Player actionPlayer, GameCard card)
     {
-        var result = await playCardService.PlayCards([card], actionPlayer, actionPlayer);
+        var result = await playCardService.PlayCards([card], actionPlayer);
         return result > 0;
     }
 }

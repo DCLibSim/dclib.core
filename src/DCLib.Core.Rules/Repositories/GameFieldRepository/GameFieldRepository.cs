@@ -5,9 +5,11 @@ using Abstractions.Exceptions;
 using Abstractions.Models;
 using Abstractions.Types;
 using DCLib.Core.Data.Types;
+using Models;
 
 internal sealed class GameFieldRepository : IGameFieldRepository
 {
+    private const Location CharacterZones = Location.Field | Location.Removed | Location.Playing;
     private readonly Dictionary<Player, GameField> playerFields = new();
 
     // Dictionaries used for quick-lookups of card/instance ownership and location.
@@ -120,7 +122,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         return character is not null ? [character.Value] : [];
     }
 
-    public bool MoveCard(GameCardId cardId, Location newLocation)
+    public bool MoveCard(GameCardId cardId, Location newLocation, int index = FieldIndex.Last)
     {
         if (!cardControllers.TryGetValue(cardId, out var owner))
         {
@@ -130,7 +132,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         var field = playerFields[owner];
 
         RemoveCardInternal(field, cardId, cardLocations[cardId]);
-        AddCardInternal(field, owner, cardId, newLocation);
+        AddCardInternal(field, owner, cardId, newLocation, index);
 
         return true;
     }
@@ -143,7 +145,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         }
 
         var owner = playerFields.Values
-            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId) || f.Removed.Contains(characterId)) ?
+            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId) || f.Removed.Contains(characterId) || f.Playing.Contains(characterId)) ?
             .Player;
         if (!owner.HasValue)
         {
@@ -178,7 +180,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         }
 
         var owner = playerFields.Values
-            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId))?
+            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId) || f.Playing.Contains(characterId))?
             .Player;
         if (!owner.HasValue)
         {
@@ -197,28 +199,44 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         playerFields[player].Deck.AddRange(deckOrder);
     }
 
-    private void AddCardInternal(GameField field, Player player, GameCardId cardId, Location location, int securityIndex = -1)
+    private void AddCardInternal(GameField field, Player player, GameCardId cardId, Location location, int index = -1)
     {
-        switch (location & ~Location.Field)
+        switch (location & ~CharacterZones)
         {
             case Location.Deck:
-                field.Deck.Add(cardId);
+                if (index < 0 || index >= field.Deck.Count)
+                {
+                    field.Deck.Add(cardId);
+                }
+                else
+                {
+                    field.Deck.Insert(index, cardId);
+                }
+                
                 break;
             case Location.DigiEggDeck:
-                field.DigiEggDeck.Add(cardId);
+                if (index < 0 || index >= field.DigiEggDeck.Count)
+                {
+                    field.DigiEggDeck.Add(cardId);
+                }
+                else
+                {
+                    field.DigiEggDeck.Insert(index, cardId);
+                }
+                
                 break;
             case Location.Hand:
                 field.Hand.Add(cardId);
                 break;
             case Location.Security:
                 // Index 0 is the top of the stack. A negative or past-the-end index means the bottom.
-                if (securityIndex < 0 || securityIndex >= field.Security.Count)
+                if (index < 0 || index >= field.Security.Count)
                 {
                     field.Security.Add(cardId);
                 }
                 else
                 {
-                    field.Security.Insert(securityIndex, cardId);
+                    field.Security.Insert(index, cardId);
                 }
 
                 break;
@@ -242,12 +260,12 @@ internal sealed class GameFieldRepository : IGameFieldRepository
 
     private void AddCharacterInternal(GameField field, Player controller, GameCharacterId characterId, Location location)
     {
-        switch (location & (Location.Field | Location.Removed))
+        switch (location & CharacterZones)
         {
             case Location.BreedingArea:
                 if (field.BreedingArea.HasValue)
                 {
-                    throw new InvalidGameStateException("Breeding area already occupied.");
+                    throw new InvalidGameOperationException("Breeding area already occupied, cannot add to Breeding Area.");
                 }
 
                 field.BreedingArea = characterId;
@@ -258,8 +276,11 @@ internal sealed class GameFieldRepository : IGameFieldRepository
             case Location.Removed:
                 field.Removed.Add(characterId);
                 break;
+            case Location.Playing:
+                field.Playing.Add(characterId);
+                break;
             default:
-                throw new InvalidGameStateException("Invalid character location.");
+                throw new InvalidGameOperationException($"Invalid character location {location}.");
         }
 
         characterControllers.Add(characterId, controller);
@@ -268,7 +289,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
 
     private void RemoveCardInternal(GameField field, GameCardId cardId, Location location)
     {
-        switch (location & ~Location.Field)
+        switch (location & ~CharacterZones)
         {
             case Location.Deck:
                 field.Deck.Remove(cardId);
@@ -302,7 +323,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
 
     private void RemoveCharacterInternal(GameField field, GameCharacterId characterId, Location location)
     {
-        switch (location & (Location.Field | Location.Removed))
+        switch (location & CharacterZones)
         {
             case Location.BreedingArea:
                 field.BreedingArea = null;
@@ -312,6 +333,9 @@ internal sealed class GameFieldRepository : IGameFieldRepository
                 break;
             case Location.Removed:
                 field.Removed.Remove(characterId);
+                break;
+            case Location.Playing:
+                field.Playing.Remove(characterId);
                 break;
         }
 

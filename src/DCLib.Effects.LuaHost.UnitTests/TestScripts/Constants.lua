@@ -73,7 +73,6 @@ LOCATION_ALLZONES       = LOCATION_TRASH | LOCATION_SECURITY | LOCATION_CHARACTE
 LOCATION_REMOVED        = 0x400
 
 -- Built-in trigger events: the values of the TriggerEvent enum. An ability listens to exactly one.
-TRIGGER_PLAYED            = 1
 TRIGGER_ATTACKDECLARATION = 2
 TRIGGER_DELETE            = 3
 TRIGGER_SECURITYADDED     = 4
@@ -90,7 +89,9 @@ TRIGGER_WINBATTLE         = 14
 TRIGGER_ENDOFBATTLE       = 15
 TRIGGER_ENDOFATTACK       = 16
 TRIGGER_LINKED            = 17
-TRIGGER_TOHAND            = 18
+TRIGGER_PLAYED            = 18
+TRIGGER_PLAYING_RULE      = 19
+TRIGGER_TOHAND            = 20
 
 -- Custom values. A trigger event is a plain id: one of the built-in TRIGGER_* values above, or CUSTOM_TRIGGER + n for a custom one. An applied effect
 -- at or above CUSTOM_EFFECT is a custom effect in the same way. The engine never interprets a custom value, and collisions between scripts are the

@@ -161,8 +161,7 @@ public class PlayCardPlayerActionShould
         var abilityId = abilityService.CreateAbility(gameCardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Continuous);
         abilityService.SetLocation(abilityId, Location.BattleArea);
-        // Set the type modifier via the repository (service abstraction does not expose modifier setter)
-        abilityRepository.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Character);
+        abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Character);
         abilityService.RegisterAbility(abilityId, gameCardId);
 
         // Mock choice to play the card

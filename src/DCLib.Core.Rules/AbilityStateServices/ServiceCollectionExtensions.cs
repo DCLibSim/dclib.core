@@ -13,7 +13,6 @@ internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection RegisterAbilityStateServices(this IServiceCollection serviceBuilder)
     {
-        
         serviceBuilder.TryAddScoped<IAppliedEffectService, AppliedEffectService>();
         serviceBuilder.TryAddScoped<IManualAbilityService, ManualAbilityService>();
         serviceBuilder.TryAddScoped<IProcedureService,  ProcedureService>();

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Abstractions.Models;
 using Abstractions.Types;
 using GameStateChangeTracker;
+using Models;
 
 /// <summary>
 /// Repository for managing the structural state of cards and instances on the game field.
@@ -134,9 +135,10 @@ internal interface IGameFieldRepository
     /// </summary>
     /// <param name="cardId">The card to move.</param>
     /// <param name="newLocation">The destination location.</param>
+    /// <param name="index"></param>
     /// <returns>True if the move succeeded; otherwise false.</returns>
     [MutatesGameState]
-    public bool MoveCard(GameCardId cardId, Location newLocation);
+    public bool MoveCard(GameCardId cardId, Location newLocation, int index = FieldIndex.Last);
 
     /// <summary>
     /// Moves a game character to a new location (e.g. Breeding Area to Battle Area).

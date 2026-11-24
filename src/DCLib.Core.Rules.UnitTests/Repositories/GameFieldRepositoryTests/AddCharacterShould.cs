@@ -30,7 +30,7 @@ public sealed class AddCharacterShould
         repo.AddPlayerField(player, Array.Empty<GameCard>());
         repo.AddCharacter(player, new GameCharacterId(), Location.BreedingArea);
 
-        Assert.Throws<InvalidGameStateException>(() =>
+        Assert.Throws<InvalidGameOperationException>(() =>
             repo.AddCharacter(player, new GameCharacterId(), Location.BreedingArea));
     }
 
@@ -42,7 +42,7 @@ public sealed class AddCharacterShould
 
         repo.AddPlayerField(player, Array.Empty<GameCard>());
 
-        Assert.Throws<InvalidGameStateException>(() =>
+        Assert.Throws<InvalidGameOperationException>(() =>
             repo.AddCharacter(player, new GameCharacterId(), Location.Hand));
     }
 }

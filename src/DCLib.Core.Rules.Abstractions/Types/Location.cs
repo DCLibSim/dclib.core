@@ -63,4 +63,10 @@ public enum Location
     /// All characters in this zone should be cleaned out before reaching open game state.
     /// </summary>
     Removed = (1 << 10),
+
+    /// <summary>
+    /// A character that is currently being played, but has not entered the field yet.
+    /// STUB: nothing in the repositories understands this zone yet.
+    /// </summary>
+    Playing = (1 << 11),
 }
