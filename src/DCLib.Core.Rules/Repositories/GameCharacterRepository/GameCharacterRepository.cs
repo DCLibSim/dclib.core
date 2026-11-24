@@ -49,6 +49,27 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
         return true;
     }
 
+    public bool AddDigivolutionCard(GameCharacterId gameCharacterId, GameCardId cardId, int index)
+    {
+        var character = characters.GetValueOrDefault(gameCharacterId);
+        if (character is null)
+        {
+            return false;
+        }
+
+        if (index < 0 || index > character.DigivolutionCards.Count)
+        {
+            character.DigivolutionCards.Add(cardId);
+        }
+        else
+        {
+            character.DigivolutionCards.Insert(index, cardId);
+        }
+
+        cardCharacterMap.Add(cardId, gameCharacterId);
+        return true;
+    }
+
     public bool AddLinkedCard(GameCharacterId characterId, GameCardId cardId, bool allowSharedCard = false)
     {
         var character = characters.GetValueOrDefault(characterId);

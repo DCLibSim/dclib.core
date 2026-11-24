@@ -27,16 +27,7 @@ internal partial class MoveZoneService
             return false;
         }
 
-        // If the card is not moving between the same character, then we need to fire off all LeaveZone reset events.
-        var existingCharacter = gameCharacterRepository.GetCharacterFromCard(gameCard.GlobalId)?.CharacterIdentifier;
-        if (existingCharacter is null || existingCharacter.Value != gameCharacter.CharacterIdentifier)
-        {
-            resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
-            gameCardRepository.ResetFieldId(gameCard.GlobalId);
-            cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
-        }
-
-        // If another character holds the card, it lets go of it now.
+        // If the card is not moving between the same character, it is reset as it leaves its zone, and any other character holding it lets go of it.
         DetachCardFromOtherCharacter(gameCard.GlobalId, gameCharacter.CharacterIdentifier);
 
         // Attempt to add the card to the character's top card stack. If this fails, then the card should not be moved, and the character should not be updated.
@@ -62,6 +53,27 @@ internal partial class MoveZoneService
     /// <returns>Whether the card was successfully added.</returns>
     public bool AddCardToCharacterBottomDigivolutionCard(GameCard gameCard, GameCharacter gameCharacter)
     {
+        return AddCardToCharacterDigivolutionCard(gameCard, gameCharacter, FieldIndex.Last);
+    }
+
+    /// <summary>
+    /// Moves a single card into a character's digivolution stack at the given position. Only that card moves.
+    /// </summary>
+    /// <param name="gameCard">The card to add to the character's stack.</param>
+    /// <param name="gameCharacter">The character receiving the card.</param>
+    /// <param name="index">
+    /// Where in the digivolution stack the card goes: <see cref="FieldIndex.First"/> (0) is directly under the top card,
+    /// <see cref="FieldIndex.Last"/> (-1) is the bottom, and any other non-negative number is that position in the stack
+    /// (positions past the end place it at the bottom).
+    /// </param>
+    /// <returns>Whether the card was successfully added.</returns>
+    public bool AddCardToCharacterDigivolutionCard(GameCard gameCard, GameCharacter gameCharacter, int index = FieldIndex.Last)
+    {
+        if (index < FieldIndex.Last)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index), index, "The index must be FieldIndex.Last or a position in the stack.");
+        }
+
         var topCard = gameCardRepository.Get(gameCharacter.TopCard)
                       ?? throw new NullReferenceException($"Top card {gameCharacter.TopCard} not found for character {gameCharacter.CharacterIdentifier}. Character was invalid.");
 
@@ -76,50 +88,9 @@ internal partial class MoveZoneService
             return false;
         }
 
-        var existingCharacter = gameCharacterRepository.GetCharacterFromCard(gameCard.GlobalId)?.CharacterIdentifier;
-        if (existingCharacter is null || existingCharacter.Value != gameCharacter.CharacterIdentifier)
-        {
-            resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
-            gameCardRepository.ResetFieldId(gameCard.GlobalId);
-            cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
-        }
-
-        // If another character holds the card, it lets go of it now.
+        // The card is reset as it leaves its zone, and if another character holds it, it lets go of it now.
         DetachCardFromOtherCharacter(gameCard.GlobalId, gameCharacter.CharacterIdentifier);
-        if (!gameCharacterRepository.AddBottomDigivolutionCard(gameCharacter.CharacterIdentifier, gameCard.GlobalId))
-        {
-            return false;
-        }
-
-        var characterLocation = gameFieldRepository.GetCharacterLocation(gameCharacter.CharacterIdentifier);
-        var moved = MoveCard(gameCard.GlobalId, characterLocation | Location.DigivolutionCard);
-        return moved;
-    }
-
-    /// <summary>
-    /// Moves a card directly underneath a character's top card, above its other digivolution cards. Used when a whole
-    /// character is placed under another one at <see cref="FieldIndex.First"/>.
-    /// </summary>
-    private bool AddCardToCharacterTopDigivolutionCard(GameCard gameCard, GameCharacter gameCharacter)
-    {
-        var topCard = gameCardRepository.Get(gameCharacter.TopCard)
-                      ?? throw new NullReferenceException($"Top card {gameCharacter.TopCard} not found for character {gameCharacter.CharacterIdentifier}. Character was invalid.");
-        if ((topCard.CardData.CardType | gameCard.CardData.CardType).HasFlag(CardTypes.Token)
-            || !CardCanBeTakenFromItsCharacter(gameCard.GlobalId, gameCharacter.CharacterIdentifier))
-        {
-            return false;
-        }
-
-        var existingCharacter = gameCharacterRepository.GetCharacterFromCard(gameCard.GlobalId)?.CharacterIdentifier;
-        if (existingCharacter is null || existingCharacter.Value != gameCharacter.CharacterIdentifier)
-        {
-            resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
-            gameCardRepository.ResetFieldId(gameCard.GlobalId);
-            cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
-        }
-
-        DetachCardFromOtherCharacter(gameCard.GlobalId, gameCharacter.CharacterIdentifier);
-        if (!gameCharacterRepository.AddTopDigivolutionCard(gameCharacter.CharacterIdentifier, gameCard.GlobalId))
+        if (!gameCharacterRepository.AddDigivolutionCard(gameCharacter.CharacterIdentifier, gameCard.GlobalId, index))
         {
             return false;
         }
@@ -127,7 +98,7 @@ internal partial class MoveZoneService
         var characterLocation = gameFieldRepository.GetCharacterLocation(gameCharacter.CharacterIdentifier);
         return MoveCard(gameCard.GlobalId, characterLocation | Location.DigivolutionCard);
     }
-    
+
     public async Task<int> AddToHand(IEnumerable<GameCard> cardsToReturn, Reason eventReason = Reason.None, CancellationToken cancellationToken = default)
     {
         var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
@@ -337,14 +308,25 @@ internal partial class MoveZoneService
     }
 
     /// <summary>
-    /// If another character currently holds the card, removes it from that character's stack, the same removal
+    /// Detaches a card from wherever it is, ready to be added to another character. Unless the card already belongs to
+    /// <paramref name="intoCharacterId"/>, it is reset as leaving its zone (LeaveZone), its field id is cleared and it is marked as moved.
+    /// If another character holds the card, it is also removed from that character's stack, the same removal
     /// <see cref="MoveCardBetweenZones"/> makes when it moves a card out of a character. If it was the top card, the next
     /// card becomes the top card, and its location is updated to match.
     /// </summary>
     private void DetachCardFromOtherCharacter(GameCardId cardId, GameCharacterId intoCharacterId)
     {
         var owner = gameCharacterRepository.GetCharacterFromCard(cardId);
-        if (owner is null || owner.CharacterIdentifier == intoCharacterId)
+        if (owner is not null && owner.CharacterIdentifier == intoCharacterId)
+        {
+            return;
+        }
+
+        // As the card is being moved and treated as a new card, we need to reset its state.
+        resetService.ResetEventForCards([cardId], ResetEvent.LeaveZone);
+        gameCardRepository.ResetFieldId(cardId);
+        cardsMovedSinceLastStackResolved.Add(cardId);
+        if (owner is null)
         {
             return;
         }

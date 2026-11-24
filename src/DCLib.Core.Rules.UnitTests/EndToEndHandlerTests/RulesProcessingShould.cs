@@ -621,12 +621,26 @@ public class RulesProcessingShould
             .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
             .Returns(callInfo => Task.FromResult<AbilityId?>(callInfo.ArgAt<IEnumerable<AbilityId>>(1).FirstOrDefault()));
 
-        gameStateRepository.SetMemory(player1, 0);
+        // Player 0's turn is in its Main phase and their memory has dropped to -1 (player 1 therefore has 1), so the turn ends on its own.
+        gameStateRepository.AdvanceToPhase(TurnPhase.Main);
+        gameStateRepository.IncrementPhaseStep();
+        gameStateRepository.SetMemory(player0, -1);
 
-        // Act 1: player 1's turn begins (Unsuspend phase, step 0): Takato triggers, then the rules check deletes both Digimon.
-        gameStateRepository.NewTurn();
-        Assert.Equal(player1, gameStateRepository.GetTurnPlayer());
+        // Act 1: the handler enters the turn end step of player 0's turn.
         await setup.PuzzleHandler.HandleAsync();
+        Assert.True(gameStateRepository.IsTurnEnding);
+        Assert.Equal(player0, gameStateRepository.GetTurnPlayer());
+        
+        // Act 2: nothing is pending, so player 1's turn begins (Unsuspend phase, step 0): Takato triggers, then the rules check
+        // deletes both Digimon.
+        while (gameStateRepository.IsTurnEnding)
+        {
+            // As the turn is still ending, we need to finish all effects until the turn stops ending has moved on.
+            await setup.PuzzleHandler.HandleAsync();   
+        }
+
+        Assert.Equal(player1, gameStateRepository.GetTurnPlayer());
+        Assert.Equal(TurnPhase.Unsuspend, gameStateRepository.GetTurnPhase());
 
         // Assert 1: both Digimon were deleted before anything was resolved or unsuspended, and the turn player must
         // choose from the shared cluster, which holds Takato only (the opponent's triggers wait their turn).
@@ -637,12 +651,13 @@ public class RulesProcessingShould
         Assert.Equal(player1, firstPlayer);
         Assert.Equal([takatoAbilityId], firstAbilities.Select(a => a.AbilityIdentifier));
 
-        // Act 2: the turn player resolves Takato.
+        // Act 3: the turn player resolves Takato.
         await setup.PuzzleHandler.HandleAsync();
 
         // Assert 2: Rapidmon's two triggers are the next pending abilities, offered to player 0, in the same cluster.
         Assert.Equal(1, takatoOperationRuns);
         Assert.Equal(0, rapidmonOperationRuns);
+        Assert.Equal(1, gameStateRepository.GetTurnPhaseStep()); // The Unsuspend step has not run yet.
         var (secondPlayer, secondAbilities) = triggeredAbilityStack.GetTriggeredAbilitiesToActivate();
         Assert.Equal(player0, secondPlayer);
         Assert.Equivalent(rapidmonAbilityIds, secondAbilities.Select(a => a.AbilityIdentifier).ToArray());

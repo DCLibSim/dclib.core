@@ -19,14 +19,15 @@ internal partial class MoveZoneService
     /// <param name="into">The character that receives the top card. It may still be playing.</param>
     /// <param name="index">
     /// Where the placed card goes in the digivolution stack of <paramref name="into"/>: <see cref="FieldIndex.Last"/> (the default)
-    /// is the bottom, <see cref="FieldIndex.First"/> is directly under the top card. Other values are not supported.
+    /// is the bottom, <see cref="FieldIndex.First"/> is directly under the top card, and any other non-negative number is that
+    /// position in the stack (past the end places it at the bottom). Any other negative value throws.
     /// </param>
     /// <returns>Whether the character was placed. False, with nothing changed, if both are the same character or a token is involved.</returns>
     public bool PlaceCharacterAsDigivolutionCard(GameCharacter character, GameCharacter into, int index = FieldIndex.Last)
     {
-        if (index is not (FieldIndex.Last or FieldIndex.First))
+        if (index < FieldIndex.Last)
         {
-            throw new ArgumentOutOfRangeException(nameof(index), index, "Only FieldIndex.First and FieldIndex.Last are supported.");
+            throw new ArgumentOutOfRangeException(nameof(index), index, "The index must be FieldIndex.Last or a position in the stack.");
         }
 
         if (character.CharacterIdentifier.Equals(into.CharacterIdentifier))
@@ -63,9 +64,7 @@ internal partial class MoveZoneService
         // The character was removed first, so the move did not reset these cards as part of the character leaving.
         resetService.ResetEventForCards(bottomCards, ResetEvent.LeaveZone);
 
-        return index == FieldIndex.Last
-            ? AddCardToCharacterBottomDigivolutionCard(topCard, into)
-            : AddCardToCharacterTopDigivolutionCard(topCard, into);
+        return AddCardToCharacterDigivolutionCard(topCard, into, index);
     }
 
     /// <summary>

@@ -41,6 +41,16 @@ internal interface IGameCharacterRepository
     public bool AddTopDigivolutionCard(GameCharacterId gameCharacterId, GameCardId cardId);
 
     /// <summary>
+    /// Adds a card to the character's digivolution cards at a position.
+    /// </summary>
+    /// <param name="gameCharacterId">The character to add the card to.</param>
+    /// <param name="cardId">The card to add.</param>
+    /// <param name="index">0 is directly under the top card, -1 is the bottom, positions past the end go to the bottom.</param>
+    /// <returns>Whether the card was added.</returns>
+    [MutatesGameState]
+    public bool AddDigivolutionCard(GameCharacterId gameCharacterId, GameCardId cardId, int index);
+
+    /// <summary>
     /// Adds a linked card to the character.
     /// Returns false if maximum linked cards have been reached.
     /// </summary>
