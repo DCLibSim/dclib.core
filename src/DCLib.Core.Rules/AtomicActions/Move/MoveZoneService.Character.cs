@@ -11,27 +11,113 @@ internal partial class MoveZoneService
 {
     /// <summary>
     /// Places a whole character under another character: its top card becomes a digivolution card of
-    /// <paramref name="into"/>, its bottom cards are trashed, and the character stops existing.
+    /// <paramref name="into"/>, its bottom cards (digivolution cards and links) are trashed, and the character stops existing.
     /// This is different to moving a card (<see cref="AddCardToCharacterBottomDigivolutionCard"/>), which moves only that card.
-    /// STUB: not implemented yet.
+    /// The placed character may be on the field or still playing, and <paramref name="into"/> may be too.
     /// </summary>
     /// <param name="character">The character to place under the other one.</param>
     /// <param name="into">The character that receives the top card. It may still be playing.</param>
-    /// <param name="index"></param>
-    /// <returns>Whether the character was placed.</returns>
+    /// <param name="index">
+    /// Where the placed card goes in the digivolution stack of <paramref name="into"/>: <see cref="FieldIndex.Last"/> (the default)
+    /// is the bottom, <see cref="FieldIndex.First"/> is directly under the top card. Other values are not supported.
+    /// </param>
+    /// <returns>Whether the character was placed. False, with nothing changed, if both are the same character or a token is involved.</returns>
     public bool PlaceCharacterAsDigivolutionCard(GameCharacter character, GameCharacter into, int index = FieldIndex.Last)
     {
-        throw new NotImplementedException();
+        if (index is not (FieldIndex.Last or FieldIndex.First))
+        {
+            throw new ArgumentOutOfRangeException(nameof(index), index, "Only FieldIndex.First and FieldIndex.Last are supported.");
+        }
+
+        if (character.CharacterIdentifier.Equals(into.CharacterIdentifier))
+        {
+            return false;
+        }
+
+        var topCard = gameCardRepository.Get(character.TopCard)
+            ?? throw new NullReferenceException($"Top card {character.TopCard} not found for character {character.CharacterIdentifier}. Character was invalid.");
+        var intoTopCard = gameCardRepository.Get(into.TopCard)
+            ?? throw new NullReferenceException($"Top card {into.TopCard} not found for character {into.CharacterIdentifier}. Character was invalid.");
+        if ((topCard.CardData.CardType | intoTopCard.CardData.CardType).HasFlag(CardTypes.Token))
+        {
+            return false;
+        }
+
+        // Only the top card is kept. Everything else the character holds is trashed.
+        var bottomCards = character.DigivolutionCards.Concat(character.LinkedCards).ToArray();
+        if ((gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier) & Location.Field) != 0)
+        {
+            resetService.ResetEventForCharacters([character.CharacterIdentifier], ResetEvent.LeaveZone);
+            resetService.ResetEventForCharacters([character.CharacterIdentifier], ResetEvent.LeaveZoneStackResolved);
+        }
+
+        // The character stops existing, which also unmaps all of its cards so they can be moved on their own.
+        gameCharacterRepository.Remove(character.CharacterIdentifier);
+        gameFieldRepository.RemoveCharacter(character.CharacterIdentifier);
+
+        foreach (var cardId in bottomCards)
+        {
+            TrashCardOfRemovedCharacter(cardId);
+        }
+
+        // The character was removed first, so the move did not reset these cards as part of the character leaving.
+        resetService.ResetEventForCards(bottomCards, ResetEvent.LeaveZone);
+
+        return index == FieldIndex.Last
+            ? AddCardToCharacterBottomDigivolutionCard(topCard, into)
+            : AddCardToCharacterTopDigivolutionCard(topCard, into);
     }
 
     /// <summary>
     /// Discards characters that were created in the <see cref="Location.Playing"/> zone but never entered the field,
-    /// because the play was cancelled or failed.
-    /// STUB: does nothing yet. It should remove the characters and leave every card where it was.
+    /// because the play was cancelled or failed. Every card that was placed under the character or linked to it is trashed.
+    /// The card that was being played returns to its owner's hand without triggering anything, and the character is removed.
     /// </summary>
-    /// <param name="characters">The characters to discard.</param>
+    /// <param name="characters">The playing characters to discard.</param>
     /// <returns>The number of characters that were discarded.</returns>
-    public int DiscardPlayingCharacters(IEnumerable<GameCharacter> characters) => 0;
+    public int DiscardPlayingCharacters(IEnumerable<GameCharacter> characters)
+    {
+        var discarded = 0;
+        foreach (var character in characters.ToArray())
+        {
+            if (!gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier).HasFlag(Location.Playing))
+            {
+                // Already entered the field or already discarded.
+                continue;
+            }
+
+            // Rule 7-2-2-11: cards placed under the card being played are trashed.
+            foreach (var cardId in character.DigivolutionCards.Concat(character.LinkedCards).ToArray())
+            {
+                TrashCardOfRemovedCharacter(cardId);
+            }
+
+            // The card that was being played goes back to hand. It is moved directly, so no [To Hand] effect can see it.
+            MoveCard(character.TopCard, Location.Hand);
+            gameFieldRepository.RemoveCharacter(character.CharacterIdentifier);
+            gameCharacterRepository.Remove(character.CharacterIdentifier);
+            discarded++;
+        }
+
+        return discarded;
+    }
+
+    /// <summary>
+    /// Trashes a card that belonged to a character, wherever it currently is.
+    /// </summary>
+    private void TrashCardOfRemovedCharacter(GameCardId cardId)
+    {
+        var card = gameCardRepository.Get(cardId);
+        if (card is null)
+        {
+            return;
+        }
+
+        if (MoveCardBetweenZones(card, Location.Trash) is MovedStatus.Moved or MovedStatus.Token)
+        {
+            cardsMovedSinceLastStackResolved.Add(cardId);
+        }
+    }
 
     /// <summary>
     /// A method for used for creating and hatching characters from a card, and placing them onto the field.
@@ -47,7 +133,16 @@ internal partial class MoveZoneService
         gameFieldRepository.AddCharacter(toField, character.CharacterIdentifier, location);
         var card = gameCardRepository.Get(gameCard.GlobalId)
                    ?? throw new InvalidGameStateException($"Card with id {gameCard.GlobalId} not found when creating character {character.CharacterIdentifier}.");
-        MoveCardBetweenZones(card, location | Location.TopCard);
+        if (location.HasFlag(Location.Playing))
+        {
+            // The card being played leaves its zone for the playing zone. It is moved directly, as it is the only card of the character.
+            MoveCard(gameCard.GlobalId, Location.Playing | Location.TopCard);
+        }
+        else
+        {
+            MoveCardBetweenZones(card, location | Location.TopCard);
+        }
+
         cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
         resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
         return character;

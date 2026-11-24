@@ -145,7 +145,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         }
 
         var owner = playerFields.Values
-            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId) || f.Removed.Contains(characterId)) ?
+            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId) || f.Removed.Contains(characterId) || f.Playing.Contains(characterId)) ?
             .Player;
         if (!owner.HasValue)
         {
@@ -180,7 +180,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         }
 
         var owner = playerFields.Values
-            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId))?
+            .FirstOrDefault(f => f.BreedingArea == characterId || f.BattleArea.Contains(characterId) || f.Playing.Contains(characterId))?
             .Player;
         if (!owner.HasValue)
         {
@@ -335,7 +335,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
                 field.Removed.Remove(characterId);
                 break;
             case Location.Playing:
-                field.Removed.Remove(characterId);
+                field.Playing.Remove(characterId);
                 break;
         }
 
