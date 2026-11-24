@@ -75,7 +75,7 @@ internal sealed class ProcedureService : IProcedureService
 
     public bool CanProcedureOnExistingTargets(GameCardId handler, EventProperties eventProperties, bool skipRequirements, int? overrideCost = null)
     {
-        return GetProceduresOnExistingTargets(handler, eventProperties, skipRequirements, overrideCost)
+        return GetProceduresOnExistingTargets(handler, eventProperties.EventReason, eventProperties, skipRequirements, overrideCost)
             .Any();
     }
     
@@ -94,9 +94,14 @@ internal sealed class ProcedureService : IProcedureService
             .SelectMany(GetActionsFromProcedure);
     }
 
-    public IEnumerable<RegisteredAbility> GetProceduresOnExistingTargets(GameCardId handler, EventProperties eventProperties, bool skipRequirements, int? overrideCost = null)
+    public IEnumerable<RegisteredAbility> GetProceduresOnExistingTargets(
+        GameCardId handler,
+        Reason procedureSubtype,
+        EventProperties eventProperties,
+        bool skipRequirements,
+        int? overrideCost = null)
     {
-        return GetProcedureFromHandler(handler, eventProperties.TriggerEvent, eventProperties.EventReason, eventProperties.TargetPlayer)
+        return GetProcedureFromHandler(handler, eventProperties.TriggerEvent, procedureSubtype, eventProperties.TargetPlayer)
             // Check that the procedure fulfills its conditions, generally the Condition shouldn't be checking against Event Properties.
             // Since it needs to be checking for an open game state that never has them.
             // 

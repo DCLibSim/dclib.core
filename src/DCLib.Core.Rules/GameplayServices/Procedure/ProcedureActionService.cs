@@ -177,7 +177,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
         var (ability, _, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
         var eventProperties = new EventProperties
         {
-            // Trigger Event and Reason should generally not be checked against for Procedure conditions, but we are passing them anyways for extra information.
+            // Procedure lookup uses its exact subtype; event properties retain the enclosing reason for condition and event context.
             TriggerEvent = procedureType,
             EventReason = procedureReasonType | reason,
             // Define the target(s)
@@ -191,6 +191,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
         };
 
         var availableProcedures = procedureService.GetProceduresOnExistingTargets(handler,
+            procedureReasonType,
             eventProperties,
             skipRequirements,
             overrideCost);

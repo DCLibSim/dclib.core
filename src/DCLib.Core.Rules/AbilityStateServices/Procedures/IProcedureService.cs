@@ -107,7 +107,7 @@ internal interface IProcedureService
     /// A procedure is returned when all of these hold (unless <paramref name="skipRequirements"/> removes the check):
     /// </para>
     /// <list type="number">
-    /// <item><description>It is registered to <paramref name="handler"/>, raises the event in <paramref name="eventProperties"/>, and its reason modifier includes the event reason.</description></item>
+    /// <item><description>It is registered to <paramref name="handler"/>, raises the event in <paramref name="eventProperties"/>, and its reason modifier exactly matches <paramref name="procedureSubtype"/>.</description></item>
     /// <item><description>It is handled by <see cref="EventProperties.TargetPlayer"/>, if that is set.</description></item>
     /// <item><description>It is active (<see cref="IsActive"/>), evaluated with <paramref name="eventProperties"/>.</description></item>
     /// <item><description>Its activation condition is satisfied, evaluated with <paramref name="eventProperties"/>. Skipped by <paramref name="skipRequirements"/>.</description></item>
@@ -116,14 +116,16 @@ internal interface IProcedureService
     /// </list>
     /// </remarks>
     /// <param name="handler">The card whose procedure abilities are checked.</param>
+    /// <param name="procedureSubtype">The exact reason modifier used to identify the procedure.</param>
     /// <param name="eventProperties">
-    /// Describes the procedure being performed: the trigger event and event reason, the performing player (target player), and the existing target cards and characters.
+    /// Describes the procedure being performed: the trigger event and full event context, the performing player (target player), and the existing target cards and characters.
     /// </param>
     /// <param name="skipRequirements">When <c>true</c>, the activation condition and the target checks are skipped.</param>
     /// <param name="overrideCost">If given, this memory cost is checked instead of the cost the procedure calculates for itself.</param>
     /// <returns>The procedures that match. More than one means the player has to choose which to perform.</returns>
     public IEnumerable<RegisteredAbility> GetProceduresOnExistingTargets(
         GameCardId handler,
+        Reason procedureSubtype,
         EventProperties eventProperties,
         bool skipRequirements,
         int? overrideCost = null);
