@@ -132,7 +132,7 @@ public partial interface IAbilityService
     /// <param name="abilityId">The ability that needs to be reset.</param>
     /// <param name="resetEvent">The time that the ability will be reset.</param>
     /// <param name="countdown">How many times the reset event occurs before it gets reset.</param>
-    public void SetResetInformation(AbilityId abilityId, ResetEvent resetEvent, int countdown = 1);
+    public void SetResetInformation(AbilityId abilityId, ResetEvent resetEvent, int countdown = 0);
 
     /// <summary>
     /// Sets the target function of an ability. It is evaluated once per candidate

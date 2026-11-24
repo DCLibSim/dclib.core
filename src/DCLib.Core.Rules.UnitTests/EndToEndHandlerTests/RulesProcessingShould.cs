@@ -530,6 +530,8 @@ public class RulesProcessingShould
         //   [All Turns] When an opponent's Digimon is deleted, gain 2 memory.
         // Player 1 (turn player): two suspended 7000 DP Digimon and Takato.
         //   Takato: [Start of Your Turn] If you have 2 or less memory, set it to 3.
+        // The opponent's Digimon are immune to effects until the end of player 0's turn (for example from an earlier effect), so the
+        // -8000 DP does not apply and they survive player 0's turn. That immunity resets at the end of the turn.
         // Expected: Takato triggers at turn start, the rules check then deletes both Digimon (7000 - 8000), and both
         // Rapidmon triggers join Takato's cluster. The turn player resolves Takato first, then player 0 is offered
         // both Rapidmon abilities, all before the Unsuspend step runs.
@@ -595,7 +597,7 @@ public class RulesProcessingShould
             abilityService.SetOperation(abilityId, (_, user, _, _, _, _, _) =>
             {
                 rapidmonOperationRuns++;
-                gameStateRepository.SetMemory(user, gameStateRepository.GetMemory(user) + 2);
+                gameStateRepository.AddMemory(user, 2);
                 return Task.FromResult(1);
             });
             abilityService.RegisterAbility(abilityId, characterId);
@@ -617,6 +619,20 @@ public class RulesProcessingShould
         });
         abilityService.RegisterAbility(takatoAbilityId, takatoCharacterId);
 
+        // Immunity: player 1's characters are immune to effects (the DP reduction among them) until the turn ends.
+        // Like Purge Shine, this is a granted effect of a player, created through the repository.
+        var immunityId = setup.GetRequiredService<IAbilityRepository>().CreateAbility(player1, takatoCardId);
+        abilityService.SetAbilityType(immunityId, AbilityType.Continuous);
+        abilityService.SetAbilityTypeModifier(immunityId, AbilityTypeModifier.Field | AbilityTypeModifier.Granted);
+        abilityService.SetLocation(immunityId, Location.AllZones); // A player handler is only "in location" for AllZones/Unknown.
+        abilityService.SetTargetLocation(immunityId, Location.BattleArea, Location.Unknown); // Player 1's Battle Area only.
+        abilityService.SetEffect(immunityId, AppliedEffect.ImmuneToEffect);
+        abilityService.SetCondition(immunityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetValue(immunityId, (_, _, _, _, _, _) => 1); // A value of 1 negates the effect.
+        abilityService.SetTarget(immunityId, (_, _, character, _, _) => character.HasValue);
+        abilityService.SetResetInformation(immunityId, ResetEvent.TurnEnd);
+        abilityService.RegisterAbility(immunityId, player1);
+
         setup.MockGameMessageService
             .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
             .Returns(callInfo => Task.FromResult<AbilityId?>(callInfo.ArgAt<IEnumerable<AbilityId>>(1).FirstOrDefault()));
@@ -630,13 +646,13 @@ public class RulesProcessingShould
         await setup.PuzzleHandler.HandleAsync();
         Assert.True(gameStateRepository.IsTurnEnding);
         Assert.Equal(player0, gameStateRepository.GetTurnPlayer());
-        
-        // Act 2: nothing is pending, so player 1's turn begins (Unsuspend phase, step 0): Takato triggers, then the rules check
-        // deletes both Digimon.
+        Assert.All(opponentDigimon, d => Assert.Contains(d.CharacterId, fieldRepository.GetCharactersInBattleArea(player1)));
+
+        // Act 2: nothing is pending, so player 1's turn begins and the immunity resets (Unsuspend phase, step 0): Takato triggers,
+        // then the rules check deletes both Digimon. Stop as soon as the new turn has started, so nothing of it is resolved yet.
         while (gameStateRepository.IsTurnEnding)
         {
-            // As the turn is still ending, we need to finish all effects until the turn stops ending has moved on.
-            await setup.PuzzleHandler.HandleAsync();   
+            await setup.PuzzleHandler.HandleAsync();
         }
 
         Assert.Equal(player1, gameStateRepository.GetTurnPlayer());
