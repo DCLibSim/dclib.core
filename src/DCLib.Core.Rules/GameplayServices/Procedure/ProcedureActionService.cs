@@ -1,7 +1,6 @@
 namespace DCLib.Core.Rules.GameplayServices.Procedure;
 
 using AbilityActivationService.Activate;
-using AbilityStateServices.AbilityStep;
 using Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.AbilityStateServices.Procedures;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
@@ -17,7 +16,6 @@ using InterruptiveHandler;
 internal sealed class ProcedureActionService : IProcedureActionService
 {
     private readonly IAbilityActivateService abilityActivateService;
-    private readonly IAbilityStepService abilityStepService;
     private readonly IGameMessageService gameMessageService;
     private readonly IGameStateRepository gameStateRepository;
     private readonly IInterruptiveHandler interruptiveHandler;
@@ -28,7 +26,6 @@ internal sealed class ProcedureActionService : IProcedureActionService
 
     public ProcedureActionService(
         IAbilityActivateService abilityActivateService,
-        IAbilityStepService abilityStepService,
         IGameMessageService gameMessageService,
         IGameStateRepository gameStateRepository,
         IInterruptiveHandler interruptiveHandler,
@@ -38,7 +35,6 @@ internal sealed class ProcedureActionService : IProcedureActionService
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.abilityActivateService = abilityActivateService;
-        this.abilityStepService = abilityStepService;
         this.gameMessageService = gameMessageService;
         this.gameStateRepository = gameStateRepository;
         this.interruptiveHandler = interruptiveHandler;

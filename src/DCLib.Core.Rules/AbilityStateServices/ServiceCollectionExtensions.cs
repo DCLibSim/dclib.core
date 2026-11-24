@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.AbilityStateServices;
 
-using AbilityStep;
 using AppliedEffect;
 using ManualAbility;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +13,6 @@ internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection RegisterAbilityStateServices(this IServiceCollection serviceBuilder)
     {
-        serviceBuilder.TryAddScoped<IAbilityStepService, AbilityStepService>();
         serviceBuilder.TryAddScoped<IAppliedEffectService, AppliedEffectService>();
         serviceBuilder.TryAddScoped<IManualAbilityService, ManualAbilityService>();
         serviceBuilder.TryAddScoped<IProcedureService,  ProcedureService>();
