@@ -47,7 +47,8 @@ public class PlaceCharacterAsDigivolutionCardShould
         Assert.True(result);
         Assert.Contains(placedTop, setup.GetRequiredService<IGameCharacterRepository>()
             .GetCharacterFromCard(placedTop)!.DigivolutionCards);
-        Assert.True(CardLocation(setup, placedTop).HasFlag(Location.Playing | Location.DigivolutionCard));
+        // The play was not cancelled, so the played character has entered the battle area.
+        Assert.True(CardLocation(setup, placedTop).HasFlag(Location.BattleArea | Location.DigivolutionCard));
         var trash = setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(Player0).ToList();
         Assert.All(placedBottom, card => Assert.Contains(card, trash));
     }
@@ -136,7 +137,8 @@ public class PlaceCharacterAsDigivolutionCardShould
         Assert.NotNull(into);
         Assert.Single(setup.GetRequiredService<IGameCharacterRepository>()
             .Get(into!.CharacterIdentifier)!.DigivolutionCards, placedCardId);
-        Assert.True(CardLocation(setup, placedCardId).HasFlag(Location.Playing | Location.DigivolutionCard));
+        // The play was not cancelled, so the played character has entered the battle area.
+        Assert.True(CardLocation(setup, placedCardId).HasFlag(Location.BattleArea | Location.DigivolutionCard));
         Assert.Contains(materialId, setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(Player0));
         Assert.Null(setup.GetRequiredService<IGameCharacterRepository>().Get(placed.CharacterIdentifier));
     }
@@ -152,7 +154,7 @@ public class PlaceCharacterAsDigivolutionCardShould
         {
             moveZoneService.PlaceCharacterAsDigivolutionCard(placed, into);
             return Task.CompletedTask;
-        }, cancelPlay: true);
+        }, cancelPlay: true); // This scenario is about the play failing.
 
         Assert.Contains(placedTop, setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(Player0));
     }
@@ -209,7 +211,7 @@ public class PlaceCharacterAsDigivolutionCardShould
         PuzzleHandlerMockCreation setup,
         GameCardId cardId,
         Func<GameCharacter, MoveZoneService, Task> duringPlay,
-        bool cancelPlay = true)
+        bool cancelPlay = false)
     {
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();

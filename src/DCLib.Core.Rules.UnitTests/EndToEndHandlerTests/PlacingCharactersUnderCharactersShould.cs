@@ -186,7 +186,7 @@ public class PlacingCharactersUnderCharactersShould
         PuzzleHandlerMockCreation setup,
         GameCardId cardId,
         Func<GameCharacter, MoveZoneService, Task> duringPlay,
-        bool cancelPlay = true)
+        bool cancelPlay = false)
     {
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
