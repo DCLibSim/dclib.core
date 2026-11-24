@@ -608,6 +608,7 @@ public class RulesProcessingShould
         var takatoOperationRuns = 0;
         var takatoAbilityId = abilityService.CreateAbility(takatoCardId);
         abilityService.SetAbilityType(takatoAbilityId, AbilityType.Triggered);
+        abilityService.SetAbilityTypeModifier(takatoAbilityId, AbilityTypeModifier.Field | AbilityTypeModifier.Character);
         abilityService.SetEvent(takatoAbilityId, TriggerEvent.TurnStart);
         abilityService.SetCondition(takatoAbilityId, (_, user, _, _, _, _, _, reasonPlayer) =>
             Equals(reasonPlayer, user) && gameStateRepository.GetMemory(user) <= 2);
@@ -617,7 +618,7 @@ public class RulesProcessingShould
             gameStateRepository.SetMemory(user, 3);
             return Task.FromResult(1);
         });
-        abilityService.RegisterAbility(takatoAbilityId, takatoCharacterId);
+        abilityService.RegisterAbility(takatoAbilityId, takatoCardId);
 
         // Immunity: player 1's characters are immune to effects (the DP reduction among them) until the turn ends.
         // Like Purge Shine, this is a granted effect of a player, created through the repository.
