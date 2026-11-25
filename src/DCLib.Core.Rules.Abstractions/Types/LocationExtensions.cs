@@ -20,12 +20,12 @@ public static class LocationExtensions
     /// </returns>
     public static bool? GetDefaultFaceUp(this Location location)
     {
-        if ((location & (Location.Trash | Location.Field | Location.Playing)) != Location.Unknown)
+        if ((location & (Location.Trash | Location.Field | Location.Playing)) > 0)
         {
             return true;
         }
 
-        if ((location & (Location.Deck | Location.DigiEggDeck | Location.Hand | Location.Security)) != Location.Unknown)
+        if ((location & (Location.Deck | Location.DigiEggDeck | Location.Hand | Location.Security)) > 0)
         {
             return false;
         }

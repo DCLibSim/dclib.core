@@ -140,6 +140,7 @@ internal partial class MoveZoneService
         else
         {
             MoveCardBetweenZones(card, location | Location.TopCard);
+            SetDefaultFaceUp(card.GlobalId, location | Location.TopCard);
         }
 
         cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
