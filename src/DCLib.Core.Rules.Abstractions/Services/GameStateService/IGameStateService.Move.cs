@@ -25,9 +25,16 @@ public partial interface IGameStateService
     /// <param name="player">The player whose security stack receives the cards.</param>
     /// <param name="reason">The reason for the move. If none is given, the reason of the currently activating ability is used.</param>
     /// <param name="index">The position of the first card: 0 is the top, a larger number is that far down, and a negative number (or one past the end) is the bottom. Later cards follow it in order.</param>
+    /// <param name="facing">How the cards are placed. <c>null</c> uses the default of security (face-down). <see cref="CardFacing.FaceUp"/> or <see cref="CardFacing.FaceDown"/> overrides it.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task representing how many of the cards were placed in security. Cards that could not be (for example an effect prevents it) are not counted.</returns>
-    public Task<int> AddSecurity(IReadOnlyList<GameCardId> cards, Player player, Reason reason, int index = 0, CancellationToken cancellationToken = default);
+    public Task<int> AddSecurity(
+        IReadOnlyList<GameCardId> cards,
+        Player player,
+        Reason reason,
+        int index = 0,
+        CardFacing? facing = null,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Prevents a character's deletion while the deletion's interrupt window is open. Called from an interrupting ability's operation.

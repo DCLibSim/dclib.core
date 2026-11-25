@@ -165,9 +165,18 @@ internal partial class MoveZoneService
     /// <param name="cardsToAdd">The card to place in security.</param>
     /// <param name="eventReason">The reason for the move. If none, the currently activating ability's reason is used.</param>
     /// <param name="index">0 is the top of the stack; a negative number or one past the end is the bottom.</param>
+    /// <param name="facing">
+    /// How the cards are placed. <see cref="CardFacing.Default"/> uses the default of the security stack (face-down);
+    /// the other values override it as soon as each card has moved, before <see cref="TriggerEvent.SecurityAdded"/> fires.
+    /// </param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>True if the card was placed in security.</returns>
-        public async Task<int> AddToSecurity(IEnumerable<GameCard> cardsToAdd, Reason eventReason = Reason.None, int index = 0, CancellationToken cancellationToken = default)
+    /// <returns>The number of cards placed in security.</returns>
+    public async Task<int> AddToSecurity(
+        IEnumerable<GameCard> cardsToAdd,
+        Reason eventReason = Reason.None,
+        int index = 0,
+        CardFacing facing = CardFacing.Default,
+        CancellationToken cancellationToken = default)
     {
         var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
         var compiledReason = eventReason > Reason.None ? eventReason : reason;
@@ -214,6 +223,12 @@ internal partial class MoveZoneService
         cardsMovedSinceLastStackResolved.AddRange(movedCards.Select(mr => mr.GameCard.GlobalId));
 
         var successfullyMoved = movedCards.Where(mr => mr.MovedResult is MovedStatus.Moved).ToList();
+        foreach (var moved in successfullyMoved)
+        {
+            // The zone's default was set by the move. A caller-chosen facing replaces it before any trigger can see the card.
+            ApplyFacing(moved.GameCard.GlobalId, facing);
+        }
+
         if (successfullyMoved.Count > 0)
         {
             filteredEvent = filteredEvent with { TargetCards = successfullyMoved.Select(c => c.GameCard.GlobalId).ToList() };
@@ -467,6 +482,23 @@ internal partial class MoveZoneService
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Applies the facing a caller asked for to a card that has just moved. <see cref="CardFacing.Default"/> keeps the zone's default,
+    /// which the move has already set.
+    /// </summary>
+    private void ApplyFacing(GameCardId cardId, CardFacing facing)
+    {
+        if (facing is CardFacing.Default)
+        {
+            return;
+        }
+
+        if (!gameCardRepository.SetFaceUp(cardId, facing is CardFacing.FaceUp))
+        {
+            throw new InvalidGameOperationException($"Could not set the face-up state for card {cardId} after moving it.");
+        }
     }
 
     /// <summary>

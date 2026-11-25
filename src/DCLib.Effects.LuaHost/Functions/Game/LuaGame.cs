@@ -566,8 +566,9 @@ internal static class LuaGame
     }
 
     /// <summary>
-    /// <c>Game.AddSecurity(cards, player, reason)</c>: places the cards, a CardGroup (or a single card), on top of <c>player</c>'s
-    /// security, in order. Returns whether at least one card was placed.
+    /// <c>Game.AddSecurity(cards, player, reason, facing)</c>: places the cards, a CardGroup (or a single card), on top of <c>player</c>'s
+    /// security, in order. <c>facing</c> is optional: nil (the default, face-down in security), <c>FACING_FACE_UP</c> or
+    /// <c>FACING_FACE_DOWN</c>. Returns whether at least one card was placed.
     /// </summary>
     public sealed class AddSecurityFunction : IAsyncLuaFunction<AddSecurityFunction.Request>
     {
@@ -576,7 +577,7 @@ internal static class LuaGame
         private readonly ILuaConverter<IReadOnlyList<GameCardId>> groupConverter;
         private readonly IGameStateService gameStateService;
 
-        public record Request(IReadOnlyList<GameCardId> Cards, int Player, Reason Reason);
+        public record Request(IReadOnlyList<GameCardId> Cards, int Player, Reason Reason, CardFacing? Facing = null);
 
         public AddSecurityFunction(
             ILuaConverter<int> intConverter,
@@ -596,11 +597,12 @@ internal static class LuaGame
             return new Request(
                 cards.Type is LuaValueType.UserData ? [cardConverter.ConvertToEngine(cards)] : groupConverter.ConvertToEngine(cards),
                 intConverter.ConvertToEngine(Arg(args, 1)),
-                (Reason) intConverter.ConvertToEngine(Arg(args, 2)));
+                (Reason) intConverter.ConvertToEngine(Arg(args, 2)),
+                Arg(args, 3).Type is LuaValueType.Nil ? null : (CardFacing) intConverter.ConvertToEngine(Arg(args, 3)));
         }
 
         public async ValueTask<LuaValue> HandleAsync(Request request, CancellationToken cancellationToken) =>
-            await gameStateService.AddSecurity(request.Cards, (Player) request.Player, request.Reason, 0, cancellationToken) > 0;
+            await gameStateService.AddSecurity(request.Cards, (Player) request.Player, request.Reason, 0, request.Facing, cancellationToken) > 0;
     }
 
     /// <summary>

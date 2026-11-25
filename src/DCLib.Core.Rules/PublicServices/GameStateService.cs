@@ -77,7 +77,13 @@ internal sealed class GameStateService : IGameStateService
         return moveZoneService.DeleteCharacters(charactersList, reason, cancellationToken);
     }
 
-    public async Task<int> AddSecurity(IReadOnlyList<GameCardId> cards, Player player, Reason reason, int index = 0, CancellationToken cancellationToken = default)
+    public async Task<int> AddSecurity(
+        IReadOnlyList<GameCardId> cards,
+        Player player,
+        Reason reason,
+        int index = 0,
+        CardFacing? facing = null,
+        CancellationToken cancellationToken = default)
     {
         var gameCards = cards.Select(queryCardService.GetCardById).ToList();
         if (gameCards.FirstOrDefault(c => queryCardService.GetController(c) != player) is { } otherCard)
@@ -87,7 +93,7 @@ internal sealed class GameStateService : IGameStateService
         }
 
         var allCards = cards.Select(queryCardService.GetCardById);
-        return await moveZoneService.AddToSecurity(allCards, reason, index, cancellationToken);
+        return await moveZoneService.AddToSecurity(allCards, reason, index, facing ?? CardFacing.Default, cancellationToken);
     }
 
     public Task<int> DrawCards(Player player, int count, CancellationToken cancellationToken = default)

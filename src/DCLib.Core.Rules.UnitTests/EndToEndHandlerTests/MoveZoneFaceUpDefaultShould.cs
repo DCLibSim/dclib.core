@@ -1,11 +1,13 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
 using AtomicActions.Move;
+using DCLib.Core.Rules.Abstractions.Services.GameStateService;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
+using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using Mocking;
 using Xunit;
 
@@ -53,6 +55,43 @@ public class MoveZoneFaceUpDefaultShould
             Location.Trash => moveZoneService.TrashCards([card]),
             _ => throw new ArgumentOutOfRangeException(nameof(to), to, "Only Hand, Security and Trash are covered."),
         };
+
+        Assert.Equal(1, moved);
+        Assert.Equal(expectedFaceUp, Get(setup, cardId).IsFaceup);
+    }
+
+    [Theory]
+    [InlineData(Location.Hand, CardFacing.Default, false)]
+    [InlineData(Location.Hand, CardFacing.FaceUp, true)]
+    [InlineData(Location.Hand, CardFacing.FaceDown, false)]
+    [InlineData(Location.Trash, CardFacing.Default, false)]
+    [InlineData(Location.Trash, CardFacing.FaceUp, true)]
+    [InlineData(Location.Trash, CardFacing.FaceDown, false)]
+    public async Task AddToSecurityPlacesTheCardWithTheRequestedFacing(Location from, CardFacing facing, bool expectedFaceUp)
+    {
+        // Default means the default of security (face-down). FaceUp and FaceDown override it as soon as the card has moved.
+        var setup = Create();
+        var cardId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), from);
+        var moveZoneService = setup.GetRequiredService<MoveZoneService>();
+
+        var moved = await moveZoneService.AddToSecurity([Get(setup, cardId)], facing: facing);
+
+        Assert.Equal(1, moved);
+        Assert.True(setup.GetRequiredService<IGameFieldRepository>().GetCardLocation(cardId).HasFlag(Location.Security));
+        Assert.Equal(expectedFaceUp, Get(setup, cardId).IsFaceup);
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(CardFacing.FaceUp, true)]
+    [InlineData(CardFacing.FaceDown, false)]
+    public async Task AddSecurityFromTheGameStateServicePassesTheFacingThrough(CardFacing? facing, bool expectedFaceUp)
+    {
+        // The public service is what Lua calls, so the facing has to reach the move through it. Null means the default of security.
+        var setup = Create();
+        var cardId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), Location.Hand);
+
+        var moved = await setup.GetRequiredService<IGameStateService>().AddSecurity([cardId], Player0, Reason.Effect, facing: facing);
 
         Assert.Equal(1, moved);
         Assert.Equal(expectedFaceUp, Get(setup, cardId).IsFaceup);

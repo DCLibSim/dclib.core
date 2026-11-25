@@ -55,6 +55,10 @@ REASON_DNA_DIGIVOLVE    = (1 << 17) | REASON_DIGIVOLVE
 REASON_BURST_DIGIVOLVE  = (1 << 18) | REASON_DIGIVOLVE
 REASON_APP_FUSE         = (1 << 19) | REASON_DIGIVOLVE
 
+-- The values of the CardFacing enum: which way up a card is placed when it moves. Pass nil to use the zone's own default.
+FACING_FACE_UP   = 1
+FACING_FACE_DOWN = 2
+
 RESET_END_OF_TURN = 0x4
 
 LOCATION_DECK           = 0x1
