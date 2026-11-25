@@ -250,7 +250,6 @@ public class RevealedCardShould
         Assert.Contains(optionCardId, setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(Player0));
     }
 
-
     [Fact]
     public async Task RevealedForPlaying_DoesNotStopInterruptsFromTargetingExistingBattleAreaCharacters()
     {
@@ -424,7 +423,6 @@ public class RevealedCardShould
         Assert.True(CardLocation(setup, cardId).HasFlag(Location.BattleArea | Location.TopCard));
     }
 
-
     private static void AssertReturnedToOriginalZone(PuzzleHandlerMockCreation setup, GameCardId cardId, Location origin, int memoryBefore)
     {
         var fieldRepository = setup.GetRequiredService<IGameFieldRepository>();
@@ -528,14 +526,14 @@ public class RevealedCardShould
         return (topCardId, characterId);
     }
 
-    private static Card NewCard(CardTypes cardType = CardTypes.Digimon, int dp = 1000, int playCost = 1) => new()
+    private static Card NewCard(CardTypes cardType = CardTypes.Digimon, int dp = 1000, short playCost = 1) => new()
     {
         SetId = "TEST-001",
         CardType = cardType,
         Colour = Colour.Red,
         CardName = 1,
-        PlayCost = cardType == CardTypes.Option ? 0 : playCost,
-        UseCost = cardType == CardTypes.Option ? 1 : 0,
+        PlayCost = (short) (cardType == CardTypes.Option ? 0 : playCost),
+        UseCost = (short) (cardType == CardTypes.Option ? 1 : 0),
         DP = dp,
     };
 
