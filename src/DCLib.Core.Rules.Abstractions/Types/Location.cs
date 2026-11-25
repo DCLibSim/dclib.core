@@ -69,4 +69,12 @@ public enum Location
     /// STUB: nothing in the repositories understands this zone yet.
     /// </summary>
     Playing = (1 << 11),
+
+    /// <summary>
+    /// A modifier combined with the zone a card is in (for example <c>Hand | Revealed</c>) while the card is revealed.
+    /// A revealed card has not moved zones yet, so its location still includes its zone. It is not counted as part of that zone's contents
+    /// and cannot be targeted. Revealing and unrevealing go through <c>IGameFieldRepository</c>, and moving the card to another location ends the reveal.
+    /// This is separate from a card being face-up.
+    /// </summary>
+    Revealed = (1 << 12),
 }
