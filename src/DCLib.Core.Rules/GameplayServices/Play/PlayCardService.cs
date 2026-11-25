@@ -64,10 +64,9 @@ internal sealed class PlayCardService
         }
 
         // Create characters in the playing zone, so we can add digivolution cards to the character.
-        // The cards themselves do not move until the character enters the field, so any play that does not go ahead
-        // only has to discard these characters and every card is still where it started.
+        // The cards remain revealed in their source zones until the character enters the field.
         var associatedCharacters = playableCards
-            .ToDictionary(c => c.GlobalId, c => moveZoneService.CreateCharacter(c, playToField, Location.Playing));
+            .ToDictionary(c => c.GlobalId, c => moveZoneService.CreatePlayingCharacter(c, playToField));
 
         var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
         var eventProperties = new EventProperties

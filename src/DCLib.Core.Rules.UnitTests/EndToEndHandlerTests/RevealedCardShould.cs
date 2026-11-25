@@ -418,6 +418,7 @@ public class RevealedCardShould
         Assert.NotNull(character);
         Assert.Contains(character.CharacterIdentifier, setup.GetRequiredService<IGameFieldRepository>().GetCharactersInBattleArea(Player0));
         Assert.True(CardLocation(setup, cardId).HasFlag(Location.BattleArea | Location.TopCard));
+        Assert.False(CardLocation(setup, cardId).HasFlag(Location.Revealed));
     }
 
     private static void AssertReturnedToOriginalZone(PuzzleHandlerMockCreation setup, GameCardId cardId, Location origin, int memoryBefore)
@@ -432,6 +433,7 @@ public class RevealedCardShould
         };
         Assert.Contains(cardId, contents);
         Assert.True(CardLocation(setup, cardId).HasFlag(origin));
+        Assert.False(CardLocation(setup, cardId).HasFlag(Location.Revealed));
         Assert.Null(setup.GetRequiredService<IGameCharacterRepository>().GetCharacterFromCard(cardId));
         Assert.Equal(memoryBefore, setup.GetRequiredService<IGameStateRepository>().GetMemory(Player0));
     }

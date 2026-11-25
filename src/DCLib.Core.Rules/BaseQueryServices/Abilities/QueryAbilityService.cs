@@ -236,7 +236,7 @@ internal sealed class QueryAbilityService : IQueryAbilityService
         {
             // As there is no character from card ability type modifier, we can simply check the location of the handler based on its type.
             return handler.Match(
-                onCard: c => (gameFieldRepository.GetCardLocation(c) & ability.Location & ~Location.Field) > 0,
+                onCard: CardMatchesLocation,
                 onPlayer: _ => ability.Location is Location.AllZones or Location.Unknown,
                 onCharacter: CharacterMatchesLocation);
         }
@@ -286,6 +286,26 @@ internal sealed class QueryAbilityService : IQueryAbilityService
             }
 
             return false;
+        }
+
+        bool CardMatchesLocation(GameCardId cardId)
+        {
+            var cardLocation = gameFieldRepository.GetCardLocation(cardId);
+            if ((cardLocation & ability.Location & ~Location.Field) > 0)
+            {
+                return true;
+            }
+
+            // A card can satisfy Playing through its provisional character while retaining its revealed source-zone location.
+            if (!ability.Location.HasFlag(Location.Playing) || !cardLocation.HasFlag(Location.Revealed))
+            {
+                return false;
+            }
+
+            var playingCharacter = characterRepository.GetCharacterFromCard(cardId);
+            return playingCharacter is not null
+                   && playingCharacter.TopCard == cardId
+                   && gameFieldRepository.GetCharacterLocation(playingCharacter.CharacterIdentifier).HasFlag(Location.Playing);
         }
     }
 
