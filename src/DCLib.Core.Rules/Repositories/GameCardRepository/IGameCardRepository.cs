@@ -60,4 +60,7 @@ internal interface IGameCardRepository
     /// <returns></returns>
     [MutatesGameState]
     public bool ResetFieldId(GameCardId cardId);
+
+    [MutatesGameState]
+    public bool SetFaceUp(GameCardId cardId, bool isFaceUp);
 }

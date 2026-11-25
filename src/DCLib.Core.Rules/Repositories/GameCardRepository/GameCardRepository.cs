@@ -55,4 +55,9 @@ internal sealed class GameCardRepository : IGameCardRepository
         card?.FieldId = new CardFieldId();
         return card is not null;
     }
+
+    public bool SetFaceUp(GameCardId cardId, bool isFaceUp)
+    {
+        return false;
+    }
 }
