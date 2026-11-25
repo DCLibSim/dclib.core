@@ -186,6 +186,39 @@ public class RevealedCardShould
     }
 
     [Fact]
+    public async Task CancelledDigivolve_UnrevealsTheCardAndLeavesItInHand()
+    {
+        // Requirement (per developer): the reveal lasts only while a procedure is in progress. If an interrupt cancels a digivolve,
+        // the card stays in hand and is visible there again when the procedure ends.
+        var setup = Create();
+        var (baseCardId, baseCharacterId) = CreateFieldCharacter(setup);
+        var digivolutionCardId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), Location.Hand);
+        var memoryBefore = setup.GetRequiredService<IGameStateRepository>().GetMemory(Player0);
+        var digivolveAbilityId = setup.CreateDigivolveAbility(digivolutionCardId, memoryCost: 1);
+        var observations = new List<Observation>();
+        var interruptiveHandler = setup.GetRequiredService<IInterruptiveHandler>();
+        AddProcedureProbe(
+            setup,
+            baseCardId,
+            baseCharacterId,
+            TriggerEvent.Digivolved,
+            digivolutionCardId,
+            observations,
+            () => interruptiveHandler.CancelInterruptingEventForTarget(TriggerEvent.Digivolved, digivolutionCardId));
+
+        BeginMainPhase(setup);
+        setup.ChooseProcedureActionOnce(_ => { }, digivolveAbilityId);
+
+        await setup.PuzzleHandler.HandleAsync();
+
+        AssertRevealed(observations, Location.Hand);
+        Assert.Contains(digivolutionCardId, setup.GetRequiredService<IGameFieldRepository>().GetCardsInHand(Player0));
+        Assert.False(CardLocation(setup, digivolutionCardId).HasFlag(Location.Revealed));
+        Assert.Equal(memoryBefore, setup.GetRequiredService<IGameStateRepository>().GetMemory(Player0));
+        Assert.Equal(baseCardId, setup.GetRequiredService<IGameCharacterRepository>().Get(baseCharacterId)!.TopCard);
+    }
+
+    [Fact]
     public async Task RevealedFromHandForLink_IsNotInHandNotTargetableAndStillLocatedInHand()
     {
         // Scenario (per developer): the player links a card from hand to a field Digimon.
@@ -488,7 +521,8 @@ public class RevealedCardShould
         GameCharacterId targetCharacterId,
         TriggerEvent procedureEvent,
         GameCardId revealedCardId,
-        List<Observation> observations)
+        List<Observation> observations,
+        Action? during = null)
     {
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
         var abilityId = abilityRepository.CreateAbility(targetTopCardId);
@@ -498,6 +532,7 @@ public class RevealedCardShould
         abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             observations.Add(Observe(setup, revealedCardId, Location.Hand));
+            during?.Invoke();
             return Task.FromResult(0);
         });
         abilityRepository.RegisterAbility(abilityId, targetCharacterId);

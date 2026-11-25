@@ -98,6 +98,40 @@ internal partial class MoveZoneService
         // TODO: Trigger events fired from drawing cards.
     }
 
+    /// <summary>
+    /// Reveals the specified cards in their current locations without moving them.
+    /// </summary>
+    /// <param name="cardIds">The cards to reveal.</param>
+    /// <returns>The cards newly revealed by this call.</returns>
+    public IReadOnlyList<GameCardId> RevealCards(IEnumerable<GameCardId> cardIds)
+    {
+        var revealedCards = new List<GameCardId>();
+        foreach (var cardId in cardIds.Distinct())
+        {
+            var location = gameFieldRepository.GetCardLocation(cardId);
+            if (location is not Location.Unknown
+                && !location.HasFlag(Location.Revealed)
+                && gameFieldRepository.RevealCard(cardId))
+            {
+                revealedCards.Add(cardId);
+            }
+        }
+
+        return revealedCards;
+    }
+
+    /// <summary>
+    /// Ends the reveal of the specified cards without moving them.
+    /// </summary>
+    /// <param name="cardIds">The cards whose reveal should end.</param>
+    public void UnrevealCards(IEnumerable<GameCardId> cardIds)
+    {
+        foreach (var cardId in cardIds)
+        {
+            gameFieldRepository.UnrevealCard(cardId);
+        }
+    }
+
     private static Location GetZone(Location location)
     {
         if ((location & Location.Field) > Location.Unknown)

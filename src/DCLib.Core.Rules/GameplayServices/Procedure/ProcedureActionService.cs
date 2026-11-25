@@ -8,6 +8,7 @@ using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.AtomicActions.Memory;
+using DCLib.Core.Rules.AtomicActions.Move;
 using DCLib.Core.Rules.BaseQueryServices.Abilities;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
@@ -20,6 +21,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
     private readonly IGameStateRepository gameStateRepository;
     private readonly IInterruptiveHandler interruptiveHandler;
     private readonly IMemoryService memoryService;
+    private readonly MoveZoneService moveZoneService;
     private readonly IQueryAbilityService queryAbilityService;
     private readonly IProcedureService procedureService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
@@ -30,6 +32,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
         IGameStateRepository gameStateRepository,
         IInterruptiveHandler interruptiveHandler,
         IMemoryService memoryService,
+        MoveZoneService moveZoneService,
         IQueryAbilityService queryAbilityService,
         IProcedureService procedureService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
@@ -39,6 +42,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
         this.gameStateRepository = gameStateRepository;
         this.interruptiveHandler = interruptiveHandler;
         this.memoryService = memoryService;
+        this.moveZoneService = moveZoneService;
         this.queryAbilityService = queryAbilityService;
         this.procedureService = procedureService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
@@ -58,10 +62,9 @@ internal sealed class ProcedureActionService : IProcedureActionService
         }
         
         // As we are at the execution stage, we do not need to check the target and simply assume that either the requirements are being ignored or already satisfied.
-        if (ability.Operation is null || (ability.Value is null && !overrideCost.HasValue))
+        if (ability.Value is null && !overrideCost.HasValue)
         {
-            // If operation is null, there's no procedure we can perform.
-            // If the value is null we don't have a cost we can pay unless the cost is overridden. 
+            // If the value is null we don't have a cost we can pay unless the cost is overridden.
             return false;
         }
         
@@ -81,9 +84,44 @@ internal sealed class ProcedureActionService : IProcedureActionService
         var handler = queryAbilityService.GetHandler(ability);
         
         // Append to the target cards or characters depending on the handler's type.
+        targetCards = targetCards.ToArray();
+        targetCharacters = targetCharacters.ToArray();
         targetCards = handler.IsCard ? [.. targetCards, handler.AsCard] : targetCards;
         targetCharacters = handler.IsCharacter ? [.. targetCharacters, handler.AsCharacter] : targetCharacters;
-        
+
+        var revealedCards = moveZoneService.RevealCards(targetCards);
+        try
+        {
+            return await PerformProcedureWithRevealedCards(
+                ability,
+                handlerPlayer,
+                handler,
+                targetCards,
+                targetCharacters,
+                reasonAbility,
+                reasonPlayer,
+                additionalReasons,
+                overrideCost,
+                cancellationToken);
+        }
+        finally
+        {
+            moveZoneService.UnrevealCards(revealedCards);
+        }
+    }
+
+    private async Task<bool> PerformProcedureWithRevealedCards(
+        RegisteredAbility ability,
+        Player handlerPlayer,
+        AbilityHandler handler,
+        IEnumerable<GameCardId> targetCards,
+        IEnumerable<GameCharacterId> targetCharacters,
+        RegisteredAbility? reasonAbility,
+        Player? reasonPlayer,
+        Reason additionalReasons,
+        int? overrideCost,
+        CancellationToken cancellationToken)
+    {
         var eventProperties = new EventProperties
         {
             TriggerEvent = ability.Event,
@@ -138,7 +176,12 @@ internal sealed class ProcedureActionService : IProcedureActionService
         {
             memoryService.PayCost(handlerPlayer, paidCost);
         }
-        
+
+        if (ability.Operation is null)
+        {
+            return false;
+        }
+
         var result = await ability.Operation(ability.AbilityIdentifier, handlerPlayer, targetCards, targetCharacters, handlerPlayer, null, null);
         if (result <= 0)
         {
