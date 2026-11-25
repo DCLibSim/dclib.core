@@ -235,6 +235,7 @@ internal partial class MoveZoneService
     {
         var gameCard = gameCardRepository.Add(card, player);
         gameFieldRepository.AddCard(player, gameCard.GlobalId, location);
+        SetDefaultFaceUp(gameCard.GlobalId, location);
         return gameCard.GlobalId;
     }
 
@@ -454,13 +455,30 @@ internal partial class MoveZoneService
             return false;
         }
 
-        if (GetZone(oldLocation) != GetZone(newLocation)
-            && !gameCardRepository.ResetFieldId(cardId))
+        if (GetZone(oldLocation) != GetZone(newLocation))
         {
-            throw new InvalidGameOperationException($"Could not reset the field identifier for card {cardId} after moving it.");
+            if (!gameCardRepository.ResetFieldId(cardId))
+            {
+                throw new InvalidGameOperationException($"Could not reset the field identifier for card {cardId} after moving it.");
+            }
+
+            // As soon as the card enters a new zone, it takes that zone's default face-up state.
+            SetDefaultFaceUp(cardId, newLocation);
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Sets a card to the default face-up state of the zone it entered (see <see cref="LocationExtensions.GetDefaultFaceUp"/>).
+    /// A location without a default leaves the card as it is.
+    /// </summary>
+    private void SetDefaultFaceUp(GameCardId cardId, Location location)
+    {
+        if (location.GetDefaultFaceUp() is { } isFaceUp && !gameCardRepository.SetFaceUp(cardId, isFaceUp))
+        {
+            throw new InvalidGameOperationException($"Could not set the face-up state for card {cardId} after moving it.");
+        }
     }
 
     private bool RemoveCardFromField(GameCardId cardId)
