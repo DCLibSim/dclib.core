@@ -28,7 +28,7 @@ public sealed class RevealCardShould
     [InlineData(Location.Hand)]
     [InlineData(Location.Security)]
     [InlineData(Location.Trash)]
-    public void ExcludeTheRevealedCardFromItsZoneButNotTheOtherCards(Location zone)
+    public void KeepTheRevealedCardInItsUnderlyingZoneContents(Location zone)
     {
         var (repo, player, cardId) = Create(zone);
         var otherId = new GameCardId();
@@ -37,8 +37,7 @@ public sealed class RevealCardShould
         repo.RevealCard(cardId);
 
         var contents = Contents(repo, player, zone).ToList();
-        Assert.DoesNotContain(cardId, contents);
-        Assert.Equal([otherId], contents);
+        Assert.Equal([cardId, otherId], contents);
     }
 
     [Fact]
@@ -51,7 +50,7 @@ public sealed class RevealCardShould
         repo.AddCard(player, bottomId, Location.Deck);
 
         repo.RevealCard(middleId);
-        Assert.Equal([topId, bottomId], repo.GetCardsInDeck(player));
+        Assert.Equal([topId, middleId, bottomId], repo.GetCardsInDeck(player));
         Assert.True(repo.UnrevealCard(middleId));
 
         Assert.Equal([topId, middleId, bottomId], repo.GetCardsInDeck(player));

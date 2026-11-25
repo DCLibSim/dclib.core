@@ -73,7 +73,8 @@ public class RevealedCardShould
         var attacker = setup.GetRequiredService<IQueryCharacterService>().GetCharacter(attackerId);
         var securityCardId = setup.PuzzleHandler.AddCardToLocation(Player1, NewCard(CardTypes.Option), Location.Security);
         setup.PuzzleHandler.AddCardToLocation(Player1, NewCard(CardTypes.Option), Location.Security); // A second card that stays unrevealed.
-        var securityBefore = setup.GetRequiredService<IGameFieldRepository>().GetCardsInSecurity(Player1).Count();
+        var queryFieldService = setup.GetRequiredService<IQueryFieldService>();
+        var securityBefore = queryFieldService.GetMatchingCards(Player0, Location.Unknown, Location.Security).Count();
 
         var observations = new List<Observation>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
@@ -382,14 +383,10 @@ public class RevealedCardShould
 
         // The contents of the zone, for the player who owns the card.
         var owner = Player0;
-        var contents = zone switch
-        {
-            Location.Hand => fieldRepository.GetCardsInHand(owner),
-            Location.Deck => fieldRepository.GetCardsInDeck(owner),
-            Location.Trash => fieldRepository.GetCardsInTrash(owner),
-            Location.Security => fieldRepository.GetCardsInSecurity(Player1),
-            _ => throw new ArgumentOutOfRangeException(nameof(zone), zone, "Only Hand, Deck, Trash and Security can be observed."),
-        };
+        var contents = (zone == Location.Security
+            ? queryFieldService.GetMatchingCards(Player0, Location.Unknown, Location.Security)
+            : queryFieldService.GetMatchingCards(owner, zone, Location.Unknown))
+            .Select(card => card.GlobalId);
 
         // Target selection searches the zone for both players, the same way a "choose 1 card in ..." effect does.
         var targetable = queryFieldService.GetMatchingCards(Player0, zone, zone).Any(card => card.GlobalId == cardId);

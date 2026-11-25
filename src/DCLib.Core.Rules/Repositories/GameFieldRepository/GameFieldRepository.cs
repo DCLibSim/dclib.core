@@ -78,15 +78,15 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         }
     }
 
-    public IEnumerable<GameCardId> GetCardsInDeck(Player player) => WithoutRevealed(playerFields[player].Deck);
+    public IEnumerable<GameCardId> GetCardsInDeck(Player player) => playerFields[player].Deck;
 
-    public IEnumerable<GameCardId> GetCardsInDigiEggDeck(Player player) => WithoutRevealed(playerFields[player].DigiEggDeck);
+    public IEnumerable<GameCardId> GetCardsInDigiEggDeck(Player player) => playerFields[player].DigiEggDeck;
 
-    public IEnumerable<GameCardId> GetCardsInHand(Player player) => WithoutRevealed(playerFields[player].Hand);
+    public IEnumerable<GameCardId> GetCardsInHand(Player player) => playerFields[player].Hand;
 
-    public IEnumerable<GameCardId> GetCardsInSecurity(Player player) => WithoutRevealed(playerFields[player].Security);
+    public IEnumerable<GameCardId> GetCardsInSecurity(Player player) => playerFields[player].Security;
 
-    public IEnumerable<GameCardId> GetCardsInTrash(Player player) => WithoutRevealed(playerFields[player].Trash);
+    public IEnumerable<GameCardId> GetCardsInTrash(Player player) => playerFields[player].Trash;
 
     public Player? GetCardController(GameCardId cardId)
     {
@@ -371,7 +371,4 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         characterControllers.Remove(characterId);
         characterLocations.Remove(characterId);
     }
-
-    private IEnumerable<GameCardId> WithoutRevealed(IEnumerable<GameCardId> zone) =>
-        zone.Where(cardId => !cardLocations.GetValueOrDefault(cardId, Location.Unknown).HasFlag(Location.Revealed));
 }

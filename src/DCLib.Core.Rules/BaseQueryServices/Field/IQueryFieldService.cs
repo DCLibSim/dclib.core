@@ -76,6 +76,23 @@ internal interface IQueryFieldService
     );
 
     /// <summary>
+    /// Gets cards matching the specified locations, including cards that are currently revealed.
+    /// This query is intended for resolving Applied Effects; revealed cards remain excluded from ordinary queries.
+    /// </summary>
+    /// <param name="referencePlayer">The player who <paramref name="locationSelf"/> is relative to.</param>
+    /// <param name="locationSelf">The reference player's locations to search.</param>
+    /// <param name="locationOpponent">The opponent's locations to search.</param>
+    /// <param name="filter">An optional predicate to apply to matching cards.</param>
+    /// <param name="exclude">Cards to exclude from the results.</param>
+    /// <returns>Matching cards, including revealed cards that remain in the specified locations.</returns>
+    public IEnumerable<GameCard> GetMatchingCardsForAppliedEffects(
+        Player referencePlayer,
+        Location locationSelf,
+        Location locationOpponent,
+        Func<GameCard, bool>? filter = null,
+        IEnumerable<GameCardId>? exclude = null);
+
+    /// <summary>
     /// Gets the characters matching a certain criteria from a player(s)' fields.
     /// </summary>
     /// <param name="referencePlayer">The player who we check <paramref name="locationSelf"/> against.</param>

@@ -85,14 +85,15 @@ internal partial class MoveZoneService
         // Enforce legality of drawing cards.
 
         // Draw any number of cards from the top of the deck up to number.
-        var topCards = gameFieldRepository.GetCardsInDeck(player).Take(number);
-        var moved = topCards.Select(c => (GameCardId: c, Result: MoveCard(c, Location.Hand)));
-
-        var successfullyMovedCards = moved
+        var successfullyMovedCards = gameFieldRepository.GetCardsInDeck(player)
+            .Where(cardId => !gameFieldRepository.GetCardLocation(cardId).HasFlag(Location.Revealed))
+            .Take(number)
+            .Select(cardId => (GameCardId: cardId, Result: MoveCard(cardId, Location.Hand)))
             .Where(cr => cr.Result)
-            .Select(cr => cr.GameCardId);
+            .Select(cr => cr.GameCardId)
+            .ToList();
         cardsMovedSinceLastStackResolved.AddRange(successfullyMovedCards);
-        return successfullyMovedCards.Count();
+        return successfullyMovedCards.Count;
         
         // TODO: Trigger events fired from drawing cards.
     }

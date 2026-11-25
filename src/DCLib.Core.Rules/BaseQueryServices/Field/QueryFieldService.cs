@@ -109,13 +109,34 @@ internal sealed class QueryFieldService : IQueryFieldService
         IEnumerable<GameCardId>? exclude = null
     )
     {
+        return GetMatchingCardsByLocations(referencePlayer, locationSelf, locationOpponent, filter, exclude, includeRevealed: false);
+    }
+
+    public IEnumerable<GameCard> GetMatchingCardsForAppliedEffects(
+        Player referencePlayer,
+        Location locationSelf,
+        Location locationOpponent,
+        Func<GameCard, bool>? filter = null,
+        IEnumerable<GameCardId>? exclude = null)
+    {
+        return GetMatchingCardsByLocations(referencePlayer, locationSelf, locationOpponent, filter, exclude, includeRevealed: true);
+    }
+
+    private IEnumerable<GameCard> GetMatchingCardsByLocations(
+        Player referencePlayer,
+        Location locationSelf,
+        Location locationOpponent,
+        Func<GameCard, bool>? filter,
+        IEnumerable<GameCardId>? exclude,
+        bool includeRevealed)
+    {
         var cardIds = new HashSet<GameCardId>();
         
         if (locationSelf != Location.Unknown)
         {
             // Get the cards for the reference player.
             cardIds.UnionWith(
-                GetCardsInLocations(referencePlayer, locationSelf)
+                GetCardsInLocations(referencePlayer, locationSelf, includeRevealed)
             );
         }
         
@@ -124,7 +145,7 @@ internal sealed class QueryFieldService : IQueryFieldService
             // Get the cards for the reference player's opponent.
             var opponent = Player.InvertPlayer(referencePlayer);
             cardIds.UnionWith(
-                GetCardsInLocations(opponent, locationOpponent)
+                GetCardsInLocations(opponent, locationOpponent, includeRevealed)
             );
         }
         
@@ -272,7 +293,7 @@ internal sealed class QueryFieldService : IQueryFieldService
         return count > minimumCount;
     }
 
-    private IEnumerable<GameCardId> GetCardsInLocations(Player player, Location locations)
+    private IEnumerable<GameCardId> GetCardsInLocations(Player player, Location locations, bool includeRevealed = false)
     {
         if (locations == Location.Unknown)
         {
@@ -342,6 +363,11 @@ internal sealed class QueryFieldService : IQueryFieldService
                 .Union(gameFieldRepository.GetCharactersInBreedingArea(player))
                 .Select(i => gameCharacterRepository.GetTopCard(i)!.Value);
             allCards.UnionWith(cards);
+        }
+
+        if (!includeRevealed)
+        {
+            allCards.RemoveWhere(cardId => gameFieldRepository.GetCardLocation(cardId).HasFlag(Location.Revealed));
         }
 
         return allCards;
