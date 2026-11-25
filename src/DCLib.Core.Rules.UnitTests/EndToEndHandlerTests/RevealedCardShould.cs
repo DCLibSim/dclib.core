@@ -101,6 +101,8 @@ public class RevealedCardShould
         // Revealing one security card reduces the security count by exactly one. The other card still counts.
         Assert.Equal(2, securityBefore);
         Assert.All(observations, observation => Assert.Equal(securityBefore - 1, observation.ZoneCount));
+        Assert.Contains(securityCardId, setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(Player1));
+        Assert.False(CardLocation(setup, securityCardId).HasFlag(Location.Revealed));
     }
 
     [Fact]

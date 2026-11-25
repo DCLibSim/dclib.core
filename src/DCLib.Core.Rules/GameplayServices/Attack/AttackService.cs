@@ -3,6 +3,7 @@ namespace DCLib.Core.Rules.GameplayServices.Attack;
 using AbilityActivationService.Activate;
 using AbilityStateServices.QuickAbility;
 using Abstractions.Exceptions;
+using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
 using DCLib.Core.Rules.AbilityStateServices.Reset;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
@@ -291,15 +292,25 @@ internal sealed class AttackService
         return true;
     }
 
+    /// <summary>
+    /// Reveals the next available security card and resolves its security abilities.
+    /// A Digimon remains in Security until its security battle has finished.
+    /// </summary>
+    /// <param name="attackingPlayer">The player performing the security check.</param>
+    /// <param name="defendingPlayer">The player whose security is checked.</param>
+    /// <param name="cancellationToken">Cancels the security check.</param>
+    /// <returns>The security card that was checked, or <c>null</c> if no available card remains.</returns>
     public async Task<GameCard?> PerformSecurityCheck(Player attackingPlayer, Player defendingPlayer, CancellationToken cancellationToken = default)
     {
-        var securityCards = gameFieldRepository.GetCardsInSecurity(defendingPlayer);
-        if (!securityCards.Any())
+        var topSecurityCard = queryFieldService
+            .GetMatchingCards(defendingPlayer, Location.Security, Location.Unknown)
+            .FirstOrDefault();
+        if (topSecurityCard is null)
         {
             return null;
         }
-        
-        var topSecurityCard = queryCardService.GetCardById(securityCards.First());
+
+        moveZoneService.RevealCards([topSecurityCard.GlobalId]);
         await RemoveSecurityCard(topSecurityCard, attackingPlayer, cancellationToken);
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
@@ -329,6 +340,12 @@ internal sealed class AttackService
         {
             // Force the activation of all [Security] effects.
             await abilityActivateService.ActivateAbilities(defendingPlayer, securityAbilities, securityProps, cancellationToken);
+        }
+
+        if (!topSecurityCard.CardData.CardType.HasFlag(CardTypes.Digimon)
+            && gameFieldRepository.GetCardLocation(topSecurityCard.GlobalId).HasFlag(Location.Security))
+        {
+            moveZoneService.TrashCards([topSecurityCard], Reason.Rule);
         }
 
         return topSecurityCard;
