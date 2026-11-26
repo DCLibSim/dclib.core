@@ -106,6 +106,165 @@ public class RevealedCardShould
     }
 
     [Fact]
+    public async Task FaceUpSecurityCard_IsNotRevealedAndStillCountsAsSecurity()
+    {
+        // Scenario (per developer): face-up and revealed are different states. A face-up security card is not a revealed security card.
+        // Setup: the opponent has two security cards. The top one is checked (revealed). The second one is face-up.
+        // Expected: the face-up card keeps counting as Security and stays targetable, before and while the other card is revealed.
+        // Revealing the top card does not change the face-up card, and the revealed card is not turned face-up by being revealed.
+        var setup = Create();
+        setup.GetRequiredService<IGameStateRepository>().AdvanceToPhase(TurnPhase.Main);
+        setup.MockGameMessageService.ChooseAbility(
+                Arg.Any<Player>(),
+                Arg.Any<IEnumerable<AbilityId>>(),
+                cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(new AbilityId());
+
+        var attackerCardId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(CardTypes.Digimon, dp: 2000), Location.BattleArea | Location.TopCard);
+        var attackerId = setup.PuzzleHandler.CreateCharacterOnField(Player0, attackerCardId, Location.BattleArea);
+        var attacker = setup.GetRequiredService<IQueryCharacterService>().GetCharacter(attackerId);
+        var topSecurityId = setup.PuzzleHandler.AddCardToLocation(Player1, NewCard(CardTypes.Option), Location.Security);
+        var faceUpSecurityId = setup.PuzzleHandler.AddCardToLocation(Player1, NewCard(CardTypes.Option), Location.Security);
+        MakeFaceUp(setup, faceUpSecurityId);
+
+        var before = Observe(setup, faceUpSecurityId, Location.Security);
+        var revealed = new List<Observation>();
+        var faceUp = new List<Observation>();
+        var revealedCardWasFaceUp = new List<bool>();
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityId = abilityService.CreateAbility(topSecurityId);
+        abilityService.SetAbilityType(abilityId, AbilityType.Security);
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        {
+            revealed.Add(Observe(setup, topSecurityId, Location.Security));
+            faceUp.Add(Observe(setup, faceUpSecurityId, Location.Security));
+            revealedCardWasFaceUp.Add(Get(setup, topSecurityId).IsFaceup);
+            return Task.FromResult(0);
+        });
+        abilityService.RegisterAbility(abilityId, topSecurityId);
+
+        var attackService = setup.GetRequiredService<AttackService>();
+        Assert.True(await attackService.DeclareAttackOnPlayer(attacker, Player1));
+        for (var i = 0; i < MaxSteps && attackService.GetAttackStep() is not null; i++)
+        {
+            await setup.PuzzleHandler.HandleAsync();
+        }
+
+        Assert.True(Get(setup, faceUpSecurityId).IsFaceup);
+        Assert.True(before.InZoneContents && before.Targetable);
+        AssertRevealed(revealed, Location.Security);
+        Assert.NotEmpty(faceUp);
+        Assert.All(faceUp, observation =>
+        {
+            Assert.True(observation.InZoneContents, "A face-up security card is not revealed, so it still counts as Security.");
+            Assert.True(observation.Targetable, "A face-up security card is not revealed, so it can still be targeted.");
+            Assert.Equal(1, observation.ZoneCount); // Only the face-up card is left in the stack while the top card is revealed.
+        });
+        Assert.All(revealedCardWasFaceUp, Assert.False);
+    }
+
+    [Fact]
+    public async Task SecurityEffectThatAddsTheRevealedCardToHand_EndsTheRevealAndMovesTheCardNormally()
+    {
+        // Scenario (per developer): a revealed security card's [Security] effect adds that card to its owner's hand.
+        // Expected: the card is revealed until it moves. Because it moves while revealed, the reveal ends and the move is a normal one:
+        // the card is in hand, no longer counts as Security, can now be targeted as a card in hand, the [To Hand] event fires,
+        // and its face-up state becomes the default of the new zone (face-down in hand).
+        var setup = Create();
+        setup.GetRequiredService<IGameStateRepository>().AdvanceToPhase(TurnPhase.Main);
+        setup.MockGameMessageService.ChooseAbility(
+                Arg.Any<Player>(),
+                Arg.Any<IEnumerable<AbilityId>>(),
+                Arg.Any<bool>(),
+                Arg.Any<CancellationToken>())
+            .Returns(call => call.ArgAt<IEnumerable<AbilityId>>(1).First());
+
+        var attackerCardId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(CardTypes.Digimon, dp: 2000), Location.BattleArea | Location.TopCard);
+        var attackerId = setup.PuzzleHandler.CreateCharacterOnField(Player0, attackerCardId, Location.BattleArea);
+        var attacker = setup.GetRequiredService<IQueryCharacterService>().GetCharacter(attackerId);
+        var securityCardId = setup.PuzzleHandler.AddCardToLocation(Player1, NewCard(CardTypes.Option), Location.Security);
+        SetFaceUp(setup, securityCardId, true); // Opposite of the hand default, so the change is visible.
+
+        var moveZoneService = setup.GetRequiredService<MoveZoneService>();
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var revealed = new List<Observation>();
+        var movedToHand = false;
+
+        var securityAbilityId = abilityService.CreateAbility(securityCardId);
+        abilityService.SetAbilityType(securityAbilityId, AbilityType.Security);
+        abilityService.SetActivation(securityAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(securityAbilityId, async (_, _, _, _, _, _, _) =>
+        {
+            revealed.Add(Observe(setup, securityCardId, Location.Security));
+            movedToHand = await moveZoneService.AddToHand([Get(setup, securityCardId)], Reason.Effect) == 1;
+            return 0;
+        });
+        abilityService.RegisterAbility(securityAbilityId, securityCardId);
+
+        var toHandEventSeen = false;
+        var toHandAbilityId = abilityService.CreateAbility(securityCardId);
+        abilityService.SetAbilityType(toHandAbilityId, AbilityType.Triggered);
+        abilityService.SetEvent(toHandAbilityId, TriggerEvent.ToHand);
+        abilityService.SetLocation(toHandAbilityId, Location.Hand);
+        abilityService.SetCondition(toHandAbilityId, (_, _, _, _, _, triggerEvent, _, _) =>
+        {
+            toHandEventSeen |= triggerEvent is TriggerEvent.ToHand;
+            return true;
+        });
+        abilityService.SetOperation(toHandAbilityId, (_, _, _, _, _, _, _) => Task.FromResult(0));
+        abilityService.RegisterAbility(toHandAbilityId, securityCardId);
+
+        var attackService = setup.GetRequiredService<AttackService>();
+        Assert.True(await attackService.DeclareAttackOnPlayer(attacker, Player1));
+        for (var i = 0; i < MaxSteps && attackService.GetAttackStep() is not null; i++)
+        {
+            await setup.PuzzleHandler.HandleAsync();
+        }
+
+        Assert.Null(attackService.GetAttackStep());
+        AssertRevealed(revealed, Location.Security);
+        Assert.True(movedToHand);
+        var fieldRepository = setup.GetRequiredService<IGameFieldRepository>();
+        Assert.Contains(securityCardId, fieldRepository.GetCardsInHand(Player1));
+        Assert.DoesNotContain(securityCardId, fieldRepository.GetCardsInSecurity(Player1));
+        Assert.True(CardLocation(setup, securityCardId).HasFlag(Location.Hand));
+        Assert.Contains(
+            securityCardId,
+            setup.GetRequiredService<IQueryFieldService>().GetMatchingCards(Player1, Location.Hand, Location.Unknown).Select(card => card.GlobalId));
+        Assert.True(toHandEventSeen, "The card really moved, so [To Hand] happened.");
+        Assert.False(Get(setup, securityCardId).IsFaceup, "A card in hand is face-down.");
+    }
+
+    [Theory]
+    [InlineData(Location.Trash, Location.Hand, false)]
+    [InlineData(Location.Trash, Location.Security, false)]
+    [InlineData(Location.Hand, Location.Trash, true)]
+    [InlineData(Location.Security, Location.Trash, true)]
+    public async Task MovingACard_ChangesItsFaceUpStateToTheDefaultOfTheNewZone(Location from, Location to, bool expectedFaceUp)
+    {
+        // Scenario (per developer): a card's face-up state follows its zone. Hand, Security and Deck are face-down. Trash is face-up.
+        // The card starts in the opposite state to its destination's default, so the test fails if the state is simply carried over.
+        var setup = Create();
+        var cardId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), from);
+        SetFaceUp(setup, cardId, !expectedFaceUp);
+        var moveZoneService = setup.GetRequiredService<MoveZoneService>();
+        var card = Get(setup, cardId);
+
+        var moved = to switch
+        {
+            Location.Hand => await moveZoneService.AddToHand([card]),
+            Location.Security => await moveZoneService.AddToSecurity([card]),
+            Location.Trash => moveZoneService.TrashCards([card]),
+            _ => throw new ArgumentOutOfRangeException(nameof(to), to, "Only Hand, Security and Trash are covered."),
+        };
+
+        Assert.Equal(1, moved);
+        Assert.True(CardLocation(setup, cardId).HasFlag(to));
+        Assert.Equal(expectedFaceUp, Get(setup, cardId).IsFaceup);
+    }
+
+    [Fact]
     public async Task RevealedFromDeck_IsNotInDeckNotTargetableAndStillLocatedInDeck()
     {
         // Scenario (per developer): an effect reveals a card from the deck and plays it.
@@ -121,6 +280,45 @@ public class RevealedCardShould
         Assert.Equal(1, played);
         AssertRevealed(observations, Location.Deck);
         AssertPlayedOntoField(setup, cardId);
+    }
+
+    [Fact]
+    public async Task RevealedFromTrashForPlaying_IsStillFaceUpAndOtherTrashCardsStillCount()
+    {
+        // Scenario (per developer): the trash is a public zone, so every card in it is face-up. Face-up is still not the same as revealed:
+        // a trash card can also be revealed for playing.
+        // Setup: two cards in the trash, both face-up. One is played from the trash (revealed), the other is left alone.
+        // Expected: the revealed card is excluded from the trash and cannot be targeted, even though it is face-up, and it stays face-up.
+        // The other face-up trash card keeps counting as Trash and stays targetable, so the trash count drops by exactly one.
+        var setup = Create();
+        var playedId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), Location.Trash);
+        var otherId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), Location.Trash);
+        MakeFaceUp(setup, playedId);
+        MakeFaceUp(setup, otherId);
+        var trashBefore = setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(Player0).Count();
+        var revealed = new List<Observation>();
+        var other = new List<Observation>();
+        var revealedCardWasFaceUp = new List<bool>();
+        AddPlayedProbe(setup, playedId, Location.Trash, revealed, () =>
+        {
+            other.Add(Observe(setup, otherId, Location.Trash));
+            revealedCardWasFaceUp.Add(Get(setup, playedId).IsFaceup);
+        });
+
+        var played = await setup.GetRequiredService<PlayCardService>().PlayCards([Get(setup, playedId)], Player0);
+
+        Assert.Equal(1, played);
+        Assert.Equal(2, trashBefore);
+        AssertRevealed(revealed, Location.Trash);
+        Assert.All(revealed, observation => Assert.Equal(trashBefore - 1, observation.ZoneCount));
+        Assert.All(revealedCardWasFaceUp, Assert.True); // Being revealed does not turn a face-up card face-down.
+        Assert.NotEmpty(other);
+        Assert.All(other, observation =>
+        {
+            Assert.True(observation.InZoneContents, "A face-up trash card that is not revealed still counts as Trash.");
+            Assert.True(observation.Targetable, "A face-up trash card that is not revealed can still be targeted.");
+        });
+        AssertPlayedOntoField(setup, playedId);
     }
 
     [Fact]
@@ -286,18 +484,20 @@ public class RevealedCardShould
         Assert.Contains(optionCardId, setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(Player0));
     }
 
-    [Fact]
-    public async Task RevealedForPlaying_DoesNotStopInterruptsFromTargetingExistingBattleAreaCharacters()
+    [Theory]
+    [InlineData(Location.Hand)]
+    [InlineData(Location.Trash)]
+    public async Task RevealedForPlaying_DoesNotStopInterruptsFromTargetingExistingBattleAreaCharacters(Location origin)
     {
         // Scenario (per developer, ruling cases): while a card is being played, an interrupt can still interact with
         // another character that is already in the Battle Area, but not with the card being played.
         var setup = Create();
         var (fieldCardId, _) = CreateFieldCharacter(setup);
-        var cardId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), Location.Hand);
+        var cardId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), origin);
         var observations = new List<Observation>();
         var existingCharacterTargetable = new List<bool>();
         var queryFieldService = setup.GetRequiredService<IQueryFieldService>();
-        AddPlayedProbe(setup, cardId, Location.Hand, observations, () =>
+        AddPlayedProbe(setup, cardId, origin, observations, () =>
         {
             var targets = queryFieldService.GetMatchingCards(Player0, Location.BattleArea, Location.BattleArea).Select(card => card.GlobalId).ToList();
             existingCharacterTargetable.Add(targets.Contains(fieldCardId) && !targets.Contains(cardId));
@@ -306,7 +506,7 @@ public class RevealedCardShould
         var played = await setup.GetRequiredService<PlayCardService>().PlayCards([Get(setup, cardId)], Player0);
 
         Assert.Equal(1, played);
-        AssertRevealed(observations, Location.Hand);
+        AssertRevealed(observations, origin);
         Assert.NotEmpty(existingCharacterTargetable);
         Assert.All(existingCharacterTargetable, Assert.True);
     }
@@ -356,8 +556,10 @@ public class RevealedCardShould
         Assert.DoesNotContain(cardId, setup.GetRequiredService<IGameFieldRepository>().GetCardsInHand(Player0));
     }
 
-    [Fact]
-    public async Task PlayThatBecomesUnaffordableAfterAnInterrupt_DoesNotProceedAndPaysNothing()
+    [Theory]
+    [InlineData(Location.Hand)]
+    [InlineData(Location.Trash)]
+    public async Task PlayThatBecomesUnaffordableAfterAnInterrupt_DoesNotProceedAndPaysNothing(Location origin)
     {
         // Scenario (per developer, ruling cases): the card is affordable when the play starts, but an interrupt lowers the memory gauge.
         // Expected: affordability is decided on the final gauge, so the play does not proceed, no memory is paid on top of the interrupt's
@@ -367,15 +569,15 @@ public class RevealedCardShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
         var memoryService = setup.GetRequiredService<IMemoryService>();
         memoryService.SetMemory(Player0, 3);
-        var cardId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(playCost: 5), Location.Hand);
+        var cardId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(playCost: 5), origin);
         var observations = new List<Observation>();
-        AddPlayedProbe(setup, cardId, Location.Hand, observations, () => memoryService.SetMemory(Player0, -6));
+        AddPlayedProbe(setup, cardId, origin, observations, () => memoryService.SetMemory(Player0, -6));
 
         var played = await setup.GetRequiredService<PlayCardService>().PlayCards([Get(setup, cardId)], Player0);
 
         Assert.Equal(0, played);
-        AssertRevealed(observations, Location.Hand);
-        AssertReturnedToOriginalZone(setup, cardId, Location.Hand, memoryBefore: -6);
+        AssertRevealed(observations, origin);
+        AssertReturnedToOriginalZone(setup, cardId, origin, memoryBefore: -6);
         Assert.Equal(-6, gameStateRepository.GetMemory(Player0));
     }
 
@@ -572,6 +774,14 @@ public class RevealedCardShould
         UseCost = (short) (cardType == CardTypes.Option ? 1 : 0),
         DP = dp,
     };
+
+    /// <summary>
+    /// Turns a card face-up through the card repository.
+    /// </summary>
+    private static void SetFaceUp(PuzzleHandlerMockCreation setup, GameCardId cardId, bool isFaceUp) =>
+        setup.GetRequiredService<IGameCardRepository>().SetFaceUp(cardId, isFaceUp);
+
+    private static void MakeFaceUp(PuzzleHandlerMockCreation setup, GameCardId cardId) => SetFaceUp(setup, cardId, true);
 
     private static GameCard Get(PuzzleHandlerMockCreation setup, GameCardId cardId) =>
         setup.GetRequiredService<IGameCardRepository>().Get(cardId)!;
