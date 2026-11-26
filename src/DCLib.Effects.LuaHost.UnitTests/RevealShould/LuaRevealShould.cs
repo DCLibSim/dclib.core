@@ -3,17 +3,18 @@ namespace DCLib.Effects.LuaHost.UnitTests.RevealShould;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Types;
-using DCLib.Core.Rules.BaseQueryServices.Field;
-using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Effects.LuaHost.Builder;
 using Helpers;
 using Microsoft.Extensions.DependencyInjection;
+using NuLua;
 using Xunit;
 
 /// <summary>
 /// Developer requirement (agreed 2026-11-26): <c>Game.RevealCards</c> and <c>Game.UnrevealCards</c> expose the engine's reveal to scripts.
-/// A revealed card is not part of its zone's contents (not counted, not targetable) but has not moved. Any zone can be revealed.
+/// A revealed card is not part of its zone's contents, so it is not counted and cannot be targeted by <c>Game.GetMatchingCards</c>. Any zone can be revealed.
 /// Each function takes a CardGroup or a single card and returns how many cards changed state.
+/// These tests only use the Lua API and the public puzzle set-up: what a script can see through <c>Game.GetMatchingCards</c>, and what the functions return.
+/// That a revealed card has not moved zones, and that applied effects still reach it, is covered by the engine's own end-to-end tests.
 /// </summary>
 public class LuaRevealShould
 {
@@ -24,88 +25,110 @@ public class LuaRevealShould
     [InlineData(Location.Hand, "LOCATION_HAND")]
     [InlineData(Location.Security, "LOCATION_SECURITY")]
     [InlineData(Location.Trash, "LOCATION_TRASH")] // Face-up, but a card in it can still be revealed.
-    public async Task RevealAGroupOfCards_TheyLeaveTheZoneContentsButStayLocatedInTheZone(Location zone, string luaZone)
+    public async Task RevealAGroupOfCards_TheyAreNoLongerPartOfTheZone(Location zone, string luaZone)
     {
-        var setup = await ArrangeAsync();
-        var first = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), zone);
-        var second = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), zone);
+        var setup = await ArrangeAsync(zone, cardCount: 2);
 
         await RunAsync(setup, $"""
             local cards = Game.GetMatchingCards(nil, 0, {luaZone}, 0)
+            BEFORE = cards:GetCount()
             REVEALED = Game.RevealCards(cards)
+            AFTER = Game.GetMatchingCards(nil, 0, {luaZone}, 0):GetCount()
             """);
 
-        Assert.True(GlobalIsTrue(setup, "REVEALED == 2"));
-        var query = setup.ServiceProvider.GetRequiredService<IQueryFieldService>();
-        Assert.Equal(0, query.GetLocationCardCount(Player0, zone, Location.Unknown));
-        Assert.Equal(2, query.GetMatchingCardsForAppliedEffects(Player0, zone, Location.Unknown).Count());
-        var fieldRepository = setup.ServiceProvider.GetRequiredService<IGameFieldRepository>();
-        Assert.All([first, second], id =>
-        {
-            Assert.True(fieldRepository.GetCardLocation(id).HasFlag(zone), "A revealed card has not left its zone.");
-            Assert.True(fieldRepository.GetCardLocation(id).HasFlag(Location.Revealed));
-        });
+        Assert.True(GlobalIsTrue(setup, "BEFORE == 2 and REVEALED == 2 and AFTER == 0"));
     }
 
     [Fact]
-    public async Task UnrevealCards_TheyAreInTheZoneContentsAgain()
+    public async Task UnrevealCards_TheyArePartOfTheZoneAgain()
     {
-        var setup = await ArrangeAsync();
-        setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), Location.Hand);
-        setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), Location.Hand);
-        var query = setup.ServiceProvider.GetRequiredService<IQueryFieldService>();
+        var setup = await ArrangeAsync(Location.Hand, cardCount: 2);
 
         await RunAsync(setup, """
-            CARDS = Game.GetMatchingCards(nil, 0, LOCATION_HAND, 0)
-            REVEALED = Game.RevealCards(CARDS)
+            local cards = Game.GetMatchingCards(nil, 0, LOCATION_HAND, 0)
+            Game.RevealCards(cards)
+            WHILE_REVEALED = Game.GetMatchingCards(nil, 0, LOCATION_HAND, 0):GetCount()
+            UNREVEALED = Game.UnrevealCards(cards)
+            AFTER = Game.GetMatchingCards(nil, 0, LOCATION_HAND, 0):GetCount()
             """);
-        Assert.Equal(0, query.GetLocationCardCount(Player0, Location.Hand, Location.Unknown));
 
-        await RunAsync(setup, "UNREVEALED = Game.UnrevealCards(CARDS)");
+        Assert.True(GlobalIsTrue(setup, "WHILE_REVEALED == 0 and UNREVEALED == 2 and AFTER == 2"));
+    }
 
-        Assert.True(GlobalIsTrue(setup, "UNREVEALED == 2"));
-        Assert.Equal(2, query.GetLocationCardCount(Player0, Location.Hand, Location.Unknown));
+    [Fact]
+    public async Task RevealASingleCard_OnlyThatCardLeavesTheZone()
+    {
+        var setup = await ArrangeAsync(Location.Deck, cardCount: 3);
+
+        await RunAsync(setup, """
+            local top = Game.GetMatchingCards(nil, 0, LOCATION_DECK, 0)[1]
+            REVEALED = Game.RevealCards(top)
+            AFTER = Game.GetMatchingCards(nil, 0, LOCATION_DECK, 0):GetCount()
+            UNREVEALED = Game.UnrevealCards(top)
+            RESTORED = Game.GetMatchingCards(nil, 0, LOCATION_DECK, 0):GetCount()
+            """);
+
+        Assert.True(GlobalIsTrue(setup, "REVEALED == 1 and AFTER == 2 and UNREVEALED == 1 and RESTORED == 3"));
+    }
+
+    [Fact]
+    public async Task RevealTheNextTopCardOfTheDeckEachTime()
+    {
+        var setup = await ArrangeAsync(Location.Deck, cardCount: 3);
+
+        await RunAsync(setup, """
+            local first = Game.GetMatchingCards(nil, 0, LOCATION_DECK, 0)[1]
+            Game.RevealCards(first)
+            local second = Game.GetMatchingCards(nil, 0, LOCATION_DECK, 0)[1]
+            Game.RevealCards(second)
+            local third = Game.GetMatchingCards(nil, 0, LOCATION_DECK, 0)[1]
+            DIFFERENT = first ~= second and second ~= third and first ~= third
+            REMAINING = Game.GetMatchingCards(nil, 0, LOCATION_DECK, 0):GetCount()
+            """);
+
+        Assert.True(GlobalIsTrue(setup, "DIFFERENT and REMAINING == 1"));
     }
 
     [Fact]
     public async Task CountOnlyTheCardsWhoseStateChanged()
     {
-        var setup = await ArrangeAsync();
-        setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), Location.Deck);
-        setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), Location.Deck);
+        var setup = await ArrangeAsync(Location.Deck, cardCount: 2);
 
         await RunAsync(setup, """
-            CARDS = Game.GetMatchingCards(nil, 0, LOCATION_DECK, 0)
-            FIRST = Game.RevealCards(CARDS)
-            SECOND = Game.RevealCards(CARDS)
-            UNREVEALED = Game.UnrevealCards(CARDS)
-            AGAIN = Game.UnrevealCards(CARDS)
+            local cards = Game.GetMatchingCards(nil, 0, LOCATION_DECK, 0)
+            FIRST = Game.RevealCards(cards)
+            SECOND = Game.RevealCards(cards)
+            UNREVEALED = Game.UnrevealCards(cards)
+            AGAIN = Game.UnrevealCards(cards)
             """);
 
         Assert.True(GlobalIsTrue(setup, "FIRST == 2 and SECOND == 0 and UNREVEALED == 2 and AGAIN == 0"));
     }
 
-    private static async Task<LuaPuzzleMockCreator> ArrangeAsync()
+    private static async Task<LuaPuzzleMockCreator> ArrangeAsync(Location zone, int cardCount)
     {
         var setup = LuaPuzzleMockCreator.Create();
         setup.PuzzleHandler.InitializeDuelPuzzle();
+        for (var i = 0; i < cardCount; i++)
+        {
+            setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), zone);
+        }
+
+        // Constants.lua is the only script needed, for the LOCATION_* constants.
         await setup.LuaScriptRuntime.InitialiseAsync("Game.LoadScript('Constants.lua')", new Dictionary<string, string>());
         return setup;
     }
 
-    // Runs a script against the state built by ArrangeAsync, so globals set by an earlier call are still there.
+    // Runs a script against the Lua state built by ArrangeAsync, so the globals it sets can be read afterwards.
     private static Task RunAsync(LuaPuzzleMockCreator setup, string script)
     {
-        var state = setup.ServiceProvider.GetRequiredService<LuaStateAccessor>().State!;
-        state.DoString(script);
+        setup.ServiceProvider.GetRequiredService<LuaStateAccessor>().State!.DoString(script);
         return Task.CompletedTask;
     }
 
-    private static bool GlobalIsTrue(LuaPuzzleMockCreator setup, string expression)
-    {
-        var state = setup.ServiceProvider.GetRequiredService<LuaStateAccessor>().State!;
-        return state.DoString($"return ({expression}) and true or false")[0].Read<bool>();
-    }
+    private static bool GlobalIsTrue(LuaPuzzleMockCreator setup, string expression) =>
+        setup.ServiceProvider.GetRequiredService<LuaStateAccessor>().State!
+            .DoString($"return ({expression}) and true or false")[0].Read<bool>();
 
     private static Card NewCard() => new()
     {
