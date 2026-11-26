@@ -231,6 +231,7 @@ public class RevealedCardShould
         Assert.Contains(securityCardId, fieldRepository.GetCardsInHand(Player1));
         Assert.DoesNotContain(securityCardId, fieldRepository.GetCardsInSecurity(Player1));
         Assert.True(CardLocation(setup, securityCardId).HasFlag(Location.Hand));
+        Assert.False(CardLocation(setup, securityCardId).HasFlag(Location.Revealed), "Moving a revealed card ends the reveal.");
         Assert.Contains(
             securityCardId,
             setup.GetRequiredService<IQueryFieldService>().GetMatchingCards(Player1, Location.Hand, Location.Unknown).Select(card => card.GlobalId));
@@ -308,6 +309,46 @@ public class RevealedCardShould
         });
         // The deck order is untouched: revealing does not reorder or move anything.
         Assert.Equal([firstId, secondId, thirdId], setup.GetRequiredService<IGameFieldRepository>().GetCardsInDeck(Player0));
+    }
+
+    [Theory]
+    [InlineData(Location.Deck, Location.Hand)]
+    [InlineData(Location.Deck, Location.Security)]
+    [InlineData(Location.Deck, Location.Trash)]
+    [InlineData(Location.Hand, Location.Security)]
+    [InlineData(Location.Hand, Location.Trash)]
+    [InlineData(Location.Security, Location.Hand)]
+    [InlineData(Location.Security, Location.Trash)]
+    [InlineData(Location.Trash, Location.Hand)]
+    [InlineData(Location.Trash, Location.Security)]
+    public async Task MovingARevealedCard_EndsTheRevealAndTheCardBelongsToTheNewZone(Location from, Location to)
+    {
+        // Scenario (per developer): a revealed card stays revealed until the procedure ends or the card is moved beforehand.
+        // Expected: once a revealed card is moved to another zone, it is no longer revealed. Its location is exactly the new zone,
+        // it counts as part of that zone and can be targeted there, the zone it left no longer holds it, and it takes the new zone's face-up default.
+        var setup = Create();
+        var cardId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), from);
+        var moveZoneService = setup.GetRequiredService<MoveZoneService>();
+        var queryFieldService = setup.GetRequiredService<IQueryFieldService>();
+        Assert.Equal([cardId], moveZoneService.RevealCards([cardId]));
+        Assert.Equal(0, queryFieldService.GetLocationCardCount(Player0, from, Location.Unknown));
+        var card = Get(setup, cardId);
+
+        var moved = to switch
+        {
+            Location.Hand => await moveZoneService.AddToHand([card]),
+            Location.Security => await moveZoneService.AddToSecurity([card]),
+            Location.Trash => moveZoneService.TrashCards([card]),
+            _ => throw new ArgumentOutOfRangeException(nameof(to), to, "Only Hand, Security and Trash are covered."),
+        };
+
+        Assert.Equal(1, moved);
+        Assert.Equal(to, CardLocation(setup, cardId));
+        Assert.False(CardLocation(setup, cardId).HasFlag(Location.Revealed));
+        Assert.Equal(1, queryFieldService.GetLocationCardCount(Player0, to, Location.Unknown));
+        Assert.Contains(cardId, queryFieldService.GetMatchingCards(Player0, to, Location.Unknown).Select(c => c.GlobalId));
+        Assert.Equal(0, queryFieldService.GetLocationCardCount(Player0, from, Location.Unknown));
+        Assert.Equal(to is Location.Trash, Get(setup, cardId).IsFaceup);
     }
 
     [Fact]
