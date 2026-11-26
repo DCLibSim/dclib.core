@@ -265,6 +265,50 @@ public class RevealedCardShould
     }
 
     [Fact]
+    public void RevealingTheTopCardOfTheDeckAgain_RevealsTheNextCardEachTime()
+    {
+        // Scenario (per developer): reveal the top card of the deck, then reveal the next top card of the deck.
+        // Expected: the second reveal picks a different card, because the first is no longer part of the deck's contents.
+        // Each revealed card is still located in the Deck, and the deck count drops by one per reveal.
+        var setup = Create();
+        var firstId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), Location.Deck);
+        var secondId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), Location.Deck);
+        var thirdId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(), Location.Deck);
+        var moveZoneService = setup.GetRequiredService<MoveZoneService>();
+        var queryFieldService = setup.GetRequiredService<IQueryFieldService>();
+        GameCardId TopOfDeck() => queryFieldService.GetMatchingCards(Player0, Location.Deck, Location.Unknown).First().GlobalId;
+        int DeckCount() => queryFieldService.GetLocationCardCount(Player0, Location.Deck, Location.Unknown);
+
+        var revealedFirst = TopOfDeck();
+        Assert.Equal(firstId, revealedFirst);
+        Assert.Equal(3, DeckCount());
+        Assert.Equal([revealedFirst], moveZoneService.RevealCards([revealedFirst]));
+
+        var revealedSecond = TopOfDeck();
+        Assert.NotEqual(revealedFirst, revealedSecond);
+        Assert.Equal(secondId, revealedSecond);
+        Assert.Equal(2, DeckCount());
+        Assert.Equal([revealedSecond], moveZoneService.RevealCards([revealedSecond]));
+
+        var revealedThird = TopOfDeck();
+        Assert.Equal(thirdId, revealedThird);
+        Assert.DoesNotContain(revealedThird, new[] { revealedFirst, revealedSecond });
+        Assert.Equal(1, DeckCount());
+        moveZoneService.RevealCards([revealedThird]);
+
+        Assert.Equal(0, DeckCount());
+        Assert.Empty(queryFieldService.GetMatchingCards(Player0, Location.Deck, Location.Unknown));
+        Assert.Equal(3, queryFieldService.GetMatchingCardsForAppliedEffects(Player0, Location.Deck, Location.Unknown).Count());
+        Assert.All(new[] { firstId, secondId, thirdId }, id =>
+        {
+            Assert.True(CardLocation(setup, id).HasFlag(Location.Deck), "A revealed card has not left the deck.");
+            Assert.True(CardLocation(setup, id).HasFlag(Location.Revealed));
+        });
+        // The deck order is untouched: revealing does not reorder or move anything.
+        Assert.Equal([firstId, secondId, thirdId], setup.GetRequiredService<IGameFieldRepository>().GetCardsInDeck(Player0));
+    }
+
+    [Fact]
     public async Task RevealedFromDeck_IsNotInDeckNotTargetableAndStillLocatedInDeck()
     {
         // Scenario (per developer): an effect reveals a card from the deck and plays it.
