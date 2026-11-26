@@ -4,6 +4,8 @@ using Abstractions.Services.AbilityService;
 using AbilityStateServices.TriggeredAbilityStack;
 using AtomicActions.Memory;
 using AtomicActions.Move;
+using AbilityActivationService.Activate;
+using BaseQueryServices.Abilities;
 using BaseQueryServices.Field;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
@@ -553,6 +555,90 @@ public class RevealedCardShould
         AssertRevealed(observations, origin);
         Assert.NotEmpty(existingCharacterTargetable);
         Assert.All(existingCharacterTargetable, Assert.True);
+    }
+
+    [Fact]
+    public async Task UseOption_RunsItsMainEffectWhileRevealedThenTrashesIt()
+    {
+        // Scenario (per developer): the Use Option procedure's operation does three things, in order:
+        //   1. Checks the condition to use it (a Digimon of the Option's colour in the Battle Area or Breeding Area).
+        //   2. Activates the Option's [Main] ability, which cannot be activated on its own, through the ability activation service.
+        //   3. Trashes the Option card.
+        // Expected: the Option is revealed (not in hand's contents, not targetable, still located in Hand) for the whole operation,
+        // including while its [Main] effect runs. Afterwards it is in the trash, face-up (the trash default), and no longer revealed.
+        // Trashing is modelled as part of the operation (not the procedure), so other Options (e.g. Delay) can put themselves elsewhere.
+        var setup = Create();
+        BeginMainPhase(setup);
+        CreateFieldCharacter(setup);
+        var optionCardId = setup.PuzzleHandler.AddCardToLocation(Player0, NewCard(CardTypes.Option), Location.Hand);
+        var moveZoneService = setup.GetRequiredService<MoveZoneService>();
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var queryAbilityService = setup.GetRequiredService<IQueryAbilityService>();
+        var abilityActivateService = setup.GetRequiredService<IAbilityActivateService>();
+        var queryFieldService = setup.GetRequiredService<IQueryFieldService>();
+        var steps = new List<string>();
+        var duringMain = new List<Observation>();
+        var duringOperationAfterMain = new List<Observation>();
+
+        // The [Main] effect. It is only ever activated by the Use Option operation below.
+        var mainAbilityId = abilityService.CreateAbility(optionCardId);
+        abilityService.SetAbilityType(mainAbilityId, AbilityType.Manual);
+        abilityService.SetLocation(mainAbilityId, Location.Hand);
+        abilityService.SetActivation(mainAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(mainAbilityId, (_, _, _, _, _, _, _) =>
+        {
+            steps.Add("main");
+            duringMain.Add(Observe(setup, optionCardId, Location.Hand));
+            return Task.FromResult(0);
+        });
+        abilityService.RegisterAbility(mainAbilityId, optionCardId);
+
+        var useAbilityId = abilityService.CreateAbility(optionCardId);
+        abilityService.SetAbilityType(useAbilityId, AbilityType.Procedure);
+        abilityService.SetEvent(useAbilityId, TriggerEvent.Custom);
+        abilityService.SetReasonModifier(useAbilityId, Reason.None);
+        abilityService.SetLocation(useAbilityId, Location.Hand);
+        abilityService.SetTargetLocation(useAbilityId, Location.Unknown, Location.Unknown);
+        abilityService.SetCondition(useAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetValue(useAbilityId, (_, _, _, _, _, _) => 1);
+        abilityService.SetOperation(useAbilityId, async (_, _, _, _, _, _, _) =>
+        {
+            // 1. Condition: a Digimon of the Option's colour is in the Battle Area or Breeding Area.
+            var colour = Get(setup, optionCardId).CardData.Colour;
+            var canUse = queryFieldService.IsExistingCards(
+                Player0,
+                Location.BattleArea | Location.BreedingArea,
+                Location.Unknown,
+                card => card.CardData.Colour == colour);
+            steps.Add($"condition:{canUse}");
+            if (!canUse)
+            {
+                return 0;
+            }
+
+            // 2. Activate the [Main] ability directly.
+            var activated = await abilityActivateService.ActivateAbility(queryAbilityService.GetRegisteredAbilityById(mainAbilityId));
+            steps.Add($"activated:{activated}");
+            duringOperationAfterMain.Add(Observe(setup, optionCardId, Location.Hand));
+
+            // 3. Trash the Option.
+            var trashed = moveZoneService.TrashCards([Get(setup, optionCardId)]);
+            steps.Add($"trashed:{trashed}");
+            return trashed;
+        });
+        abilityService.RegisterAbility(useAbilityId, optionCardId);
+
+        setup.ChooseProcedureActionOnce(_ => { }, useAbilityId);
+
+        await setup.PuzzleHandler.HandleAsync();
+
+        Assert.Equal(["condition:True", "main", "activated:True", "trashed:1"], steps);
+        AssertRevealed(duringMain, Location.Hand);
+        AssertRevealed(duringOperationAfterMain, Location.Hand);
+        Assert.Equal(Location.Trash, CardLocation(setup, optionCardId));
+        Assert.Contains(optionCardId, setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(Player0));
+        Assert.DoesNotContain(optionCardId, setup.GetRequiredService<IGameFieldRepository>().GetCardsInHand(Player0));
+        Assert.True(Get(setup, optionCardId).IsFaceup, "A card in the trash is face-up.");
     }
 
     [Fact]
