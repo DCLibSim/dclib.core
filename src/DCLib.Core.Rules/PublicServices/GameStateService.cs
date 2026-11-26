@@ -9,9 +9,9 @@ using Abstractions.Services.GameStateService;
 using Abstractions.Types;
 using AtomicActions.Move;
 using BaseQueryServices.Field;
-using GameplayServices.Procedure;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
+using GameplayServices.Procedure;
 using InterruptiveHandler;
 using Repositories.GameStateRepository;
 
@@ -101,6 +101,10 @@ internal sealed class GameStateService : IGameStateService
         cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(moveZoneService.DrawCards(player, count));
     }
+
+    public int RevealCards(IReadOnlyList<GameCardId> cards) => moveZoneService.RevealCards(cards).Count;
+
+    public int UnrevealCards(IReadOnlyList<GameCardId> cards) => moveZoneService.UnrevealCards(cards);
 
     public bool PreventDeletion(GameCharacterId character) => interruptiveHandler.CancelInterruptingEventForTarget(TriggerEvent.Deleted, character);
 

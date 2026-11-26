@@ -70,6 +70,8 @@ internal static class LuaGame
             .CreateFunction<GetAbilitiesForHandlerWithTimingFunction, GetAbilitiesForHandlerWithTimingFunction.Request>("GetAbilitiesForHandlerWithTiming")
             .CreateFunction<IsExistingMatchingCharacterFunction, IsExistingMatchingCharacterFunction.Request>("IsExistingMatchingCharacter")
             .CreateFunction<PreventDeletionFunction, PreventDeletionFunction.Request>("PreventDeletion")
+            .CreateFunction<RevealCardsFunction, RevealCardsFunction.Request>("RevealCards")
+            .CreateFunction<UnrevealCardsFunction, UnrevealCardsFunction.Request>("UnrevealCards")
             .CreateFunction<RegisterFlagFunction, RegisterFlagRequest>("RegisterFlag")
             .CreateFunction<GetFlagFunction, GetFlagRequest>("GetFlag")
             .CreateAsyncFunction<SelectMatchingCharacterFunction, SelectMatchingCharacterFunction.Request>("SelectMatchingCharacter")
@@ -336,6 +338,74 @@ internal static class LuaGame
             intConverter.ConvertToScript(
                 await gameStateService.DrawCards((Player) request.Player, request.Count, cancellationToken));
     }
+
+    /// <summary>
+    /// <c>Game.RevealCards(cards)</c>: reveals the cards, a CardGroup (or a single card), where they are. A revealed card has not moved, but it is
+    /// not part of its zone's contents (it is not counted and cannot be targeted) until <c>Game.UnrevealCards</c> or until it moves.
+    /// Any card can be revealed, in any zone. Returns how many cards were newly revealed.
+    /// </summary>
+    public sealed class RevealCardsFunction : ILuaFunction<RevealCardsFunction.Request>
+    {
+        private readonly ILuaConverter<int> intConverter;
+        private readonly ILuaConverter<GameCardId> cardConverter;
+        private readonly ILuaConverter<IReadOnlyList<GameCardId>> groupConverter;
+        private readonly IGameStateService gameStateService;
+
+        public record Request(IReadOnlyList<GameCardId> Cards);
+
+        public RevealCardsFunction(
+            ILuaConverter<int> intConverter,
+            ILuaConverter<GameCardId> cardConverter,
+            ILuaConverter<IReadOnlyList<GameCardId>> groupConverter,
+            IGameStateService gameStateService)
+        {
+            this.intConverter = intConverter;
+            this.cardConverter = cardConverter;
+            this.groupConverter = groupConverter;
+            this.gameStateService = gameStateService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => new(ReadCards(Arg(args, 0), cardConverter, groupConverter));
+
+        public LuaValue Handle(Request request) => intConverter.ConvertToScript(gameStateService.RevealCards(request.Cards));
+    }
+
+    /// <summary>
+    /// <c>Game.UnrevealCards(cards)</c>: ends the reveal of the cards, a CardGroup (or a single card), without moving them. They are part of their
+    /// zone's contents again. Returns how many cards stopped being revealed.
+    /// </summary>
+    public sealed class UnrevealCardsFunction : ILuaFunction<UnrevealCardsFunction.Request>
+    {
+        private readonly ILuaConverter<int> intConverter;
+        private readonly ILuaConverter<GameCardId> cardConverter;
+        private readonly ILuaConverter<IReadOnlyList<GameCardId>> groupConverter;
+        private readonly IGameStateService gameStateService;
+
+        public record Request(IReadOnlyList<GameCardId> Cards);
+
+        public UnrevealCardsFunction(
+            ILuaConverter<int> intConverter,
+            ILuaConverter<GameCardId> cardConverter,
+            ILuaConverter<IReadOnlyList<GameCardId>> groupConverter,
+            IGameStateService gameStateService)
+        {
+            this.intConverter = intConverter;
+            this.cardConverter = cardConverter;
+            this.groupConverter = groupConverter;
+            this.gameStateService = gameStateService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => new(ReadCards(Arg(args, 0), cardConverter, groupConverter));
+
+        public LuaValue Handle(Request request) => intConverter.ConvertToScript(gameStateService.UnrevealCards(request.Cards));
+    }
+
+    // A single card (userdata) or a CardGroup.
+    private static IReadOnlyList<GameCardId> ReadCards(
+        LuaValue cards,
+        ILuaConverter<GameCardId> cardConverter,
+        ILuaConverter<IReadOnlyList<GameCardId>> groupConverter) =>
+        cards.Type is LuaValueType.UserData ? [cardConverter.ConvertToEngine(cards)] : groupConverter.ConvertToEngine(cards);
 
     /// <summary>
     /// <c>Game.PerformProcedure({ player, handler, trigger, reason, cards, characters, skip_requirements, override_cost })</c>: performs a Procedure

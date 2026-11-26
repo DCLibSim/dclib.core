@@ -124,12 +124,10 @@ internal partial class MoveZoneService
     /// Ends the reveal of the specified cards without moving them.
     /// </summary>
     /// <param name="cardIds">The cards whose reveal should end.</param>
-    public void UnrevealCards(IEnumerable<GameCardId> cardIds)
+    /// <returns>How many cards stopped being revealed. A card that was not revealed is not counted.</returns>
+    public int UnrevealCards(IEnumerable<GameCardId> cardIds)
     {
-        foreach (var cardId in cardIds)
-        {
-            gameFieldRepository.UnrevealCard(cardId);
-        }
+        return cardIds.Count(gameFieldRepository.UnrevealCard);
     }
 
     private static Location GetZone(Location location)

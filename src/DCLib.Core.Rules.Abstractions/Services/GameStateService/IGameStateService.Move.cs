@@ -58,4 +58,24 @@ public partial interface IGameStateService
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task representing how many cards were drawn, which is less than <paramref name="count"/> when the deck runs out.</returns>
     public Task<int> DrawCards(Player player, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reveals cards where they are, without moving them.
+    /// </summary>
+    /// <remarks>
+    /// A revealed card is not part of the contents of the zone it is in, so it is not counted and cannot be targeted, but its location is still that zone.
+    /// It stays revealed until <see cref="UnrevealCards"/> is called or the card moves. Applied effects still affect it.
+    /// Any card can be revealed, in any zone (including the trash and a character's stack).
+    /// Synchronous: revealing only records the state, and nothing can interrupt it.
+    /// </remarks>
+    /// <param name="cards">The cards to reveal.</param>
+    /// <returns>How many cards were newly revealed. A card that is already revealed, or does not exist, is not counted.</returns>
+    public int RevealCards(IReadOnlyList<GameCardId> cards);
+
+    /// <summary>
+    /// Ends the reveal of cards without moving them. They become part of their zone's contents again, in the position they had.
+    /// </summary>
+    /// <param name="cards">The cards whose reveal should end.</param>
+    /// <returns>How many cards stopped being revealed. A card that is not revealed is not counted.</returns>
+    public int UnrevealCards(IReadOnlyList<GameCardId> cards);
 }

@@ -1,10 +1,10 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
-using Abstractions.Services.AbilityService;
+using AbilityActivationService.Activate;
 using AbilityStateServices.TriggeredAbilityStack;
+using Abstractions.Services.AbilityService;
 using AtomicActions.Memory;
 using AtomicActions.Move;
-using AbilityActivationService.Activate;
 using BaseQueryServices.Abilities;
 using BaseQueryServices.Field;
 using DCLib.Core.Data;

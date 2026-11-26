@@ -1,7 +1,7 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
-using Abstractions.Services.AbilityService;
 using AbilityStateServices.TriggeredAbilityStack;
+using Abstractions.Services.AbilityService;
 using AtomicActions.Memory;
 using AtomicActions.Move;
 using BaseQueryServices.Field;
