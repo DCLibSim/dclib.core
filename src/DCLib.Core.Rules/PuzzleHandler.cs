@@ -294,18 +294,12 @@ public sealed class PuzzleHandler
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.SecurityBattle:
-                if (attacker is null)
-                {
-                    attackService.ProceedToSecurityConcluded();
-                    return true;
-                }
-
                 var revealedSecurityCard = attackService.GetAttackSecurityCard();
                 if (revealedSecurityCard is not null)
                 {
                     // If the security card is a Digimon.
                     // TODO: Replace with card query service.
-                    if (revealedSecurityCard.CardData.CardType.HasFlag(CardTypes.Digimon))
+                    if (attacker is not null && revealedSecurityCard.CardData.CardType.HasFlag(CardTypes.Digimon))
                     {
                         await attackService.PerformSecurityBattle(attacker, revealedSecurityCard, cancellationToken);
                     }

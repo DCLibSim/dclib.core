@@ -85,16 +85,49 @@ internal partial class MoveZoneService
         // Enforce legality of drawing cards.
 
         // Draw any number of cards from the top of the deck up to number.
-        var topCards = gameFieldRepository.GetCardsInDeck(player).Take(number);
-        var moved = topCards.Select(c => (GameCardId: c, Result: MoveCard(c, Location.Hand)));
-
-        var successfullyMovedCards = moved
+        var successfullyMovedCards = gameFieldRepository.GetCardsInDeck(player)
+            .Where(cardId => !gameFieldRepository.GetCardLocation(cardId).HasFlag(Location.Revealed))
+            .Take(number)
+            .Select(cardId => (GameCardId: cardId, Result: MoveCard(cardId, Location.Hand)))
             .Where(cr => cr.Result)
-            .Select(cr => cr.GameCardId);
+            .Select(cr => cr.GameCardId)
+            .ToList();
         cardsMovedSinceLastStackResolved.AddRange(successfullyMovedCards);
-        return successfullyMovedCards.Count();
+        return successfullyMovedCards.Count;
         
         // TODO: Trigger events fired from drawing cards.
+    }
+
+    /// <summary>
+    /// Reveals the specified cards in their current locations without moving them.
+    /// </summary>
+    /// <param name="cardIds">The cards to reveal.</param>
+    /// <returns>The cards newly revealed by this call.</returns>
+    public IReadOnlyList<GameCardId> RevealCards(IEnumerable<GameCardId> cardIds)
+    {
+        var revealedCards = new List<GameCardId>();
+        foreach (var cardId in cardIds.Distinct())
+        {
+            var location = gameFieldRepository.GetCardLocation(cardId);
+            if (location is not Location.Unknown
+                && !location.HasFlag(Location.Revealed)
+                && gameFieldRepository.RevealCard(cardId))
+            {
+                revealedCards.Add(cardId);
+            }
+        }
+
+        return revealedCards;
+    }
+
+    /// <summary>
+    /// Ends the reveal of the specified cards without moving them.
+    /// </summary>
+    /// <param name="cardIds">The cards whose reveal should end.</param>
+    /// <returns>How many cards stopped being revealed. A card that was not revealed is not counted.</returns>
+    public int UnrevealCards(IEnumerable<GameCardId> cardIds)
+    {
+        return cardIds.Count(gameFieldRepository.UnrevealCard);
     }
 
     private static Location GetZone(Location location)

@@ -10,6 +10,9 @@ using Models;
 internal sealed class GameFieldRepository : IGameFieldRepository
 {
     private const Location CharacterZones = Location.Field | Location.Removed | Location.Playing;
+
+    // Flags that are not part of the zone itself. Zone switches ignore them.
+    private const Location NonZoneFlags = CharacterZones | Location.Revealed;
     private readonly Dictionary<Player, GameField> playerFields = new();
 
     // Dictionaries used for quick-lookups of card/instance ownership and location.
@@ -122,6 +125,30 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         return character is not null ? [character.Value] : [];
     }
 
+    public bool RevealCard(GameCardId cardId)
+    {
+        // Every zone can reveal a card, including the trash (a face-up zone) and a character's stack on the field.
+        if (!cardLocations.TryGetValue(cardId, out var location) || location.HasFlag(Location.Revealed))
+        {
+            return false;
+        }
+
+        // The card stays in its zone's list, so unrevealing it puts it back in the same position.
+        cardLocations[cardId] = location | Location.Revealed;
+        return true;
+    }
+
+    public bool UnrevealCard(GameCardId cardId)
+    {
+        if (!cardLocations.TryGetValue(cardId, out var location) || !location.HasFlag(Location.Revealed))
+        {
+            return false;
+        }
+
+        cardLocations[cardId] = location & ~Location.Revealed;
+        return true;
+    }
+
     public bool MoveCard(GameCardId cardId, Location newLocation, int index = FieldIndex.Last)
     {
         if (!cardControllers.TryGetValue(cardId, out var owner))
@@ -201,7 +228,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
 
     private void AddCardInternal(GameField field, Player player, GameCardId cardId, Location location, int index = -1)
     {
-        switch (location & ~CharacterZones)
+        switch (location & ~NonZoneFlags)
         {
             case Location.Deck:
                 if (index < 0 || index >= field.Deck.Count)
@@ -255,7 +282,9 @@ internal sealed class GameFieldRepository : IGameFieldRepository
         }
 
         cardControllers[cardId] = player;
-        cardLocations[cardId] = location;
+
+        // Adding a card never reveals it. Only RevealCard does.
+        cardLocations[cardId] = location & ~Location.Revealed;
     }
 
     private void AddCharacterInternal(GameField field, Player controller, GameCharacterId characterId, Location location)
@@ -289,7 +318,7 @@ internal sealed class GameFieldRepository : IGameFieldRepository
 
     private void RemoveCardInternal(GameField field, GameCardId cardId, Location location)
     {
-        switch (location & ~CharacterZones)
+        switch (location & ~NonZoneFlags)
         {
             case Location.Deck:
                 field.Deck.Remove(cardId);

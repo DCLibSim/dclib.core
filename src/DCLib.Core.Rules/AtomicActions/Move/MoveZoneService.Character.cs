@@ -91,8 +91,18 @@ internal partial class MoveZoneService
                 TrashCardOfRemovedCharacter(cardId);
             }
 
-            // The card that was being played goes back to hand. It is moved directly, so no [To Hand] effect can see it.
-            MoveCard(character.TopCard, Location.Hand);
+            var topCardLocation = gameFieldRepository.GetCardLocation(character.TopCard);
+            if (topCardLocation.HasFlag(Location.Playing))
+            {
+                // Legacy playing cards already left their zone; return them directly so no [To Hand] effect can see them.
+                MoveCard(character.TopCard, Location.Hand);
+            }
+            else
+            {
+                // The card has not moved yet, so ending the reveal returns it to its original zone.
+                gameFieldRepository.UnrevealCard(character.TopCard);
+            }
+
             gameFieldRepository.RemoveCharacter(character.CharacterIdentifier);
             gameCharacterRepository.Remove(character.CharacterIdentifier);
             discarded++;
@@ -140,10 +150,36 @@ internal partial class MoveZoneService
         else
         {
             MoveCardBetweenZones(card, location | Location.TopCard);
+            SetDefaultFaceUp(card.GlobalId, location | Location.TopCard);
         }
 
         cardsMovedSinceLastStackResolved.Add(gameCard.GlobalId);
         resetService.ResetEventForCards([gameCard.GlobalId], ResetEvent.LeaveZone);
+        return character;
+    }
+
+    /// <summary>
+    /// Creates a provisional character for a card play without moving the card from its current zone.
+    /// The card is revealed until it moves onto the field or the provisional character is discarded.
+    /// </summary>
+    /// <param name="gameCard">The card being played.</param>
+    /// <param name="toField">The player whose field will hold the provisional character.</param>
+    /// <returns>The provisional character.</returns>
+    public GameCharacter CreatePlayingCharacter(GameCard gameCard, Player toField)
+    {
+        var cardLocation = gameFieldRepository.GetCardLocation(gameCard.GlobalId);
+        if (cardLocation is Location.Unknown)
+        {
+            throw new InvalidGameStateException($"Card {gameCard.GlobalId} has no field location while being played.");
+        }
+
+        if (!cardLocation.HasFlag(Location.Revealed) && !gameFieldRepository.RevealCard(gameCard.GlobalId))
+        {
+            throw new InvalidGameStateException($"Card {gameCard.GlobalId} could not be revealed while being played.");
+        }
+
+        var character = gameCharacterRepository.Create(gameCard.GlobalId);
+        gameFieldRepository.AddCharacter(toField, character.CharacterIdentifier, Location.Playing);
         return character;
     }
     
@@ -357,6 +393,7 @@ internal partial class MoveZoneService
     {
         // Make sure that newLocation is either the battle area or breeding area, as those are the only two valid locations for this method.
         newLocation &= Location.Field;
+        var wasPlaying = gameFieldRepository.GetCharacterLocation(gameCharacter.CharacterIdentifier).HasFlag(Location.Playing);
         var result = gameFieldRepository.MoveCharacter(gameCharacter.CharacterIdentifier, newLocation);
         
         // If the character wasn't moved, then the rest of the cards in the stack should not be moved either.
@@ -379,6 +416,12 @@ internal partial class MoveZoneService
         foreach (var card in gameCharacter.LinkedCards)
         {
             MoveCard(card, newLocation | Location.LinkedCard);
+        }
+
+        if (wasPlaying)
+        {
+            cardsMovedSinceLastStackResolved.Add(gameCharacter.TopCard);
+            resetService.ResetEventForCards([gameCharacter.TopCard], ResetEvent.LeaveZone);
         }
 
         return result;

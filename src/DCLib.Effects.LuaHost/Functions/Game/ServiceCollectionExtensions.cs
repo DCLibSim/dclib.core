@@ -19,6 +19,8 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<LuaGame.AddSecurityFunction>();
         services.AddScoped<LuaGame.LoadScriptFunction>();
         services.AddScoped<LuaGame.DrawCardsFunction>();
+        services.AddScoped<LuaGame.RevealCardsFunction>();
+        services.AddScoped<LuaGame.UnrevealCardsFunction>();
         services.AddScoped<LuaGame.CreateCharacterFunction>();
         services.AddScoped<LuaGame.PerformProcedureFunction>();
         services.AddScoped<LuaGame.DnaDigivolveFunction>();

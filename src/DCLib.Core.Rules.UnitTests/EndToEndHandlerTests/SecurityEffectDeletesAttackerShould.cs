@@ -7,8 +7,8 @@ using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.DerivedQueryServices.Characters;
-using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DCLib.Core.Rules.GameplayServices.Attack;
+using DCLib.Core.Rules.Repositories.GameStateRepository;
 using Mocking;
 using NSubstitute;
 

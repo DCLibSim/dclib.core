@@ -9,9 +9,9 @@ using Abstractions.Services.GameStateService;
 using Abstractions.Types;
 using AtomicActions.Move;
 using BaseQueryServices.Field;
-using GameplayServices.Procedure;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
+using GameplayServices.Procedure;
 using InterruptiveHandler;
 using Repositories.GameStateRepository;
 
@@ -77,7 +77,13 @@ internal sealed class GameStateService : IGameStateService
         return moveZoneService.DeleteCharacters(charactersList, reason, cancellationToken);
     }
 
-    public async Task<int> AddSecurity(IReadOnlyList<GameCardId> cards, Player player, Reason reason, int index = 0, CancellationToken cancellationToken = default)
+    public async Task<int> AddSecurity(
+        IReadOnlyList<GameCardId> cards,
+        Player player,
+        Reason reason,
+        int index = 0,
+        CardFacing? facing = null,
+        CancellationToken cancellationToken = default)
     {
         var gameCards = cards.Select(queryCardService.GetCardById).ToList();
         if (gameCards.FirstOrDefault(c => queryCardService.GetController(c) != player) is { } otherCard)
@@ -87,7 +93,7 @@ internal sealed class GameStateService : IGameStateService
         }
 
         var allCards = cards.Select(queryCardService.GetCardById);
-        return await moveZoneService.AddToSecurity(allCards, reason, index, cancellationToken);
+        return await moveZoneService.AddToSecurity(allCards, reason, index, facing ?? CardFacing.Default, cancellationToken);
     }
 
     public Task<int> DrawCards(Player player, int count, CancellationToken cancellationToken = default)
@@ -95,6 +101,10 @@ internal sealed class GameStateService : IGameStateService
         cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(moveZoneService.DrawCards(player, count));
     }
+
+    public int RevealCards(IReadOnlyList<GameCardId> cards) => moveZoneService.RevealCards(cards).Count;
+
+    public int UnrevealCards(IReadOnlyList<GameCardId> cards) => moveZoneService.UnrevealCards(cards);
 
     public bool PreventDeletion(GameCharacterId character) => interruptiveHandler.CancelInterruptingEventForTarget(TriggerEvent.Deleted, character);
 

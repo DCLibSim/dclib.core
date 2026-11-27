@@ -166,6 +166,27 @@ internal interface IGameFieldRepository
     public bool RemoveCharacter(GameCharacterId characterId);
 
     /// <summary>
+    /// Reveals a card in any zone, including the trash (which is face-up, but a card can still be revealed there) and a character's stack on the field. The card has not moved, so <see cref="GetCardLocation"/> still
+    /// includes its zone, with <see cref="Location.Revealed"/> added. While it is revealed it is not returned by the <c>GetCardsIn...</c> queries,
+    /// so it is not counted in its zone and cannot be targeted. It keeps its position in the zone.
+    /// </summary>
+    /// <param name="cardId">The card to reveal.</param>
+    /// <returns>
+    /// <c>true</c> if the card is now revealed. <c>false</c> if the card does not exist or is already revealed.
+    /// </returns>
+    [MutatesGameState]
+    public bool RevealCard(GameCardId cardId);
+
+    /// <summary>
+    /// Ends the reveal of a card that has not moved. It is counted in its zone again, in the position it had.
+    /// Moving the card with <see cref="MoveCard"/> or <see cref="RemoveCard"/> also ends the reveal, so this is only for a card that stays where it is.
+    /// </summary>
+    /// <param name="cardId">The card to stop revealing.</param>
+    /// <returns><c>true</c> if the card was revealed and now is not; otherwise <c>false</c>.</returns>
+    [MutatesGameState]
+    public bool UnrevealCard(GameCardId cardId);
+
+    /// <summary>
     /// Shuffles the player's deck, and re-organises the cards in a random order.
     /// </summary>
     /// <remarks>Not marked is mutating game state, as generally an effect that relies on the order of the deck would be an illegal effect.</remarks>

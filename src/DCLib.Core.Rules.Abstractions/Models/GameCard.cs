@@ -42,8 +42,9 @@ public sealed class GameCard
 
     /// <summary>
     /// If the card is face-up in the zone without being revealed.
+    /// Face-up is not the same state as revealed. Change it through <c>IGameCardRepository.SetFaceUp</c> only.
     /// </summary>
-    public bool IsFaceup { get; init; }
+    public bool IsFaceup { get; set; }
 
     /// <summary>
     /// Determines whether the card belongs to any of the requested archetypes.

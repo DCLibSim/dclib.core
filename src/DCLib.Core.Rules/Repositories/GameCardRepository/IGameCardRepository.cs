@@ -60,4 +60,15 @@ internal interface IGameCardRepository
     /// <returns></returns>
     [MutatesGameState]
     public bool ResetFieldId(GameCardId cardId);
+
+    /// <summary>
+    /// Sets whether the card is face-up in its zone. This is separate from a card being revealed.
+    /// The repository only stores the flag. Which state a zone defaults to (for example, trash is face-up and hand is face-down)
+    /// is decided by the callers that move cards.
+    /// </summary>
+    /// <param name="cardId">The unique identifier of the card.</param>
+    /// <param name="isFaceUp">Whether the card is face-up.</param>
+    /// <returns><c>true</c> if the card was found; otherwise <c>false</c>.</returns>
+    [MutatesGameState]
+    public bool SetFaceUp(GameCardId cardId, bool isFaceUp);
 }

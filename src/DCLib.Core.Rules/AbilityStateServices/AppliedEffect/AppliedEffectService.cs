@@ -271,7 +271,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
         // If the ability does not affect a player, get all matching cards and characters to its targeting condition.
         // Then add the effect to all of those cards or characters.
-        var matchingCards = queryFieldService.GetMatchingCards(
+        var matchingCards = queryFieldService.GetMatchingCardsForAppliedEffects(
             referencePlayer: abilityHandlerPlayer,
             locationSelf: ability.TargetLocation.Owner,
             locationOpponent: ability.TargetLocation.Opponent,
@@ -342,7 +342,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         {
             var handler = service.GetHandler(ability).AsCharacter;
             var cardsToCopyFrom = ability.AbilityTypeModifier is AbilityTypeModifier.Field
-                ? queryFieldService.GetMatchingCards(
+                ? queryFieldService.GetMatchingCardsForAppliedEffects(
                     referencePlayer: service.GetHandlerPlayer(ability),
                     locationSelf: ability.TargetLocation.Owner,
                     locationOpponent: ability.TargetLocation.Opponent,
