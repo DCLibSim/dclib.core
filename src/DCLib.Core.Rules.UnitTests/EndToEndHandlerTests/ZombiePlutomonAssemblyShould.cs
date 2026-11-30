@@ -179,27 +179,16 @@ public class ZombiePlutomonAssemblyShould
         {
             var abilityService = setup.GetRequiredService<IAbilityService>();
             var handler = setup.GetRequiredService<IInterruptiveHandler>();
-            var playEvent = new EventProperties
-            {
-                TriggerEvent = TriggerEvent.Played,
-                TargetCards =
-                [
-                    playedCard
-                ],
-                TargetPlayer = Player0,
-                EventReason = Reason.None
-            };
-
             var abilityId = abilityService.CreateAbility(playedCard);
             abilityService.SetAbilityType(abilityId, AbilityType.Immediate);
-            abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field | AbilityTypeModifier.Optional);
+            abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field | AbilityTypeModifier.Optional | AbilityTypeModifier.PreCheck);
             abilityService.SetLocation(abilityId, Location.Hand | Location.Playing);
             abilityService.SetEvent(abilityId, TriggerEvent.PlayInterrupt);
             abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => AssemblyReduction() > 0);
             abilityService.SetValue(abilityId, (_, _, _, _, _, _) => AssemblyReduction());
             abilityService.SetMandatoryWhen(abilityId, (_, _, _, _, _, _, _, _) =>
-                !setup.GetRequiredService<IGameStateRepository>()
-                    .CanPayCost(Player0, (short)(BaseCost - (handler.GetInterruptiveReducePaidCost(playEvent.TriggerEvent) - AssemblyReduction()))));
+                // Mandatory only when the card could not be paid for without Assembly.
+                !setup.GetRequiredService<IGameStateRepository>().CanPayCost(Player0, BaseCost));
             abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
             {
                 var amount = AssemblyReduction();

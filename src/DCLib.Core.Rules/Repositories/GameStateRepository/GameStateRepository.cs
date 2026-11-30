@@ -76,7 +76,7 @@ internal sealed class GameStateRepository : IGameStateRepository
     {
         // Get the memory for a specific player.
         var modifier = GetMemoryModifier(player);
-        return ((memory * modifier) - memoryCost) > -10;
+        return ((memory * modifier) - memoryCost) >= -10;
     }
 
     public void ClearAttackSecurityCheck()

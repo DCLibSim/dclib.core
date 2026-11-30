@@ -11,12 +11,14 @@ using DCLib.Core.Rules.BaseQueryServices.Abilities;
 using DCLib.Core.Rules.DerivedQueryServices.Cards;
 using DCLib.Core.Rules.DerivedQueryServices.Characters;
 using InterruptiveHandler;
+using Repositories.GameStateRepository;
 
 /// <summary>
 /// Service for gameplay actions that involve orchestrating multiple services.
 /// </summary>
 internal sealed class PlayCardService
 {
+    private readonly IGameStateRepository gameStateRepository;
     private readonly IAbilityActivateService abilityActivateService;
     private readonly IInterruptiveHandler interruptiveHandler;
     private readonly IQueryAbilityService queryAbilityService;
@@ -27,6 +29,7 @@ internal sealed class PlayCardService
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public PlayCardService(
+        IGameStateRepository gameStateRepository,
         IAbilityActivateService abilityActivateService,
         IInterruptiveHandler interruptiveHandler,
         IQueryAbilityService queryAbilityService,
@@ -36,6 +39,7 @@ internal sealed class PlayCardService
         IQueryCharacterService queryCharacterService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
+        this.gameStateRepository = gameStateRepository;
         this.abilityActivateService = abilityActivateService;
         this.interruptiveHandler = interruptiveHandler;
         this.queryAbilityService = queryAbilityService;
@@ -44,6 +48,44 @@ internal sealed class PlayCardService
         this.queryCardService = queryCardService;
         this.queryCharacterService = queryCharacterService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
+    }
+
+    /// <summary>
+    /// Whether the card can be played right now, so it can be offered to the player.
+    /// A card whose cost is too high to pay can still be played when the pre-check abilities that would be triggered by playing it
+    /// (<see cref="AbilityTypeModifier.PreCheck"/>, in both the <see cref="TriggerEvent.Played"/> and <see cref="TriggerEvent.PlayInterrupt"/> windows)
+    /// reduce the paid cost enough.
+    /// </summary>
+    /// <param name="gameCard">The card to check.</param>
+    /// <returns>If the card can be played.</returns>
+    public bool CanPlay(GameCard gameCard)
+    {
+        if (queryCardService.CardIsPlayable(gameCard))
+        {
+            return true;
+        }
+
+        var memoryCost = gameCard.CardData.PlayCost;
+        if (memoryCost < 0)
+        {
+            return false;
+        }
+
+        var player = queryCardService.GetController(gameCard);
+        var playEvent = new EventProperties
+        {
+            TriggerEvent = TriggerEvent.Played,
+            TargetCards =
+            [
+                gameCard.GlobalId
+            ],
+            TargetPlayer = player,
+            ReasonPlayer = player,
+            EventReason = Reason.None,
+        };
+        var reduction = interruptiveHandler.GetPreCheckReducePaidCost(playEvent)
+                        + interruptiveHandler.GetPreCheckReducePaidCost(playEvent with { TriggerEvent = TriggerEvent.PlayInterrupt });
+        return reduction > 0 && gameStateRepository.CanPayCost(player, memoryCost - reduction);
     }
 
     public async Task<int> PlayCards(IEnumerable<GameCard> gameCards,
@@ -55,7 +97,7 @@ internal sealed class PlayCardService
         var successfulPlays = 0;
         var targets = new List<GameCharacterId>();
         // Materialised: creating the limbo characters below must not change which cards count as playable.
-        var playableCards = gameCards.Where(queryCardService.CardIsPlayable).ToList();
+        var playableCards = gameCards.Where(CanPlay).ToList();
         if (playableCards.Count == 0)
         {
             return 0;
