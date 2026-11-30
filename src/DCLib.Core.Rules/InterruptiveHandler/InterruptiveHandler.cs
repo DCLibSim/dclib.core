@@ -35,6 +35,13 @@ internal interface IInterruptiveHandler
     /// <param name="gameCharacterId">The character we're cancelling for.</param>
     /// <returns>If the event for the character was cancelled.</returns>
     public bool CancelInterruptingEventForTarget(TriggerEvent eventToCancel, GameCharacterId gameCharacterId);
+
+    /// <summary>
+    /// Gets the current value of a reduced paid cost for the most recent interruptive current trigger event.
+    /// </summary>
+    /// <param name="triggerEvent">The event that caused it.</param>
+    /// <returns>The total paid cost reduction being applied.</returns>
+    public int GetInterruptiveReducePaidCost(TriggerEvent triggerEvent);
     
     /// <summary>
     /// Reduce the paid memory cost of an event.
@@ -123,6 +130,17 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
         
         interruptInfo.CancelledOnCharacters.Add(gameCharacterId);
         return true;
+    }
+
+    public int GetInterruptiveReducePaidCost(TriggerEvent triggerEvent)
+    {
+        if (!CurrentEventIs(triggerEvent))
+        {
+            return -1;
+        }
+        
+        // CurrentEventIs already handles null values or empty values.
+        return interruptData.Last().ReducePaidCost;
     }
 
     public bool ReducePaidCost(TriggerEvent eventToReduce, int reduceBy)
