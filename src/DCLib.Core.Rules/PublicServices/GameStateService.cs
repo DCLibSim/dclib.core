@@ -7,6 +7,7 @@ using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService;
 using Abstractions.Services.GameStateService;
 using Abstractions.Types;
+using AtomicActions.Memory;
 using AtomicActions.Move;
 using BaseQueryServices.Field;
 using DerivedQueryServices.Cards;
@@ -25,6 +26,7 @@ internal sealed class GameStateService : IGameStateService
     private readonly IQueryCharacterService queryCharacterService;
     private readonly IProcedureActionService procedureActionService;
     private readonly IQueryFieldService queryFieldService;
+    private readonly IMemoryService memoryService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public GameStateService(
@@ -36,6 +38,7 @@ internal sealed class GameStateService : IGameStateService
         IQueryCharacterService queryCharacterService,
         IProcedureActionService procedureActionService,
         IQueryFieldService queryFieldService,
+        IMemoryService memoryService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.gameMessageService = gameMessageService;
@@ -46,6 +49,7 @@ internal sealed class GameStateService : IGameStateService
         this.queryCharacterService = queryCharacterService;
         this.procedureActionService = procedureActionService;
         this.queryFieldService = queryFieldService;
+        this.memoryService = memoryService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
@@ -242,5 +246,10 @@ internal sealed class GameStateService : IGameStateService
 
         // TODO: Handle invalid cards or characters passed (null cards/characters) passed in via the event properties from the script.
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(eventProperties, cancellationToken);
+    }
+
+    public bool SetMemory(Player player, int memory)
+    {
+        return memoryService.SetMemory(player, memory);
     }
 }

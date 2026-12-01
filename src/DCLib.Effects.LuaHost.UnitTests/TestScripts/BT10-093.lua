@@ -1,0 +1,65 @@
+-- BT10-093 Yuu Amano (Tamer, cost 3). Test script for the cost-reduction scenarios.
+-- [Your Turn][Once Per Turn] When you would play a level 4+ Digimon with the [Bagra Army] trait, by placing up to 3 purple Digimon cards from
+-- under your Tamers into its digivolution cards, reduce its memory cost by 2 for each card placed.
+-- (The [All Turns] "purple card placed under this Tamer: draw 1, memory +1" ability is not part of these scenarios.)
+--
+-- PROPOSED API (does not exist yet, edit when the real names are decided):
+--   ABILITY_MODIFIER_PRECHECK, Ability.Register field mandatory_when, Game.ReducePaidCost(trigger, amount),
+--   Util.GetTamerDigivolutionCards(player) -> CardGroup, Util.AddDigivolutionCards(card, group),
+--   Util.CanPayCost(player, cost), Game.GetPreCheckReduction(trigger, card, excludeAbility).
+if not DigiXros then Game.LoadScript("DigiXros.lua") end
+
+local NAME_BAGRAMON = 7906
+local NAME_DARKKNIGHTMON = 7907
+local TRAIT_BAGRA_ARMY = 901
+local PER_CARD = 2
+local MAXIMUM_CARDS = 3
+
+local s, id = GetId()
+function s.initial_function(card)
+    Ability.Register({
+        source = card,
+        handler = card,
+        type = ABILITY_TYPE_IMMEDIATE,
+        modifier = ABILITY_MODIFIER_FIELD | ABILITY_MODIFIER_OPTIONAL | ABILITY_MODIFIER_PRECHECK,
+        location = LOCATION_BATTLE_AREA,
+        timing = TIMING_YOURTURN,
+        trigger = TRIGGER_PLAYED,
+        condition = s.condition,
+        value = s.value,
+        mandatory_when = s.mandatory_when,
+        operation = s.operation
+    })
+end
+
+function s.condition(self, player, tgcd)
+    local played = tgcd[1]
+    return played ~= nil and played:HasTrait(TRAIT_BAGRA_ARMY) and played:GetLevel() >= 4
+end
+
+-- Purple Digimon under the Tamers. Bagramon and DarkKnightmon are kept for DigiXros, so they are not "extra" cards for this ability.
+function s.extra_cards(player)
+    return Util.GetTamerDigivolutionCards(player):Filter(function(c)
+        return c:IsColour(COLOUR_PURPLE) and not c:IsName(NAME_BAGRAMON) and not c:IsName(NAME_DARKKNIGHTMON)
+    end)
+end
+
+function s.value(self, tgcd, tgch, tgplayer)
+    local count = math.min(MAXIMUM_CARDS, s.extra_cards(self:GetHandlerPlayer()):GetCount())
+    return count * PER_CARD
+end
+
+-- Mandatory when the card could not be paid for without this reduction (the shared check lives in DigiXros.lua).
+function s.mandatory_when(self, player, tgcd)
+    return DigiXros.IsNeeded(self, player, tgcd[1], s.value(self))
+end
+
+function s.operation(self, player, tgcd)
+    local cards = s.extra_cards(player)
+    local count = math.min(MAXIMUM_CARDS, cards:GetCount())
+    if count <= 0 then
+        return
+    end
+    Util.AddDigivolutionCards(tgcd[1], cards:Select(count))
+    Game.ReducePaidCost(TRIGGER_PLAYED, count * PER_CARD)
+end
