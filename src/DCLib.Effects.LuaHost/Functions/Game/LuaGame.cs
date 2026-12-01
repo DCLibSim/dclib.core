@@ -70,9 +70,6 @@ internal static class LuaGame
             .CreateFunction<GetAbilitiesForHandlerWithTimingFunction, GetAbilitiesForHandlerWithTimingFunction.Request>("GetAbilitiesForHandlerWithTiming")
             .CreateFunction<IsExistingMatchingCharacterFunction, IsExistingMatchingCharacterFunction.Request>("IsExistingMatchingCharacter")
             .CreateFunction<PreventDeletionFunction, PreventDeletionFunction.Request>("PreventDeletion")
-            .CreateFunction<GetMemoryFunction, GetMemoryFunction.Request>("GetMemory")
-            .CreateFunction<SuspendFunction, SuspendFunction.Request>("Suspend")
-            .CreateFunction<GetPreCheckReductionFunction, GetPreCheckReductionFunction.Request>("GetPreCheckReduction")
             .CreateFunction<RevealCardsFunction, RevealCardsFunction.Request>("RevealCards")
             .CreateFunction<UnrevealCardsFunction, UnrevealCardsFunction.Request>("UnrevealCards")
             .CreateFunction<RegisterFlagFunction, RegisterFlagRequest>("RegisterFlag")
@@ -278,83 +275,6 @@ internal static class LuaGame
         public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
 
         public LuaValue Handle(Request request) => gameStateService.PreventDeletion(request.Character);
-    }
-
-    /// <summary><c>Game.GetMemory(player)</c>: the player's memory from their own perspective (-10 to 10). Lua utilities build affordability checks on it.</summary>
-    public sealed class GetMemoryFunction : ILuaFunction<GetMemoryFunction.Request>
-    {
-        private readonly ILuaFuncArgumentsReader argumentsReader;
-        private readonly IGameStateService gameStateService;
-
-        public record Request([LuaFuncArgument(0)] int Player);
-
-        public GetMemoryFunction(ILuaFuncArgumentsReader argumentsReader, IGameStateService gameStateService)
-        {
-            this.argumentsReader = argumentsReader;
-            this.gameStateService = gameStateService;
-        }
-
-        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
-
-        public LuaValue Handle(Request request) => LuaValue.FromNumber(gameStateService.GetMemory((Player) request.Player));
-    }
-
-    /// <summary><c>Game.Suspend(character)</c>: suspends the character. Returns whether it was suspended (false if it already was).</summary>
-    public sealed class SuspendFunction : ILuaFunction<SuspendFunction.Request>
-    {
-        private readonly ILuaFuncArgumentsReader argumentsReader;
-        private readonly ICharacterService characterService;
-
-        public record Request([LuaFuncArgument(0)] GameCharacterId Character);
-
-        public SuspendFunction(ILuaFuncArgumentsReader argumentsReader, ICharacterService characterService)
-        {
-            this.argumentsReader = argumentsReader;
-            this.characterService = characterService;
-        }
-
-        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
-
-        public LuaValue Handle(Request request) => characterService.Suspend(request.Character);
-    }
-
-    /// <summary>
-    /// <c>Game.GetPreCheckReduction(trigger, card, excludeAbility)</c>: how much the paid cost of playing <c>card</c> could be reduced by in that play window
-    /// (<c>TRIGGER_PLAYED</c> or <c>TRIGGER_PLAYING_RULE</c>), adding up the value of every <c>ABILITY_MODIFIER_PRECHECK</c> ability that would be triggered.
-    /// <c>excludeAbility</c> (an ability, or nil) is left out of the total.
-    /// </summary>
-    public sealed class GetPreCheckReductionFunction : ILuaFunction<GetPreCheckReductionFunction.Request>
-    {
-        private readonly ILuaConverter<int> intConverter;
-        private readonly ILuaConverter<GameCardId> cardConverter;
-        private readonly ILuaConverter<AbilityId> abilityConverter;
-        private readonly IGameStateService gameStateService;
-
-        public record Request(TriggerEvent Trigger, GameCardId Card, AbilityId? ExcludeAbility);
-
-        public GetPreCheckReductionFunction(
-            ILuaConverter<int> intConverter,
-            ILuaConverter<GameCardId> cardConverter,
-            ILuaConverter<AbilityId> abilityConverter,
-            IGameStateService gameStateService)
-        {
-            this.intConverter = intConverter;
-            this.cardConverter = cardConverter;
-            this.abilityConverter = abilityConverter;
-            this.gameStateService = gameStateService;
-        }
-
-        public Request Decode(LuaFuncArguments args)
-        {
-            var exclude = Arg(args, 2);
-            return new Request(
-                (TriggerEvent) intConverter.ConvertToEngine(Arg(args, 0)),
-                cardConverter.ConvertToEngine(Arg(args, 1)),
-                exclude.Type is LuaValueType.Nil ? null : abilityConverter.ConvertToEngine(exclude));
-        }
-
-        public LuaValue Handle(Request request) =>
-            LuaValue.FromNumber(gameStateService.GetPreCheckReduction(request.Trigger, request.Card, request.ExcludeAbility));
     }
 
     /// <summary>

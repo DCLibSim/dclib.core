@@ -14,11 +14,4 @@ public partial interface IGameStateService
     /// <param name="memory">The memory value to set.</param>
     /// <returns>If the memory was set.</returns>
     public bool SetMemory(Player player, int memory);
-
-    /// <summary>
-    /// Gets the player's memory from their own perspective.
-    /// </summary>
-    /// <param name="player">The player to get the memory for.</param>
-    /// <returns>The player's memory, from -10 to 10.</returns>
-    public int GetMemory(Player player);
 }

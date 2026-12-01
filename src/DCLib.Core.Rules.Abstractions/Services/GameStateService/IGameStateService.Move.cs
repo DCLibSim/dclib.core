@@ -47,16 +47,6 @@ public partial interface IGameStateService
     public bool PreventDeletion(GameCharacterId character);
 
     /// <summary>
-    /// Gets how much the paid cost of playing a card could be reduced by, before it is played.
-    /// Adds up the <c>Value</c> of every pre-check immediate ability that would be triggered by the event, whether mandatory or optional.
-    /// </summary>
-    /// <param name="triggerEvent">The play window to check, such as <see cref="TriggerEvent.Played"/> or <see cref="TriggerEvent.PlayInterrupt"/>.</param>
-    /// <param name="card">The card that would be played.</param>
-    /// <param name="excludeAbility">An ability to leave out of the total, such as the one asking.</param>
-    /// <returns>The total possible reduction of the paid cost.</returns>
-    public int GetPreCheckReduction(TriggerEvent triggerEvent, GameCardId card, AbilityId? excludeAbility = null);
-
-    /// <summary>
     /// Draws cards from the top of a player's deck into their hand, one after another.
     /// </summary>
     /// <remarks>

@@ -73,7 +73,6 @@ internal static partial class LuaAbility
             [LuaTableField("trigger", typeof(ILuaConverter<int>), Required = false)] TriggerEvent? Trigger,
             [LuaTableField("activation", Required = false)] ConditionFunc? Activation,
             [LuaTableField("condition", Required = false)] ConditionFunc? Condition,
-            [LuaTableField("mandatory_when", Required = false)] ConditionFunc? MandatoryWhen,
             [LuaTableField("operation", Required = false)] OperationFunc? Operation,
             [LuaTableField("range", Required = false)] TargetRange? TargetRange,
             [LuaTableField("reset", typeof(ILuaConverter<int>), Required = false)] ResetEvent? Reset,
@@ -143,11 +142,6 @@ internal static partial class LuaAbility
             if (request.Table.Condition is { } condition)
             {
                 abilityService.SetCondition(abilityId, condition);
-            }
-
-            if (request.Table.MandatoryWhen is { } mandatoryWhen)
-            {
-                abilityService.SetMandatoryWhen(abilityId, mandatoryWhen);
             }
 
             if (request.Table.Operation is { } operation)

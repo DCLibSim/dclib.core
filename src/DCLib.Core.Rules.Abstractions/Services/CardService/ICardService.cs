@@ -43,19 +43,4 @@ public partial interface ICardService
     /// <param name="gameCardId">The card to get the DP of.</param>
     /// <returns>The printed DP, or -1 if the card has none.</returns>
     public int GetDp(GameCardId gameCardId);
-
-    /// <summary>
-    /// Whether the card has the trait.
-    /// </summary>
-    /// <param name="gameCardId">The card to check.</param>
-    /// <param name="trait">The trait to look for.</param>
-    /// <returns>If the card has the trait.</returns>
-    public bool HasTrait(GameCardId gameCardId, Trait trait);
-
-    /// <summary>
-    /// Gets the memory cost to play the card.
-    /// </summary>
-    /// <param name="gameCardId">The card to get the cost for.</param>
-    /// <returns>The play cost, or null if the card cannot be played.</returns>
-    public int? GetPlayCost(GameCardId gameCardId);
 }

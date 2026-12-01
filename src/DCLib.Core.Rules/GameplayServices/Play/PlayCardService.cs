@@ -50,44 +50,6 @@ internal sealed class PlayCardService
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
-    /// <summary>
-    /// Whether the card can be played right now, so it can be offered to the player.
-    /// A card whose cost is too high to pay can still be played when the pre-check abilities that would be triggered by playing it
-    /// (<see cref="AbilityTypeModifier.PreCheck"/>, in both the <see cref="TriggerEvent.Played"/> and <see cref="TriggerEvent.PlayInterrupt"/> windows)
-    /// reduce the paid cost enough.
-    /// </summary>
-    /// <param name="gameCard">The card to check.</param>
-    /// <returns>If the card can be played.</returns>
-    public bool CanPlay(GameCard gameCard)
-    {
-        if (queryCardService.CardIsPlayable(gameCard))
-        {
-            return true;
-        }
-
-        var memoryCost = gameCard.CardData.PlayCost;
-        if (memoryCost < 0)
-        {
-            return false;
-        }
-
-        var player = queryCardService.GetController(gameCard);
-        var playEvent = new EventProperties
-        {
-            TriggerEvent = TriggerEvent.Played,
-            TargetCards =
-            [
-                gameCard.GlobalId
-            ],
-            TargetPlayer = player,
-            ReasonPlayer = player,
-            EventReason = Reason.None,
-        };
-        var reduction = interruptiveHandler.GetPreCheckReducePaidCost(playEvent)
-                        + interruptiveHandler.GetPreCheckReducePaidCost(playEvent with { TriggerEvent = TriggerEvent.PlayInterrupt });
-        return reduction > 0 && gameStateRepository.CanPayCost(player, memoryCost - reduction);
-    }
-
     public async Task<int> PlayCards(IEnumerable<GameCard> gameCards,
         Player playToField,
         Location? location = null,
@@ -97,7 +59,7 @@ internal sealed class PlayCardService
         var successfulPlays = 0;
         var targets = new List<GameCharacterId>();
         // Materialised: creating the limbo characters below must not change which cards count as playable.
-        var playableCards = gameCards.Where(CanPlay).ToList();
+        var playableCards = gameCards.Where(queryCardService.CardIsPlayable).ToList();
         if (playableCards.Count == 0)
         {
             return 0;

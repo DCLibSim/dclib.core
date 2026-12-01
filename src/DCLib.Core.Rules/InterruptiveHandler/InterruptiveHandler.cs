@@ -42,16 +42,6 @@ internal interface IInterruptiveHandler
     /// <param name="triggerEvent">The event that caused it.</param>
     /// <returns>The total paid cost reduction being applied.</returns>
     public int GetInterruptiveReducePaidCost(TriggerEvent triggerEvent);
-    
-    /// <summary>
-    /// Gets the amount the paid cost of an event could be reduced by, before the event has happened.
-    /// Adds up the <c>Value</c> of every pre-check (<see cref="AbilityTypeModifier.PreCheck"/>) immediate ability that would be triggered by the event,
-    /// whether it is mandatory or optional, and whichever player it belongs to. No ability's operation is run.
-    /// </summary>
-    /// <param name="eventProperties">The event that would occur.</param>
-    /// <returns>The total possible paid cost reduction.</returns>
-    /// <param name="excludeAbility">An ability to leave out of the total.</param>
-    public int GetPreCheckReducePaidCost(EventProperties eventProperties, AbilityId? excludeAbility = null);
 
     /// <summary>
     /// Reduce the paid memory cost of an event.
@@ -151,21 +141,6 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
         
         // CurrentEventIs already handles null values or empty values.
         return interruptData.Last().ReducePaidCost;
-    }
-
-    public int GetPreCheckReducePaidCost(EventProperties eventProperties, AbilityId? excludeAbility = null)
-    {
-        var targetCard = eventProperties.TargetCards.Select(c => (GameCardId?)c).FirstOrDefault();
-        var targetCharacter = eventProperties.TargetCharacters.Select(c => (GameCharacterId?)c).FirstOrDefault();
-        return GetTriggeredImmediateAbilities(eventProperties)
-            .Where(a => a.AbilityTypeModifier.HasFlag(AbilityTypeModifier.PreCheck) && a.Value is not null && a.AbilityIdentifier != excludeAbility)
-            .Sum(a => a.Value!(
-                a.AbilityIdentifier,
-                targetCard,
-                targetCharacter,
-                eventProperties.TargetPlayer,
-                eventProperties.ReasonAbility,
-                eventProperties.EventReason));
     }
 
     public bool ReducePaidCost(TriggerEvent eventToReduce, int reduceBy)
