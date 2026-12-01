@@ -11,13 +11,6 @@ using DCLib.Core.Rules.Abstractions.Types;
 internal interface IQueryCardService
 {
     /// <summary>
-    /// Checks if a card can be played.
-    /// </summary>
-    /// <param name="card">The card that is being played.</param>
-    /// <returns>If the card can be played.</returns>
-    public bool CardIsPlayable(GameCard card);
-    
-    /// <summary>
     /// Gets the card from the repository by the card's identifier.
     /// </summary>
     /// <param name="gameCardId">The card identifier to retrieve the card for.</param>

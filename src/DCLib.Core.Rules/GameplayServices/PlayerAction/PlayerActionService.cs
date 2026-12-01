@@ -13,7 +13,6 @@ using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.AtomicActions.Memory;
 using DCLib.Core.Rules.BaseQueryServices.Abilities;
 using DCLib.Core.Rules.BaseQueryServices.Field;
-using DCLib.Core.Rules.DerivedQueryServices.Cards;
 using DCLib.Core.Rules.GameplayServices.Attack;
 using DCLib.Core.Rules.GameplayServices.Play;
 using DCLib.Core.Rules.GameplayServices.Procedure;
@@ -32,7 +31,6 @@ internal sealed class PlayerActionService
     private readonly IProcedureActionService procedureActionService;
     private readonly IProcedureService procedureService;
     private readonly IQueryAbilityService queryAbilityService;
-    private readonly IQueryCardService queryCardService;
     private readonly IQueryFieldService queryFieldService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
@@ -45,7 +43,6 @@ internal sealed class PlayerActionService
         IProcedureActionService procedureActionService,
         IProcedureService procedureService,
         IQueryAbilityService queryAbilityService,
-        IQueryCardService queryCardService,
         IQueryFieldService queryFieldService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
@@ -57,7 +54,6 @@ internal sealed class PlayerActionService
         this.procedureActionService = procedureActionService;
         this.procedureService = procedureService;
         this.queryAbilityService = queryAbilityService;
-        this.queryCardService = queryCardService;
         this.queryFieldService = queryFieldService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
@@ -115,7 +111,7 @@ internal sealed class PlayerActionService
     {
         // Get list of cards that can currently be played from hand.
         var cardsToPlay = queryFieldService.GetMatchingCards(
-            filter: queryCardService.CardIsPlayable,
+            filter: c => playCardService.CanPlayCards([c], player, Location.BattleArea),
             referencePlayer: player,
             locationSelf: Location.Hand,
             locationOpponent: Location.Unknown,

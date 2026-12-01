@@ -49,6 +49,25 @@ internal sealed class PlayCardService
         this.queryCharacterService = queryCharacterService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
+    
+    public bool CanPlayCards(IEnumerable<GameCard> gameCards, Player playToField, Location? location = null, int? overrideMemoryCost = null)
+    {
+        // If a memory cost is provided to override, we use that instead of getting the total play cost of all cards.
+        var cardsWithCosts = gameCards.Select(queryCardService.GetCardPlayCost);
+        if (cardsWithCosts.Any(c => c is null))
+        {
+            // One or more of the cards has no play cost, and cannot be played.
+            return false;
+        }
+        
+        // Get the total memory cost to play all cards, or use the override if provided.
+        var memoryCost = overrideMemoryCost ?? gameCards
+            .Select(queryCardService.GetCardPlayCost)
+            .OfType<int>()
+            .Sum();
+        
+        return gameStateRepository.CanPayCost(playToField, memoryCost);
+    }
 
     public async Task<int> PlayCards(IEnumerable<GameCard> gameCards,
         Player playToField,
@@ -74,7 +93,7 @@ internal sealed class PlayCardService
         var eventProperties = new EventProperties
         {
             TriggerEvents = [TriggerEvent.Played],
-            TargetCards = [.. playableCards.Select(c => c.GlobalId)],
+            TargetCards = [.. gameCards.Select(c => c.GlobalId)],
             TargetCharacters = associatedCharacters.Select(c => c.Value.CharacterIdentifier),
             TargetPlayer = playToField,
             ReasonAbility = reasonAbility?.AbilityIdentifier,
@@ -107,7 +126,7 @@ internal sealed class PlayCardService
 
         // Perform DigiXros and Assembly.
         var secondResult =
-            await interruptiveHandler.TriggerInterruptiveAbilities(filteredEventProperties with { TriggerEvents = [TriggerEvent.PlayInterrupt] }, cancellationToken);
+            await interruptiveHandler.TriggerInterruptiveAbilities(filteredEventProperties with { TriggerEvent = TriggerEvent.PlayInterrupt }, cancellationToken);
         if (secondResult.CancelAction)
         {
             moveZoneService.DiscardPlayingCharacters(associatedCharacters.Values);
