@@ -23,6 +23,8 @@ internal static class LuaCard
             .CreateFunction<IsLevelFunction, IsLevelFunction.Request>("IsLevel")
             .CreateFunction<GetControllerFunction, GetControllerFunction.Request>("GetController")
             .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP")
+            .CreateFunction<HasTraitFunction, HasTraitFunction.Request>("HasTrait")
+            .CreateFunction<GetPlayCostFunction, GetPlayCostFunction.Request>("GetPlayCost")
             .CreateFunction<RegisterFlagFunction, RegisterFlagRequest>("RegisterFlag")
             .CreateFunction<GetFlagFunction, GetFlagRequest>("GetFlag");
         return builder;
@@ -125,6 +127,47 @@ internal static class LuaCard
         public Request Decode(LuaFuncArguments args) => requestReader.Read<Request>(args);
 
         public LuaValue Handle(Request request) => LuaValue.FromNumber(cardService.GetDp(request.CardId));
+    }
+
+    /// <summary><c>card:HasTrait(trait)</c>: whether the card has the trait (the trait id is a whole number).</summary>
+    public sealed class HasTraitFunction : ILuaFunction<HasTraitFunction.Request>
+    {
+        private readonly ICardService cardService;
+        private readonly ILuaFuncArgumentsReader requestReader;
+
+        public sealed record Request([LuaFuncArgument(0)] GameCardId CardId, [LuaFuncArgument(1)] int Trait);
+
+        public HasTraitFunction(ICardService cardService, ILuaFuncArgumentsReader requestReader)
+        {
+            this.cardService = cardService;
+            this.requestReader = requestReader;
+        }
+
+        public Request Decode(LuaFuncArguments args) => requestReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            request.Trait is >= ushort.MinValue and <= ushort.MaxValue
+            && cardService.HasTrait(request.CardId, new Trait((ushort) request.Trait));
+    }
+
+    /// <summary><c>card:GetPlayCost()</c>: the memory cost to play the card, or nil if it cannot be played.</summary>
+    public sealed class GetPlayCostFunction : ILuaFunction<GetPlayCostFunction.Request>
+    {
+        private readonly ICardService cardService;
+        private readonly ILuaFuncArgumentsReader requestReader;
+
+        public sealed record Request([LuaFuncArgument(0)] GameCardId CardId);
+
+        public GetPlayCostFunction(ICardService cardService, ILuaFuncArgumentsReader requestReader)
+        {
+            this.cardService = cardService;
+            this.requestReader = requestReader;
+        }
+
+        public Request Decode(LuaFuncArguments args) => requestReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            cardService.GetPlayCost(request.CardId) is { } cost ? LuaValue.FromNumber(cost) : LuaValue.Nil;
     }
 
     /// <summary>

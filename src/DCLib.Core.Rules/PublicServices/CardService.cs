@@ -27,6 +27,11 @@ internal sealed class CardService : ICardService
 
     public int GetDp(GameCardId gameCardId) => queryCardService.GetCardById(gameCardId).CardData.DP;
 
+    // TODO: Check against applied effects for added or removed traits.
+    public bool HasTrait(GameCardId gameCardId, Trait trait) => queryCardService.GetCardById(gameCardId).CardData.Traits.Contains(trait);
+
+    public int? GetPlayCost(GameCardId gameCardId) => queryCardService.GetCardPlayCost(queryCardService.GetCardById(gameCardId));
+
     public int? GetLevel(GameCardId gameCardId)
     {
         // A level below 1 means the card has no level.

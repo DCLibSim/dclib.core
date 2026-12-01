@@ -252,4 +252,21 @@ internal sealed class GameStateService : IGameStateService
     {
         return memoryService.SetMemory(player, memory);
     }
+
+    public int GetMemory(Player player) => gameStateRepository.GetMemory(player);
+
+    public int GetPreCheckReduction(TriggerEvent triggerEvent, GameCardId card, AbilityId? excludeAbility = null)
+    {
+        var controller = queryCardService.GetController(queryCardService.GetCardById(card));
+        return interruptiveHandler.GetPreCheckReducePaidCost(
+            new EventProperties
+            {
+                TriggerEvent = triggerEvent,
+                TargetCards = [card],
+                TargetPlayer = controller,
+                ReasonPlayer = controller,
+                EventReason = Reason.None,
+            },
+            excludeAbility);
+    }
 }

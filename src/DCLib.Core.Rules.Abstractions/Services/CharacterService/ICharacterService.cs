@@ -32,6 +32,20 @@ public partial interface ICharacterService
     public GameCardId GetTopCard(GameCharacterId characterId);
 
     /// <summary>
+    /// Whether the character is suspended.
+    /// </summary>
+    /// <param name="characterId">The character to check.</param>
+    /// <returns>If the character is suspended.</returns>
+    public bool IsSuspended(GameCharacterId characterId);
+
+    /// <summary>
+    /// Suspends the character.
+    /// </summary>
+    /// <param name="characterId">The character to suspend.</param>
+    /// <returns>If the character was suspended; false if it already was or cannot be.</returns>
+    public bool Suspend(GameCharacterId characterId);
+
+    /// <summary>
     /// Gets the digivolution cards under a character's top card.
     /// </summary>
     /// <param name="characterId">The character to get the digivolution cards of.</param>

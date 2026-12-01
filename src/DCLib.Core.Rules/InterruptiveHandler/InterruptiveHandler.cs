@@ -50,7 +50,8 @@ internal interface IInterruptiveHandler
     /// </summary>
     /// <param name="eventProperties">The event that would occur.</param>
     /// <returns>The total possible paid cost reduction.</returns>
-    public int GetPreCheckReducePaidCost(EventProperties eventProperties);
+    /// <param name="excludeAbility">An ability to leave out of the total.</param>
+    public int GetPreCheckReducePaidCost(EventProperties eventProperties, AbilityId? excludeAbility = null);
 
     /// <summary>
     /// Reduce the paid memory cost of an event.
@@ -152,12 +153,12 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
         return interruptData.Last().ReducePaidCost;
     }
 
-    public int GetPreCheckReducePaidCost(EventProperties eventProperties)
+    public int GetPreCheckReducePaidCost(EventProperties eventProperties, AbilityId? excludeAbility = null)
     {
         var targetCard = eventProperties.TargetCards.Select(c => (GameCardId?)c).FirstOrDefault();
         var targetCharacter = eventProperties.TargetCharacters.Select(c => (GameCharacterId?)c).FirstOrDefault();
         return GetTriggeredImmediateAbilities(eventProperties)
-            .Where(a => a.AbilityTypeModifier.HasFlag(AbilityTypeModifier.PreCheck) && a.Value is not null)
+            .Where(a => a.AbilityTypeModifier.HasFlag(AbilityTypeModifier.PreCheck) && a.Value is not null && a.AbilityIdentifier != excludeAbility)
             .Sum(a => a.Value!(
                 a.AbilityIdentifier,
                 targetCard,

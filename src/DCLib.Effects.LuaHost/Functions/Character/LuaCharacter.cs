@@ -27,6 +27,7 @@ internal static class LuaCharacter
             .CreateFunction<GetTopCardFunction, GetTopCardFunction.Request>("GetTopCard")
             .CreateFunction<GetDigivolutionCardsFunction, GetDigivolutionCardsFunction.Request>("GetDigivolutionCards")
             .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP")
+            .CreateFunction<IsSuspendedFunction, IsSuspendedFunction.Request>("IsSuspended")
             .CreateFunction<DigivolveFunction, DigivolveFunction.Request>("Digivolve")
             .CreateAsyncFunction<MergeFunction, MergeFunction.Request>("Merge")
             .CreateFunction<RegisterFlagFunction, RegisterFlagRequest>("RegisterFlag")
@@ -181,6 +182,25 @@ internal static class LuaCharacter
             characterService.GetNames(request.CharacterId).Contains(request.CardName);
     }
     
+    /// <summary><c>character:IsSuspended()</c>: whether the character is suspended.</summary>
+    public sealed class IsSuspendedFunction : ILuaFunction<IsSuspendedFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ICharacterService characterService;
+
+        public record Request([LuaFuncArgument(0)] GameCharacterId CharacterId);
+
+        public IsSuspendedFunction(ILuaFuncArgumentsReader argumentsReader, ICharacterService characterService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.characterService = characterService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => characterService.IsSuspended(request.CharacterId);
+    }
+
     public sealed class GetDpFunction : ILuaFunction<GetDpFunction.Request>
     {
         private readonly ILuaFuncArgumentsReader argumentsReader;

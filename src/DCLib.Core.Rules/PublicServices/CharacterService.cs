@@ -3,6 +3,7 @@ namespace DCLib.Core.Rules.PublicServices;
 using Abstractions.Models;
 using Abstractions.Services.CharacterService;
 using Abstractions.Types;
+using AtomicActions.Character;
 using AtomicActions.Move;
 using Data.Types;
 using DerivedQueryServices.Cards;
@@ -10,15 +11,18 @@ using DerivedQueryServices.Characters;
 
 internal sealed class CharacterService : ICharacterService
 {
+    private readonly ICharacterActionService characterActionService;
     private readonly MoveZoneService moveZoneService;
     private readonly IQueryCardService queryCardService;
     private readonly IQueryCharacterService queryCharacterService;
 
     public CharacterService(
+        ICharacterActionService characterActionService,
         MoveZoneService moveZoneService,
         IQueryCardService queryCardService,
         IQueryCharacterService queryCharacterService)
     {
+        this.characterActionService = characterActionService;
         this.moveZoneService = moveZoneService;
         this.queryCardService = queryCardService;
         this.queryCharacterService = queryCharacterService;
@@ -50,6 +54,10 @@ internal sealed class CharacterService : ICharacterService
 
     public IReadOnlyList<GameCardId> GetDigivolutionCards(GameCharacterId characterId) =>
         queryCharacterService.GetCharacter(characterId).DigivolutionCards.AsReadOnly();
+
+    public bool IsSuspended(GameCharacterId characterId) => queryCharacterService.GetCharacter(characterId).Suspended is Position.Suspended;
+
+    public bool Suspend(GameCharacterId characterId) => characterActionService.Suspend(queryCharacterService.GetCharacter(characterId));
 
     public GameCardId GetTopCard(GameCharacterId characterId) => queryCharacterService.GetCharacter(characterId).TopCard;
 

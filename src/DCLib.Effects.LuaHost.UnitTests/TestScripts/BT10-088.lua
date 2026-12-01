@@ -9,7 +9,7 @@ function s.initial_function(card)
         source = card,
         handler = card,
         type = ABILITY_TYPE_IMMEDIATE,
-        modifier = ABILITY_MODIFIER_FIELD | ABILITY_MODIFIER_OPTIONAL | ABILITY_MODIFIER_PRECHECK,
+        modifier = ABILITY_MODIFIER_CHARACTER | ABILITY_MODIFIER_FIELD | ABILITY_MODIFIER_OPTIONAL | ABILITY_MODIFIER_PRECHECK,
         location = LOCATION_BATTLE_AREA,
         timing = TIMING_YOURTURN,
         trigger = TRIGGER_PLAYED,
@@ -22,6 +22,7 @@ function s.initial_function(card)
 end
 
 function s.condition(self, player, tgcd)
+    -- This is an invalid condiion, the real script should check the condition against each and every card in tgcd, and check that one of them is true.
     return tgcd[1] ~= nil and tgcd[1]:HasDigiXros()
 end
 
