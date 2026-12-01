@@ -9,6 +9,7 @@ using DCLib.Core.Rules.BaseQueryServices.Field;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using Immediate;
 
 /// <summary>
 /// A service for setting up manual actions that can be performed against a Character (Digimon/Tamer) and a Card.
@@ -18,17 +19,20 @@ internal sealed class ProcedureService : IProcedureService
 {
     private readonly IAbilityRepository abilityRepository;
     private readonly IGameStateRepository gameStateRepository;
+    private readonly IImmediateAbilityService immediateAbilityService;
     private readonly IQueryAbilityService queryAbilityService;
     private readonly IQueryFieldService queryFieldService;
 
     public ProcedureService(
         IAbilityRepository abilityRepository,
         IGameStateRepository gameStateRepository,
+        IImmediateAbilityService immediateAbilityService,
         IQueryAbilityService queryAbilityService,
         IQueryFieldService queryFieldService)
     {
         this.abilityRepository = abilityRepository;
         this.gameStateRepository = gameStateRepository;
+        this.immediateAbilityService = immediateAbilityService;
         this.queryAbilityService = queryAbilityService;
         this.queryFieldService = queryFieldService;
     }

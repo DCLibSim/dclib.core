@@ -20,6 +20,11 @@ internal partial class AbilityRepository
 
     public AbilityId? GetCurrentlyActivatingAbility()
     {
+        if (currentlyActivatingAbilities.Count == 0)
+        {
+            return null;
+        }
+        
         return currentlyActivatingAbilities.LastOrDefault();
     }
 

@@ -333,6 +333,25 @@ internal sealed class QueryAbilityService : IQueryAbilityService
             eventProperties?.ReasonAbility,
             eventProperties?.ReasonPlayer);
     }
+    
+    public bool IsSatisfyActivationCondition(RegisteredAbility ability, EventProperties? properties)
+    {
+        if (ability.Activation is null)
+        {
+            return true;
+        }
+
+        var handlerPlayer = GetHandlerPlayer(ability);
+        return ability.Activation(
+            ability.AbilityIdentifier,
+            handlerPlayer,
+            properties?.TargetCards ?? [],
+            properties?.TargetCharacters ?? [],
+            properties?.TargetPlayer,
+            properties?.TriggerEvent,
+            properties?.ReasonAbility,
+            properties is not null ? GetReasonPlayer(properties) : null);
+    }
 
     public bool IsSatisfyCondition(RegisteredAbility ability, EventProperties? eventProperties = null)
     {

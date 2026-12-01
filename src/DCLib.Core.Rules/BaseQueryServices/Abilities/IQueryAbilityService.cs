@@ -179,6 +179,14 @@ internal interface IQueryAbilityService
     public bool IsMandatory(RegisteredAbility ability, EventProperties? eventProperties = null);
 
     /// <summary>
+    /// Checks whether an ability's activation condition is satisfied.
+    /// </summary>
+    /// <param name="ability">An ability that has already been registered to the repository.</param>
+    /// <param name="properties">The properties of an event that has just occurred, if any.</param>
+    /// <returns><see langword="true"/> if the ability satisfies its activation condition; otherwise <see langword="false"/>.</returns>
+    public bool IsSatisfyActivationCondition(RegisteredAbility ability, EventProperties? properties);
+
+    /// <summary>
     /// Checks whether an ability's condition is satisfied.
     /// </summary>
     /// <param name="ability">An ability that has already been registered to the repository.</param>
