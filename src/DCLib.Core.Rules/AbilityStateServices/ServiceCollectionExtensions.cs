@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.AbilityStateServices;
 
 using AppliedEffect;
+using Immediate;
 using ManualAbility;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -17,6 +18,7 @@ internal static class ServiceCollectionExtensions
         serviceBuilder.TryAddScoped<IManualAbilityService, ManualAbilityService>();
         serviceBuilder.TryAddScoped<IProcedureService,  ProcedureService>();
         serviceBuilder.TryAddScoped<IQuickAbilityService, QuickAbilityService>();
+        serviceBuilder.TryAddScoped<IImmediateAbilityService, ImmediateAbilityService>();
         serviceBuilder.TryAddScoped<IResetService, ResetService>();
         serviceBuilder.TryAddScoped<ITriggeredAbilityStackService, TriggeredAbilityStackService>();
         return serviceBuilder;

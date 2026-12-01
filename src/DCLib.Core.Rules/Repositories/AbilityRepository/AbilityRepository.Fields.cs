@@ -13,6 +13,12 @@ internal partial class AbilityRepository
     /// A repository for handling the activation counts for abilities.
     /// </summary>
     private readonly IActivationCountRepository activationCountRepository = new EffectFlagRepository();
+
+    /// <summary>
+    /// A list of abilities that are currently activating, abilities that have finished activating should be removed from this list.
+    /// It is not automatically maintained.
+    /// </summary>
+    private readonly List<AbilityId> currentlyActivatingAbilities = [];
     
     /// <summary>
     /// A list of registered continuous abilities to track.
