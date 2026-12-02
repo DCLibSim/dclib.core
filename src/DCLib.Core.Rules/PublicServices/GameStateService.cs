@@ -238,6 +238,11 @@ internal sealed class GameStateService : IGameStateService
             .AsReadOnly();
     }
 
+    public int GetMemory(Player player)
+    {
+        return gameStateRepository.GetMemory(player);
+    }
+
     public TurnPhase GetTurnPhase() => gameStateRepository.GetTurnPhase();
 
     public async Task RaiseEvent(EventProperties eventProperties, CancellationToken cancellationToken = default)
