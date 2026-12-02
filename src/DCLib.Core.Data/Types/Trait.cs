@@ -55,6 +55,13 @@ public readonly struct Trait : IValueWrapper<Trait>
     public static implicit operator Trait(ushort value) => new(value);
 
     /// <summary>
+    /// An explicit conversion to the trait's number, for scripting hosts that identify traits by number.
+    /// </summary>
+    /// <param name="trait">The trait to get the number of.</param>
+    /// <returns>The number of the trait.</returns>
+    public static explicit operator ushort(Trait trait) => trait.value;
+
+    /// <summary>
     /// An equivalency check between two traits.
     /// </summary>
     /// <param name="left">The first trait to check.</param>

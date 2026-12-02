@@ -15,12 +15,6 @@ internal sealed class CardService : ICardService
         this.queryCardService = queryCardService;
     }
 
-    public int[] GetNames(GameCardId gameCardId)
-    {
-        var card = queryCardService.GetCardById(gameCardId);
-        return queryCardService.GetCardNames(card);
-    }
-
     public Colour GetColour(GameCardId gameCardId) => queryCardService.GetCardById(gameCardId).CardData.Colour;
 
     public Player GetController(GameCardId gameCardId) => queryCardService.GetController(queryCardService.GetCardById(gameCardId));
@@ -33,4 +27,15 @@ internal sealed class CardService : ICardService
         var level = queryCardService.GetCardById(gameCardId).CardData.Level;
         return level < 1 ? null : level;
     }
+
+    public int[] GetNames(GameCardId gameCardId)
+    {
+        var card = queryCardService.GetCardById(gameCardId);
+        return queryCardService.GetCardNames(card);
+    }
+
+    public int? GetPlayCost(GameCardId gameCardId) => queryCardService.GetCardPlayCost(queryCardService.GetCardById(gameCardId));
+
+    // TODO: Check against applied effects for added or removed traits.
+    public IReadOnlyList<Trait> GetTraits(GameCardId gameCardId) => queryCardService.GetCardById(gameCardId).CardData.Traits.ToList();
 }

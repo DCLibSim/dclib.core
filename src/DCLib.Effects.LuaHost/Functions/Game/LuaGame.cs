@@ -70,6 +70,8 @@ internal static class LuaGame
             .CreateFunction<GetAbilitiesForHandlerWithTimingFunction, GetAbilitiesForHandlerWithTimingFunction.Request>("GetAbilitiesForHandlerWithTiming")
             .CreateFunction<IsExistingMatchingCharacterFunction, IsExistingMatchingCharacterFunction.Request>("IsExistingMatchingCharacter")
             .CreateFunction<PreventDeletionFunction, PreventDeletionFunction.Request>("PreventDeletion")
+            .CreateFunction<GetMemoryFunction, GetMemoryFunction.Request>("GetMemory")
+            .CreateFunction<SuspendFunction, SuspendFunction.Request>("Suspend")
             .CreateFunction<RevealCardsFunction, RevealCardsFunction.Request>("RevealCards")
             .CreateFunction<UnrevealCardsFunction, UnrevealCardsFunction.Request>("UnrevealCards")
             .CreateFunction<RegisterFlagFunction, RegisterFlagRequest>("RegisterFlag")
@@ -275,6 +277,44 @@ internal static class LuaGame
         public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
 
         public LuaValue Handle(Request request) => gameStateService.PreventDeletion(request.Character);
+    }
+
+    /// <summary><c>Game.GetMemory(player)</c>: the player's memory from their own perspective (-10 to 10). Lua utilities build affordability checks on it.</summary>
+    public sealed class GetMemoryFunction : ILuaFunction<GetMemoryFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly IGameStateService gameStateService;
+
+        public record Request([LuaFuncArgument(0)] int Player);
+
+        public GetMemoryFunction(ILuaFuncArgumentsReader argumentsReader, IGameStateService gameStateService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.gameStateService = gameStateService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => LuaValue.FromNumber(gameStateService.GetMemory((Player) request.Player));
+    }
+
+    /// <summary><c>Game.Suspend(character)</c>: suspends the character. Returns whether it was suspended (false if it already was).</summary>
+    public sealed class SuspendFunction : ILuaFunction<SuspendFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ICharacterService characterService;
+
+        public record Request([LuaFuncArgument(0)] GameCharacterId Character);
+
+        public SuspendFunction(ILuaFuncArgumentsReader argumentsReader, ICharacterService characterService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.characterService = characterService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => characterService.Suspend(request.Character);
     }
 
     /// <summary>
