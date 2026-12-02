@@ -78,7 +78,7 @@ internal sealed class PlayCardService
         // Get the total maximum memory cost reduction available for all cards being played.
         var eventProperties = new EventProperties
         {
-            TriggerEvent = TriggerEvent.Played,
+            TriggerEvents = [TriggerEvent.Played, TriggerEvent.PlayInterrupt],
             TargetCards = [.. gameCards.Select(c => c.GlobalId)],
             TargetPlayer = playToField,
             ReasonAbility = reasonAbility?.AbilityIdentifier,
@@ -98,7 +98,7 @@ internal sealed class PlayCardService
     {
         var successfulPlays = 0;
         // Materialised: creating the limbo characters below must not change which cards count as playable.
-        var playableCards = gameCards.Where(queryCardService.CardIsPlayable).ToList();
+        var playableCards = gameCards.Where(c => queryCardService.GetCardPlayCost(c) is not null).ToList();
         if (playableCards.Count == 0)
         {
             return 0;
@@ -146,7 +146,7 @@ internal sealed class PlayCardService
 
         // Perform DigiXros and Assembly.
         var secondResult =
-            await interruptiveHandler.TriggerInterruptiveAbilities(filteredEventProperties with { TriggerEvent = TriggerEvent.PlayInterrupt }, cancellationToken);
+            await interruptiveHandler.TriggerInterruptiveAbilities(filteredEventProperties with { TriggerEvents = [TriggerEvent.PlayInterrupt] }, cancellationToken);
         if (secondResult.CancelAction)
         {
             moveZoneService.DiscardPlayingCharacters(associatedCharacters.Values);

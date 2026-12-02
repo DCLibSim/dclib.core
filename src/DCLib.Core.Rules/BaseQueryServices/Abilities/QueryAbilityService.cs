@@ -348,7 +348,6 @@ internal sealed class QueryAbilityService : IQueryAbilityService
             properties?.TargetCards ?? [],
             properties?.TargetCharacters ?? [],
             properties?.TargetPlayer,
-            properties?.TriggerEvent,
             properties?.ReasonAbility,
             properties is not null ? GetReasonPlayer(properties) : null);
     }

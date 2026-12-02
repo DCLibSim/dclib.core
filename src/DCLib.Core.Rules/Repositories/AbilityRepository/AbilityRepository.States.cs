@@ -6,18 +6,6 @@ using Rules.Models;
 
 internal partial class AbilityRepository
 {
-    public RegisteredAbility? GetRegisteredAbilityById(AbilityId abilityId)
-    {
-        return activatedAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
-               ?? continuousAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
-               ?? triggeredAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
-               ?? immediateAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
-               ?? procedureAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
-               ?? securityAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
-               ?? counterAbilities.FirstOrDefault(a => a.AbilityIdentifier == abilityId)
-               ?? eventHooks.FirstOrDefault(a => a.AbilityIdentifier == abilityId);
-    }
-
     public AbilityId? GetCurrentlyActivatingAbility()
     {
         if (currentlyActivatingAbilities.Count == 0)
@@ -27,16 +15,6 @@ internal partial class AbilityRepository
         
         return currentlyActivatingAbilities.LastOrDefault();
     }
-
-    public IEnumerable<RegisteredAbility> GetContinuousAbilities() => continuousAbilities;
-
-    public IEnumerable<RegisteredAbility> GetSecurityAbilities() => securityAbilities;
-
-    public IEnumerable<RegisteredAbility> GetManualAbilities() => activatedAbilities;
-
-    public IEnumerable<RegisteredAbility> GetProcedureAbilities() => procedureAbilities;
-
-    public IEnumerable<RegisteredAbility> GetCounterAbiilities() => counterAbilities;
 
     public IEnumerable<RegisteredAbility> GetEventHooksByEvent(TriggerEvent triggerEvent)
     {

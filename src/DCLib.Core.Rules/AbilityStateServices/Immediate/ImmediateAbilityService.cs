@@ -21,7 +21,7 @@ internal sealed class ImmediateAbilityService : IImmediateAbilityService
     
     public IEnumerable<RegisteredAbility> GetTriggeredImmediateAbilities(EventProperties eventProperties)
     {
-        return abilityRepository.GetImmediateAbilitiesByEvent(eventProperties.TriggerEvent)
+        return abilityRepository.GetImmediateAbilitiesByEvent(eventProperties.TriggerEvents)
             .Where(a => CanBeTriggered(a, eventProperties))
             // Immediate abilities cannot be activated, while they're currently already activating.
             // So skip these abilities for the trigger, as they won't finish activating until this interrupt stack layer has concluded.

@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.InterruptiveHandler;
 
 using AbilityActivationService.Activate;
+using AbilityStateServices.Immediate;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService;
@@ -68,6 +69,7 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
     private readonly IAbilityRepository abilityRepository;
     private readonly IGameStateRepository gameStateRepository;
     private readonly IGameMessageService gameMessageService;
+    private readonly IImmediateAbilityService immediateAbilityService;
     private readonly IQueryAbilityService queryAbilityService;
     private readonly Stack<InterruptInformation> interruptData = new();
 
@@ -76,12 +78,14 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
         IAbilityRepository abilityRepository,
         IGameStateRepository gameStateRepository,
         IGameMessageService gameMessageService,
+        IImmediateAbilityService immediateAbilityService,
         IQueryAbilityService queryAbilityService)
     {
         this.abilityActivateService = abilityActivateService;
         this.abilityRepository = abilityRepository;
         this.gameStateRepository = gameStateRepository;
         this.gameMessageService = gameMessageService;
+        this.immediateAbilityService = immediateAbilityService;
         this.queryAbilityService = queryAbilityService;
     }
     
@@ -159,21 +163,20 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
 
     public async Task<InterruptInformation> TriggerInterruptiveAbilities(EventProperties eventProperties, CancellationToken cancellationToken)
     {
+        var triggerEvent = eventProperties.TriggerEvents.First();
         if (interruptData.Count >= MaximumInterruptiveWindows)
         {
             // In the special case, where there are 50 immediate abilities interrupting each other, we should limit it to 50 to avoid
             // a memory overflow or leak.
             // As this is not a game state error or exception, we should silently fail here instead of throw an exception.
-            return new InterruptInformation(eventProperties.TriggerEvent);
+            return new InterruptInformation(triggerEvent);
         }
-        
-        var triggerEvent = eventProperties.TriggerEvent;
         
         // We need to push the interrupt data to the stack, so that it can be modified while activating this layer's interrupting abilities.
         interruptData.Push(new InterruptInformation(triggerEvent, false, 0));
         
         // Get abilities triggered by the interrupting event.
-        var immediateAbilities = GetTriggeredImmediateAbilities(eventProperties);
+        var immediateAbilities = immediateAbilityService.GetTriggeredImmediateAbilities(eventProperties);
         if (!immediateAbilities.Any())
         {
             // No interruptive effects to activate, so skip back.

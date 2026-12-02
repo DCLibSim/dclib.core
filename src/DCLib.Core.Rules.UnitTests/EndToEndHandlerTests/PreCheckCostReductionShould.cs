@@ -219,7 +219,7 @@ public class PreCheckCostReductionShould
             | (preCheck ? AbilityTypeModifier.PreCheck : 0));
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetEvent(abilityId, triggerEvent);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => conditionMet);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => conditionMet);
         abilityService.SetValue(abilityId, (_, _, _, _, _, _) => reduction);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
@@ -244,7 +244,7 @@ public class PreCheckCostReductionShould
 
     private static EventProperties PlayEvent(GameCardId cardId, TriggerEvent triggerEvent) => new()
     {
-        TriggerEvent = triggerEvent,
+        TriggerEvents = [triggerEvent],
         TargetCards = [cardId],
         TargetPlayer = Player0,
         EventReason = Reason.None,
