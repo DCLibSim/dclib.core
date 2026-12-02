@@ -14,7 +14,7 @@ using Xunit;
 /// Interpreter tests (developer, 2026-12-01): these check that the functions and abilities scripts need for cost-reducing effects such as
 /// Yuu Amano, Kiriha Aonuma and DigiXros are available in Lua and do what they say. They are not tests of any card's rules, which belong to the scripts.
 /// Each function is called directly from a script. Uses only the Lua API and the public puzzle set-up.
-/// Only the C# primitives are covered: Game.GetMemory, Game.Suspend, Card:GetTraits (and Card:HasTrait written in Lua on top of it), Card:GetLevel, Card:GetPlayCost, Character:IsSuspended,
+/// Only the C# primitives are covered: Game.GetMemory, Game.Suspend, Card:HasTrait (built on the public service's GetTraits), Card:GetLevel, Card:GetPlayCost, Character:IsSuspended,
 /// and the constants ABILITY_MODIFIER_PRECHECK, LOCATION_PLAYING and TRIGGER_PLAYING_RULE.
 /// Helpers such as "can the player pay this cost" or "the cards under Tamers" are Lua utility functions (Utility.lua), built on these primitives, and are not C# functions.
 /// (Game.ReducePaidCost, the PRECHECK modifier and mandatory_when working together are covered by LuaCostReductionShould.)
@@ -95,12 +95,9 @@ public class LuaCostReductionApiShould
             LACKS_TRAIT = played:HasTrait(902)
             COST = played:GetPlayCost()
             LEVEL = played:GetLevel()
-            TRAITS = played:GetTraits()
-            TRAIT_COUNT = #TRAITS
-            FIRST_TRAIT = TRAITS[1]
             """);
 
-        Assert.True(GlobalIsTrue(setup, "HAS_TRAIT == true and LACKS_TRAIT == false and COST == 12 and LEVEL == 4 and TRAIT_COUNT == 1 and FIRST_TRAIT == 901"));
+        Assert.True(GlobalIsTrue(setup, "HAS_TRAIT == true and LACKS_TRAIT == false and COST == 12 and LEVEL == 4"));
     }
 
     [Fact]

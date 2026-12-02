@@ -24,7 +24,7 @@ internal static class LuaCard
             .CreateFunction<GetControllerFunction, GetControllerFunction.Request>("GetController")
             .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP")
             .CreateFunction<GetLevelFunction, GetLevelFunction.Request>("GetLevel")
-            .CreateFunction<GetTraitsFunction, GetTraitsFunction.Request>("GetTraits")
+            .CreateFunction<HasTraitFunction, HasTraitFunction.Request>("HasTrait")
             .CreateFunction<GetPlayCostFunction, GetPlayCostFunction.Request>("GetPlayCost")
             .CreateFunction<RegisterFlagFunction, RegisterFlagRequest>("RegisterFlag")
             .CreateFunction<GetFlagFunction, GetFlagRequest>("GetFlag");
@@ -151,38 +151,27 @@ internal static class LuaCard
     }
 
     /// <summary>
-    /// <c>card:GetTraits()</c>: a plain array of the card's trait numbers. A script asks its own questions of the list;
-    /// <c>card:HasTrait(trait)</c> is written in Lua (CardMethods.lua) on top of this.
+    /// <c>card:HasTrait(trait)</c>: whether the card has the trait (the trait is a whole number). Built on the public service's
+    /// <see cref="ICardService.GetTraits"/>, so the interpreter does the matching and scripts never see the list.
     /// </summary>
-    public sealed class GetTraitsFunction : ILuaFunction<GetTraitsFunction.Request>
+    public sealed class HasTraitFunction : ILuaFunction<HasTraitFunction.Request>
     {
         private readonly ICardService cardService;
         private readonly ILuaFuncArgumentsReader requestReader;
-        private readonly LuaStateAccessor stateAccessor;
 
-        public sealed record Request([LuaFuncArgument(0)] GameCardId CardId);
+        public sealed record Request([LuaFuncArgument(0)] GameCardId CardId, [LuaFuncArgument(1)] int Trait);
 
-        public GetTraitsFunction(ICardService cardService, ILuaFuncArgumentsReader requestReader, LuaStateAccessor stateAccessor)
+        public HasTraitFunction(ICardService cardService, ILuaFuncArgumentsReader requestReader)
         {
             this.cardService = cardService;
             this.requestReader = requestReader;
-            this.stateAccessor = stateAccessor;
         }
 
         public Request Decode(LuaFuncArguments args) => requestReader.Read<Request>(args);
 
-        public LuaValue Handle(Request request)
-        {
-            var state = stateAccessor.State ?? throw new InvalidOperationException("The Lua state is not initialized.");
-            var table = state.CreateTable();
-            var index = 1;
-            foreach (var trait in cardService.GetTraits(request.CardId))
-            {
-                table[index++] = LuaValue.FromNumber((ushort) trait);
-            }
-
-            return table;
-        }
+        public LuaValue Handle(Request request) =>
+            request.Trait is >= ushort.MinValue and <= ushort.MaxValue
+            && cardService.GetTraits(request.CardId).Contains(new Trait((ushort) request.Trait));
     }
 
     /// <summary><c>card:GetPlayCost()</c>: the memory cost to play the card, or nil if it cannot be played.</summary>

@@ -14,7 +14,7 @@ internal static class ServiceCollectionExtensions
         services.TryAddScoped<LuaCard.GetControllerFunction>();
         services.TryAddScoped<LuaCard.GetDpFunction>();
         services.TryAddScoped<LuaCard.GetLevelFunction>();
-        services.TryAddScoped<LuaCard.GetTraitsFunction>();
+        services.TryAddScoped<LuaCard.HasTraitFunction>();
         services.TryAddScoped<LuaCard.GetPlayCostFunction>();
         services.TryAddScoped<LuaCard.RegisterFlagFunction>();
         services.TryAddScoped<LuaCard.GetFlagFunction>();
