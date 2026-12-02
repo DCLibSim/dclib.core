@@ -34,7 +34,7 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
         // Fire off all event hooks, as event hooks are mandatory and are not allowed to mutate game state
         // we can fire all of them off in any order. However, we should do them sequentially so as not to disrupt
         // the game state with concurrent operations.
-        var eventHooks = properties.TriggerEvents.SelectMany(abilityRepository.GetEventHooksByEvent).Distinct()
+        var eventHooks = abilityRepository.GetEventHooksByEvent(properties.TriggerEvents)
             .Where(queryAbilityService.IsHandlerInLocation)
             .Where(ability => queryAbilityService.IsSatisfyCondition(ability, properties))
             .Where(ability => IsFieldOrSatisfySingle(ability, properties))
@@ -122,7 +122,7 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
     private List<RegisteredAbility> TriggerAbilitiesToCluster(EventProperties properties)
     {
         // Get abilities to trigger
-        var triggeredAbilities = properties.TriggerEvents.SelectMany(abilityRepository.GetTriggeredAbilitiesByEvent).Distinct()
+        var triggeredAbilities = abilityRepository.GetTriggeredAbilitiesByEvent(properties.TriggerEvents)
             .Where(queryAbilityService.IsHandlerInLocation)
             .Where(ability => queryAbilityService.IsSatisfyCondition(ability, properties))
             .Where(ability => IsFieldOrSatisfySingle(ability, properties))

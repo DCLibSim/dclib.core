@@ -34,19 +34,19 @@ internal partial class AbilityRepository
 
     public IEnumerable<RegisteredAbility> GetCounterAbiilities() => counterAbilities;
 
-    public IEnumerable<RegisteredAbility> GetEventHooksByEvent(TriggerEvent triggerEvent)
+    public IEnumerable<RegisteredAbility> GetEventHooksByEvent(params IEnumerable<TriggerEvent> triggerEvents)
     {
-        return eventHooks[triggerEvent];
+        return triggerEvents.SelectMany(triggerEvent => eventHooks[triggerEvent]).Distinct();
     }
 
-    public IEnumerable<RegisteredAbility> GetTriggeredAbilitiesByEvent(TriggerEvent triggerEvent)
+    public IEnumerable<RegisteredAbility> GetTriggeredAbilitiesByEvent(params IEnumerable<TriggerEvent> triggerEvents)
     {
-        return triggeredAbilities[triggerEvent];
+        return triggerEvents.SelectMany(triggerEvent => triggeredAbilities[triggerEvent]).Distinct();
     }
 
-    public IEnumerable<RegisteredAbility> GetImmediateAbilitiesByEvent(TriggerEvent triggerEvent)
+    public IEnumerable<RegisteredAbility> GetImmediateAbilitiesByEvent(params IEnumerable<TriggerEvent> triggerEvents)
     {
-        return immediateAbilities[triggerEvent];
+        return triggerEvents.SelectMany(triggerEvent => immediateAbilities[triggerEvent]).Distinct();
     }
 
     public bool RegisterGlobalActivationCount(GlobalEffectGroup group, ResetInformation? resetInformation = null) =>
