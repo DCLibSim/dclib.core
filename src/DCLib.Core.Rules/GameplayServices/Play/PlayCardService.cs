@@ -69,7 +69,7 @@ internal sealed class PlayCardService
         var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
         var eventProperties = new EventProperties
         {
-            TriggerEvent = TriggerEvent.Played,
+            TriggerEvents = [TriggerEvent.Played],
             TargetCards = [.. playableCards.Select(c => c.GlobalId)],
             TargetCharacters = associatedCharacters.Select(c => c.Value.CharacterIdentifier),
             TargetPlayer = playToField,
@@ -103,7 +103,7 @@ internal sealed class PlayCardService
 
         // Perform DigiXros and Assembly.
         var secondResult =
-            await interruptiveHandler.TriggerInterruptiveAbilities(filteredEventProperties with { TriggerEvent = TriggerEvent.PlayInterrupt }, cancellationToken);
+            await interruptiveHandler.TriggerInterruptiveAbilities(filteredEventProperties with { TriggerEvents = [TriggerEvent.PlayInterrupt] }, cancellationToken);
         if (secondResult.CancelAction)
         {
             moveZoneService.DiscardPlayingCharacters(associatedCharacters.Values);

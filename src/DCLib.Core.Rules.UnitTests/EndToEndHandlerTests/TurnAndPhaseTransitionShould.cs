@@ -178,7 +178,7 @@ public class TurnAndPhaseTransitionShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetEvent(abilityId, TriggerEvent.TurnStart);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.CompletedTask);
         abilityService.RegisterAbility(abilityId, new Player(0));
 
@@ -214,7 +214,7 @@ public class TurnAndPhaseTransitionShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetEvent(abilityId, TriggerEvent.DrawStart);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.CompletedTask);
         abilityService.RegisterAbility(abilityId, new Player(0));
 
@@ -263,7 +263,7 @@ public class TurnAndPhaseTransitionShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetEvent(abilityId, TriggerEvent.MainStart);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.CompletedTask);
         abilityService.RegisterAbility(abilityId, new Player(0));
 

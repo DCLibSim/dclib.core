@@ -124,7 +124,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
     {
         var eventProperties = new EventProperties
         {
-            TriggerEvent = ability.Event,
+            TriggerEvents = [ability.Event],
             EventReason = (Reason) ability.ReasonModifier | additionalReasons,
             TargetCards = targetCards,
             TargetCharacters = targetCharacters,
@@ -217,7 +217,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
         var eventProperties = new EventProperties
         {
             // Procedure lookup uses its exact subtype; event properties retain the enclosing reason for condition and event context.
-            TriggerEvent = procedureType,
+            TriggerEvents = [procedureType],
             EventReason = procedureReasonType | reason,
             // Define the target(s)
             TargetCards = targetCards,

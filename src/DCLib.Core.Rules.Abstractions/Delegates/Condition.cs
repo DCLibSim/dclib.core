@@ -11,7 +11,6 @@ using Types;
 /// <param name="targetCards">The cards that are affected the event.</param>
 /// <param name="targetCharacters">The characters that are affected by the event.</param>
 /// <param name="targetPlayer">The player that was affected by the event.</param>
-/// <param name="triggerEvent">The event that triggered this ability.</param>
 /// <param name="reasonAbility">The ability that triggered this ability, if it exists.</param>
 /// <param name="reasonPlayer">The player that owned the ability that triggered this ability.</param>
 /// <returns>If the ability is allowed to be triggered.</returns>
@@ -21,6 +20,5 @@ public delegate bool ConditionFunc(
     IEnumerable<GameCardId> targetCards,
     IEnumerable<GameCharacterId> targetCharacters,
     Player? targetPlayer,
-    TriggerEvent? triggerEvent,
     AbilityId? reasonAbility,
     Player? reasonPlayer);

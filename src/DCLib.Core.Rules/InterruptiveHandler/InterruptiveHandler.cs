@@ -146,10 +146,11 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
             // In the special case, where there are 50 immediate abilities interrupting each other, we should limit it to 50 to avoid
             // a memory overflow or leak.
             // As this is not a game state error or exception, we should silently fail here instead of throw an exception.
-            return new InterruptInformation(eventProperties.TriggerEvent);
+            return new InterruptInformation(eventProperties.TriggerEvents.FirstOrDefault());
         }
         
-        var triggerEvent = eventProperties.TriggerEvent;
+        // The interrupt window is tracked by the primary (first) event.
+        var triggerEvent = eventProperties.TriggerEvents.FirstOrDefault();
         
         // We need to push the interrupt data to the stack, so that it can be modified while activating this layer's interrupting abilities.
         interruptData.Push(new InterruptInformation(triggerEvent, false, 0));
@@ -220,7 +221,7 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
     
     private IEnumerable<RegisteredAbility> GetTriggeredImmediateAbilities(EventProperties eventProperties)
     {
-        return abilityRepository.GetImmediateAbilitiesByEvent(eventProperties.TriggerEvent)
+        return abilityRepository.GetImmediateAbilitiesByEvent(eventProperties.TriggerEvents)
             .Where(a => CanBeTriggered(a, eventProperties))
             // Immediate abilities cannot be activated, while they're currently already activating.
             // So skip these abilities for the trigger, as they won't finish activating until this interrupt stack layer has concluded.

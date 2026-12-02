@@ -111,7 +111,7 @@ internal partial class MoveZoneService
             TargetCards = cardsToReturn.Select(c => c.GlobalId),
             TargetCharacters = [],
             TargetPlayer = null,
-            TriggerEvent = TriggerEvent.ToHand,
+            TriggerEvents = [TriggerEvent.ToHand],
         };
         
         cardsToReturn = cardsToReturn
@@ -189,7 +189,7 @@ internal partial class MoveZoneService
             TargetCards = cards.Select(c => c.GlobalId).ToList(),
             TargetCharacters = [],
             TargetPlayer = null,
-            TriggerEvent = TriggerEvent.SecurityAdded,
+            TriggerEvents = [TriggerEvent.SecurityAdded],
         };
 
         cards = cards

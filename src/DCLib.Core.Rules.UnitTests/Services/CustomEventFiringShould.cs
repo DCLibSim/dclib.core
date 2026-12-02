@@ -156,8 +156,8 @@ public sealed class CustomEventFiringShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(abilityId, modifier);
         abilityService.SetEvent(abilityId, trigger);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => condition);
-        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => condition);
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             onRun();
@@ -171,7 +171,7 @@ public sealed class CustomEventFiringShould
         var stack = setup.GetRequiredService<ITriggeredAbilityStackService>();
         await stack.AddTriggeredAbilitiesToCluster(new EventProperties
         {
-            TriggerEvent = CustomA,
+            TriggerEvents = [CustomA],
             EventReason = Reason.Effect,
             ReasonPlayer = player,
             TargetCharacters = [target],

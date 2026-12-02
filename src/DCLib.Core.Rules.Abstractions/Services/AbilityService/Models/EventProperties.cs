@@ -38,9 +38,12 @@ public sealed record EventProperties
     public Player? ReasonPlayer { get; init; }
 
     /// <summary>
-    /// The full event that is being triggered.
+    /// The full events that are being triggered.
     /// </summary>
-    public required TriggerEvent TriggerEvent { get; init; }
+    /// <remarks>
+    /// An ability is triggered if it listens to any of these events. Typically contains a single event.
+    /// </remarks>
+    public required IReadOnlyList<TriggerEvent> TriggerEvents { get; init; }
 
     /// <summary>
     /// Additional information regarding the event, and what may have caused it.

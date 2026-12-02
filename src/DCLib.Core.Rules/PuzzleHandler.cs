@@ -390,7 +390,7 @@ public sealed class PuzzleHandler
                     case 0:
                         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
                         {
-                            TriggerEvent = TriggerEvent.TurnStart,
+                            TriggerEvents = [TriggerEvent.TurnStart],
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
                         }, cancellationToken);
@@ -415,7 +415,7 @@ public sealed class PuzzleHandler
                     case 0:
                         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
                         {
-                            TriggerEvent = TriggerEvent.DrawStart,
+                            TriggerEvents = [TriggerEvent.DrawStart],
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
                         }, cancellationToken);
@@ -440,7 +440,7 @@ public sealed class PuzzleHandler
                     case 0:
                         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
                         {
-                            TriggerEvent = TriggerEvent.TurnStart,
+                            TriggerEvents = [TriggerEvent.TurnStart],
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
                         }, cancellationToken);
@@ -465,7 +465,7 @@ public sealed class PuzzleHandler
                     case 0:
                         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
                         {
-                            TriggerEvent = TriggerEvent.MainStart,
+                            TriggerEvents = [TriggerEvent.MainStart],
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
                         }, cancellationToken);
@@ -518,7 +518,7 @@ public sealed class PuzzleHandler
         var turnPlayer = turnService.GetTurnPlayer();
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
-            TriggerEvent = TriggerEvent.TurnEnd,
+            TriggerEvents = [TriggerEvent.TurnEnd],
             ReasonPlayer = turnPlayer,
             EventReason = Reason.Rule,
         }, cancellationToken);

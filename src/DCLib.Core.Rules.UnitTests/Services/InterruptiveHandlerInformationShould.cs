@@ -273,7 +273,7 @@ public class InterruptiveHandlerInformationShould
         var abilityId = abilityRepository.CreateAbility(scenario.CardA);
         abilityRepository.SetAbilityType(abilityId, AbilityType.Immediate);
         abilityRepository.SetEvent(abilityId, triggerEvent);
-        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
         abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             operation();
@@ -335,7 +335,7 @@ public class InterruptiveHandlerInformationShould
         /// </summary>
         public EventProperties Event(TriggerEvent triggerEvent) => new()
         {
-            TriggerEvent = triggerEvent,
+            TriggerEvents = [triggerEvent],
             TargetCards = [CardA, CardB],
             TargetCharacters = [CharacterA, CharacterB],
             EventReason = Reason.None,

@@ -962,7 +962,7 @@ internal static class LuaGame
             await gameStateService.RaiseEvent(
                 new EventProperties
                 {
-                    TriggerEvent = request.Trigger,
+                    TriggerEvents = [request.Trigger],
                     EventReason = request.Reason,
                     TargetCards = request.TargetCards,
                     TargetCharacters = request.TargetCharacters,

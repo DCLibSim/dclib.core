@@ -43,7 +43,7 @@ public class OnDeletionTriggerShould
         }
 
         abilityRepository.SetEvent(abilityId, TriggerEvent.Deleted);
-        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
         abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             operationRuns.Value += 1;
@@ -723,7 +723,7 @@ public class OnDeletionTriggerShould
         abilityRepository.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityRepository.SetEvent(abilityId, TriggerEvent.Deleted);
         abilityRepository.SetLocation(abilityId, Location.BattleArea);
-        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
         abilityRepository.SetTarget(abilityId, (_, _, character, _, _) => character == characterId);
         abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {

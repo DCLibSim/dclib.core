@@ -46,7 +46,7 @@ public sealed class AppliedEffectsOnRevealedCardsShould
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetTargetLocation(abilityId, Location.Hand, Location.Unknown);
         abilityService.SetEffect(abilityId, AppliedEffect.CannotDigivolve);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetTarget(abilityId, (_, card, _, _, _) => card == targetCardId);
         abilityService.SetValue(abilityId, (_, _, _, _, _, _) => 1);
         abilityService.RegisterAbility(abilityId, sourceCharacterId);

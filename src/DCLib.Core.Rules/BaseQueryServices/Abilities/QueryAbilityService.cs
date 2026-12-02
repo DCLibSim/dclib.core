@@ -330,7 +330,6 @@ internal sealed class QueryAbilityService : IQueryAbilityService
             eventProperties?.TargetCards ?? [],
             eventProperties?.TargetCharacters ?? [],
             eventProperties?.TargetPlayer,
-            eventProperties?.TriggerEvent,
             eventProperties?.ReasonAbility,
             eventProperties?.ReasonPlayer);
     }
@@ -344,7 +343,6 @@ internal sealed class QueryAbilityService : IQueryAbilityService
             eventProperties?.TargetCards ?? [],
             eventProperties?.TargetCharacters ?? [],
             eventProperties?.TargetPlayer,
-            eventProperties?.TriggerEvent,
             eventProperties?.ReasonAbility,
             eventProperties?.ReasonPlayer);
     }

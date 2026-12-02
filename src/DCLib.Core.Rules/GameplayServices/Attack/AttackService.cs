@@ -69,7 +69,7 @@ internal sealed class AttackService
     {
         var counterProps = new EventProperties
         {
-            TriggerEvent = TriggerEvent.Counter,
+            TriggerEvents = [TriggerEvent.Counter],
             TargetCharacters = attacker is not null ? [attacker.CharacterIdentifier] : [],
             TargetPlayer = defendingPlayer,
             ReasonPlayer = attackingPlayer,
@@ -94,7 +94,7 @@ internal sealed class AttackService
             ?? throw new InvalidGameStateException("Could not find controller of the blocking character.");
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
-            TriggerEvent = TriggerEvent.Block,
+            TriggerEvents = [TriggerEvent.Block],
             TargetCharacters = [blocker.CharacterIdentifier],
             TargetPlayer = Player.InvertPlayer(blockingPlayer),
             ReasonPlayer = blockingPlayer,
@@ -200,7 +200,7 @@ internal sealed class AttackService
         gameStateRepository.SetAttackSecurityCheck(card);
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
-            TriggerEvent = TriggerEvent.SecurityRemoved,
+            TriggerEvents = [TriggerEvent.SecurityRemoved],
             TargetCards = [card.GlobalId],
             TargetPlayer = gameFieldRepository.GetCardController(card.GlobalId),
             ReasonPlayer = attackingPlayer,
@@ -235,7 +235,7 @@ internal sealed class AttackService
             // Trigger a battle has been won effects.
             await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
             {
-                TriggerEvent = TriggerEvent.WinBattle,
+                TriggerEvents = [TriggerEvent.WinBattle],
                 TargetCharacters = [ battleWinner.CharacterIdentifier ],
                 EventReason = Reason.Battle | Reason.Rule,
             }, cancellationToken);
@@ -244,7 +244,7 @@ internal sealed class AttackService
         // Trigger end of battle effects.
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster( new EventProperties
         {
-            TriggerEvent = TriggerEvent.EndOfBattle,
+            TriggerEvents = [TriggerEvent.EndOfBattle],
             TargetCharacters = [attacker.CharacterIdentifier, attackTarget.CharacterIdentifier],
             EventReason = Reason.Battle,
         }, cancellationToken);
@@ -262,7 +262,7 @@ internal sealed class AttackService
             await moveZoneService.DeleteCharacters([attacker], Reason.Battle, cancellationToken);
             await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
             {
-                TriggerEvent = TriggerEvent.WinBattle,
+                TriggerEvents = [TriggerEvent.WinBattle],
                 TargetCards = [topSecurityCard.GlobalId],
                 EventReason = Reason.Battle
             }, cancellationToken);
@@ -271,7 +271,7 @@ internal sealed class AttackService
         {
             await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
             {
-                TriggerEvent = TriggerEvent.WinBattle,
+                TriggerEvents = [TriggerEvent.WinBattle],
                 TargetCharacters = [attacker.CharacterIdentifier],
                 EventReason = Reason.Battle
             }, cancellationToken);
@@ -283,7 +283,7 @@ internal sealed class AttackService
         
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
-            TriggerEvent = TriggerEvent.EndOfBattle,
+            TriggerEvents = [TriggerEvent.EndOfBattle],
             TargetCharacters = [attacker.CharacterIdentifier],
             EventReason = Reason.Battle
         }, cancellationToken);
@@ -314,7 +314,7 @@ internal sealed class AttackService
         await RemoveSecurityCard(topSecurityCard, attackingPlayer, cancellationToken);
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
-            TriggerEvent = TriggerEvent.SecurityRemoved,
+            TriggerEvents = [TriggerEvent.SecurityRemoved],
             TargetCards = [topSecurityCard.GlobalId],
             TargetPlayer = defendingPlayer,
             ReasonPlayer = attackingPlayer,
@@ -329,7 +329,7 @@ internal sealed class AttackService
         // Forcefully activate all [Security] effects, player chooses order.
         var securityProps = new EventProperties
         {
-            TriggerEvent = TriggerEvent.SecurityRemoved,
+            TriggerEvents = [TriggerEvent.SecurityRemoved],
             ReasonPlayer = attackingPlayer,
             TargetCards = [topSecurityCard.GlobalId],
             TargetPlayer = defendingPlayer,
@@ -380,7 +380,7 @@ internal sealed class AttackService
     {
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
-            TriggerEvent = TriggerEvent.AttackDeclaration,
+            TriggerEvents = [TriggerEvent.AttackDeclaration],
             EventReason = Reason.Rule, // TODO: Add effect if we can determine that an effect declared the attack, this does not equate to the rest of the attack process.
             ReasonAbility = null, // TODO: Grab the currently activating ability to set as the reason ability.
             ReasonPlayer = gameFieldRepository.GetCharacterController(attacker.CharacterIdentifier),
@@ -400,7 +400,7 @@ internal sealed class AttackService
         
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
-            TriggerEvent = TriggerEvent.Counter,
+            TriggerEvents = [TriggerEvent.Counter],
             TargetCharacters = targetCharacters,
             ReasonPlayer = attackingPlayer,
             EventReason = Reason.None
@@ -489,7 +489,7 @@ internal sealed class AttackService
         gameStateRepository.AdvanceToAttackStep(AttackStep.EndOfAttack);
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
-            TriggerEvent = TriggerEvent.EndOfAttack,
+            TriggerEvents = [TriggerEvent.EndOfAttack],
             TargetCharacters = attackingCharacter is not null ? [attackingCharacter.Value] : [],
             ReasonPlayer = attackingPlayer,
             EventReason = Reason.Rule,

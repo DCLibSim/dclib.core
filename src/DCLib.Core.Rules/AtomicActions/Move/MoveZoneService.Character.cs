@@ -229,7 +229,7 @@ internal partial class MoveZoneService
             TargetCards = [],
             TargetCharacters = gameCharacters.Select(c => c.CharacterIdentifier),
             TargetPlayer = null,
-            TriggerEvent = TriggerEvent.Deleted,
+            TriggerEvents = [TriggerEvent.Deleted],
         };
         
         // Remove characters that cannot be deleted, leave the field, or are immune to the effect.
@@ -337,7 +337,7 @@ internal partial class MoveZoneService
             TargetCards = [],
             TargetCharacters = [other.CharacterIdentifier],
             TargetPlayer = null,
-            TriggerEvent = TriggerEvent.None,
+            TriggerEvents = [TriggerEvent.None],
         };
 
         if (!CanBeAffectedByAction(other, leaveEvent, AppliedEffect.CannotLeaveField))

@@ -65,7 +65,7 @@ internal sealed class PuzzleHandlerMockCreation
         abilityService.SetReasonModifier(abilityId, reasonModifier | Reason.Digivolve);
         abilityService.SetLocation(abilityId, Location.Hand);
         abilityService.SetTargetLocation(abilityId, Location.BattleArea | Location.BreedingArea, Location.Unknown);
-        abilityService.SetCondition(abilityId, condition ?? ((_, _, _, _, _, _, _, _) => true));
+        abilityService.SetCondition(abilityId, condition ?? ((_, _, _, _, _, _, _) => true));
         abilityService.SetTarget(abilityId, ((self, card, character, player, targetEffect) =>
         {
             if (!character.HasValue)
@@ -124,7 +124,7 @@ internal sealed class PuzzleHandlerMockCreation
         abilityService.SetReasonModifier(abilityId, Reason.None);
         abilityService.SetLocation(abilityId, Location.Hand);
         abilityService.SetTargetLocation(abilityId, Location.BattleArea, Location.Unknown);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetTarget(abilityId, (self, cardId, characterId, player, targetAbility) =>
             characterId.HasValue
             && gameCharacterRepository.Get(characterId.Value) is { } character

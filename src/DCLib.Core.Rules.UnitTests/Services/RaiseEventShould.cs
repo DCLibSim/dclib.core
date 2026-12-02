@@ -44,7 +44,7 @@ public sealed class RaiseEventShould
 
         await RaiseAndResolve(setup, new EventProperties
         {
-            TriggerEvent = TriggerEvent.Played,
+            TriggerEvents = [TriggerEvent.Played],
             EventReason = Reason.Effect,
             ReasonPlayer = player,
             TargetCharacters = [characterId],
@@ -65,7 +65,7 @@ public sealed class RaiseEventShould
 
         await RaiseAndResolve(setup, new EventProperties
         {
-            TriggerEvent = CustomA,
+            TriggerEvents = [CustomA],
             EventReason = Reason.Effect,
             ReasonPlayer = player,
             TargetCharacters = [characterId],
@@ -89,7 +89,7 @@ public sealed class RaiseEventShould
 
         await RaiseAndResolve(setup, new EventProperties
         {
-            TriggerEvent = CustomA,
+            TriggerEvents = [CustomA],
             EventReason = Reason.Effect,
             ReasonPlayer = player,
             TargetCharacters = [targetCharacter]
@@ -111,7 +111,7 @@ public sealed class RaiseEventShould
 
         await RaiseAndResolve(setup, new EventProperties
         {
-            TriggerEvent = CustomA,
+            TriggerEvents = [CustomA],
             EventReason = Reason.Effect,
             ReasonPlayer = player,
             TargetCharacters = [characterId],
@@ -132,7 +132,7 @@ public sealed class RaiseEventShould
 
         await RaiseAndResolve(setup, new EventProperties
         {
-            TriggerEvent = CustomA,
+            TriggerEvents = [CustomA],
             EventReason = Reason.Effect,
             ReasonPlayer = player,
         });
@@ -170,8 +170,8 @@ public sealed class RaiseEventShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Character);
         abilityService.SetEvent(abilityId, trigger);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             onRun();

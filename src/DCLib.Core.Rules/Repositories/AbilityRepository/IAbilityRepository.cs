@@ -191,11 +191,11 @@ internal interface IAbilityRepository
     public TriggerEvent GetEvent(AbilityId abilityId);
     
     /// <summary>
-    /// Gets all registered event hook abilities based on the trigger event. 
+    /// Gets all registered event hook abilities that listen to any of the trigger events.
     /// </summary>
-    /// <param name="triggerEvent">The trigger event that is required.</param>
-    /// <returns>A list of event hooks that would trigger off an event.</returns>
-    public IEnumerable<RegisteredAbility> GetEventHooksByEvent(TriggerEvent triggerEvent);
+    /// <param name="triggerEvents">The trigger events to match against.</param>
+    /// <returns>A distinct list of event hooks that would trigger off any of the events.</returns>
+    public IEnumerable<RegisteredAbility> GetEventHooksByEvent(params IEnumerable<TriggerEvent> triggerEvents);
 
     /// <summary>
     /// Gets the handler for the specified ability.
@@ -205,11 +205,11 @@ internal interface IAbilityRepository
     public AbilityHandler? GetHandler(AbilityId abilityId);
 
     /// <summary>
-    /// Gets all immediate abilities for the specified trigger event.
+    /// Gets all immediate abilities that listen to any of the specified trigger events.
     /// </summary>
-    /// <param name="triggerEvent">The trigger event.</param>
-    /// <returns>An enumerable of all immediate abilities for the event.</returns>
-    public IEnumerable<RegisteredAbility> GetImmediateAbilitiesByEvent(TriggerEvent triggerEvent);
+    /// <param name="triggerEvents">The trigger events to match against.</param>
+    /// <returns>A distinct enumerable of all immediate abilities for the events.</returns>
+    public IEnumerable<RegisteredAbility> GetImmediateAbilitiesByEvent(params IEnumerable<TriggerEvent> triggerEvents);
 
     /// <summary>
     /// Gets the active location for the specified ability.
@@ -300,11 +300,11 @@ internal interface IAbilityRepository
     public (Location Owner, Location Opponent)? GetTargetLocation(AbilityId abilityId);
 
     /// <summary>
-    /// Gets all triggered abilities for the specified trigger event.
+    /// Gets all triggered abilities that listen to any of the specified trigger events.
     /// </summary>
-    /// <param name="triggerEvent">The trigger event.</param>
-    /// <returns>An enumerable of all triggered abilities for the event.</returns>
-    public IEnumerable<RegisteredAbility> GetTriggeredAbilitiesByEvent(TriggerEvent triggerEvent);
+    /// <param name="triggerEvents">The trigger events to match against.</param>
+    /// <returns>A distinct enumerable of all triggered abilities for the events.</returns>
+    public IEnumerable<RegisteredAbility> GetTriggeredAbilitiesByEvent(params IEnumerable<TriggerEvent> triggerEvents);
 
     /// <summary>
     /// Gets the value function for the specified ability.

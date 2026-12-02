@@ -98,7 +98,7 @@ internal sealed class PlayerActionService
         // TODO: Check if this should be moved to the Attack Service.
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
-            TriggerEvent = TriggerEvent.AttackDeclaration,
+            TriggerEvents = [TriggerEvent.AttackDeclaration],
             EventReason = Reason.Rule, // If an effect declared the attack, we may need to add it here instead.
             TargetCharacters = [attacker.CharacterIdentifier],
             TargetPlayer = Player.InvertPlayer(turnPlayer),

@@ -53,7 +53,7 @@ public sealed class SecurityEffectDeletesAttackerShould
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityId = abilityService.CreateAbility(securityCardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Security);
-        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, async (_, _, _, _, _, _, _) =>
         {
             await gameStateService.DeleteCharacters([attackerId], Reason.Effect);

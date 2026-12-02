@@ -275,7 +275,7 @@ public sealed class PerformProcedureShould
         abilityService.SetReasonModifier(abilityId, reason);
         abilityService.SetLocation(abilityId, Location.Hand);
         abilityService.SetTargetLocation(abilityId, Location.BattleArea, Location.Unknown);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
         if (target is not null)
         {
             abilityService.SetTarget(abilityId, target);
@@ -298,13 +298,9 @@ public sealed class PerformProcedureShould
         var abilityId = abilityRepository.CreateAbility(scenario.CharacterCard);
         abilityRepository.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityRepository.SetEvent(abilityId, TriggerEvent.Digivolved);
-        abilityRepository.SetCondition(abilityId, (_, _, cards, characters, _, triggerEvent, _, _) =>
+        abilityRepository.SetCondition(abilityId, (_, _, cards, characters, _, _, _) =>
         {
-            if (triggerEvent is TriggerEvent.Digivolved)
-            {
-                observed.Add(new RaisedEvent(cards.ToList(), characters.ToList()));
-            }
-
+            observed.Add(new RaisedEvent(cards.ToList(), characters.ToList()));
             return true;
         });
         abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.FromResult(0));
@@ -319,7 +315,7 @@ public sealed class PerformProcedureShould
         var abilityId = abilityRepository.CreateAbility(scenario.CharacterCard);
         abilityRepository.SetAbilityType(abilityId, AbilityType.Immediate);
         abilityRepository.SetEvent(abilityId, TriggerEvent.Digivolved);
-        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
         abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             operation();
