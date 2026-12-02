@@ -63,7 +63,7 @@ public sealed class AttackProcessShould
         var securityEffectRuns = new Counter();
         var securityAbilityId = abilityService.CreateAbility(cardId);
         abilityService.SetAbilityType(securityAbilityId, AbilityType.Security);
-        abilityService.SetActivation(securityAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetActivation(securityAbilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetOperation(securityAbilityId, (_, _, _, _, _, _, _) =>
         {
             securityEffectRuns.Value++;
@@ -279,7 +279,7 @@ public sealed class AttackProcessShould
         var abilityId = abilityService.CreateAbility(counterCardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Counter);
         abilityService.SetLocation(abilityId, Location.Hand);
-        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             activated = true;
@@ -320,7 +320,7 @@ public sealed class AttackProcessShould
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityId = abilityService.CreateAbility(securityCardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Security);
-        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             activated = true;

@@ -48,7 +48,7 @@ internal sealed class ProcedureService : IProcedureService
     {
         var eventProps = new EventProperties
         {
-            TriggerEvent = TriggerEvent.None,
+            TriggerEvents = [TriggerEvent.None],
             ReasonAbility = reasonAbility?.AbilityIdentifier,
             ReasonPlayer = reasonAbility is not null ? queryAbilityService.GetHandlerPlayer(reasonAbility) : null,
             EventReason = Reason.None
@@ -101,7 +101,9 @@ internal sealed class ProcedureService : IProcedureService
         bool skipRequirements,
         int? overrideCost = null)
     {
-        return GetProcedureFromHandler(handler, eventProperties.TriggerEvent, procedureSubtype, eventProperties.TargetPlayer)
+        return eventProperties.TriggerEvents
+            .SelectMany(procedureType => GetProcedureFromHandler(handler, procedureType, procedureSubtype, eventProperties.TargetPlayer))
+            .Distinct()
             // Check that the procedure fulfills its conditions, generally the Condition shouldn't be checking against Event Properties.
             // Since it needs to be checking for an open game state that never has them.
             // 
@@ -177,7 +179,6 @@ internal sealed class ProcedureService : IProcedureService
             properties?.TargetCards ?? [],
             properties?.TargetCharacters ?? [],
             properties?.TargetPlayer,
-            properties?.TriggerEvent,
             properties?.ReasonAbility,
             properties is not null ? queryAbilityService.GetReasonPlayer(properties) : null);
     }

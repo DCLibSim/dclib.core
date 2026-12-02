@@ -30,7 +30,7 @@ public class GameStateServiceShould
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetEvent(abilityId, TriggerEvent.TurnStart);
         // Set a condition that always returns true
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.CompletedTask);
         // Register the ability with the player as handler
         abilityService.RegisterAbility(abilityId, new Player(0));

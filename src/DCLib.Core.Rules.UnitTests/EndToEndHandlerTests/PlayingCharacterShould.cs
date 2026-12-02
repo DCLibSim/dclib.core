@@ -52,7 +52,7 @@ public class PlayingCharacterShould
         abilityService.SetAbilityType(toHandAbilityId, AbilityType.Triggered);
         abilityService.SetEvent(toHandAbilityId, TriggerEvent.ToHand);
         abilityService.SetLocation(toHandAbilityId, Location.Hand);
-        abilityService.SetCondition(toHandAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(toHandAbilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetOperation(toHandAbilityId, (_, _, _, _, _, _, _) => Task.CompletedTask);
         abilityService.RegisterAbility(toHandAbilityId, cardId);
 
@@ -231,7 +231,7 @@ public class PlayingCharacterShould
         abilityService.SetAbilityType(abilityId, AbilityType.Immediate);
         abilityService.SetEvent(abilityId, TriggerEvent.Played);
         abilityService.SetLocation(abilityId, Location.Playing);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, async (_, _, _, targetCharacters, _, _, _) =>
         {
             var characterId = targetCharacters.Single();

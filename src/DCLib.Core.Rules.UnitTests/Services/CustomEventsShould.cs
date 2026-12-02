@@ -248,8 +248,8 @@ public sealed class CustomEventsShould
         abilityService.SetAbilityType(abilityId, type);
         abilityService.SetAbilityTypeModifier(abilityId, modifier);
         abilityService.SetEvent(abilityId, trigger);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
         {
             onRun();
@@ -273,7 +273,7 @@ public sealed class CustomEventsShould
 
     private static EventProperties EventFor(TriggerEvent trigger, Player player, GameCharacterId target) => new()
     {
-        TriggerEvent = trigger,
+        TriggerEvents = [trigger],
         EventReason = Reason.Effect,
         ReasonPlayer = player,
         TargetCharacters = [target],

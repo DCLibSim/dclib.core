@@ -103,7 +103,7 @@ public sealed class CustomAppliedEffectsShould
         abilityService.SetAbilityType(abilityId, AbilityType.Continuous);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Player);
         abilityService.SetEffect(abilityId, CustomA);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetValue(abilityId, (_, _, _, _, _, _) => 1);
         abilityService.RegisterAbility(abilityId, new Player(0));
         var appliedEffects = setup.GetRequiredService<IAppliedEffectService>();
@@ -137,7 +137,7 @@ public sealed class CustomAppliedEffectsShould
         var abilityId = abilityService.CreateAbility(cardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Continuous);
         abilityService.SetEffect(abilityId, effect);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetValue(abilityId, (_, _, _, _, _, _) => value);
         abilityService.RegisterAbility(abilityId, characterId);
         return abilityId;
