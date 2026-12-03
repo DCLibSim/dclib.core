@@ -14,7 +14,7 @@ using Xunit;
 /// Interpreter tests (developer, 2026-12-01): these check that the functions and abilities scripts need for cost-reducing effects such as
 /// Yuu Amano, Kiriha Aonuma and DigiXros are available in Lua and do what they say. They are not tests of any card's rules, which belong to the scripts.
 /// Each function is called directly from a script. Uses only the Lua API and the public puzzle set-up.
-/// Only the C# primitives are covered: Game.GetMemory, Game.Suspend, Card:HasTrait (built on the public service's GetTraits), Card:GetLevel, Card:GetPlayCost, Character:IsSuspended,
+/// Only the C# primitives are covered: Game.GetMemory, Game.Suspend, Card:IsTrait (built on the public service's GetTraits; any of the traits matches), Card:GetLevel, Card:GetPlayCost, Character:IsSuspended, Game.GetAbilitiesForHandler, Ability:GetProperties/GetTrigger, Card:HasDigiXros (written in Lua),
 /// and the constants ABILITY_MODIFIER_PRECHECK, LOCATION_PLAYING and TRIGGER_PLAYING_RULE.
 /// Helpers such as "can the player pay this cost" or "the cards under Tamers" are Lua utility functions (Utility.lua), built on these primitives, and are not C# functions.
 /// (Game.ReducePaidCost, the PRECHECK modifier and mandatory_when working together are covered by LuaCostReductionShould.)
@@ -24,7 +24,9 @@ public class LuaCostReductionApiShould
     private const string ReducerNumber = "API-001";
     private const int TamerName = 10, DigimonName = 11, PlayedName = 12;
     private static readonly Player Player0 = new(0);
-    private static readonly Trait TestTrait = new(901);
+    // The trait the played card has, and one it does not have. Scripts get them as named constants, never as bare numbers.
+    private const ushort TestTraitNumber = 901, OtherTraitNumber = 902, UnusedTraitNumber = 903;
+    private static readonly Trait TestTrait = new(TestTraitNumber);
 
     [Fact]
     public async Task TheConstantsExist()
@@ -85,19 +87,47 @@ public class LuaCostReductionApiShould
     }
 
     [Fact]
-    public async Task CardMethods_ReportTraitsLevelAndPlayCost()
+    public async Task CardMethods_ReportLevelAndPlayCost()
     {
         var setup = await ArrangeAsync();
 
         Run(setup, """
             local played = Game.GetMatchingCards(function(c) return c:IsName(12) end, 0, LOCATION_HAND, 0)[1]
-            HAS_TRAIT = played:HasTrait(901)
-            LACKS_TRAIT = played:HasTrait(902)
             COST = played:GetPlayCost()
             LEVEL = played:GetLevel()
             """);
 
-        Assert.True(GlobalIsTrue(setup, "HAS_TRAIT == true and LACKS_TRAIT == false and COST == 12 and LEVEL == 4"));
+        Assert.True(GlobalIsTrue(setup, "COST == 12 and LEVEL == 4"));
+    }
+
+    [Fact]
+    public async Task IsTrait_MatchesWhenAnyOfTheTraitsMatches()
+    {
+        var setup = await ArrangeAsync();
+
+        Run(setup, $"""
+            local TRAIT_TEST = {TestTraitNumber}
+            local TRAIT_OTHER = {OtherTraitNumber}
+            local TRAIT_UNUSED = {UnusedTraitNumber}
+            local played = Game.GetMatchingCards(function(c) return c:IsName(12) end, 0, LOCATION_HAND, 0)[1]
+            ONE_MATCHING = played:IsTrait(TRAIT_TEST)
+            ONE_NOT_MATCHING = played:IsTrait(TRAIT_OTHER)
+            ANY_MATCHING = played:IsTrait(TRAIT_OTHER, TRAIT_UNUSED, TRAIT_TEST)
+            NONE_MATCHING = played:IsTrait(TRAIT_OTHER, TRAIT_UNUSED)
+            """);
+
+        Assert.True(GlobalIsTrue(setup, "ONE_MATCHING == true and ONE_NOT_MATCHING == false and ANY_MATCHING == true and NONE_MATCHING == false"));
+    }
+
+    [Fact]
+    public async Task IsTrait_WithoutATrait_IsRejected()
+    {
+        var setup = await ArrangeAsync();
+
+        Assert.ThrowsAny<Exception>(() => Run(setup, """
+            local played = Game.GetMatchingCards(function(c) return c:IsName(12) end, 0, LOCATION_HAND, 0)[1]
+            return played:IsTrait()
+            """));
     }
 
     [Fact]
@@ -109,6 +139,36 @@ public class LuaCostReductionApiShould
         Run(setup, "REGISTERED = FIRST_ABILITY ~= nil");
 
         Assert.True(GlobalIsTrue(setup, "REGISTERED"));
+    }
+
+    [Fact]
+    public async Task AbilityLookups_ReportPropertiesAndTrigger_AndHasDigiXrosIsWrittenInLuaOnTopOfThem()
+    {
+        var setup = await ArrangeAsync(reducerScript: SpecialRuleScript());
+
+        Run(setup, """
+            local abilities = Game.GetAbilitiesForHandler(HOLDER)
+            COUNT = #abilities
+            PROPERTIES = abilities[1]:GetProperties()
+            TRIGGER = abilities[1]:GetTrigger()
+            HOLDER_HAS_DIGIXROS = HOLDER:HasDigiXros()
+            local played = Game.GetMatchingCards(function(c) return c:IsName(12) end, 0, LOCATION_HAND, 0)[1]
+            PLAYED_HAS_DIGIXROS = played:HasDigiXros()
+            """);
+
+        Assert.True(GlobalIsTrue(
+            setup,
+            "COUNT == 2 and PROPERTIES == ABILITY_PROPERTY_SPECIAL_RULE and TRIGGER == TRIGGER_PLAYING_RULE and HOLDER_HAS_DIGIXROS == true and PLAYED_HAS_DIGIXROS == false"));
+    }
+
+    [Fact]
+    public async Task HasDigiXros_IsFalseWhenNoAbilityIsASpecialRuleAtThePlayInterrupt()
+    {
+        var setup = await ArrangeAsync(reducerScript: Reducers());
+
+        Run(setup, "HAS = HOLDER:HasDigiXros()");
+
+        Assert.True(GlobalIsTrue(setup, "HAS == false"));
     }
 
     // ---- Set-up ----
@@ -133,10 +193,39 @@ public class LuaCostReductionApiShould
         end
         function s.initial_function(card)
             s.card = card
+            HOLDER = card
             FIRST_ABILITY = register(TRIGGER_PLAYED, 2, ABILITY_MODIFIER_CHARACTER | ABILITY_MODIFIER_FIELD | ABILITY_MODIFIER_PRECHECK)
             register(TRIGGER_PLAYED, 3, ABILITY_MODIFIER_CHARACTER | ABILITY_MODIFIER_FIELD | ABILITY_MODIFIER_OPTIONAL | ABILITY_MODIFIER_PRECHECK)
             register(TRIGGER_PLAYING_RULE, 4, ABILITY_MODIFIER_CHARACTER | ABILITY_MODIFIER_FIELD | ABILITY_MODIFIER_PRECHECK)
             register(TRIGGER_PLAYED, 100, ABILITY_MODIFIER_CHARACTER | ABILITY_MODIFIER_FIELD) -- Not a pre-check ability.
+        end
+        """;
+
+    // One special rule at the play interrupt (what DigiXros.Register sets up), and one ordinary ability that is not a special rule.
+    private static string SpecialRuleScript() => """
+        local s, id = GetId()
+        function s.initial_function(card)
+            HOLDER = card
+            Ability.Register({
+                source = card,
+                handler = card,
+                type = ABILITY_TYPE_IMMEDIATE,
+                modifier = ABILITY_MODIFIER_CHARACTER | ABILITY_MODIFIER_FIELD | ABILITY_MODIFIER_PRECHECK,
+                location = LOCATION_BATTLE_AREA,
+                trigger = TRIGGER_PLAYING_RULE,
+                properties = ABILITY_PROPERTY_SPECIAL_RULE,
+                value = function() return 1 end,
+                operation = function() end
+            })
+            Ability.Register({
+                source = card,
+                handler = card,
+                type = ABILITY_TYPE_IMMEDIATE,
+                modifier = ABILITY_MODIFIER_CHARACTER | ABILITY_MODIFIER_FIELD,
+                location = LOCATION_BATTLE_AREA,
+                trigger = TRIGGER_PLAYED,
+                operation = function() end
+            })
         end
         """;
 

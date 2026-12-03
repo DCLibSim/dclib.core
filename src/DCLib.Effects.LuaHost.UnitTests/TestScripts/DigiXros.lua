@@ -58,6 +58,7 @@ DigiXros.Register = function(params)
         type = ABILITY_TYPE_IMMEDIATE,
         modifier = ABILITY_MODIFIER_FIELD | ABILITY_MODIFIER_OPTIONAL | ABILITY_MODIFIER_PRECHECK,
         location = LOCATION_HAND | LOCATION_PLAYING,
+        properties = ABILITY_PROPERTY_SPECIAL_RULE,
         trigger = TRIGGER_PLAYING_RULE,
         condition = function(self) return #matched(self) > 0 end,
         value = value,

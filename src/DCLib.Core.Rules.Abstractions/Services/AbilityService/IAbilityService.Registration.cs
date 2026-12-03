@@ -18,6 +18,14 @@ public partial interface IAbilityService
     public AbilityId CreateAbility(AbilityHandler sourceId);
 
     /// <summary>
+    /// Gets every ability registered to the handler (a card or a character), including the abilities of a character's other cards.
+    /// Scripting hosts decide for themselves what to ask of the list (such as whether a card has an ability of a kind).
+    /// </summary>
+    /// <param name="handler">The handler to get the abilities of.</param>
+    /// <returns>The abilities registered to the handler.</returns>
+    public IReadOnlyList<AbilityId> GetAbilitiesForHandler(AbilityHandler handler);
+
+    /// <summary>
     /// Gets the ability type modifier of an ability.
     /// </summary>
     /// <param name="abilityId">The ability to retrieve the modifier for.</param>
@@ -25,11 +33,25 @@ public partial interface IAbilityService
     public AbilityTypeModifier GetAbilityTypeModifier(AbilityId abilityId);
     
     /// <summary>
+    /// Gets the trigger event of an ability.
+    /// </summary>
+    /// <param name="abilityId">The ability to get the trigger event of.</param>
+    /// <returns>The trigger event the ability is set to.</returns>
+    public TriggerEvent GetEvent(AbilityId abilityId);
+
+    /// <summary>
     /// Gets the handler for an ability that has been registered.
     /// </summary>
     /// <param name="abilityId">The ability to retrieve the handler for.</param>
     /// <returns>The handler the ability is currently registered to.</returns>
     public AbilityHandler? GetHandler(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the properties of an ability, which mark what kind of ability it is (for example a special rule of the card).
+    /// </summary>
+    /// <param name="abilityId">The ability to get the properties of.</param>
+    /// <returns>The properties of the ability.</returns>
+    public AbilityProperty GetProperties(AbilityId abilityId);
 
     /// <summary>
     /// Gets the target function of an ability.
@@ -118,6 +140,13 @@ public partial interface IAbilityService
     /// <param name="abilityId">The ability that needs to be updated.</param>
     /// <param name="func">The operation to run on activation.</param>
     public void SetOperation(AbilityId abilityId, OperationAction func);
+
+    /// <summary>
+    /// Sets the properties of an ability, which mark what kind of ability it is (for example a special rule of the card).
+    /// </summary>
+    /// <param name="abilityId">The ability that needs to be updated.</param>
+    /// <param name="properties">The new properties of that ability.</param>
+    public void SetProperties(AbilityId abilityId, AbilityProperty properties);
 
     /// <summary>
     /// Sets the reason modifier of an ability, which is the reason attached to the effects the ability causes.

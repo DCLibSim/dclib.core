@@ -35,7 +35,7 @@ end
 function s.condition(self, player, tgcd)
     -- This is an invalid condiion, the real script should check the condition against each and every card in tgcd, and check that one of them is true.
     local played = tgcd[1]
-    return played ~= nil and played:HasTrait(TRAIT_BAGRA_ARMY) and played:GetLevel() >= 4
+    return played ~= nil and played:IsTrait(TRAIT_BAGRA_ARMY) and played:GetLevel() >= 4
 end
 
 -- Purple Digimon under the Tamers. Bagramon and DarkKnightmon are kept for DigiXros, so they are not "extra" cards for this ability.

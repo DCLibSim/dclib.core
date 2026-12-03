@@ -38,6 +38,11 @@ ABILITY_MODIFIER_RULE       = 0x40
 ABILITY_MODIFIER_GRANTED    = 0x80
 ABILITY_MODIFIER_PRECHECK   = 0x100
 
+ABILITY_PROPERTY_EFFECT       = 0x1
+ABILITY_PROPERTY_ABILITY      = 0x2
+ABILITY_PROPERTY_RULE         = 0x4
+ABILITY_PROPERTY_SPECIAL_RULE = 0x8
+
 EFFECT_UPDATE_DP = 13
 
 -- The values of the Reason enum. Reasons are flags: the kinds of digivolution include REASON_DIGIVOLVE, so they combine with | and test with &.

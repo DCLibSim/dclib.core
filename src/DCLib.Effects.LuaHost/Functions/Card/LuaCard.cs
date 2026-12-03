@@ -8,6 +8,7 @@ using Core.Rules.Abstractions.Services.AbilityService.Models;
 using Core.Rules.Abstractions.Services.CardService;
 using DCLib.Core.Data.Types;
 using DCLib.Effects.LuaHost.Builder;
+using DCLib.Effects.LuaHost.Exceptions;
 using Flags;
 using NuLua;
 
@@ -24,7 +25,7 @@ internal static class LuaCard
             .CreateFunction<GetControllerFunction, GetControllerFunction.Request>("GetController")
             .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP")
             .CreateFunction<GetLevelFunction, GetLevelFunction.Request>("GetLevel")
-            .CreateFunction<HasTraitFunction, HasTraitFunction.Request>("HasTrait")
+            .CreateFunction<IsTraitFunction, IsTraitFunction.Request>("IsTrait")
             .CreateFunction<GetPlayCostFunction, GetPlayCostFunction.Request>("GetPlayCost")
             .CreateFunction<RegisterFlagFunction, RegisterFlagRequest>("RegisterFlag")
             .CreateFunction<GetFlagFunction, GetFlagRequest>("GetFlag");
@@ -151,27 +152,45 @@ internal static class LuaCard
     }
 
     /// <summary>
-    /// <c>card:HasTrait(trait)</c>: whether the card has the trait (the trait is a whole number). Built on the public service's
-    /// <see cref="ICardService.GetTraits"/>, so the interpreter does the matching and scripts never see the list.
+    /// <c>card:IsTrait(trait, ...)</c>: whether the card has at least one of the traits (any number of traits can be passed, and one match is enough).
+    /// Built on the public service's <see cref="ICardService.GetTraits"/>, so the interpreter does the matching and scripts never see the list.
     /// </summary>
-    public sealed class HasTraitFunction : ILuaFunction<HasTraitFunction.Request>
+    public sealed class IsTraitFunction : ILuaFunction<IsTraitFunction.Request>
     {
         private readonly ICardService cardService;
-        private readonly ILuaFuncArgumentsReader requestReader;
+        private readonly ILuaConverter<GameCardId> cardConverter;
+        private readonly ILuaConverter<int> intConverter;
 
-        public sealed record Request([LuaFuncArgument(0)] GameCardId CardId, [LuaFuncArgument(1)] int Trait);
+        public sealed record Request(GameCardId CardId, IReadOnlyList<int> Traits);
 
-        public HasTraitFunction(ICardService cardService, ILuaFuncArgumentsReader requestReader)
+        public IsTraitFunction(ICardService cardService, ILuaConverter<GameCardId> cardConverter, ILuaConverter<int> intConverter)
         {
             this.cardService = cardService;
-            this.requestReader = requestReader;
+            this.cardConverter = cardConverter;
+            this.intConverter = intConverter;
         }
 
-        public Request Decode(LuaFuncArguments args) => requestReader.Read<Request>(args);
+        public Request Decode(LuaFuncArguments args)
+        {
+            if (args.Length < 2)
+            {
+                throw new InvalidLuaDataTypeException<Request>("card:IsTrait needs at least one trait.");
+            }
 
-        public LuaValue Handle(Request request) =>
-            request.Trait is >= ushort.MinValue and <= ushort.MaxValue
-            && cardService.GetTraits(request.CardId).Contains(new Trait((ushort) request.Trait));
+            var traits = new List<int>(args.Length - 1);
+            for (var index = 1; index < args.Length; index++)
+            {
+                traits.Add(intConverter.ConvertToEngine(args[index]));
+            }
+
+            return new Request(cardConverter.ConvertToEngine(args[0]), traits);
+        }
+
+        public LuaValue Handle(Request request)
+        {
+            var cardTraits = cardService.GetTraits(request.CardId);
+            return request.Traits.Any(trait => trait is >= ushort.MinValue and <= ushort.MaxValue && cardTraits.Contains(new Trait((ushort) trait)));
+        }
     }
 
     /// <summary><c>card:GetPlayCost()</c>: the memory cost to play the card, or nil if it cannot be played.</summary>
