@@ -144,9 +144,12 @@ internal sealed class PlayCardService
             .Where(c => !filteredAssociatedCharacters.ContainsKey(c.Key))
             .Select(c => c.Value));
 
-        // Perform DigiXros and Assembly.
+        // Perform DigiXros and Assembly, passing on the reduction the first window gave because the handler discards the first window's information
+        // once it has finished, and DigiXros needs to know how far the cost has already come down to decide whether it is mandatory.
         var secondResult =
-            await interruptiveHandler.TriggerInterruptiveAbilities(filteredEventProperties with { TriggerEvents = [TriggerEvent.PlayInterrupt] }, cancellationToken);
+            await interruptiveHandler.TriggerInterruptiveAbilities(filteredEventProperties with { TriggerEvents = [TriggerEvent.PlayInterrupt] },
+                cancellationToken,
+                interruptResult.ReducePaidCost);
         if (secondResult.CancelAction)
         {
             moveZoneService.DiscardPlayingCharacters(associatedCharacters.Values);
@@ -176,6 +179,8 @@ internal sealed class PlayCardService
         var memoryCost = overrideMemoryCost ?? filteredTargetCards
             .Select(queryCardService.GetCardById)
             .Sum(c => queryCardService.GetCardPlayCost(c) ?? 0);
+        
+        // Subtract each window's own reduction, not the carried total, because the carried total is only for abilities to read and would count the first window twice.
         var paidCost = memoryCost - interruptResult.ReducePaidCost - secondResult.ReducePaidCost;
 
         // Pay the memory cost.

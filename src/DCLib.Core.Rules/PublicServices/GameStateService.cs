@@ -245,6 +245,8 @@ internal sealed class GameStateService : IGameStateService
         return gameStateRepository.GetMemory(player);
     }
 
+    public int GetReducedPaidCost(TriggerEvent trigger) => Math.Max(0, interruptiveHandler.GetInterruptiveReducePaidCost(trigger));
+
     public TurnPhase GetTurnPhase() => gameStateRepository.GetTurnPhase();
 
     public async Task RaiseEvent(EventProperties eventProperties, CancellationToken cancellationToken = default)
@@ -254,6 +256,8 @@ internal sealed class GameStateService : IGameStateService
         // TODO: Handle invalid cards or characters passed (null cards/characters) passed in via the event properties from the script.
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(eventProperties, cancellationToken);
     }
+
+    public bool ReducePaidCost(TriggerEvent trigger, int reduceBy) => interruptiveHandler.ReducePaidCost(trigger, reduceBy);
 
     public bool SetMemory(Player player, int memory)
     {

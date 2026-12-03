@@ -19,9 +19,9 @@ Util.InTextContains = function(number, name)
     return false
 end
 
--- Whether the character is a Tamer. Stand-in until the card type is exposed to Lua: a Tamer's top card has no level.
+-- Whether the character is a Tamer. Stand-in until the card type is exposed to Lua: a Tamer's top card has no level (card:GetLevel() is nil).
 Util.IsTamer = function(character)
-    return character:GetTopCard():GetLevel() == 0
+    return character:GetTopCard():GetLevel() == nil
 end
 
 -- A CardGroup of every card under the player's Tamers.
@@ -38,4 +38,10 @@ Util.AddDigivolutionCards = function(character, cards)
     for _, card in ipairs(cards:ToTable()) do
         character:AddDigivolutionCard(card)
     end
+end
+
+-- Whether the played card could still not be paid for with the reductions made so far in the interrupt window that is open.
+-- Asks the engine for those reductions rather than adding them up, because the engine counts what the earlier window of the same play gave too.
+Util.IsPlayCostStillTooHigh = function(player, played, trigger)
+    return not Game.CanPayCost(player, played:GetPlayCost() - Game.GetReducedPaidCost(trigger))
 end

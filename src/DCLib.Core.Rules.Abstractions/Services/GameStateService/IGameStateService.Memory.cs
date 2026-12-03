@@ -20,6 +20,21 @@ public partial interface IGameStateService
     public int GetMemory(Player player);
     
     /// <summary>
+    /// Gets how far the paid cost of the play or procedure being interrupted has come down so far, including what an earlier window of it already gave.
+    /// </summary>
+    /// <param name="trigger">The interrupt window that is open: for example <see cref="TriggerEvent.Played"/> or <see cref="TriggerEvent.PlayInterrupt"/>.</param>
+    /// <returns>The total reduction so far, or 0 when that window is not the one currently open.</returns>
+    public int GetReducedPaidCost(TriggerEvent trigger);
+
+    /// <summary>
+    /// Reduces the paid memory cost of the play or procedure that is being interrupted.
+    /// </summary>
+    /// <param name="trigger">The interrupt window that is open: for example <see cref="TriggerEvent.Played"/> or <see cref="TriggerEvent.PlayInterrupt"/>.</param>
+    /// <param name="reduceBy">How much to reduce the paid cost by.</param>
+    /// <returns>True if the cost was reduced, false if that window is not the one currently open.</returns>
+    public bool ReducePaidCost(TriggerEvent trigger, int reduceBy);
+
+    /// <summary>
     /// Sets the player's memory to the given value. This is used for testing purposes only.
     /// </summary>
     /// <param name="player">The player whose perspective the new memory will be from.</param>

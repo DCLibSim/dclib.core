@@ -36,6 +36,17 @@ public struct InterruptInformation(TriggerEvent triggerEvent, bool cancelAction 
     public int ReducePaidCost { get; set; } = reducePaidCost;
 
     /// <summary>
+    /// The paid cost reduction that an earlier interrupt window of the same action already gave.
+    /// </summary>
+    /// <remarks>
+    /// Playing a card is two interrupt windows, one after the other, and the handler discards the first window's information before the second opens.
+    /// Without this, an ability in the second window (DigiXros) could not see how far an ability in the first window (Yuu Amano) had already reduced the cost.
+    /// This is only for reading the cost reduced so far. It is never part of <see cref="ReducePaidCost"/>, which the action adds up per window when it pays,
+    /// otherwise the first window's reduction would be paid for twice.
+    /// </remarks>
+    public int CarriedReducePaidCost { get; init; }
+
+    /// <summary>
     /// The event that was interrupted and contains this information.
     /// </summary>
     public TriggerEvent TriggerEvent { get; } = triggerEvent;

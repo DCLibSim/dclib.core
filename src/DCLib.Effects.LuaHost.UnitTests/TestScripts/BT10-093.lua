@@ -6,7 +6,7 @@
 -- PROPOSED API (does not exist yet, edit when the real names are decided):
 --   ABILITY_MODIFIER_PRECHECK, Ability.Register field mandatory_when, Game.ReducePaidCost(trigger, amount),
 --   Util.GetTamerDigivolutionCards(player) -> CardGroup, Util.AddDigivolutionCards(card, group),
---   Game.CanPayCost(player, cost), Game.GetPreCheckReduction(trigger, card, excludeAbility).
+--   Game.CanPayCost(player, cost), Game.GetReducedPaidCost(trigger).
 if not DigiXros then Game.LoadScript("DigiXros.lua") end
 
 local NAME_BAGRAMON = 7906
@@ -50,9 +50,9 @@ function s.value(self, tgcd, tgch, tgplayer)
     return count * PER_CARD
 end
 
--- Mandatory when the card could not be paid for without this reduction (the shared check lives in DigiXros.lua).
+-- Mandatory when the card is worth reducing and could still not be paid for with the reductions made so far in the played window.
 function s.mandatory_when(self, player, tgcd)
-    return DigiXros.IsNeeded(self, player, tgcd[1], s.value(self))
+    return s.value(self) > 0 and Util.IsPlayCostStillTooHigh(player, tgcd[1], TRIGGER_PLAYED)
 end
 
 function s.operation(self, player, tgcd)

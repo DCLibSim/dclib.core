@@ -27,8 +27,8 @@ function s.condition(self, player, tgcd)
 end
 
 function s.needed(self, player, played)
-    -- The reduction from hand/field alone is already counted by the other abilities; Kiriha is needed if that leaves the cost too high.
-    return DigiXros.IsNeeded(self, player, played, 1)
+    -- Kiriha reduces nothing itself, so it is needed only when the played card's DigiXros could not make the cost payable without the cards under the Tamers.
+    return DigiXros.AreTamerCardsNeeded(player, played, TRIGGER_PLAYED)
 end
 
 function s.operation(self, player, tgcd)

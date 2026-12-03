@@ -72,6 +72,8 @@ internal static class LuaGame
             .CreateFunction<PreventDeletionFunction, PreventDeletionFunction.Request>("PreventDeletion")
             .CreateFunction<CanPayCostFunction, CanPayCostFunction.Request>("CanPayCost")
             .CreateFunction<GetMemoryFunction, GetMemoryFunction.Request>("GetMemory")
+            .CreateFunction<GetReducedPaidCostFunction, GetReducedPaidCostFunction.Request>("GetReducedPaidCost")
+            .CreateFunction<ReducePaidCostFunction, ReducePaidCostFunction.Request>("ReducePaidCost")
             .CreateFunction<SuspendFunction, SuspendFunction.Request>("Suspend")
             .CreateFunction<RevealCardsFunction, RevealCardsFunction.Request>("RevealCards")
             .CreateFunction<UnrevealCardsFunction, UnrevealCardsFunction.Request>("UnrevealCards")
@@ -319,6 +321,50 @@ internal static class LuaGame
         public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
 
         public LuaValue Handle(Request request) => LuaValue.FromNumber(gameStateService.GetMemory((Player) request.Player));
+    }
+
+    /// <summary>
+    /// <c>Game.GetReducedPaidCost(trigger)</c>: how far the paid cost of the play being interrupted has come down so far, including what the earlier
+    /// window of the same play gave. <c>trigger</c> is the window that is open (<c>TRIGGER_PLAYED</c> or <c>TRIGGER_PLAYING_RULE</c>); outside it the result is 0.
+    /// </summary>
+    public sealed class GetReducedPaidCostFunction : ILuaFunction<GetReducedPaidCostFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly IGameStateService gameStateService;
+
+        public record Request([LuaFuncArgument(0)] int Trigger);
+
+        public GetReducedPaidCostFunction(ILuaFuncArgumentsReader argumentsReader, IGameStateService gameStateService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.gameStateService = gameStateService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => LuaValue.FromNumber(gameStateService.GetReducedPaidCost((TriggerEvent) request.Trigger));
+    }
+
+    /// <summary>
+    /// <c>Game.ReducePaidCost(trigger, amount)</c>: reduces the paid memory cost of the play being interrupted. <c>trigger</c> is the window that is open
+    /// (<c>TRIGGER_PLAYED</c> or <c>TRIGGER_PLAYING_RULE</c>). Returns whether the cost was reduced, which is false outside that window.
+    /// </summary>
+    public sealed class ReducePaidCostFunction : ILuaFunction<ReducePaidCostFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly IGameStateService gameStateService;
+
+        public record Request([LuaFuncArgument(0)] int Trigger, [LuaFuncArgument(1)] int Amount);
+
+        public ReducePaidCostFunction(ILuaFuncArgumentsReader argumentsReader, IGameStateService gameStateService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.gameStateService = gameStateService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => gameStateService.ReducePaidCost((TriggerEvent) request.Trigger, request.Amount);
     }
 
     /// <summary><c>Game.Suspend(character)</c>: suspends the character. Returns whether it was suspended (false if it already was).</summary>

@@ -14,10 +14,10 @@ using Xunit;
 /// Interpreter tests (developer, 2026-12-01): these check that the functions and abilities scripts need for cost-reducing effects such as
 /// Yuu Amano, Kiriha Aonuma and DigiXros are available in Lua and do what they say. They are not tests of any card's rules, which belong to the scripts.
 /// Each function is called directly from a script. Uses only the Lua API and the public puzzle set-up.
-/// Only the C# primitives are covered: Game.CanPayCost, Game.GetMemory, Game.Suspend, Ability:GetHandlerPlayer, Card:IsTrait (built on the public service's GetTraits; any of the traits matches), Card:GetLevel, Card:GetPlayCost, Character:IsSuspended, Card:HasDigiXros (written in Lua over the DigiXros effect keyword),
+/// Only the C# primitives are covered: Game.CanPayCost, Game.GetMemory, Game.GetReducedPaidCost, Game.ReducePaidCost, Game.Suspend, Ability:GetHandlerPlayer, Card:IsTrait (built on the public service's GetTraits; any of the traits matches), Card:GetLevel, Card:GetPlayCost, Character:IsSuspended, Card:HasDigiXros (written in Lua over the DigiXros effect keyword),
 /// and the constants ABILITY_MODIFIER_PRECHECK, LOCATION_PLAYING and TRIGGER_PLAYING_RULE.
 /// Helpers such as "the cards under Tamers" are Lua utility functions (Utility.lua), built on these primitives, and are not C# functions.
-/// (Game.ReducePaidCost, the PRECHECK modifier and mandatory_when working together are covered by LuaCostReductionShould.)
+/// (The PRECHECK modifier, mandatory_when and the paid cost reductions working together are covered by the scenario tests.)
 /// </summary>
 public class LuaCostReductionApiShould
 {
@@ -175,6 +175,20 @@ public class LuaCostReductionApiShould
         Run(setup, "REGISTERED = FIRST_ABILITY ~= nil");
 
         Assert.True(GlobalIsTrue(setup, "REGISTERED"));
+    }
+
+    [Fact]
+    public async Task ReducedPaidCost_IsZeroAndCannotBeReducedWhenNoPlayWindowIsOpen()
+    {
+        // The reductions themselves happen inside a play's interrupt windows, which the scenario tests drive.
+        var setup = await ArrangeAsync();
+
+        Run(setup, """
+            REDUCED = Game.GetReducedPaidCost(TRIGGER_PLAYED)
+            RESULT = Game.ReducePaidCost(TRIGGER_PLAYED, 3)
+            """);
+
+        Assert.True(GlobalIsTrue(setup, "REDUCED == 0 and RESULT == false"));
     }
 
     [Fact]
