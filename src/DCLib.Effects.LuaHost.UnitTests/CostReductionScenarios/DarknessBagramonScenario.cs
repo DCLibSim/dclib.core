@@ -157,6 +157,10 @@ public sealed class DarknessBagramonScenario
     private async Task<ScenarioResult> RunAsync(bool play)
     {
         setup.MockGameMessageService.ChooseYesNo(Arg.Any<Player>(), Arg.Any<int>()).Returns(AnswerToOptionalAbilities);
+        // When several abilities trigger at once the game asks which goes first. These scenarios do not depend on the order, so the first one goes.
+        setup.MockGameMessageService
+            .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellable: Arg.Any<bool>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(callInfo => Task.FromResult<AbilityId?>(callInfo.ArgAt<IEnumerable<AbilityId>>(1).First()));
         var gameStateService = setup.ServiceProvider.GetRequiredService<IGameStateService>();
 
         var asked = false;
