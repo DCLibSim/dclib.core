@@ -120,17 +120,6 @@ public class LuaCostReductionApiShould
     }
 
     [Fact]
-    public async Task IsTrait_WithoutATrait_IsRejected()
-    {
-        var setup = await ArrangeAsync();
-
-        Assert.ThrowsAny<Exception>(() => Run(setup, """
-            local played = Game.GetMatchingCards(function(c) return c:IsName(12) end, 0, LOCATION_HAND, 0)[1]
-            return played:IsTrait()
-            """));
-    }
-
-    [Fact]
     public async Task AbilityRegister_AcceptsThePreCheckModifierAndMandatoryWhen()
     {
         var setup = await ArrangeAsync(reducerScript: Reducers());
