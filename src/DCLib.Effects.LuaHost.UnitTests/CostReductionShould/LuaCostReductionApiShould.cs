@@ -87,6 +87,21 @@ public class LuaCostReductionApiShould
     }
 
     [Fact]
+    public async Task CharacterIsTamer_FollowsTheEnginesTamerCheck()
+    {
+        var setup = await ArrangeAsync();
+
+        Run(setup, """
+            local tamer = Game.GetMatchingCharacters(function(c) return c:IsName(10) end, 0, LOCATION_BATTLE_AREA, 0)[1]
+            local digimon = Game.GetMatchingCharacters(function(c) return c:IsName(11) end, 0, LOCATION_BATTLE_AREA, 0)[1]
+            TAMER = tamer:IsTamer()
+            DIGIMON = digimon:IsTamer()
+            """);
+
+        Assert.True(GlobalIsTrue(setup, "TAMER == true and DIGIMON == false"));
+    }
+
+    [Fact]
     public async Task CharacterAddDigivolutionCard_PutsTheCardUnderTheCharacter()
     {
         var setup = await ArrangeAsync();

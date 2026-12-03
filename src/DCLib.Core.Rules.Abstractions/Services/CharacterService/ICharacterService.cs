@@ -32,6 +32,13 @@ public partial interface ICharacterService
     public bool IsSuspended(GameCharacterId characterId);
 
     /// <summary>
+    /// Gets whether a character is a Tamer, as the rules see it (the card on top of its stack is a Tamer).
+    /// </summary>
+    /// <param name="characterId">The character to check.</param>
+    /// <returns>If the character is a Tamer.</returns>
+    public bool IsTamer(GameCharacterId characterId);
+
+    /// <summary>
     /// Gets the top card of a character.
     /// </summary>
     /// <param name="characterId">The character to get the top card of.</param>

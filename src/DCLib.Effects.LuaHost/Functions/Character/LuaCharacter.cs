@@ -29,6 +29,7 @@ internal static class LuaCharacter
             .CreateFunction<GetDigivolutionCardsFunction, GetDigivolutionCardsFunction.Request>("GetDigivolutionCards")
             .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP")
             .CreateFunction<IsSuspendedFunction, IsSuspendedFunction.Request>("IsSuspended")
+            .CreateFunction<IsTamerFunction, IsTamerFunction.Request>("IsTamer")
             .CreateFunction<DigivolveFunction, DigivolveFunction.Request>("Digivolve")
             .CreateAsyncFunction<MergeFunction, MergeFunction.Request>("Merge")
             .CreateFunction<RegisterFlagFunction, RegisterFlagRequest>("RegisterFlag")
@@ -200,6 +201,25 @@ internal static class LuaCharacter
         public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
 
         public LuaValue Handle(Request request) => characterService.IsSuspended(request.CharacterId);
+    }
+
+    /// <summary><c>character:IsTamer()</c>: whether the character is a Tamer, as <see cref="ICharacterService.IsTamer"/> says.</summary>
+    public sealed class IsTamerFunction : ILuaFunction<IsTamerFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ICharacterService characterService;
+
+        public record Request([LuaFuncArgument(0)] GameCharacterId CharacterId);
+
+        public IsTamerFunction(ILuaFuncArgumentsReader argumentsReader, ICharacterService characterService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.characterService = characterService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => characterService.IsTamer(request.CharacterId);
     }
 
     public sealed class GetDpFunction : ILuaFunction<GetDpFunction.Request>

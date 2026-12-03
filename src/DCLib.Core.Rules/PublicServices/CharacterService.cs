@@ -67,6 +67,8 @@ internal sealed class CharacterService : ICharacterService
 
     public bool IsSuspended(GameCharacterId characterId) => queryCharacterService.GetCharacter(characterId).Suspended is Position.Suspended;
 
+    public bool IsTamer(GameCharacterId characterId) => queryCharacterService.IsTamer(queryCharacterService.GetCharacter(characterId));
+
     public Colour GetColour(GameCharacterId characterId)
     {
         var character = queryCharacterService.GetCharacter(characterId);

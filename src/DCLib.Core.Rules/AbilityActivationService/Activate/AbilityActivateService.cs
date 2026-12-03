@@ -42,8 +42,9 @@ internal sealed class AbilityActivateService : IAbilityActivateService
             return false;
         }
 
+        // Pass the event's properties so the ability's mandatory-when script is given the cards and characters the event targets, because without them it has nothing to look at.
         // If the ability is not mandatory, we ask the player if they want to activate it. If they decline, it does not consume once per turn.
-        var isMandatory = queryAbilityService.IsMandatory(ability);
+        var isMandatory = queryAbilityService.IsMandatory(ability, properties);
         if (!isMandatory)
         {
             var accept = await gameMessageService.ChooseYesNo(handlerPlayer, ActivateAbilityString);

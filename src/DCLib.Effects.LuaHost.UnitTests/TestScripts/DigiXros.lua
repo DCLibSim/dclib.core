@@ -75,10 +75,11 @@ DigiXros.Register = function(params)
         condition = function(self) return #matched(self) > 0 end,
         value = value,
         mandatory_when = function(self, player) return DigiXros.IsNeeded(self, player, self:GetHandler(), value(self)) end,
-        operation = function(self, player)
+        -- The cards go under the character being played (tgch[1]), not the card in hand, because only a character can have cards placed under it.
+        operation = function(self, player, tgcd, tgch)
             local cards = matched(self)
             if #cards == 0 then return end
-            Util.AddDigivolutionCards(self:GetHandler(), CardGroup.New(table.unpack(cards)))
+            Util.AddDigivolutionCards(tgch[1], CardGroup.New(table.unpack(cards)))
             Game.ReducePaidCost(TRIGGER_PLAYING_RULE, #cards * per_card)
         end
     })
