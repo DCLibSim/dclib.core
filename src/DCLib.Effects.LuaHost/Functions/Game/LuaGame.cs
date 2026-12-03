@@ -65,7 +65,6 @@ internal static class LuaGame
         builder.CreateTable("Game")
             .CreateFunction<GetMatchingCharactersFunction, GetMatchingCharactersFunction.Request>("GetMatchingCharacters")
             .CreateFunction<GetMatchingCardsFunction, GetMatchingCardsFunction.Request>("GetMatchingCards")
-            .CreateFunction<GetAbilitiesForHandlerFunction, GetAbilitiesForHandlerFunction.Request>("GetAbilitiesForHandler")
             .CreateFunction<GetAbilitiesForHandlerWithKeywordFunction, GetAbilitiesForHandlerWithKeywordFunction.Request>("GetAbilitiesForHandlerWithKeyword")
             .CreateFunction<GetAbilitiesForHandlerWithKeywordActionFunction, GetAbilitiesForHandlerWithKeywordActionFunction.Request>("GetAbilitiesForHandlerWithKeywordAction")
             .CreateFunction<GetAbilitiesForHandlerWithTimingFunction, GetAbilitiesForHandlerWithTimingFunction.Request>("GetAbilitiesForHandlerWithTiming")
@@ -852,35 +851,6 @@ internal static class LuaGame
                 cancellationToken);
             return groupConverter.ConvertToScript(selected);
         }
-    }
-
-    /// <summary>
-    /// <c>Game.GetAbilitiesForHandler(handler)</c>: every ability of the handler (a character, or a card), including abilities from its other cards,
-    /// as a plain Lua array of abilities. Not filtered by location. A script asks its own questions of the list, for example through
-    /// <c>ability:GetProperties()</c> and <c>ability:GetTrigger()</c>.
-    /// </summary>
-    public sealed class GetAbilitiesForHandlerFunction : ILuaFunction<GetAbilitiesForHandlerFunction.Request>
-    {
-        private readonly ILuaFuncArgumentsReader argumentsReader;
-        private readonly ILuaConverter<IReadOnlyList<AbilityId>> groupConverter;
-        private readonly IAbilityService abilityService;
-
-        public record Request([LuaFuncArgument(0)] AbilityHandler Handler);
-
-        public GetAbilitiesForHandlerFunction(
-            ILuaFuncArgumentsReader argumentsReader,
-            ILuaConverter<IReadOnlyList<AbilityId>> groupConverter,
-            IAbilityService abilityService)
-        {
-            this.argumentsReader = argumentsReader;
-            this.groupConverter = groupConverter;
-            this.abilityService = abilityService;
-        }
-
-        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
-
-        public LuaValue Handle(Request request) =>
-            groupConverter.ConvertToScript(abilityService.GetAbilitiesForHandler(request.Handler));
     }
 
     /// <summary>

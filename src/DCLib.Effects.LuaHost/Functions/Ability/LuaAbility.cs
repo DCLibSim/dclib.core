@@ -20,8 +20,6 @@ internal static partial class LuaAbility
         builder.CreateTable("Ability")
             .CreateFunction<RegisterAbilityFunction, RegisterAbilityFunction.Request>("Register")
             .CreateFunction<GetHandlerFunction, GetHandlerFunction.Request>("GetHandler")
-            .CreateFunction<GetPropertiesFunction, GetPropertiesFunction.Request>("GetProperties")
-            .CreateFunction<GetTriggerFunction, GetTriggerFunction.Request>("GetTrigger")
             .CreateFunction<IsKeywordFunction, IsKeywordFunction.Request>("IsKeyword")
             .CreateFunction<HasKeywordActionFunction, HasKeywordActionFunction.Request>("HasKeywordAction")
             .CreateFunction<HasTimingFunction, HasTimingFunction.Request>("HasTiming");
@@ -82,8 +80,7 @@ internal static partial class LuaAbility
             [LuaTableField("keyword", typeof(ILuaConverter<int>), Required = false)] AbilityKeyword? Keyword,
             [LuaTableField("keyword_action", typeof(ILuaConverter<int>), Required = false)] EffectKeyword? KeywordAction,
             [LuaTableField("timing", typeof(ILuaConverter<int>), Required = false)] Timing? Timing,
-            [LuaTableField("reason_modifier", typeof(ILuaConverter<int>), Required = false)] Reason? ReasonModifier,
-            [LuaTableField("properties", typeof(ILuaConverter<int>), Required = false)] AbilityProperty? Properties);
+            [LuaTableField("reason_modifier", typeof(ILuaConverter<int>), Required = false)] Reason? ReasonModifier);
         
         public record Request(RegisterAbilityTable Table);
 
@@ -188,55 +185,9 @@ internal static partial class LuaAbility
                 abilityService.SetReasonModifier(abilityId, reasonModifier);
             }
 
-            if (request.Table.Properties is { } properties)
-            {
-                abilityService.SetProperties(abilityId, properties);
-            }
-
             abilityService.RegisterAbility(abilityId, request.Table.Handler ?? request.Table.Source);
             return abilityIdLuaConverter.ConvertToScript(abilityId);
         }
-    }
-
-    /// <summary>
-    /// <c>ability:GetProperties()</c>: the ability's properties (<c>ABILITY_PROPERTY_*</c>, combined), which mark what kind of ability it is,
-    /// for example <c>ABILITY_PROPERTY_SPECIAL_RULE</c> for a special rule of the card. Set with the <c>properties</c> field of <c>Ability.Register</c>.
-    /// </summary>
-    public sealed class GetPropertiesFunction : ILuaFunction<GetPropertiesFunction.Request>
-    {
-        private readonly ILuaFuncArgumentsReader argumentsReader;
-        private readonly IAbilityService abilityService;
-
-        public record Request([LuaFuncArgument(0)] AbilityId AbilityId);
-
-        public GetPropertiesFunction(ILuaFuncArgumentsReader argumentsReader, IAbilityService abilityService)
-        {
-            this.argumentsReader = argumentsReader;
-            this.abilityService = abilityService;
-        }
-
-        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
-
-        public LuaValue Handle(Request request) => LuaValue.FromNumber((int) abilityService.GetProperties(request.AbilityId));
-    }
-
-    /// <summary><c>ability:GetTrigger()</c>: the trigger event the ability is set to (<c>TRIGGER_*</c>).</summary>
-    public sealed class GetTriggerFunction : ILuaFunction<GetTriggerFunction.Request>
-    {
-        private readonly ILuaFuncArgumentsReader argumentsReader;
-        private readonly IAbilityService abilityService;
-
-        public record Request([LuaFuncArgument(0)] AbilityId AbilityId);
-
-        public GetTriggerFunction(ILuaFuncArgumentsReader argumentsReader, IAbilityService abilityService)
-        {
-            this.argumentsReader = argumentsReader;
-            this.abilityService = abilityService;
-        }
-
-        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
-
-        public LuaValue Handle(Request request) => LuaValue.FromNumber((int) abilityService.GetEvent(request.AbilityId));
     }
 
     /// <summary>

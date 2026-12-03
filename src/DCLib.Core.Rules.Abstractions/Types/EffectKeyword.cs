@@ -22,5 +22,6 @@ public enum EffectKeyword : uint
     Save = 1 << 5,
     BlastDigivolve = 1 << 6,
     MindLink = 1 << 7,
-    BlastDNADigivolve = 1 << 8
+    BlastDNADigivolve = 1 << 8,
+    DigiXros = 1 << 9,
 }

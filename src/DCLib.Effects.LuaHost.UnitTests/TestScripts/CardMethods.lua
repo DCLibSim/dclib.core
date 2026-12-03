@@ -3,13 +3,8 @@
 -- Loaded by Initialise.lua, so every card script can call them.
 -- (Card:IsTrait is not here: the interpreter registers it itself, on top of the public service's GetTraits.)
 
--- Whether the card has a DigiXros (a special rule of the card that plays it at the play interrupt, as DigiXros.Register sets up).
--- The engine only lists the card's abilities and what kind each is; deciding what counts as DigiXros is up to this script.
+-- Whether the card has a DigiXros. DigiXros is not an effect, but it is treated as an effect keyword (KEYWORD_ACTION_DIGIXROS),
+-- which DigiXros.Register sets on the ability it registers, so this only asks which of the card's abilities perform it.
 function Card.HasDigiXros(card)
-    for _, ability in ipairs(Game.GetAbilitiesForHandler(card)) do
-        if (ability:GetProperties() & ABILITY_PROPERTY_SPECIAL_RULE) ~= 0 and ability:GetTrigger() == TRIGGER_PLAYING_RULE then
-            return true
-        end
-    end
-    return false
+    return #Game.GetAbilitiesForHandlerWithKeywordAction(card, KEYWORD_ACTION_DIGIXROS) > 0
 end

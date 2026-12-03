@@ -38,10 +38,6 @@ ABILITY_MODIFIER_RULE       = 0x40
 ABILITY_MODIFIER_GRANTED    = 0x80
 ABILITY_MODIFIER_PRECHECK   = 0x100
 
-ABILITY_PROPERTY_EFFECT       = 0x1
-ABILITY_PROPERTY_ABILITY      = 0x2
-ABILITY_PROPERTY_RULE         = 0x4
-ABILITY_PROPERTY_SPECIAL_RULE = 0x8
 
 EFFECT_UPDATE_DP = 13
 
@@ -149,6 +145,7 @@ KEYWORD_ACTION_SAVE               = 1 << 5
 KEYWORD_ACTION_BLAST_DIGIVOLVE    = 1 << 6
 KEYWORD_ACTION_MIND_LINK          = 1 << 7
 KEYWORD_ACTION_BLAST_DNA_DIGIVOLVE = 1 << 8
+KEYWORD_ACTION_DIGIXROS           = 1 << 9 -- DigiXros is not an effect, but it is treated as an effect keyword.
 
 
 -- Timings are categorical only (the engine uses them for no rules), and an ability has exactly one. The built-ins above and below are the

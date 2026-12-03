@@ -14,7 +14,7 @@ using Xunit;
 /// Interpreter tests (developer, 2026-12-01): these check that the functions and abilities scripts need for cost-reducing effects such as
 /// Yuu Amano, Kiriha Aonuma and DigiXros are available in Lua and do what they say. They are not tests of any card's rules, which belong to the scripts.
 /// Each function is called directly from a script. Uses only the Lua API and the public puzzle set-up.
-/// Only the C# primitives are covered: Game.GetMemory, Game.Suspend, Card:IsTrait (built on the public service's GetTraits; any of the traits matches), Card:GetLevel, Card:GetPlayCost, Character:IsSuspended, Game.GetAbilitiesForHandler, Ability:GetProperties/GetTrigger, Card:HasDigiXros (written in Lua),
+/// Only the C# primitives are covered: Game.GetMemory, Game.Suspend, Card:IsTrait (built on the public service's GetTraits; any of the traits matches), Card:GetLevel, Card:GetPlayCost, Character:IsSuspended, Card:HasDigiXros (written in Lua over the DigiXros effect keyword),
 /// and the constants ABILITY_MODIFIER_PRECHECK, LOCATION_PLAYING and TRIGGER_PLAYING_RULE.
 /// Helpers such as "can the player pay this cost" or "the cards under Tamers" are Lua utility functions (Utility.lua), built on these primitives, and are not C# functions.
 /// (Game.ReducePaidCost, the PRECHECK modifier and mandatory_when working together are covered by LuaCostReductionShould.)
@@ -142,27 +142,21 @@ public class LuaCostReductionApiShould
     }
 
     [Fact]
-    public async Task AbilityLookups_ReportPropertiesAndTrigger_AndHasDigiXrosIsWrittenInLuaOnTopOfThem()
+    public async Task HasDigiXros_IsTrueForACardWhoseAbilityPerformsTheDigiXrosKeyword()
     {
-        var setup = await ArrangeAsync(reducerScript: SpecialRuleScript());
+        var setup = await ArrangeAsync(reducerScript: DigiXrosKeywordScript());
 
         Run(setup, """
-            local abilities = Game.GetAbilitiesForHandler(HOLDER)
-            COUNT = #abilities
-            PROPERTIES = abilities[1]:GetProperties()
-            TRIGGER = abilities[1]:GetTrigger()
             HOLDER_HAS_DIGIXROS = HOLDER:HasDigiXros()
             local played = Game.GetMatchingCards(function(c) return c:IsName(12) end, 0, LOCATION_HAND, 0)[1]
             PLAYED_HAS_DIGIXROS = played:HasDigiXros()
             """);
 
-        Assert.True(GlobalIsTrue(
-            setup,
-            "COUNT == 2 and PROPERTIES == ABILITY_PROPERTY_SPECIAL_RULE and TRIGGER == TRIGGER_PLAYING_RULE and HOLDER_HAS_DIGIXROS == true and PLAYED_HAS_DIGIXROS == false"));
+        Assert.True(GlobalIsTrue(setup, "HOLDER_HAS_DIGIXROS == true and PLAYED_HAS_DIGIXROS == false"));
     }
 
     [Fact]
-    public async Task HasDigiXros_IsFalseWhenNoAbilityIsASpecialRuleAtThePlayInterrupt()
+    public async Task HasDigiXros_IsFalseWhenNoAbilityPerformsTheDigiXrosKeyword()
     {
         var setup = await ArrangeAsync(reducerScript: Reducers());
 
@@ -201,8 +195,8 @@ public class LuaCostReductionApiShould
         end
         """;
 
-    // One special rule at the play interrupt (what DigiXros.Register sets up), and one ordinary ability that is not a special rule.
-    private static string SpecialRuleScript() => """
+    // One ability that performs the DigiXros keyword (what DigiXros.Register sets up), and one ordinary ability that does not.
+    private static string DigiXrosKeywordScript() => """
         local s, id = GetId()
         function s.initial_function(card)
             HOLDER = card
@@ -213,7 +207,7 @@ public class LuaCostReductionApiShould
                 modifier = ABILITY_MODIFIER_CHARACTER | ABILITY_MODIFIER_FIELD | ABILITY_MODIFIER_PRECHECK,
                 location = LOCATION_BATTLE_AREA,
                 trigger = TRIGGER_PLAYING_RULE,
-                properties = ABILITY_PROPERTY_SPECIAL_RULE,
+                keyword_action = KEYWORD_ACTION_DIGIXROS,
                 value = function() return 1 end,
                 operation = function() end
             })

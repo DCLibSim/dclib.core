@@ -81,19 +81,10 @@ internal sealed class AbilityService : IAbilityService
             .Select(ability => ability.AbilityIdentifier)
             .ToList();
 
-    public IReadOnlyList<AbilityId> GetAbilitiesForHandler(AbilityHandler handler) =>
-        queryAbilityService.GetAbilitiesRegisteredToHandler(handler)
-            .Select(ability => ability.AbilityIdentifier)
-            .ToList();
-
     public AbilityTypeModifier GetAbilityTypeModifier(AbilityId abilityId) => abilityRepository.GetAbilityTypeModifier(abilityId);
     
-    public TriggerEvent GetEvent(AbilityId abilityId) => abilityRepository.GetEvent(abilityId);
-
     public AbilityHandler? GetHandler(AbilityId abilityId) =>
         queryAbilityService.GetHandler(queryAbilityService.GetRegisteredAbilityById(abilityId));
-
-    public AbilityProperty GetProperties(AbilityId abilityId) => abilityRepository.GetProperties(abilityId);
 
     public TargetFunc? GetTarget(AbilityId abilityId) => abilityRepository.GetTarget(abilityId);
 
@@ -125,8 +116,6 @@ internal sealed class AbilityService : IAbilityService
                 await func(a, b, c, d, e, f, g);
                 return 1;
             });
-
-    public void SetProperties(AbilityId abilityId, AbilityProperty properties) => abilityRepository.SetProperties(abilityId, properties);
 
     public void SetReasonModifier(AbilityId abilityId, Reason reasonModifier) => abilityRepository.SetReasonModifier(abilityId, reasonModifier);
     
