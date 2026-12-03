@@ -20,6 +20,7 @@ internal static partial class LuaAbility
         builder.CreateTable("Ability")
             .CreateFunction<RegisterAbilityFunction, RegisterAbilityFunction.Request>("Register")
             .CreateFunction<GetHandlerFunction, GetHandlerFunction.Request>("GetHandler")
+            .CreateFunction<GetHandlerPlayerFunction, GetHandlerPlayerFunction.Request>("GetHandlerPlayer")
             .CreateFunction<IsKeywordFunction, IsKeywordFunction.Request>("IsKeyword")
             .CreateFunction<HasKeywordActionFunction, HasKeywordActionFunction.Request>("HasKeywordAction")
             .CreateFunction<HasTimingFunction, HasTimingFunction.Request>("HasTiming");
@@ -53,6 +54,27 @@ internal static partial class LuaAbility
             abilityService.GetHandler(request.AbilityId) is { } handler
                 ? handlerLuaConverter.ConvertToScript(handler)
                 : LuaValue.Nil;
+    }
+
+    /// <summary>
+    /// <c>ability:GetHandlerPlayer()</c>: the player number of the player the ability is handled by, as <see cref="IAbilityService.GetHandlerPlayer"/> reports it.
+    /// </summary>
+    public sealed class GetHandlerPlayerFunction : ILuaFunction<GetHandlerPlayerFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly IAbilityService abilityService;
+
+        public record Request([LuaFuncArgument(0)] AbilityId AbilityId);
+
+        public GetHandlerPlayerFunction(ILuaFuncArgumentsReader argumentsReader, IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => LuaValue.FromNumber((int) abilityService.GetHandlerPlayer(request.AbilityId));
     }
 
     public sealed class RegisterAbilityFunction : ILuaFunction<RegisterAbilityFunction.Request>

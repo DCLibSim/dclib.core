@@ -25,6 +25,7 @@ internal static class LuaCharacter
             .CreateFunction<IsLevelFunction, IsLevelFunction.Request>("IsLevel")
             .CreateFunction<IsNameFunction, IsNameFunction.Request>("IsName")
             .CreateFunction<GetTopCardFunction, GetTopCardFunction.Request>("GetTopCard")
+            .CreateFunction<AddDigivolutionCardFunction, AddDigivolutionCardFunction.Request>("AddDigivolutionCard")
             .CreateFunction<GetDigivolutionCardsFunction, GetDigivolutionCardsFunction.Request>("GetDigivolutionCards")
             .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP")
             .CreateFunction<IsSuspendedFunction, IsSuspendedFunction.Request>("IsSuspended")
@@ -297,6 +298,29 @@ internal static class LuaCharacter
             request.MaterialCharacter is { } character
                 ? await characterService.MergeCharacters(request.CharacterId, character, cancellationToken)
                 : characterService.AddAsBottomCard(request.CharacterId, request.MaterialCard!.Value);
+    }
+
+    /// <summary>
+    /// <c>character:AddDigivolutionCard(card)</c>: places the card under the character, below all of its other cards, as
+    /// <see cref="ICharacterService.AddAsBottomCard"/> does. It is only the move: no cost is paid and no event is raised.
+    /// Returns true if the card was added, and false if the move was not allowed (for example, either card is a token).
+    /// </summary>
+    public sealed class AddDigivolutionCardFunction : ILuaFunction<AddDigivolutionCardFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader requestReader;
+        private readonly ICharacterService characterService;
+
+        public sealed record Request([LuaFuncArgument(0)] GameCharacterId CharacterId, [LuaFuncArgument(1)] GameCardId CardId);
+
+        public AddDigivolutionCardFunction(ILuaFuncArgumentsReader requestReader, ICharacterService characterService)
+        {
+            this.requestReader = requestReader;
+            this.characterService = characterService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => requestReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => characterService.AddAsBottomCard(request.CharacterId, request.CardId);
     }
 
     /// <summary>

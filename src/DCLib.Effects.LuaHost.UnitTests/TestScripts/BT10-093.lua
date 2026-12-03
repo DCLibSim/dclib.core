@@ -6,7 +6,7 @@
 -- PROPOSED API (does not exist yet, edit when the real names are decided):
 --   ABILITY_MODIFIER_PRECHECK, Ability.Register field mandatory_when, Game.ReducePaidCost(trigger, amount),
 --   Util.GetTamerDigivolutionCards(player) -> CardGroup, Util.AddDigivolutionCards(card, group),
---   Util.CanPayCost(player, cost), Game.GetPreCheckReduction(trigger, card, excludeAbility).
+--   Game.CanPayCost(player, cost), Game.GetPreCheckReduction(trigger, card, excludeAbility).
 if not DigiXros then Game.LoadScript("DigiXros.lua") end
 
 local NAME_BAGRAMON = 7906

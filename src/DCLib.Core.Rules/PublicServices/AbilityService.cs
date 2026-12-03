@@ -86,6 +86,9 @@ internal sealed class AbilityService : IAbilityService
     public AbilityHandler? GetHandler(AbilityId abilityId) =>
         queryAbilityService.GetHandler(queryAbilityService.GetRegisteredAbilityById(abilityId));
 
+    public Player GetHandlerPlayer(AbilityId abilityId) =>
+        queryAbilityService.GetHandlerPlayer(queryAbilityService.GetRegisteredAbilityById(abilityId));
+
     public TargetFunc? GetTarget(AbilityId abilityId) => abilityRepository.GetTarget(abilityId);
 
     public void RegisterAbility(AbilityId abilityId, AbilityHandler handler) => abilityRepository.RegisterAbility(abilityId, handler);

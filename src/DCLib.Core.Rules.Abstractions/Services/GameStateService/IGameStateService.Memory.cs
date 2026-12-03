@@ -5,6 +5,14 @@ using Abstractions.Types;
 public partial interface IGameStateService
 {
     /// <summary>
+    /// Gets whether the player can pay a memory cost, as the rules see it: paying must not take the player's memory below the lowest it may go.
+    /// </summary>
+    /// <param name="player">The player who would pay the cost.</param>
+    /// <param name="memoryCost">The memory cost to pay. It may be zero or negative.</param>
+    /// <returns>True if the player can pay the cost.</returns>
+    public bool CanPayCost(Player player, int memoryCost);
+
+    /// <summary>
     /// Gets the player's memory. This is used for testing purposes only.
     /// </summary>
     /// <param name="player">The player we are getting the memory from's POV.</param>

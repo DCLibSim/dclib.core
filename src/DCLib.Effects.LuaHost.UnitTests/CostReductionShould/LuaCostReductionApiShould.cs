@@ -14,9 +14,9 @@ using Xunit;
 /// Interpreter tests (developer, 2026-12-01): these check that the functions and abilities scripts need for cost-reducing effects such as
 /// Yuu Amano, Kiriha Aonuma and DigiXros are available in Lua and do what they say. They are not tests of any card's rules, which belong to the scripts.
 /// Each function is called directly from a script. Uses only the Lua API and the public puzzle set-up.
-/// Only the C# primitives are covered: Game.GetMemory, Game.Suspend, Card:IsTrait (built on the public service's GetTraits; any of the traits matches), Card:GetLevel, Card:GetPlayCost, Character:IsSuspended, Card:HasDigiXros (written in Lua over the DigiXros effect keyword),
+/// Only the C# primitives are covered: Game.CanPayCost, Game.GetMemory, Game.Suspend, Ability:GetHandlerPlayer, Card:IsTrait (built on the public service's GetTraits; any of the traits matches), Card:GetLevel, Card:GetPlayCost, Character:IsSuspended, Card:HasDigiXros (written in Lua over the DigiXros effect keyword),
 /// and the constants ABILITY_MODIFIER_PRECHECK, LOCATION_PLAYING and TRIGGER_PLAYING_RULE.
-/// Helpers such as "can the player pay this cost" or "the cards under Tamers" are Lua utility functions (Utility.lua), built on these primitives, and are not C# functions.
+/// Helpers such as "the cards under Tamers" are Lua utility functions (Utility.lua), built on these primitives, and are not C# functions.
 /// (Game.ReducePaidCost, the PRECHECK modifier and mandatory_when working together are covered by LuaCostReductionShould.)
 /// </summary>
 public class LuaCostReductionApiShould
@@ -60,7 +60,7 @@ public class LuaCostReductionApiShould
     [InlineData(-4)]
     public async Task GetMemory_ReturnsThePlayersMemory(int memory)
     {
-        // The primitive a Lua utility (such as Util.CanPayCost) builds its own affordability check on.
+        // The primitive for scripts that need the memory itself; whether a cost can be paid is Game.CanPayCost.
         var setup = await ArrangeAsync();
         var gameStateService = setup.ServiceProvider.GetRequiredService<IGameStateService>();
         gameStateService.SetMemory(Player0, memory);
@@ -84,6 +84,53 @@ public class LuaCostReductionApiShould
             """);
 
         Assert.True(GlobalIsTrue(setup, "TAMER_COUNT == 2 and DIGIMON_COUNT == 1"));
+    }
+
+    [Fact]
+    public async Task CharacterAddDigivolutionCard_PutsTheCardUnderTheCharacter()
+    {
+        var setup = await ArrangeAsync();
+
+        Run(setup, """
+            local tamer = Game.GetMatchingCharacters(function(c) return c:IsName(10) end, 0, LOCATION_BATTLE_AREA, 0)[1]
+            local played = Game.GetMatchingCards(function(c) return c:IsName(12) end, 0, LOCATION_HAND, 0)[1]
+            BEFORE = tamer:GetDigivolutionCards():GetCount()
+            ADDED = tamer:AddDigivolutionCard(played)
+            AFTER = tamer:GetDigivolutionCards():GetCount()
+            """);
+
+        Assert.True(GlobalIsTrue(setup, "BEFORE == 2 and ADDED == true and AFTER == 3"));
+    }
+
+    [Theory]
+    [InlineData(0, 10, true)]
+    [InlineData(0, 11, false)]
+    [InlineData(5, 15, true)]
+    [InlineData(-4, 7, false)]
+    public async Task CanPayCost_FollowsTheEnginesMemoryRule(int memory, int cost, bool expected)
+    {
+        // The engine's own rule, asked through the interpreter: paying must not take memory below -10.
+        var setup = await ArrangeAsync();
+        setup.ServiceProvider.GetRequiredService<IGameStateService>().SetMemory(Player0, memory);
+
+        Run(setup, $"CAN = Game.CanPayCost(0, {cost})");
+
+        Assert.True(GlobalIsTrue(setup, $"CAN == {expected.ToString().ToLowerInvariant()}"));
+    }
+
+    [Fact]
+    public async Task UtilAddDigivolutionCards_PutsEveryCardOfTheGroupUnderTheCharacter()
+    {
+        var setup = await ArrangeAsync();
+
+        Run(setup, """
+            local tamer = Game.GetMatchingCharacters(function(c) return c:IsName(10) end, 0, LOCATION_BATTLE_AREA, 0)[1]
+            local played = Game.GetMatchingCards(function(c) return c:IsName(12) end, 0, LOCATION_HAND, 0)
+            Util.AddDigivolutionCards(tamer, played)
+            AFTER = tamer:GetDigivolutionCards():GetCount()
+            """);
+
+        Assert.True(GlobalIsTrue(setup, "AFTER == 3"));
     }
 
     [Fact]
@@ -142,6 +189,19 @@ public class LuaCostReductionApiShould
             """);
 
         Assert.True(GlobalIsTrue(setup, "HOLDER_HAS_DIGIXROS == true and PLAYED_HAS_DIGIXROS == false"));
+    }
+
+    [Fact]
+    public async Task AbilityGetHandlerPlayer_ReturnsThePlayerThatControlsTheHandler()
+    {
+        var setup = await ArrangeAsync(reducerScript: DigiXrosKeywordScript());
+
+        Run(setup, """
+            local ability = Game.GetAbilitiesForHandlerWithKeywordAction(HOLDER, KEYWORD_ACTION_DIGIXROS)[1]
+            HANDLER_PLAYER = ability:GetHandlerPlayer()
+            """);
+
+        Assert.True(GlobalIsTrue(setup, "HANDLER_PLAYER == 0"));
     }
 
     [Fact]

@@ -18,3 +18,24 @@ Util.InTextContains = function(number, name)
     end
     return false
 end
+
+-- Whether the character is a Tamer. Stand-in until the card type is exposed to Lua: a Tamer's top card has no level.
+Util.IsTamer = function(character)
+    return character:GetTopCard():GetLevel() == 0
+end
+
+-- A CardGroup of every card under the player's Tamers.
+Util.GetTamerDigivolutionCards = function(player)
+    local cards = CardGroup.New()
+    for _, tamer in ipairs(Game.GetMatchingCharacters(Util.IsTamer, player, LOCATION_BATTLE_AREA, 0)) do
+        cards:Merge(tamer:GetDigivolutionCards())
+    end
+    return cards
+end
+
+-- Places each card of the group under the character, below all of its other cards.
+Util.AddDigivolutionCards = function(character, cards)
+    for _, card in ipairs(cards:ToTable()) do
+        character:AddDigivolutionCard(card)
+    end
+end

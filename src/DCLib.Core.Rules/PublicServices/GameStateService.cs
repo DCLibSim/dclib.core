@@ -201,6 +201,8 @@ internal sealed class GameStateService : IGameStateService
         return selectedCards.AsReadOnly();
     }
 
+    public bool CanPayCost(Player player, int memoryCost) => gameStateRepository.CanPayCost(player, memoryCost);
+
     public IReadOnlyList<GameCharacterId> GetMatchingCharacters(
         Player player,
         Func<GameCharacterId, bool> filterFunc,

@@ -32,6 +32,13 @@ public partial interface IAbilityService
     public AbilityHandler? GetHandler(AbilityId abilityId);
 
     /// <summary>
+    /// Gets the player an ability is handled by: the player that controls the handler, as the rules see it for the ability's type modifier.
+    /// </summary>
+    /// <param name="abilityId">The ability to retrieve the handler's player for.</param>
+    /// <returns>The player that handles the ability.</returns>
+    public Player GetHandlerPlayer(AbilityId abilityId);
+
+    /// <summary>
     /// Gets the target function of an ability.
     /// </summary>
     /// <param name="abilityId">The ability to retrieve the target function for.</param>

@@ -2,24 +2,25 @@
 -- (such as Kiriha Aonuma). A script that needs it loads it with `if not DigiXros then Game.LoadScript("DigiXros.lua") end`.
 -- It owns the flags and details for DigiXros, and the shared pieces of a mandatory_when check, so card scripts stay short.
 --
--- PROPOSED API (C# primitives do not exist yet; Util.GetTamerDigivolutionCards, Util.AddDigivolutionCards and Util.CanPayCost are Lua utilities to write in Utility.lua): ABILITY_MODIFIER_PRECHECK, LOCATION_PLAYING, the Ability.Register field mandatory_when, Game.ReducePaidCost,
---   Util.GetTamerDigivolutionCards, Util.AddDigivolutionCards, Util.CanPayCost, Game.GetPreCheckReduction, Game.IsExistingMatchingCharacter,
+-- PROPOSED API (C# primitives do not exist yet; Util.GetTamerDigivolutionCards, and Util.AddDigivolutionCards are Lua utilities to write in Utility.lua): ABILITY_MODIFIER_PRECHECK, LOCATION_PLAYING, the Ability.Register field mandatory_when, Game.ReducePaidCost,
+--   Util.GetTamerDigivolutionCards, Util.AddDigivolutionCards, Game.CanPayCost, Game.GetPreCheckReduction, Game.IsExistingMatchingCharacter,
 --   Card:GetPlayCost, Card:GetFlag/RegisterFlag, Character:IsSuspended.
 -- The engine's quick check (a cost that is already payable makes the ability optional) runs before mandatory_when is ever called.
 DigiXros = DigiXros or {}
 
--- The flag on the card being played that says cards under the Tamers may be used. Set by the effect that allows it (Kiriha Aonuma).
-DigiXros.FLAG_TAMER_CARDS = "digixros_tamer_cards"
+-- The flag group on the card being played that says cards under the Tamers may be used. Set by the effect that allows it (Kiriha Aonuma).
+-- A flag group is a whole number, so this is a number, not a name.
+DigiXros.FLAG_TAMER_CARDS = 1001
 
 -- Allows the card being played to use cards from under the player's Tamers for its DigiXros.
 DigiXros.AllowTamerCards = function(played)
-    played:RegisterFlag(DigiXros.FLAG_TAMER_CARDS, 1)
+    played:RegisterFlag(DigiXros.FLAG_TAMER_CARDS, RESET_END_OF_TURN)
 end
 
 -- Whether the card being played may use cards under Tamers, because an effect has allowed it, or a ready Kiriha-like Tamer could.
 -- ready_filter(character) decides which Tamers on the field could allow it; the default is none.
 DigiXros.CanUseTamerCards = function(played, player, ready_filter)
-    if played:GetFlag(DigiXros.FLAG_TAMER_CARDS) == 1 then
+    if played:GetFlag(DigiXros.FLAG_TAMER_CARDS) > 0 then
         return true
     end
     return ready_filter ~= nil and Game.IsExistingMatchingCharacter(ready_filter, player, LOCATION_BATTLE_AREA, 1)
@@ -79,5 +80,5 @@ DigiXros.IsNeeded = function(self, player, played, ownValue)
         return false
     end
     local others = Game.GetPreCheckReduction(TRIGGER_PLAYED, played, self) + Game.GetPreCheckReduction(TRIGGER_PLAYING_RULE, played, self)
-    return not Util.CanPayCost(player, played:GetPlayCost() - others)
+    return not Game.CanPayCost(player, played:GetPlayCost() - others)
 end

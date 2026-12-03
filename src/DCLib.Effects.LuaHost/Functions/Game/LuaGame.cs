@@ -70,6 +70,7 @@ internal static class LuaGame
             .CreateFunction<GetAbilitiesForHandlerWithTimingFunction, GetAbilitiesForHandlerWithTimingFunction.Request>("GetAbilitiesForHandlerWithTiming")
             .CreateFunction<IsExistingMatchingCharacterFunction, IsExistingMatchingCharacterFunction.Request>("IsExistingMatchingCharacter")
             .CreateFunction<PreventDeletionFunction, PreventDeletionFunction.Request>("PreventDeletion")
+            .CreateFunction<CanPayCostFunction, CanPayCostFunction.Request>("CanPayCost")
             .CreateFunction<GetMemoryFunction, GetMemoryFunction.Request>("GetMemory")
             .CreateFunction<SuspendFunction, SuspendFunction.Request>("Suspend")
             .CreateFunction<RevealCardsFunction, RevealCardsFunction.Request>("RevealCards")
@@ -277,6 +278,28 @@ internal static class LuaGame
         public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
 
         public LuaValue Handle(Request request) => gameStateService.PreventDeletion(request.Character);
+    }
+
+    /// <summary>
+    /// <c>Game.CanPayCost(player, cost)</c>: whether the player can pay the memory cost, as the engine's own rule says
+    /// (<see cref="IGameStateService.CanPayCost"/>). Scripts use it instead of working the memory limit out themselves.
+    /// </summary>
+    public sealed class CanPayCostFunction : ILuaFunction<CanPayCostFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly IGameStateService gameStateService;
+
+        public record Request([LuaFuncArgument(0)] int Player, [LuaFuncArgument(1)] int Cost);
+
+        public CanPayCostFunction(ILuaFuncArgumentsReader argumentsReader, IGameStateService gameStateService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.gameStateService = gameStateService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => gameStateService.CanPayCost((Player) request.Player, request.Cost);
     }
 
     /// <summary><c>Game.GetMemory(player)</c>: the player's memory from their own perspective (-10 to 10). Lua utilities build affordability checks on it.</summary>
