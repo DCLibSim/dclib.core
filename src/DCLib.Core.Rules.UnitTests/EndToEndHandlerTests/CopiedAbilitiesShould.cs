@@ -825,6 +825,141 @@ public class CopiedAbilitiesShould
     }
 
     [Fact]
+    public async Task DoesNotActivateCopiedTopCardTriggerAfterSourceDeDigivolvesBeforeResolution()
+    {
+        var setup = PuzzleHandlerMockCreation.Create();
+        var puzzleHandler = setup.PuzzleHandler;
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
+        var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
+        var triggerService = setup.GetRequiredService<ITriggeredAbilityStackService>();
+        var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
+        var moveZoneService = setup.GetRequiredService<MoveZoneService>();
+        var cardQueryService = setup.GetRequiredService<IQueryCardService>();
+        var queryAbilityService = setup.GetRequiredService<IQueryAbilityService>();
+        var player = new Player(0);
+
+        puzzleHandler.InitializeDuelPuzzle();
+
+        // Developer requirement: a copied trigger from a character's top card is queued. A second trigger then
+        // de-digivolves that source, leaving the original ability on its card but invalidating the copied ability.
+        var sourceBaseCardId = puzzleHandler.AddCardToLocation(
+            player,
+            new Card
+            {
+                SetId = "COPY-TOP-BASE",
+                CardType = CardTypes.Digimon,
+                Colour = Colour.Red,
+                CardName = 1,
+                PlayCost = 2,
+                DP = 1000,
+            },
+            Location.BattleArea | Location.TopCard);
+        var sourceCharacterId = puzzleHandler.CreateCharacterOnField(
+            player,
+            sourceBaseCardId,
+            Location.BattleArea);
+        var sourceTopCardId = puzzleHandler.AddCardToLocation(
+            player,
+            new Card
+            {
+                SetId = "COPY-TOP-SOURCE",
+                CardType = CardTypes.Digimon,
+                Colour = Colour.Red,
+                CardName = 2,
+                PlayCost = 3,
+                DP = 2000,
+            },
+            Location.Hand);
+        Assert.True(moveZoneService.DigivolveCharacter(
+            characterRepository.Get(sourceCharacterId)!,
+            cardQueryService.GetCardById(sourceTopCardId)));
+
+        var copiedTriggerRuns = 0;
+        var originalTriggerId = abilityService.CreateAbility(sourceTopCardId);
+        abilityService.SetAbilityType(originalTriggerId, AbilityType.Triggered);
+        abilityService.SetAbilityTypeModifier(originalTriggerId, AbilityTypeModifier.Character);
+        abilityService.SetLocation(originalTriggerId, Location.BattleArea);
+        abilityService.SetEvent(originalTriggerId, TriggerEvent.Digivolved);
+        abilityService.SetCondition(originalTriggerId, (triggeredAbilityId, _, _, _, _, _, _) =>
+            triggeredAbilityId != originalTriggerId);
+        abilityService.SetOperation(originalTriggerId, (_, _, _, _, _, _, _) =>
+        {
+            copiedTriggerRuns++;
+            return Task.FromResult(0);
+        });
+        abilityService.RegisterAbility(originalTriggerId, sourceTopCardId);
+
+        var deDigivolveRuns = 0;
+        var deDigivolveAbilityId = abilityService.CreateAbility(sourceBaseCardId);
+        abilityService.SetAbilityType(deDigivolveAbilityId, AbilityType.Triggered);
+        abilityService.SetLocation(deDigivolveAbilityId, Location.BattleArea);
+        abilityService.SetEvent(deDigivolveAbilityId, TriggerEvent.Digivolved);
+        abilityService.SetCondition(deDigivolveAbilityId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(deDigivolveAbilityId, async (_, _, _, _, _, _, _) =>
+        {
+            deDigivolveRuns++;
+            await moveZoneService.AddToHand(
+                [cardQueryService.GetCardById(sourceTopCardId)],
+                Reason.Effect);
+            return 0;
+        });
+        abilityService.RegisterAbility(deDigivolveAbilityId, sourceCharacterId);
+
+        var copyAbilityId = abilityService.CreateAbility(sourceBaseCardId);
+        abilityService.SetAbilityType(copyAbilityId, AbilityType.Continuous);
+        abilityService.SetAbilityTypeModifier(copyAbilityId, AbilityTypeModifier.Field);
+        abilityService.SetLocation(copyAbilityId, Location.BattleArea);
+        abilityService.SetTargetLocation(copyAbilityId, Location.BattleArea, Location.Unknown);
+        abilityService.SetEffect(copyAbilityId, AppliedEffect.DuplicateAsStackAbility);
+        abilityService.SetValue(copyAbilityId, (_, _, _, _, _, _) => (int) AbilityTypeModifier.Character);
+        abilityService.SetCondition(copyAbilityId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetTarget(copyAbilityId, (_, card, _, _, _) => card == sourceTopCardId);
+        abilityService.RegisterAbility(copyAbilityId, sourceCharacterId);
+
+        appliedEffectService.GetActiveContinuousAbilities();
+        var copiedTriggerIds = queryAbilityService.GetAbilitiesRegisteredToHandler(sourceCharacterId)
+            .Where(ability => ability.OriginalSource == sourceTopCardId
+                              && ability.AbilityIdentifier != originalTriggerId)
+            .Select(ability => ability.AbilityIdentifier)
+            .ToHashSet();
+
+        var gameMessageService = setup.MockGameMessageService;
+        gameMessageService
+            .ChooseAbility(
+                Arg.Any<Player>(),
+                Arg.Any<IEnumerable<AbilityId>>(),
+                Arg.Any<bool>(),
+                Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                var abilities = callInfo.ArgAt<IEnumerable<AbilityId>>(1);
+                return Task.FromResult<AbilityId?>(abilities.Contains(deDigivolveAbilityId)
+                    ? deDigivolveAbilityId
+                    : abilities.FirstOrDefault());
+            });
+
+        // Queue both triggers on the source character. Resolve de-digivolution first through PuzzleHandler.
+        var triggeredAbilities = await triggerService.AddTriggeredAbilitiesToCluster(new EventProperties
+        {
+            TriggerEvents = [TriggerEvent.Digivolved],
+            TargetCharacters = [sourceCharacterId],
+            EventReason = Reason.None,
+        });
+        Assert.Contains(triggeredAbilities, ability => copiedTriggerIds.Contains(ability.AbilityIdentifier));
+        Assert.Contains(triggeredAbilities, ability => ability.AbilityIdentifier == deDigivolveAbilityId);
+        triggerService.AddTriggerClusterToAbilityStack();
+
+        await puzzleHandler.HandleAsync();
+
+        Assert.Equal(1, deDigivolveRuns);
+        Assert.Equal(sourceBaseCardId, characterRepository.Get(sourceCharacterId)!.TopCard);
+        Assert.NotNull(abilityRepository.GetRegisteredAbilityById(originalTriggerId));
+        Assert.All(copiedTriggerIds, id => Assert.Null(abilityRepository.GetRegisteredAbilityById(id)));
+        Assert.Equal(0, copiedTriggerRuns);
+    }
+
+    [Fact]
     public async Task CopyTriggeredAbilityFromDigivolutionCardAndTriggerItOnDestinationCharacter()
     {
         var setup = PuzzleHandlerMockCreation.Create();

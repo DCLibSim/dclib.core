@@ -97,10 +97,10 @@ internal sealed class PlayCardService
         CancellationToken cancellationToken = default)
     {
         var successfulPlays = 0;
-        // Materialised: creating the limbo characters below must not change which cards count as playable.
         var playableCards = gameCards.Where(queryCardService.CardIsPlayable).ToList();
         if (playableCards.Count == 0)
         {
+            // If there are no playable cards, we return early as a guard clause to avoid doing any further work.
             return 0;
         }
 
@@ -124,38 +124,51 @@ internal sealed class PlayCardService
         var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(eventProperties, cancellationToken);
         if (interruptResult.CancelAction)
         {
+            // As the playing has been cancelled, the playing fails and the playing characters are discarded.
             moveZoneService.DiscardPlayingCharacters(associatedCharacters.Values);
             return 0;
         }
 
+        // Filter out the targets that were cancelled by the interruptive abilities.
+        // If a card was cancelled, the associated character is also cancelled, and vice versa.
         var filteredTargetCards = eventProperties.TargetCards.Except(interruptResult.CancelledOnCards);
         var filteredTargetCharacters = eventProperties.TargetCharacters.Except(interruptResult.CancelledOnCharacters);
         var filteredAssociatedCharacters = associatedCharacters
             .Where(c => filteredTargetCards.Contains(c.Key) && filteredTargetCharacters.Contains(c.Value.CharacterIdentifier))
             .ToDictionary();
-        var filteredEventProperties = eventProperties with
-        {
-            TargetCards = filteredAssociatedCharacters.Keys,
-            TargetCharacters = filteredAssociatedCharacters.Values.Select(c => c.CharacterIdentifier),
-        };
 
         // Characters that were cancelled on never get played.
         moveZoneService.DiscardPlayingCharacters(associatedCharacters
             .Where(c => !filteredAssociatedCharacters.ContainsKey(c.Key))
             .Select(c => c.Value));
-
+        
+        if (filteredAssociatedCharacters.Count == 0)
+        {
+            // Every card was cancelled by the interrupts, so there is nothing left to pay for or play.
+            return 0;
+        }
+        
         // Perform DigiXros and Assembly, passing on the reduction the first window gave because the handler discards the first window's information
         // once it has finished, and DigiXros needs to know how far the cost has already come down to decide whether it is mandatory.
+        // Playing a card is the only time a second interruptive window triggers, as DigiXros and Assembly have a different timing from other interrupts.
+        var filteredEventProperties = eventProperties with
+        {
+            TargetCards = filteredAssociatedCharacters.Keys,
+            TargetCharacters = filteredAssociatedCharacters.Values.Select(c => c.CharacterIdentifier),
+        };
         var secondResult =
             await interruptiveHandler.TriggerInterruptiveAbilities(filteredEventProperties with { TriggerEvents = [TriggerEvent.PlayInterrupt] },
                 cancellationToken,
                 interruptResult.ReducePaidCost);
         if (secondResult.CancelAction)
         {
+            // As the playing has been cancelled, the playing fails and the playing characters are discarded.
             moveZoneService.DiscardPlayingCharacters(associatedCharacters.Values);
             return 0;
         }
         
+        // Filter out the targets that were cancelled by the second interruptive abilities.
+        // If a card was cancelled, the associated character is also cancelled, and vice versa.
         filteredTargetCards = filteredTargetCards.Except(secondResult.CancelledOnCards);
         filteredTargetCharacters = filteredTargetCharacters.Except(secondResult.CancelledOnCharacters);
         filteredAssociatedCharacters = filteredAssociatedCharacters
@@ -166,6 +179,8 @@ internal sealed class PlayCardService
             TargetCards = filteredAssociatedCharacters.Keys,
             TargetCharacters = filteredAssociatedCharacters.Values.Select(c => c.CharacterIdentifier),
         };
+        
+        // Characters that were cancelled on never get played.
         moveZoneService.DiscardPlayingCharacters(associatedCharacters
             .Where(c => !filteredAssociatedCharacters.ContainsKey(c.Key))
             .Select(c => c.Value));
@@ -180,12 +195,13 @@ internal sealed class PlayCardService
             .Select(queryCardService.GetCardById)
             .Sum(c => queryCardService.GetCardPlayCost(c) ?? 0);
         
-        // Subtract each window's own reduction, not the carried total, because the carried total is only for abilities to read and would count the first window twice.
+    // Subtract each window's own reduction, not the carried total, because the carried total is only for abilities to read and would count the first window twice.
         var paidCost = memoryCost - interruptResult.ReducePaidCost - secondResult.ReducePaidCost;
 
         // Pay the memory cost.
         if (paidCost > 0 && !memoryService.PayCost(reasonPlayer ?? playToField, paidCost))
         {
+            // As the cost cannot be paid, the playing fails and the playing characters are discarded.
             moveZoneService.DiscardPlayingCharacters(associatedCharacters.Values);
             return 0;
         }
@@ -222,6 +238,8 @@ internal sealed class PlayCardService
                 return 0;
             }
 
+            // Get the maximum value, as this is a pre-check to check whether playing is possible at all.
+            // If it is possible under certain conditions, the mandatory when and operations of the ability will handle those cases.
             var maxTargetCardValue = eventProperties.TargetCards.Any()
                 ? eventProperties.TargetCards.Max(c => registeredAbility.Value(
                     registeredAbility.AbilityIdentifier,
