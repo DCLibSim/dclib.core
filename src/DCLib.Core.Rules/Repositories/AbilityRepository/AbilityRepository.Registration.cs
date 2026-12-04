@@ -285,7 +285,7 @@ internal partial class AbilityRepository
         return true;
     }
 
-    public bool ReduceResetCountdown(AbilityId abilityId)
+    private bool ReduceResetCountdown(AbilityId abilityId)
     {
         var resetCountdown = abilityResetCountdown.GetValueOrDefault(abilityId, 0);
         if (resetCountdown <= 0)

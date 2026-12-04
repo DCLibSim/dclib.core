@@ -19,20 +19,17 @@ internal sealed class ProcedureService : IProcedureService
 {
     private readonly IAbilityRepository abilityRepository;
     private readonly IGameStateRepository gameStateRepository;
-    private readonly IImmediateAbilityService immediateAbilityService;
     private readonly IQueryAbilityService queryAbilityService;
     private readonly IQueryFieldService queryFieldService;
 
     public ProcedureService(
         IAbilityRepository abilityRepository,
         IGameStateRepository gameStateRepository,
-        IImmediateAbilityService immediateAbilityService,
         IQueryAbilityService queryAbilityService,
         IQueryFieldService queryFieldService)
     {
         this.abilityRepository = abilityRepository;
         this.gameStateRepository = gameStateRepository;
-        this.immediateAbilityService = immediateAbilityService;
         this.queryAbilityService = queryAbilityService;
         this.queryFieldService = queryFieldService;
     }

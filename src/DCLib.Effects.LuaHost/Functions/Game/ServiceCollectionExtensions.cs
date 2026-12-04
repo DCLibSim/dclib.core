@@ -19,6 +19,7 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<LuaGame.ReducePaidCostFunction>();
         services.AddScoped<LuaGame.SuspendFunction>();
         services.AddScoped<LuaGame.SelectMatchingCharacterFunction>();
+        services.AddScoped<LuaGame.SelectCardsFunction>();
         services.AddScoped<LuaGame.SelectMatchingCardFunction>();
         services.AddScoped<LuaGame.DeleteFunction>();
         services.AddScoped<LuaGame.AddSecurityFunction>();

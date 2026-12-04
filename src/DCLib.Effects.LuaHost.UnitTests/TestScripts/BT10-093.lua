@@ -61,6 +61,7 @@ function s.operation(self, player, tgcd)
     if count <= 0 then
         return
     end
-    Util.AddDigivolutionCards(tgcd[1], cards:Select(count))
+    -- All of the reduction is mandatory, so the player must take exactly `count` cards, and is only asked when there are more extra cards than that.
+    Util.AddDigivolutionCards(tgcd[1], Game.SelectCards(player, cards, count, count))
     Game.ReducePaidCost(TRIGGER_PLAYED, count * PER_CARD)
 end
