@@ -98,7 +98,7 @@ internal sealed class PlayCardService
     {
         var successfulPlays = 0;
         // Materialised: creating the limbo characters below must not change which cards count as playable.
-        var playableCards = gameCards.Where(c => queryCardService.GetCardPlayCost(c) is not null).ToList();
+        var playableCards = gameCards.Where(queryCardService.CardIsPlayable).ToList();
         if (playableCards.Count == 0)
         {
             return 0;

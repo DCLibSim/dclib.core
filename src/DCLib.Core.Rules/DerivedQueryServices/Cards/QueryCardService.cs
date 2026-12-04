@@ -23,6 +23,20 @@ internal sealed class QueryCardService : IQueryCardService
         this.gameCardRepository = gameCardRepository;
     }
     
+    public bool CardIsPlayable(GameCard gameCard)
+    {
+        var memoryCost = gameCard.CardData.PlayCost;
+        if (memoryCost < 0)
+        {
+            // If the card's play cost is less than 0, that means it doesn't have a play cost and can't be played.
+            return false;
+        }
+
+        var player = gameFieldRepository.GetCardController(gameCard.GlobalId)
+                     ?? throw new InvalidGameStateException($"Card {gameCard.GlobalId} does not have a controller.");
+        return gameStateRepository.CanPayCost(player, memoryCost);
+    }
+
     public GameCard GetCardById(GameCardId gameCardId)
     {
         return gameCardRepository.Get(gameCardId)
@@ -53,19 +67,5 @@ internal sealed class QueryCardService : IQueryCardService
     {
         return gameFieldRepository.GetCardController(gameCard.GlobalId)
                ?? throw new InvalidGameStateException($"Card {gameCard.GlobalId} does not have a controller.");
-    }
-
-    public bool CardIsPlayable(GameCard gameCard)
-    {
-        var memoryCost = gameCard.CardData.PlayCost;
-        if (memoryCost < 0)
-        {
-            // If the card's play cost is less than 0, that means it doesn't have a play cost and can't be played.
-            return false;
-        }
-
-        var player = gameFieldRepository.GetCardController(gameCard.GlobalId)
-                     ?? throw new InvalidGameStateException($"Card {gameCard.GlobalId} does not have a controller.");
-        return gameStateRepository.CanPayCost(player, memoryCost);
     }
 }

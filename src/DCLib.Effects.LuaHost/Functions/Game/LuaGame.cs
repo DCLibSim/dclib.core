@@ -68,6 +68,7 @@ internal static class LuaGame
             .CreateFunction<GetAbilitiesForHandlerWithKeywordFunction, GetAbilitiesForHandlerWithKeywordFunction.Request>("GetAbilitiesForHandlerWithKeyword")
             .CreateFunction<GetAbilitiesForHandlerWithKeywordActionFunction, GetAbilitiesForHandlerWithKeywordActionFunction.Request>("GetAbilitiesForHandlerWithKeywordAction")
             .CreateFunction<GetAbilitiesForHandlerWithTimingFunction, GetAbilitiesForHandlerWithTimingFunction.Request>("GetAbilitiesForHandlerWithTiming")
+            .CreateFunction<IsHasAbilitiesWithKeywordActionFunction, IsHasAbilitiesWithKeywordActionFunction.Request>("IsHasAbilitiesWithKeywordAction")
             .CreateFunction<IsExistingMatchingCharacterFunction, IsExistingMatchingCharacterFunction.Request>("IsExistingMatchingCharacter")
             .CreateFunction<PreventDeletionFunction, PreventDeletionFunction.Request>("PreventDeletion")
             .CreateFunction<CanPayCostFunction, CanPayCostFunction.Request>("CanPayCost")
@@ -1026,6 +1027,31 @@ internal static class LuaGame
 
         public LuaValue Handle(Request request) =>
             groupConverter.ConvertToScript(abilityService.GetAbilitiesForHandlerWithKeywordAction(request.Handler, request.KeywordAction));
+    }
+
+    /// <summary>
+    /// <c>Game.IsHasAbilitiesWithKeywordAction(handler, action)</c>: whether the handler (a character, or a card) has any ability that <em>performs</em> every
+    /// keyword action in <c>action</c>. Not filtered by location.
+    /// </summary>
+    public sealed class IsHasAbilitiesWithKeywordActionFunction : ILuaFunction<IsHasAbilitiesWithKeywordActionFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly IAbilityService abilityService;
+
+        public record Request(
+            [LuaFuncArgument(0)] AbilityHandler Handler,
+            [LuaFuncArgument(1, typeof(ILuaConverter<int>))] EffectKeyword KeywordAction);
+
+        public IsHasAbilitiesWithKeywordActionFunction(ILuaFuncArgumentsReader argumentsReader, IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            abilityService.GetAbilitiesForHandlerWithKeywordAction(request.Handler, request.KeywordAction).Count > 0;
     }
 
     /// <summary>

@@ -31,11 +31,6 @@ public struct InterruptInformation(TriggerEvent triggerEvent, bool cancelAction 
     public List<GameCharacterId> CancelledOnCharacters { get; init; } = [];
 
     /// <summary>
-    /// The paid cost that the event has been reduced by.
-    /// </summary>
-    public int ReducePaidCost { get; set; } = reducePaidCost;
-
-    /// <summary>
     /// The paid cost reduction that an earlier interrupt window of the same action already gave.
     /// </summary>
     /// <remarks>
@@ -45,6 +40,11 @@ public struct InterruptInformation(TriggerEvent triggerEvent, bool cancelAction 
     /// otherwise the first window's reduction would be paid for twice.
     /// </remarks>
     public int CarriedReducePaidCost { get; init; }
+
+    /// <summary>
+    /// The paid cost that the event has been reduced by.
+    /// </summary>
+    public int ReducePaidCost { get; set; } = reducePaidCost;
 
     /// <summary>
     /// The event that was interrupted and contains this information.
