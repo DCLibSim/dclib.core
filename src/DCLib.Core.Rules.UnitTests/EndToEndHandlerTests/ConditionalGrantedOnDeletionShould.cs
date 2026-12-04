@@ -280,7 +280,7 @@ public class ConditionalGrantedOnDeletionShould
         public IEnumerable<AbilityId> PendingAbilityIds() =>
             setup.GetRequiredService<ITriggeredAbilityStackService>()
                 .GetTriggeredAbilitiesToActivate()
-                .Item2
+                .Abilities
                 .Select(ability => ability.AbilityIdentifier);
 
         public async Task ResolveAbilityStackAsync() => await setup.PuzzleHandler.HandleAsync();
