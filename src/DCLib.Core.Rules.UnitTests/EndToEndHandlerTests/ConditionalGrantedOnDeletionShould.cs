@@ -210,6 +210,8 @@ public class ConditionalGrantedOnDeletionShould
         appliedEffectService.GetActiveContinuousAbilities();
         var grantedAbilityId = queryAbilityService
             .GetAbilitiesRegisteredToHandler(characterId, AbilityType.Triggered)
+            .Where(ability => ability.AbilityType == AbilityType.Triggered
+                && ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Granted))
             .Select(ability => (AbilityId?) ability.AbilityIdentifier)
             .FirstOrDefault();
 
