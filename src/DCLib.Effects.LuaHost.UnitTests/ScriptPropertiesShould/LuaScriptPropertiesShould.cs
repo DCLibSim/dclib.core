@@ -2,7 +2,6 @@ namespace DCLib.Effects.LuaHost.UnitTests.ScriptPropertiesShould;
 
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Rules;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;

@@ -9,7 +9,6 @@ using DCLib.Core.Rules.BaseQueryServices.Field;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using Immediate;
 
 /// <summary>
 /// A service for setting up manual actions that can be performed against a Character (Digimon/Tamer) and a Card.
