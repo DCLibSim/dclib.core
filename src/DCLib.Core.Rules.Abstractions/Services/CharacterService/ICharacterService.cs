@@ -65,15 +65,16 @@ public partial interface ICharacterService
     public bool AddAsTopCard(GameCharacterId characterId, GameCardId cardId);
 
     /// <summary>
-    /// Places a card under a character, below all of its other cards, as a DNA Digivolution material that is not itself a character.
+    /// Places a card among a character's digivolution cards, which is what a DNA Digivolution material that is not itself a character becomes.
     /// </summary>
     /// <remarks>
     /// This is only the move, and the card can come from anywhere, such as the hand. It does not pay a cost, check a requirement, or raise an event.
     /// </remarks>
     /// <param name="characterId">The character that receives the card.</param>
-    /// <param name="cardId">The card to place at the bottom of the character's stack.</param>
+    /// <param name="cardId">The card to place.</param>
+    /// <param name="index">Where in the digivolution cards the card goes, as in <see cref="DigivolutionCardIndex"/>. By default, the bottom.</param>
     /// <returns>True if the card was added. False if the move was not allowed (for example, either card is a token).</returns>
-    public bool AddAsBottomCard(GameCharacterId characterId, GameCardId cardId);
+    public bool AddToDigivolutionCard(GameCharacterId characterId, GameCardId cardId, int index = DigivolutionCardIndex.Bottom);
 
     /// <summary>
     /// Creates a new character from a card and places it on the field, as the first step of DNA Digivolution.

@@ -31,7 +31,7 @@ end
 -- Places each card of the group under the character, below all of its other cards.
 Util.AddDigivolutionCards = function(character, cards)
     for _, card in ipairs(cards:ToTable()) do
-        character:AddDigivolutionCard(card)
+        character:AddToDigivolutionCard(card)
     end
 end
 

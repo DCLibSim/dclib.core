@@ -5,6 +5,7 @@ using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Services.CharacterService;
+using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Effects.LuaHost.Builder;
 using DCLib.Effects.LuaHost.Converters.ParameterConverters;
 using DCLib.Effects.LuaHost.Converters.TypeConverters;
@@ -25,7 +26,7 @@ internal static class LuaCharacter
             .CreateFunction<IsLevelFunction, IsLevelFunction.Request>("IsLevel")
             .CreateFunction<IsNameFunction, IsNameFunction.Request>("IsName")
             .CreateFunction<GetTopCardFunction, GetTopCardFunction.Request>("GetTopCard")
-            .CreateFunction<AddDigivolutionCardFunction, AddDigivolutionCardFunction.Request>("AddDigivolutionCard")
+            .CreateFunction<AddToDigivolutionCardFunction, AddToDigivolutionCardFunction.Request>("AddToDigivolutionCard")
             .CreateFunction<GetDigivolutionCardsFunction, GetDigivolutionCardsFunction.Request>("GetDigivolutionCards")
             .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP")
             .CreateFunction<IsSuspendedFunction, IsSuspendedFunction.Request>("IsSuspended")
@@ -317,30 +318,43 @@ internal static class LuaCharacter
         public async ValueTask<LuaValue> HandleAsync(Request request, CancellationToken cancellationToken) =>
             request.MaterialCharacter is { } character
                 ? await characterService.MergeCharacters(request.CharacterId, character, cancellationToken)
-                : characterService.AddAsBottomCard(request.CharacterId, request.MaterialCard!.Value);
+                : characterService.AddToDigivolutionCard(request.CharacterId, request.MaterialCard!.Value);
     }
 
     /// <summary>
-    /// <c>character:AddDigivolutionCard(card)</c>: places the card under the character, below all of its other cards, as
-    /// <see cref="ICharacterService.AddAsBottomCard"/> does. It is only the move: no cost is paid and no event is raised.
-    /// Returns true if the card was added, and false if the move was not allowed (for example, either card is a token).
+    /// <c>character:AddToDigivolutionCard(card [, index])</c>: places the card among the character's digivolution cards, as
+    /// <see cref="ICharacterService.AddToDigivolutionCard"/> does. <c>index</c> is <c>DIGIVOLUTION_INDEX_UNDER_TOP_CARD</c> for directly under the top card,
+    /// another position counted from there, or <c>DIGIVOLUTION_INDEX_BOTTOM</c> (the default) for the bottom. It is only the move: no cost is paid and no
+    /// event is raised. Returns true if the card was added, and false if the move was not allowed (for example, either card is a token).
     /// </summary>
-    public sealed class AddDigivolutionCardFunction : ILuaFunction<AddDigivolutionCardFunction.Request>
+    public sealed class AddToDigivolutionCardFunction : ILuaFunction<AddToDigivolutionCardFunction.Request>
     {
-        private readonly ILuaFuncArgumentsReader requestReader;
+        private readonly ILuaConverter<GameCharacterId> characterConverter;
+        private readonly ILuaConverter<GameCardId> cardConverter;
+        private readonly ILuaConverter<int> intConverter;
         private readonly ICharacterService characterService;
 
-        public sealed record Request([LuaFuncArgument(0)] GameCharacterId CharacterId, [LuaFuncArgument(1)] GameCardId CardId);
+        public sealed record Request(GameCharacterId CharacterId, GameCardId CardId, int Index);
 
-        public AddDigivolutionCardFunction(ILuaFuncArgumentsReader requestReader, ICharacterService characterService)
+        public AddToDigivolutionCardFunction(
+            ILuaConverter<GameCharacterId> characterConverter,
+            ILuaConverter<GameCardId> cardConverter,
+            ILuaConverter<int> intConverter,
+            ICharacterService characterService)
         {
-            this.requestReader = requestReader;
+            this.characterConverter = characterConverter;
+            this.cardConverter = cardConverter;
+            this.intConverter = intConverter;
             this.characterService = characterService;
         }
 
-        public Request Decode(LuaFuncArguments args) => requestReader.Read<Request>(args);
+        // The index is optional, so the arguments are read by hand.
+        public Request Decode(LuaFuncArguments args) => new(
+            characterConverter.ConvertToEngine(args[0]),
+            cardConverter.ConvertToEngine(args[1]),
+            args.Length > 2 && args[2].Type is not LuaValueType.Nil ? intConverter.ConvertToEngine(args[2]) : DigivolutionCardIndex.Bottom);
 
-        public LuaValue Handle(Request request) => characterService.AddAsBottomCard(request.CharacterId, request.CardId);
+        public LuaValue Handle(Request request) => characterService.AddToDigivolutionCard(request.CharacterId, request.CardId, request.Index);
     }
 
     /// <summary>

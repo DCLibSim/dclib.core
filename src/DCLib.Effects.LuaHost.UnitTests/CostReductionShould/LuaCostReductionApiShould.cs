@@ -102,7 +102,7 @@ public class LuaCostReductionApiShould
     }
 
     [Fact]
-    public async Task CharacterAddDigivolutionCard_PutsTheCardUnderTheCharacter()
+    public async Task CharacterAddToDigivolutionCard_PutsTheCardUnderTheCharacter()
     {
         var setup = await ArrangeAsync();
 
@@ -110,7 +110,7 @@ public class LuaCostReductionApiShould
             local tamer = Game.GetMatchingCharacters(function(c) return c:IsName(10) end, 0, LOCATION_BATTLE_AREA, 0)[1]
             local played = Game.GetMatchingCards(function(c) return c:IsName(12) end, 0, LOCATION_HAND, 0)[1]
             BEFORE = tamer:GetDigivolutionCards():GetCount()
-            ADDED = tamer:AddDigivolutionCard(played)
+            ADDED = tamer:AddToDigivolutionCard(played)
             AFTER = tamer:GetDigivolutionCards():GetCount()
             """);
 

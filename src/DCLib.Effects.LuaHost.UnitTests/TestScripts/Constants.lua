@@ -145,6 +145,8 @@ KEYWORD_ACTION_SAVE               = 1 << 5
 KEYWORD_ACTION_BLAST_DIGIVOLVE    = 1 << 6
 KEYWORD_ACTION_MIND_LINK          = 1 << 7
 KEYWORD_ACTION_BLAST_DNA_DIGIVOLVE = 1 << 8
+DIGIVOLUTION_INDEX_BOTTOM        = -1
+DIGIVOLUTION_INDEX_UNDER_TOP_CARD = 0
 KEYWORD_ACTION_DIGIXROS           = 1 << 9 -- DigiXros is not an effect, but it is treated as an effect keyword.
 
 

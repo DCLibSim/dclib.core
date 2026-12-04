@@ -33,10 +33,11 @@ internal sealed class CharacterService : ICharacterService
             queryCharacterService.GetCharacter(characterId),
             queryCardService.GetCardById(cardId));
 
-    public bool AddAsBottomCard(GameCharacterId characterId, GameCardId cardId) =>
-        moveZoneService.AddCardToCharacterBottomDigivolutionCard(
+    public bool AddToDigivolutionCard(GameCharacterId characterId, GameCardId cardId, int index = DigivolutionCardIndex.Bottom) =>
+        moveZoneService.AddCardToCharacterDigivolutionCard(
             queryCardService.GetCardById(cardId),
-            queryCharacterService.GetCharacter(characterId));
+            queryCharacterService.GetCharacter(characterId),
+            index);
 
     public GameCharacterId? CreateCharacter(GameCardId cardId, Player player, Location location) =>
         moveZoneService.CreateCharacter(queryCardService.GetCardById(cardId), player, location)?.CharacterIdentifier;

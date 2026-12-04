@@ -11,7 +11,7 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<LuaCharacter.IsLevelFunction>();
         services.AddScoped<LuaCharacter.IsNameFunction>();
         services.AddScoped<LuaCharacter.GetTopCardFunction>();
-        services.AddScoped<LuaCharacter.AddDigivolutionCardFunction>();
+        services.AddScoped<LuaCharacter.AddToDigivolutionCardFunction>();
         services.AddScoped<LuaCharacter.GetDigivolutionCardsFunction>();
         services.AddScoped<LuaCharacter.GetDpFunction>();
         services.AddScoped<LuaCharacter.IsSuspendedFunction>();
