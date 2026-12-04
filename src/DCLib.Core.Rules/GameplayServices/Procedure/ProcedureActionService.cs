@@ -70,7 +70,6 @@ internal sealed class ProcedureActionService : IProcedureActionService
         
         
         // Set up event properties.
-        // Setting up event reason properties.
         var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
         var additionalReasons = reasonAbility?.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Rule) switch
         {
@@ -133,6 +132,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
             ReasonAbility = reasonAbility?.AbilityIdentifier,
         };
         
+        // Trigger interruptive abilities for the procedure.
         var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(eventProperties, cancellationToken);
         if (interruptResult.CancelAction)
         {
@@ -140,6 +140,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
             return false;
         }
         
+        // Filter out the targets that were cancelled by the interruptive abilities.
         var filteredEventProperties = eventProperties with
         {
             TargetCards = targetCards.Except(interruptResult.CancelledOnCards),
