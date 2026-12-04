@@ -2,7 +2,6 @@ namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
 using Abstractions.Models;
 using Abstractions.Services.AbilityService;
-using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService.Types;
 using Abstractions.Types;
 using AtomicActions.Memory;
@@ -153,29 +152,6 @@ public class PreCheckCostReductionShould
         Assert.Equal(-10, setup.GetRequiredService<IGameStateRepository>().GetMemory(Player0));
     }
 
-    // ---- The get method ----
-
-    [Fact]
-    public void GetPreCheckReducePaidCost_AddsUpTheValueOfEveryPreCheckAbilityThatWouldBeTriggered()
-    {
-        var setup = Create(out var cardId, memory: 0);
-        AddReducer(setup, Player0, TriggerEvent.Played, reduction: 2);
-        AddReducer(setup, Player1, TriggerEvent.Played, reduction: 3, optional: true);
-        AddReducer(setup, Player0, TriggerEvent.Played, reduction: 5, conditionMet: false); // Not triggered.
-        AddReducer(setup, Player0, TriggerEvent.Played, reduction: 11, preCheck: false);    // Not a pre-check ability.
-        AddReducer(setup, Player0, TriggerEvent.Deleted, reduction: 7);                      // Another event.
-
-        // Assert.Equal(5, setup.GetRequiredService<IInterruptiveHandler>().GetPreCheckReducePaidCost(PlayEvent(cardId, TriggerEvent.Played)));
-    }
-
-    [Fact]
-    public void GetPreCheckReducePaidCost_IsZeroWhenNothingWouldBeTriggered()
-    {
-        var setup = Create(out var cardId, memory: 0);
-
-        // Assert.Equal(0, setup.GetRequiredService<IInterruptiveHandler>().GetPreCheckReducePaidCost(PlayEvent(cardId, TriggerEvent.Played)));
-    }
-
     // ---- Helpers ----
 
     private sealed class Counter
@@ -241,14 +217,6 @@ public class PreCheckCostReductionShould
             abilityService.RegisterAbility(abilityId, handlerCardId);
         }
     }
-
-    private static EventProperties PlayEvent(GameCardId cardId, TriggerEvent triggerEvent) => new()
-    {
-        TriggerEvents = [triggerEvent],
-        TargetCards = [cardId],
-        TargetPlayer = Player0,
-        EventReason = Reason.None,
-    };
 
     private static void ChooseToPlay(PuzzleHandlerMockCreation setup, GameCardId cardId) =>
         setup.MockGameMessageService
