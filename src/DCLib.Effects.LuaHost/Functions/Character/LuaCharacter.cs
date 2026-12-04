@@ -323,8 +323,8 @@ internal static class LuaCharacter
 
     /// <summary>
     /// <c>character:AddToDigivolutionCard(card [, index])</c>: places the card among the character's digivolution cards, as
-    /// <see cref="ICharacterService.AddToDigivolutionCard"/> does. <c>index</c> is <c>DIGIVOLUTION_INDEX_UNDER_TOP_CARD</c> for directly under the top card,
-    /// another position counted from there, or <c>DIGIVOLUTION_INDEX_BOTTOM</c> (the default) for the bottom. It is only the move: no cost is paid and no
+    /// <see cref="ICharacterService.AddToDigivolutionCard"/> does. <c>index</c> is <c>FIELD_INDEX_FIRST</c> for directly under the top card,
+    /// another position counted from there, or <c>FIELD_INDEX_LAST</c> (the default) for the bottom. It is only the move: no cost is paid and no
     /// event is raised. Returns true if the card was added, and false if the move was not allowed (for example, either card is a token).
     /// </summary>
     public sealed class AddToDigivolutionCardFunction : ILuaFunction<AddToDigivolutionCardFunction.Request>
@@ -352,7 +352,7 @@ internal static class LuaCharacter
         public Request Decode(LuaFuncArguments args) => new(
             characterConverter.ConvertToEngine(args[0]),
             cardConverter.ConvertToEngine(args[1]),
-            args.Length > 2 && args[2].Type is not LuaValueType.Nil ? intConverter.ConvertToEngine(args[2]) : DigivolutionCardIndex.Bottom);
+            args.Length > 2 && args[2].Type is not LuaValueType.Nil ? intConverter.ConvertToEngine(args[2]) : FieldIndex.Last);
 
         public LuaValue Handle(Request request) => characterService.AddToDigivolutionCard(request.CharacterId, request.CardId, request.Index);
     }

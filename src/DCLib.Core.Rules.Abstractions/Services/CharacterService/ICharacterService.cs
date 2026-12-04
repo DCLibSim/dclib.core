@@ -28,9 +28,9 @@ public partial interface ICharacterService
     /// </remarks>
     /// <param name="characterId">The character that receives the card.</param>
     /// <param name="cardId">The card to place.</param>
-    /// <param name="index">Where in the digivolution cards the card goes, as in <see cref="DigivolutionCardIndex"/>. By default, the bottom.</param>
+    /// <param name="index">Where in the digivolution cards the card goes, as in <see cref="FieldIndex"/>. By default, the bottom.</param>
     /// <returns>True if the card was added. False if the move was not allowed (for example, either card is a token).</returns>
-    public bool AddToDigivolutionCard(GameCharacterId characterId, GameCardId cardId, int index = DigivolutionCardIndex.Bottom);
+    public bool AddToDigivolutionCard(GameCharacterId characterId, GameCardId cardId, int index = FieldIndex.Last);
 
     /// <summary>
     /// Gets the controller of the player.
