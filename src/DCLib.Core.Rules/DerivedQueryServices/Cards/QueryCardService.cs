@@ -5,24 +5,27 @@ using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
-using DCLib.Core.Rules.Repositories.GameStateRepository;
 
 internal sealed class QueryCardService : IQueryCardService
 {
     private readonly IGameCardRepository gameCardRepository;
     private readonly IGameFieldRepository gameFieldRepository;
-    private readonly IGameStateRepository gameStateRepository;
 
     public QueryCardService(
         IGameCardRepository gameCardRepository,
-        IGameFieldRepository gameFieldRepository,
-        IGameStateRepository gameStateRepository)
+        IGameFieldRepository gameFieldRepository)
     {
         this.gameFieldRepository = gameFieldRepository;
-        this.gameStateRepository = gameStateRepository;
         this.gameCardRepository = gameCardRepository;
     }
     
+    public bool CardIsPlayable(GameCard gameCard)
+    {
+        // A card with a negative play cost has no play cost, so it can never be played.
+        // Whether the player can pay is not checked here because the memory cost can still be reduced (or replaced) by the time it is paid.
+        return gameCard.CardData.PlayCost >= 0;
+    }
+
     public GameCard GetCardById(GameCardId gameCardId)
     {
         return gameCardRepository.Get(gameCardId)
@@ -53,19 +56,5 @@ internal sealed class QueryCardService : IQueryCardService
     {
         return gameFieldRepository.GetCardController(gameCard.GlobalId)
                ?? throw new InvalidGameStateException($"Card {gameCard.GlobalId} does not have a controller.");
-    }
-
-    public bool CardIsPlayable(GameCard gameCard)
-    {
-        var memoryCost = gameCard.CardData.PlayCost;
-        if (memoryCost < 0)
-        {
-            // If the card's play cost is less than 0, that means it doesn't have a play cost and can't be played.
-            return false;
-        }
-        
-        var player = gameFieldRepository.GetCardController(gameCard.GlobalId)
-                     ?? throw new InvalidGameStateException($"Card {gameCard.GlobalId} does not have a controller.");
-        return gameStateRepository.CanPayCost(player, memoryCost);
     }
 }

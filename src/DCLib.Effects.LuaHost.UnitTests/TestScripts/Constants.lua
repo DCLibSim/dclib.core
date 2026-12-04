@@ -36,6 +36,8 @@ ABILITY_MODIFIER_INHERITED  = 0x10
 ABILITY_MODIFIER_LINK       = 0x20
 ABILITY_MODIFIER_RULE       = 0x40
 ABILITY_MODIFIER_GRANTED    = 0x80
+ABILITY_MODIFIER_PRECHECK   = 0x100
+
 
 EFFECT_UPDATE_DP = 13
 
@@ -75,6 +77,7 @@ LOCATION_SECURITY       = 0x100
 LOCATION_TRASH          = 0x200
 LOCATION_ALLZONES       = LOCATION_TRASH | LOCATION_SECURITY | LOCATION_CHARACTER | LOCATION_FIELD | LOCATION_HAND | LOCATION_EGGDECK | LOCATION_DECK
 LOCATION_REMOVED        = 0x400
+LOCATION_PLAYING        = 0x800
 
 -- Built-in trigger events: the values of the TriggerEvent enum. An ability listens to exactly one.
 TRIGGER_ATTACKDECLARATION = 2
@@ -142,6 +145,9 @@ KEYWORD_ACTION_SAVE               = 1 << 5
 KEYWORD_ACTION_BLAST_DIGIVOLVE    = 1 << 6
 KEYWORD_ACTION_MIND_LINK          = 1 << 7
 KEYWORD_ACTION_BLAST_DNA_DIGIVOLVE = 1 << 8
+FIELD_INDEX_LAST                  = -1
+FIELD_INDEX_FIRST                 = 0
+KEYWORD_ACTION_DIGIXROS           = 1 << 9 -- DigiXros is not an effect, but it is treated as an effect keyword.
 
 
 -- Timings are categorical only (the engine uses them for no rules), and an ability has exactly one. The built-ins above and below are the

@@ -137,6 +137,12 @@ internal interface IAbilityRepository
     public uint GetCategoryTiming(AbilityId abilityId);
 
     /// <summary>
+    /// Gets the ability that was most recently set to activating to determine which ability is currently activating.
+    /// </summary>
+    /// <returns>The ability identifier of the currently activating ability.</returns>
+    public AbilityId? GetCurrentlyActivatingAbility();
+
+    /// <summary>
     /// Gets the integer label for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
@@ -314,6 +320,13 @@ internal interface IAbilityRepository
     public ValueFunc? GetValue(AbilityId abilityId);
 
     /// <summary>
+    /// Checks if the specified ability is currently activating.
+    /// </summary>
+    /// <param name="ability">The ability to check.</param>
+    /// <returns>If the ability is currently activating.</returns>
+    public bool IsActivating(AbilityId ability);
+
+    /// <summary>
     /// Registers an existing ability with a handler, creating a RegisteredAbility.
     /// This method is used to assign a handler to an unregistered ability.
     /// </summary>
@@ -404,6 +417,15 @@ internal interface IAbilityRepository
     /// <param name="value">The activation function to set.</param>
     /// <remarks>Generally, effects cannot check against the activation condition so state does not get mutated when this is updated.</remarks>
     public void SetActivation(AbilityId abilityId, Abstractions.Delegates.ConditionFunc value);
+
+    /// <summary>
+    /// Sets the activating state for the specified ability.
+    /// </summary>
+    /// <param name="ability">The ability for which to set the activating state.</param>
+    /// <param name="isActivating">The activating state to set.</param>
+    /// <returns>If the activating state was successfully set.</returns>
+    [MutatesGameState]
+    public bool SetActivating(RegisteredAbility ability, bool isActivating);
 
     /// <summary>
     /// Sets the activation limit for the specified ability.

@@ -32,7 +32,7 @@ public class LuaLoadScriptShould
 
         await setup.LuaScriptRuntime.InitialiseAsync(await EmbeddedScripts.ReadAsync("Initialise.lua"), new Dictionary<string, string>());
 
-        Assert.Equal(["Constants.lua", "Digivolve.lua", "DnaDigivolve.lua"], setup.ScriptSource.Reads);
+        Assert.Equal(["Constants.lua", "CardMethods.lua", "Utility.lua", "Digivolve.lua", "DnaDigivolve.lua"], setup.ScriptSource.Reads);
         Assert.True(GlobalIsTrue(setup, "COLOUR_RED == 1 and type(Digivolve.Register) == 'function' and type(Digivolve.Operation) == 'function' and type(DnaDigivolve.Register) == 'function'"));
     }
 

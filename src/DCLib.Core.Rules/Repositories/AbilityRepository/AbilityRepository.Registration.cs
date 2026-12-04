@@ -284,7 +284,7 @@ internal partial class AbilityRepository
         unregisteredAbilities[abilityId] = ability;
         return true;
     }
-    
+
     private bool ReduceResetCountdown(AbilityId abilityId)
     {
         var resetCountdown = abilityResetCountdown.GetValueOrDefault(abilityId, 0);

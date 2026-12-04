@@ -3,6 +3,7 @@ namespace DCLib.Core.Rules.PublicServices;
 using Abstractions.Models;
 using Abstractions.Services.CharacterService;
 using Abstractions.Types;
+using AtomicActions.Character;
 using AtomicActions.Move;
 using Data.Types;
 using DerivedQueryServices.Cards;
@@ -10,15 +11,18 @@ using DerivedQueryServices.Characters;
 
 internal sealed class CharacterService : ICharacterService
 {
+    private readonly ICharacterActionService characterActionService;
     private readonly MoveZoneService moveZoneService;
     private readonly IQueryCardService queryCardService;
     private readonly IQueryCharacterService queryCharacterService;
 
     public CharacterService(
+        ICharacterActionService characterActionService,
         MoveZoneService moveZoneService,
         IQueryCardService queryCardService,
         IQueryCharacterService queryCharacterService)
     {
+        this.characterActionService = characterActionService;
         this.moveZoneService = moveZoneService;
         this.queryCardService = queryCardService;
         this.queryCharacterService = queryCharacterService;
@@ -29,10 +33,11 @@ internal sealed class CharacterService : ICharacterService
             queryCharacterService.GetCharacter(characterId),
             queryCardService.GetCardById(cardId));
 
-    public bool AddAsBottomCard(GameCharacterId characterId, GameCardId cardId) =>
-        moveZoneService.AddCardToCharacterBottomDigivolutionCard(
+    public bool AddToDigivolutionCard(GameCharacterId characterId, GameCardId cardId, int index = FieldIndex.Last) =>
+        moveZoneService.AddCardToCharacterDigivolutionCard(
             queryCardService.GetCardById(cardId),
-            queryCharacterService.GetCharacter(characterId));
+            queryCharacterService.GetCharacter(characterId),
+            index);
 
     public GameCharacterId? CreateCharacter(GameCardId cardId, Player player, Location location) =>
         moveZoneService.CreateCharacter(queryCardService.GetCardById(cardId), player, location)?.CharacterIdentifier;
@@ -42,6 +47,8 @@ internal sealed class CharacterService : ICharacterService
             queryCharacterService.GetCharacter(intoId),
             queryCharacterService.GetCharacter(otherId),
             cancellationToken);
+
+    public bool Suspend(GameCharacterId characterId) => characterActionService.Suspend(queryCharacterService.GetCharacter(characterId));
 
     public Player GetController(GameCharacterId characterId)
     {
@@ -58,6 +65,10 @@ internal sealed class CharacterService : ICharacterService
         var character = queryCharacterService.GetCharacter(characterId);
         return queryCharacterService.IsLocation(character, location);
     }
+
+    public bool IsSuspended(GameCharacterId characterId) => queryCharacterService.GetCharacter(characterId).Suspended is Position.Suspended;
+
+    public bool IsTamer(GameCharacterId characterId) => queryCharacterService.IsTamer(queryCharacterService.GetCharacter(characterId));
 
     public Colour GetColour(GameCharacterId characterId)
     {

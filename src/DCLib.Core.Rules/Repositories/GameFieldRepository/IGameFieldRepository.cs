@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using Abstractions.Models;
 using Abstractions.Types;
 using GameStateChangeTracker;
-using Models;
 
 /// <summary>
 /// Repository for managing the structural state of cards and instances on the game field.

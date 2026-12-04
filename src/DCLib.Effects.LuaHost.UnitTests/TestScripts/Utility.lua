@@ -18,3 +18,25 @@ Util.InTextContains = function(number, name)
     end
     return false
 end
+
+-- A CardGroup of every card under the player's Tamers.
+Util.GetTamerDigivolutionCards = function(player)
+    local cards = CardGroup.New()
+    for _, tamer in ipairs(Game.GetMatchingCharacters(function(character) return character:IsTamer() end, player, LOCATION_BATTLE_AREA, 0)) do
+        cards:Merge(tamer:GetDigivolutionCards())
+    end
+    return cards
+end
+
+-- Places each card of the group under the character, below all of its other cards.
+Util.AddDigivolutionCards = function(character, cards)
+    for _, card in ipairs(cards:ToTable()) do
+        character:AddToDigivolutionCard(card)
+    end
+end
+
+-- Whether the played card could still not be paid for with the reductions made so far in the interrupt window that is open.
+-- Asks the engine for those reductions rather than adding them up, because the engine counts what the earlier window of the same play gave too.
+Util.IsPlayCostStillTooHigh = function(player, played, trigger)
+    return not Game.CanPayCost(player, played:GetPlayCost() - Game.GetReducedPaidCost(trigger))
+end

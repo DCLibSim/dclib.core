@@ -71,4 +71,11 @@ public enum AbilityTypeModifier
     /// Used to mark abilities created by a triggered/activated-type of ability as a continuous effect. 
     /// </summary>
     Granted = 1 << 7,
+
+    /// <summary>
+    /// Marks an <see cref="AbilityType.Immediate"/> ability whose <c>Value</c> is the amount it would reduce the paid cost of the event it interrupts by.
+    /// While a card cannot be paid for, the <c>Value</c> of every pre-check ability that would be triggered is added up to decide if the card is still offered to the player.
+    /// Only the <c>Value</c> is evaluated for this check, the ability's operation is never run, so the <c>Value</c> must not change the game state.
+    /// </summary>
+    PreCheck = 1 << 8,
 }

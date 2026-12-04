@@ -11,12 +11,16 @@ using DCLib.Core.Rules.Abstractions.Types;
 internal interface IQueryCardService
 {
     /// <summary>
-    /// Checks if a card can be played.
+    /// Gets whether the card can be played at all, which is whether it has a play cost.
     /// </summary>
-    /// <param name="card">The card that is being played.</param>
-    /// <returns>If the card can be played.</returns>
-    public bool CardIsPlayable(GameCard card);
-    
+    /// <param name="gameCard">The card to check.</param>
+    /// <returns>If the card has a play cost.</returns>
+    /// <remarks>
+    /// This does not check that the player can pay for it. A cost that is too high can still be reduced by interrupts as the card is played,
+    /// so whether the player can play cards is a different check from whether a card is playable.
+    /// </remarks>
+    public bool CardIsPlayable(GameCard gameCard);
+
     /// <summary>
     /// Gets the card from the repository by the card's identifier.
     /// </summary>
@@ -51,4 +55,5 @@ internal interface IQueryCardService
     /// <param name="card">The card we need to retrieve the controller for.</param>
     /// <returns>The player that controls the card.</returns>
     public Player GetController(GameCard card);
+
 }

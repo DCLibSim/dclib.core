@@ -68,13 +68,20 @@ internal static class LuaGame
             .CreateFunction<GetAbilitiesForHandlerWithKeywordFunction, GetAbilitiesForHandlerWithKeywordFunction.Request>("GetAbilitiesForHandlerWithKeyword")
             .CreateFunction<GetAbilitiesForHandlerWithKeywordActionFunction, GetAbilitiesForHandlerWithKeywordActionFunction.Request>("GetAbilitiesForHandlerWithKeywordAction")
             .CreateFunction<GetAbilitiesForHandlerWithTimingFunction, GetAbilitiesForHandlerWithTimingFunction.Request>("GetAbilitiesForHandlerWithTiming")
+            .CreateFunction<IsHasAbilitiesWithKeywordActionFunction, IsHasAbilitiesWithKeywordActionFunction.Request>("IsHasAbilitiesWithKeywordAction")
             .CreateFunction<IsExistingMatchingCharacterFunction, IsExistingMatchingCharacterFunction.Request>("IsExistingMatchingCharacter")
             .CreateFunction<PreventDeletionFunction, PreventDeletionFunction.Request>("PreventDeletion")
+            .CreateFunction<CanPayCostFunction, CanPayCostFunction.Request>("CanPayCost")
+            .CreateFunction<GetMemoryFunction, GetMemoryFunction.Request>("GetMemory")
+            .CreateFunction<GetReducedPaidCostFunction, GetReducedPaidCostFunction.Request>("GetReducedPaidCost")
+            .CreateFunction<ReducePaidCostFunction, ReducePaidCostFunction.Request>("ReducePaidCost")
+            .CreateFunction<SuspendFunction, SuspendFunction.Request>("Suspend")
             .CreateFunction<RevealCardsFunction, RevealCardsFunction.Request>("RevealCards")
             .CreateFunction<UnrevealCardsFunction, UnrevealCardsFunction.Request>("UnrevealCards")
             .CreateFunction<RegisterFlagFunction, RegisterFlagRequest>("RegisterFlag")
             .CreateFunction<GetFlagFunction, GetFlagRequest>("GetFlag")
             .CreateAsyncFunction<SelectMatchingCharacterFunction, SelectMatchingCharacterFunction.Request>("SelectMatchingCharacter")
+            .CreateAsyncFunction<SelectCardsFunction, SelectCardsFunction.Request>("SelectCards")
             .CreateAsyncFunction<SelectMatchingCardFunction, SelectMatchingCardFunction.Request>("SelectMatchingCard")
             .CreateAsyncFunction<DeleteFunction, DeleteFunction.Request>("Delete")
             .CreateAsyncFunction<AddSecurityFunction, AddSecurityFunction.Request>("AddSecurity")
@@ -275,6 +282,110 @@ internal static class LuaGame
         public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
 
         public LuaValue Handle(Request request) => gameStateService.PreventDeletion(request.Character);
+    }
+
+    /// <summary>
+    /// <c>Game.CanPayCost(player, cost)</c>: whether the player can pay the memory cost, as the engine's own rule says
+    /// (<see cref="IGameStateService.CanPayCost"/>). Scripts use it instead of working the memory limit out themselves.
+    /// </summary>
+    public sealed class CanPayCostFunction : ILuaFunction<CanPayCostFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly IGameStateService gameStateService;
+
+        public record Request([LuaFuncArgument(0)] int Player, [LuaFuncArgument(1)] int Cost);
+
+        public CanPayCostFunction(ILuaFuncArgumentsReader argumentsReader, IGameStateService gameStateService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.gameStateService = gameStateService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => gameStateService.CanPayCost((Player) request.Player, request.Cost);
+    }
+
+    /// <summary><c>Game.GetMemory(player)</c>: the player's memory from their own perspective (-10 to 10). Lua utilities build affordability checks on it.</summary>
+    public sealed class GetMemoryFunction : ILuaFunction<GetMemoryFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly IGameStateService gameStateService;
+
+        public record Request([LuaFuncArgument(0)] int Player);
+
+        public GetMemoryFunction(ILuaFuncArgumentsReader argumentsReader, IGameStateService gameStateService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.gameStateService = gameStateService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => LuaValue.FromNumber(gameStateService.GetMemory((Player) request.Player));
+    }
+
+    /// <summary>
+    /// <c>Game.GetReducedPaidCost(trigger)</c>: how far the paid cost of the play being interrupted has come down so far, including what the earlier
+    /// window of the same play gave. <c>trigger</c> is the window that is open (<c>TRIGGER_PLAYED</c> or <c>TRIGGER_PLAYING_RULE</c>); outside it the result is 0.
+    /// </summary>
+    public sealed class GetReducedPaidCostFunction : ILuaFunction<GetReducedPaidCostFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly IGameStateService gameStateService;
+
+        public record Request([LuaFuncArgument(0)] int Trigger);
+
+        public GetReducedPaidCostFunction(ILuaFuncArgumentsReader argumentsReader, IGameStateService gameStateService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.gameStateService = gameStateService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => LuaValue.FromNumber(gameStateService.GetReducedPaidCost((TriggerEvent) request.Trigger));
+    }
+
+    /// <summary>
+    /// <c>Game.ReducePaidCost(trigger, amount)</c>: reduces the paid memory cost of the play being interrupted. <c>trigger</c> is the window that is open
+    /// (<c>TRIGGER_PLAYED</c> or <c>TRIGGER_PLAYING_RULE</c>). Returns whether the cost was reduced, which is false outside that window.
+    /// </summary>
+    public sealed class ReducePaidCostFunction : ILuaFunction<ReducePaidCostFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly IGameStateService gameStateService;
+
+        public record Request([LuaFuncArgument(0)] int Trigger, [LuaFuncArgument(1)] int Amount);
+
+        public ReducePaidCostFunction(ILuaFuncArgumentsReader argumentsReader, IGameStateService gameStateService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.gameStateService = gameStateService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => gameStateService.ReducePaidCost((TriggerEvent) request.Trigger, request.Amount);
+    }
+
+    /// <summary><c>Game.Suspend(character)</c>: suspends the character. Returns whether it was suspended (false if it already was).</summary>
+    public sealed class SuspendFunction : ILuaFunction<SuspendFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ICharacterService characterService;
+
+        public record Request([LuaFuncArgument(0)] GameCharacterId Character);
+
+        public SuspendFunction(ILuaFuncArgumentsReader argumentsReader, ICharacterService characterService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.characterService = characterService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) => characterService.Suspend(request.Character);
     }
 
     /// <summary>
@@ -814,6 +925,51 @@ internal static class LuaGame
     }
 
     /// <summary>
+    /// <c>Game.SelectCards(player, cards, min, max)</c>: asks <c>player</c> to choose between <c>min</c> and <c>max</c> of the cards in a CardGroup
+    /// that is already in hand, and returns the chosen ones as a CardGroup. When exactly as many cards as <c>min</c> can be chosen, they are all
+    /// returned without asking. The cards may be in the player's hand or in the battle area, which includes the cards under a character.
+    /// </summary>
+    public sealed class SelectCardsFunction : IAsyncLuaFunction<SelectCardsFunction.Request>
+    {
+        private readonly ILuaConverter<int> intConverter;
+        private readonly ILuaConverter<IReadOnlyList<GameCardId>> groupConverter;
+        private readonly IGameStateService gameStateService;
+
+        public record Request(int Player, IReadOnlyList<GameCardId> Cards, int Min, int Max);
+
+        public SelectCardsFunction(
+            ILuaConverter<int> intConverter,
+            ILuaConverter<IReadOnlyList<GameCardId>> groupConverter,
+            IGameStateService gameStateService)
+        {
+            this.intConverter = intConverter;
+            this.groupConverter = groupConverter;
+            this.gameStateService = gameStateService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => new(
+            intConverter.ConvertToEngine(Arg(args, 0)),
+            groupConverter.ConvertToEngine(Arg(args, 1)),
+            intConverter.ConvertToEngine(Arg(args, 2)),
+            intConverter.ConvertToEngine(Arg(args, 3)));
+
+        public async ValueTask<LuaValue> HandleAsync(Request request, CancellationToken cancellationToken)
+        {
+            // Offer only the group's cards, by filtering on membership, because the engine selects by location and filter rather than from a list.
+            var selected = await gameStateService.SelectTargetCard(
+                (Player) request.Player,
+                request.Cards.Contains,
+                Location.Hand | Location.BattleArea,
+                Location.Unknown,
+                request.Min,
+                request.Max,
+                [],
+                cancellationToken);
+            return groupConverter.ConvertToScript(selected);
+        }
+    }
+
+    /// <summary>
     /// <c>Game.GetAbilitiesForHandlerWithKeyword(handler, keyword)</c>: the handler's abilities (a character, or a card) that <em>are</em> the keyword,
     /// including abilities from its other cards, as a plain Lua array of abilities. Not filtered by location.
     /// </summary>
@@ -871,6 +1027,31 @@ internal static class LuaGame
 
         public LuaValue Handle(Request request) =>
             groupConverter.ConvertToScript(abilityService.GetAbilitiesForHandlerWithKeywordAction(request.Handler, request.KeywordAction));
+    }
+
+    /// <summary>
+    /// <c>Game.IsHasAbilitiesWithKeywordAction(handler, action)</c>: whether the handler (a character, or a card) has any ability that <em>performs</em> every
+    /// keyword action in <c>action</c>. Not filtered by location.
+    /// </summary>
+    public sealed class IsHasAbilitiesWithKeywordActionFunction : ILuaFunction<IsHasAbilitiesWithKeywordActionFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly IAbilityService abilityService;
+
+        public record Request(
+            [LuaFuncArgument(0)] AbilityHandler Handler,
+            [LuaFuncArgument(1, typeof(ILuaConverter<int>))] EffectKeyword KeywordAction);
+
+        public IsHasAbilitiesWithKeywordActionFunction(ILuaFuncArgumentsReader argumentsReader, IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            abilityService.GetAbilitiesForHandlerWithKeywordAction(request.Handler, request.KeywordAction).Count > 0;
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.InterruptiveHandler;
 
 using AbilityActivationService.Activate;
+using AbilityStateServices.Immediate;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService;
@@ -35,7 +36,18 @@ internal interface IInterruptiveHandler
     /// <param name="gameCharacterId">The character we're cancelling for.</param>
     /// <returns>If the event for the character was cancelled.</returns>
     public bool CancelInterruptingEventForTarget(TriggerEvent eventToCancel, GameCharacterId gameCharacterId);
-    
+
+    /// <summary>
+    /// Gets the current value of a reduced paid cost for the most recent interruptive current trigger event.
+    /// </summary>
+    /// <param name="triggerEvent">The event that caused it.</param>
+    /// <returns>The total paid cost reduction being applied.</returns>
+    /// <remarks>
+    /// The total includes the reduction that an earlier interrupt window of the same action gave, so that an ability in a later window (such as DigiXros
+    /// after Yuu Amano) can tell how far the cost has already come down.
+    /// </remarks>
+    public int GetInterruptiveReducePaidCost(TriggerEvent triggerEvent);
+
     /// <summary>
     /// Reduce the paid memory cost of an event.
     /// </summary>
@@ -49,8 +61,13 @@ internal interface IInterruptiveHandler
     /// </summary>
     /// <param name="eventProperties">The event occurring to trigger immediate abilities.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <param name="carriedReducePaidCost">The paid cost reduction that an earlier interrupt window of the same action already gave.</param>
     /// <returns></returns>
-    public Task<InterruptInformation> TriggerInterruptiveAbilities(EventProperties eventProperties, CancellationToken cancellationToken);
+    /// <remarks>
+    /// The carried reduction only changes what <see cref="GetInterruptiveReducePaidCost"/> reports. It is not added to the returned information's
+    /// reduced paid cost, because the caller adds up every window's own reduction when it pays and would otherwise pay for the earlier window twice.
+    /// </remarks>
+    public Task<InterruptInformation> TriggerInterruptiveAbilities(EventProperties eventProperties, CancellationToken cancellationToken, int carriedReducePaidCost = 0);
 }
 
 internal sealed class InterruptiveHandler : IInterruptiveHandler
@@ -61,6 +78,7 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
     private readonly IAbilityRepository abilityRepository;
     private readonly IGameStateRepository gameStateRepository;
     private readonly IGameMessageService gameMessageService;
+    private readonly IImmediateAbilityService immediateAbilityService;
     private readonly IQueryAbilityService queryAbilityService;
     private readonly Stack<InterruptInformation> interruptData = new();
 
@@ -69,12 +87,14 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
         IAbilityRepository abilityRepository,
         IGameStateRepository gameStateRepository,
         IGameMessageService gameMessageService,
+        IImmediateAbilityService immediateAbilityService,
         IQueryAbilityService queryAbilityService)
     {
         this.abilityActivateService = abilityActivateService;
         this.abilityRepository = abilityRepository;
         this.gameStateRepository = gameStateRepository;
         this.gameMessageService = gameMessageService;
+        this.immediateAbilityService = immediateAbilityService;
         this.queryAbilityService = queryAbilityService;
     }
     
@@ -125,6 +145,22 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
         return true;
     }
 
+    public int GetInterruptiveReducePaidCost(TriggerEvent triggerEvent)
+    {
+        if (!CurrentEventIs(triggerEvent))
+        {
+            return -1;
+        }
+        
+        // CurrentEventIs already handles null values or empty values.
+        // Read the first item of the stack because a stack enumerates from its top, and the top is the window that is currently open, whereas the last
+        // item is the outermost window, which is a different window whenever interrupts are nested.
+        var current = interruptData.First();
+
+        // Add the carried reduction to the window's own because the earlier window it came from has already been discarded from the stack.
+        return current.CarriedReducePaidCost + current.ReducePaidCost;
+    }
+
     public bool ReducePaidCost(TriggerEvent eventToReduce, int reduceBy)
     {
         // TODO: Check whether the applied effect to prevent reducing paid play costs, should be checked here or at the time memory cost is paid.
@@ -139,24 +175,22 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
         return true;
     }
 
-    public async Task<InterruptInformation> TriggerInterruptiveAbilities(EventProperties eventProperties, CancellationToken cancellationToken)
+    public async Task<InterruptInformation> TriggerInterruptiveAbilities(EventProperties eventProperties, CancellationToken cancellationToken, int carriedReducePaidCost = 0)
     {
+        var triggerEvent = eventProperties.TriggerEvents.First();
         if (interruptData.Count >= MaximumInterruptiveWindows)
         {
             // In the special case, where there are 50 immediate abilities interrupting each other, we should limit it to 50 to avoid
             // a memory overflow or leak.
             // As this is not a game state error or exception, we should silently fail here instead of throw an exception.
-            return new InterruptInformation(eventProperties.TriggerEvents.FirstOrDefault());
+            return new InterruptInformation(triggerEvent);
         }
         
-        // The interrupt window is tracked by the primary (first) event.
-        var triggerEvent = eventProperties.TriggerEvents.FirstOrDefault();
-        
         // We need to push the interrupt data to the stack, so that it can be modified while activating this layer's interrupting abilities.
-        interruptData.Push(new InterruptInformation(triggerEvent, false, 0));
+        interruptData.Push(new InterruptInformation(triggerEvent, false, 0) { CarriedReducePaidCost = carriedReducePaidCost });
         
         // Get abilities triggered by the interrupting event.
-        var immediateAbilities = GetTriggeredImmediateAbilities(eventProperties);
+        var immediateAbilities = immediateAbilityService.GetTriggeredImmediateAbilities(eventProperties);
         if (!immediateAbilities.Any())
         {
             // No interruptive effects to activate, so skip back.
@@ -219,22 +253,6 @@ internal sealed class InterruptiveHandler : IInterruptiveHandler
         return interruptInfo;
     }
     
-    private IEnumerable<RegisteredAbility> GetTriggeredImmediateAbilities(EventProperties eventProperties)
-    {
-        return abilityRepository.GetImmediateAbilitiesByEvent(eventProperties.TriggerEvents)
-            .Where(a => CanBeTriggered(a, eventProperties))
-            // Immediate abilities cannot be activated, while they're currently already activating.
-            // So skip these abilities for the trigger, as they won't finish activating until this interrupt stack layer has concluded.
-            .Where(a => !abilityActivateService.IsActivating(a.AbilityIdentifier));
-    }
-    
-    private bool CanBeTriggered(RegisteredAbility registeredAbility, EventProperties eventProperties)
-    {
-        return queryAbilityService.IsHandlerInLocation(registeredAbility)
-               && queryAbilityService.IsSatisfyCondition(registeredAbility, eventProperties)
-               && IsFieldOrSatisfySingle(registeredAbility, eventProperties);
-    }
-
     private bool CurrentEventIs(TriggerEvent triggerEvent)
     {
         if (interruptData.Count == 0)

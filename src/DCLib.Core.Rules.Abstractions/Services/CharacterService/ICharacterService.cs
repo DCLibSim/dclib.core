@@ -9,6 +9,30 @@ using Types;
 public partial interface ICharacterService
 {
     /// <summary>
+    /// Digivolves a character: the card becomes the character's new top card, and the previous top card becomes its top digivolution card.
+    /// </summary>
+    /// <remarks>
+    /// This is only the move. It does not pay a cost or check any requirement, and it does not raise <see cref="TriggerEvent.Digivolved"/>:
+    /// a Procedure ability that calls it from its operation has the engine raise its trigger event once the operation reports success.
+    /// </remarks>
+    /// <param name="characterId">The character that digivolves.</param>
+    /// <param name="cardId">The card to place on top of the character.</param>
+    /// <returns>True if the card was added. False if the move was not allowed (for example, either card is a token).</returns>
+    public bool AddAsTopCard(GameCharacterId characterId, GameCardId cardId);
+
+    /// <summary>
+    /// Places a card among a character's digivolution cards, which is what a DNA Digivolution material that is not itself a character becomes.
+    /// </summary>
+    /// <remarks>
+    /// This is only the move, and the card can come from anywhere, such as the hand. It does not pay a cost, check a requirement, or raise an event.
+    /// </remarks>
+    /// <param name="characterId">The character that receives the card.</param>
+    /// <param name="cardId">The card to place.</param>
+    /// <param name="index">Where in the digivolution cards the card goes, as in <see cref="FieldIndex"/>. By default, the bottom.</param>
+    /// <returns>True if the card was added. False if the move was not allowed (for example, either card is a token).</returns>
+    public bool AddToDigivolutionCard(GameCharacterId characterId, GameCardId cardId, int index = FieldIndex.Last);
+
+    /// <summary>
     /// Gets the controller of the player.
     /// </summary>
     /// <param name="characterId">The character we are getting the controller for.</param>
@@ -25,6 +49,20 @@ public partial interface ICharacterService
     public bool IsLocation(GameCharacterId characterId, Location location);
 
     /// <summary>
+    /// Whether the character is suspended.
+    /// </summary>
+    /// <param name="characterId">The character to check.</param>
+    /// <returns>If the character is suspended.</returns>
+    public bool IsSuspended(GameCharacterId characterId);
+
+    /// <summary>
+    /// Gets whether a character is a Tamer, as the rules see it (the card on top of its stack is a Tamer).
+    /// </summary>
+    /// <param name="characterId">The character to check.</param>
+    /// <returns>If the character is a Tamer.</returns>
+    public bool IsTamer(GameCharacterId characterId);
+
+    /// <summary>
     /// Gets the top card of a character.
     /// </summary>
     /// <param name="characterId">The character to get the top card of.</param>
@@ -37,29 +75,6 @@ public partial interface ICharacterService
     /// <param name="characterId">The character to get the digivolution cards of.</param>
     /// <returns>The digivolution cards, top-most first.</returns>
     public IReadOnlyList<GameCardId> GetDigivolutionCards(GameCharacterId characterId);
-
-    /// <summary>
-    /// Digivolves a character: the card becomes the character's new top card, and the previous top card becomes its top digivolution card.
-    /// </summary>
-    /// <remarks>
-    /// This is only the move. It does not pay a cost or check any requirement, and it does not raise <see cref="TriggerEvent.Digivolved"/>:
-    /// a Procedure ability that calls it from its operation has the engine raise its trigger event once the operation reports success.
-    /// </remarks>
-    /// <param name="characterId">The character that digivolves.</param>
-    /// <param name="cardId">The card to place on top of the character.</param>
-    /// <returns>True if the card was added. False if the move was not allowed (for example, either card is a token).</returns>
-    public bool AddAsTopCard(GameCharacterId characterId, GameCardId cardId);
-
-    /// <summary>
-    /// Places a card under a character, below all of its other cards, as a DNA Digivolution material that is not itself a character.
-    /// </summary>
-    /// <remarks>
-    /// This is only the move, and the card can come from anywhere, such as the hand. It does not pay a cost, check a requirement, or raise an event.
-    /// </remarks>
-    /// <param name="characterId">The character that receives the card.</param>
-    /// <param name="cardId">The card to place at the bottom of the character's stack.</param>
-    /// <returns>True if the card was added. False if the move was not allowed (for example, either card is a token).</returns>
-    public bool AddAsBottomCard(GameCharacterId characterId, GameCardId cardId);
 
     /// <summary>
     /// Creates a new character from a card and places it on the field, as the first step of DNA Digivolution.
@@ -87,4 +102,11 @@ public partial interface ICharacterService
     /// <param name="cancellationToken">Cancels the interrupt prompts.</param>
     /// <returns>True if merged. False, with nothing changed, if the characters are the same, either has a token, or the other character could not leave the field.</returns>
     public Task<bool> MergeCharacters(GameCharacterId intoId, GameCharacterId otherId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Suspends the character.
+    /// </summary>
+    /// <param name="characterId">The character to suspend.</param>
+    /// <returns>If the character was suspended; false if it already was or cannot be.</returns>
+    public bool Suspend(GameCharacterId characterId);
 }

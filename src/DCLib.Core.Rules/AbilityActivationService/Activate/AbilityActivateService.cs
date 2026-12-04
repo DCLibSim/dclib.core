@@ -20,8 +20,6 @@ internal sealed class AbilityActivateService : IAbilityActivateService
     private readonly IGameMessageService gameMessageService;
     private readonly IQueryAbilityService queryAbilityService;
 
-    private readonly List<AbilityId> activatingAbilities = new();
-
     public AbilityActivateService(
         IAbilityRepository abilityRepository,
         IAppliedEffectService appliedEffectService,
@@ -44,8 +42,9 @@ internal sealed class AbilityActivateService : IAbilityActivateService
             return false;
         }
 
+        // Pass the event's properties so the ability's mandatory-when script is given the cards and characters the event targets, because without them it has nothing to look at.
         // If the ability is not mandatory, we ask the player if they want to activate it. If they decline, it does not consume once per turn.
-        var isMandatory = queryAbilityService.IsMandatory(ability);
+        var isMandatory = queryAbilityService.IsMandatory(ability, properties);
         if (!isMandatory)
         {
             var accept = await gameMessageService.ChooseYesNo(handlerPlayer, ActivateAbilityString);
@@ -58,7 +57,7 @@ internal sealed class AbilityActivateService : IAbilityActivateService
         // Add the ability to the list of currently activating abilities.
         // This is done so that operations can infer their reason ability and reason player.
         // This is also for the purposes of immediate abilities to prevent the same ability from interrupting itself.
-        activatingAbilities.Add(ability.AbilityIdentifier);
+        abilityRepository.SetActivating(ability, true);
         try
         {
             await ability.Operation(
@@ -72,7 +71,8 @@ internal sealed class AbilityActivateService : IAbilityActivateService
         }
         finally
         {
-            activatingAbilities.Remove(ability.AbilityIdentifier);
+            // The ability has finished activating, so we remove it from the list of currently activating abilities.
+            abilityRepository.SetActivating(ability, false);
         }
         
         return true;
@@ -136,7 +136,7 @@ internal sealed class AbilityActivateService : IAbilityActivateService
             return false;
         }
 
-        await ActivateAbility(optionsMap[abilityToActivate!.Value], eventProperties, cancellationToken);
+        await ActivateAbility(optionsMap[abilityToActivate.Value], eventProperties, cancellationToken);
         return true;
     }
     
@@ -195,7 +195,7 @@ internal sealed class AbilityActivateService : IAbilityActivateService
         }
         
         // Check the activation condition has been fulfilled.
-        if (!IsSatisfyActivationCondition(ability, properties))
+        if (!queryAbilityService.IsSatisfyActivationCondition(ability, properties))
         {
             return false;
         }
@@ -221,13 +221,13 @@ internal sealed class AbilityActivateService : IAbilityActivateService
 
     public RegisteredAbility? GetCurrentlyActivatingAbility()
     {
-        if (activatingAbilities.Count == 0)
+        var currentAbility = abilityRepository.GetCurrentlyActivatingAbility();
+        if (currentAbility is null)
         {
             return null;
         }
         
-        var currentAbility = activatingAbilities.Last();
-        return queryAbilityService.GetRegisteredAbilityById(currentAbility);
+        return queryAbilityService.GetRegisteredAbilityById(currentAbility.Value);
     }
     
     public (RegisteredAbility? reasonAbility, Player? reasonPlayer, Reason reason) GetCurrentlyActivatingReasonProperties()
@@ -244,30 +244,11 @@ internal sealed class AbilityActivateService : IAbilityActivateService
     
     public bool IsActivating(AbilityId abilityId)
     {
-        return activatingAbilities.Contains(abilityId);
+        return abilityRepository.IsActivating(abilityId);
     }
 
     private bool IsActivatableAbilityType(AbilityType abilityType)
     {
         return abilityType is AbilityType.Manual or AbilityType.Triggered or AbilityType.Counter or AbilityType.Immediate or AbilityType.Security;
-    }
-    
-    private bool IsSatisfyActivationCondition(RegisteredAbility ability, EventProperties? properties)
-    {
-        if (ability.Activation is null)
-        {
-            return true;
-        }
-
-        var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
-        var handler = queryAbilityService.GetHandler(ability);
-        return ability.Activation(
-            ability.AbilityIdentifier,
-            handlerPlayer,
-            properties?.TargetCards ?? [],
-            properties?.TargetCharacters ?? [],
-            properties?.TargetPlayer,
-            properties?.ReasonAbility,
-            properties is not null ? queryAbilityService.GetReasonPlayer(properties) : null);
     }
 }

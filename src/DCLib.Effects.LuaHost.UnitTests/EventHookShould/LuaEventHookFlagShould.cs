@@ -152,15 +152,15 @@ public class LuaEventHookFlagShould
         Assert.True(optionUsed, "Final Xros Blade should have been used.");
         Assert.True(openStates.Count >= 2, "The game should have returned to an open state after the Option resolved.");
 
-        var before = openStates[0];
-        Assert.Equal([0, 0, 0], before.Flags);
-        Assert.False(before.ManualOffered, "The Manual ability needs the flags, so it should not be offered before a Digimon is deleted.");
-        Assert.True(before.VictimOnField, "The victim should be on the field before the Option is used.");
+        var (manualOfferedBefore, flagsBefore, victimOnFieldBefore) = openStates[0];
+        Assert.Equal([0, 0, 0], flagsBefore);
+        Assert.False(manualOfferedBefore, "The Manual ability needs the flags, so it should not be offered before a Digimon is deleted.");
+        Assert.True(victimOnFieldBefore, "The victim should be on the field before the Option is used.");
 
-        var after = openStates[1];
-        Assert.False(after.VictimOnField, "Final Xros Blade should have deleted the opponent's Digimon.");
-        Assert.Equal([1, 1, 1], after.Flags);
-        Assert.True(after.ManualOffered, "The Event Hook registered the flags, which makes the Manual ability available.");
+        var (manualOfferedAfter, flagsAfter, victimOnFieldAfter) = openStates[1];
+        Assert.False(victimOnFieldAfter, "Final Xros Blade should have deleted the opponent's Digimon.");
+        Assert.Equal([1, 1, 1], flagsAfter);
+        Assert.True(manualOfferedAfter, "The Event Hook registered the flags, which makes the Manual ability available.");
         Assert.Equal(0, yesNoPrompts);
     }
 

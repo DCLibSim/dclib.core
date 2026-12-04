@@ -454,7 +454,7 @@ public class DigivolutionPlayerActionShould
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
         // Register digivolution condition ability that requires memory
-        var digivolveAbilityId = setup.CreateDigivolveAbility(digivolutionCardId, memoryCost: 10);
+        var digivolveAbilityId = setup.CreateDigivolveAbility(digivolutionCardId, memoryCost: 11);
         var registeredAbility = queryAbilityService.GetRegisteredAbilityById(digivolveAbilityId);
         Assert.True(procedureService.IsActive(registeredAbility));
         Assert.False(procedureService.CanPayMemoryCost(registeredAbility));

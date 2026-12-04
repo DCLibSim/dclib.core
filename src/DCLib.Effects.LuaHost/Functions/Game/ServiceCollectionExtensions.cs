@@ -11,9 +11,16 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<LuaGame.GetAbilitiesForHandlerWithKeywordFunction>();
         services.AddScoped<LuaGame.GetAbilitiesForHandlerWithKeywordActionFunction>();
         services.AddScoped<LuaGame.GetAbilitiesForHandlerWithTimingFunction>();
+        services.AddScoped<LuaGame.IsHasAbilitiesWithKeywordActionFunction>();
         services.AddScoped<LuaGame.IsExistingMatchingCharacterFunction>();
         services.AddScoped<LuaGame.PreventDeletionFunction>();
+        services.AddScoped<LuaGame.CanPayCostFunction>();
+        services.AddScoped<LuaGame.GetMemoryFunction>();
+        services.AddScoped<LuaGame.GetReducedPaidCostFunction>();
+        services.AddScoped<LuaGame.ReducePaidCostFunction>();
+        services.AddScoped<LuaGame.SuspendFunction>();
         services.AddScoped<LuaGame.SelectMatchingCharacterFunction>();
+        services.AddScoped<LuaGame.SelectCardsFunction>();
         services.AddScoped<LuaGame.SelectMatchingCardFunction>();
         services.AddScoped<LuaGame.DeleteFunction>();
         services.AddScoped<LuaGame.AddSecurityFunction>();

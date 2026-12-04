@@ -15,7 +15,7 @@ internal sealed class CharacterActionService : ICharacterActionService
 
     public int Suspend(HashSet<GameCharacter> characters)
     {
-        var suspendedCharacters = new List<GameCharacter>(characters);
+        var suspendedCharacters = new List<GameCharacter>();
         foreach (var character in characters)
         {
             if (character.Suspended is Position.Suspended)
@@ -40,7 +40,7 @@ internal sealed class CharacterActionService : ICharacterActionService
 
     public int Unsuspend(IEnumerable<GameCharacter> characters)
     {
-        var unsuspendedCharacters = new List<GameCharacter>(characters);
+        var unsuspendedCharacters = new List<GameCharacter>();
         foreach (var character in characters)
         {
             if (character.Suspended is Position.Unsuspended)

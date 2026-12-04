@@ -58,10 +58,11 @@ public sealed class PerformProcedureShould
     public async Task CostCannotBePaid_ReturnFalseWithoutPayingOrRunningTheOperation()
     {
         // Requirement: If the cost cannot be paid nothing is paid and the operation does not run.
+        // At memory 0 a cost of 10 can be paid (memory can go down to -10), so 11 is the first cost that cannot.
         var scenario = CreateScenario();
         scenario.Setup.GetRequiredService<IGameStateRepository>().SetMemory(Player0, 0);
         var operation = new RecordingOperation();
-        RegisterProcedure(scenario, memoryCost: 10, operation);
+        RegisterProcedure(scenario, memoryCost: 11, operation);
 
         var result = await Perform(scenario, Reason.DnaDigivolve);
 

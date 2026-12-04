@@ -5,5 +5,7 @@
 -- It will not include everything a proper initialise script will require.
 
 Game.LoadScript("Constants.lua")
+Game.LoadScript("CardMethods.lua")
+Game.LoadScript("Utility.lua")
 Game.LoadScript("Digivolve.lua")
 Game.LoadScript("DnaDigivolve.lua")

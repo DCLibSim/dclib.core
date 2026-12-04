@@ -5,7 +5,6 @@ using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using Data.Types;
-using Repositories.GameFieldRepository.Models;
 
 internal partial class MoveZoneService
 {

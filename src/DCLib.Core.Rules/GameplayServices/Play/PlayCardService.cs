@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.GameplayServices.Play;
 
 using AbilityActivationService.Activate;
+using AbilityStateServices.Immediate;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
@@ -9,41 +10,84 @@ using DCLib.Core.Rules.AtomicActions.Memory;
 using DCLib.Core.Rules.AtomicActions.Move;
 using DCLib.Core.Rules.BaseQueryServices.Abilities;
 using DCLib.Core.Rules.DerivedQueryServices.Cards;
-using DCLib.Core.Rules.DerivedQueryServices.Characters;
 using InterruptiveHandler;
+using Models;
+using Repositories.GameStateRepository;
 
 /// <summary>
 /// Service for gameplay actions that involve orchestrating multiple services.
 /// </summary>
 internal sealed class PlayCardService
 {
+    private readonly IGameStateRepository gameStateRepository;
     private readonly IAbilityActivateService abilityActivateService;
+    private readonly IImmediateAbilityService immediateAbilityService;
     private readonly IInterruptiveHandler interruptiveHandler;
     private readonly IQueryAbilityService queryAbilityService;
     private readonly IMemoryService memoryService;
     private readonly MoveZoneService moveZoneService;
     private readonly IQueryCardService queryCardService;
-    private readonly IQueryCharacterService queryCharacterService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public PlayCardService(
+        IGameStateRepository gameStateRepository,
         IAbilityActivateService abilityActivateService,
         IInterruptiveHandler interruptiveHandler,
+        IImmediateAbilityService immediateAbilityService,
         IQueryAbilityService queryAbilityService,
         IMemoryService memoryService,
         MoveZoneService moveZoneService,
         IQueryCardService queryCardService,
-        IQueryCharacterService queryCharacterService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
+        this.gameStateRepository = gameStateRepository;
         this.abilityActivateService = abilityActivateService;
+        this.immediateAbilityService = immediateAbilityService;
         this.interruptiveHandler = interruptiveHandler;
         this.queryAbilityService = queryAbilityService;
         this.memoryService = memoryService;
         this.moveZoneService = moveZoneService;
         this.queryCardService = queryCardService;
-        this.queryCharacterService = queryCharacterService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
+    }
+    
+    public bool CanPlayCards(IEnumerable<GameCard> gameCards, Player playToField, Location? location = null, int? overrideMemoryCost = null, RegisteredAbility? reasonAbility = null)
+    {
+        // If a memory cost is provided to override, we use that instead of getting the total play cost of all cards.
+        var cardsWithCosts = gameCards.Select(queryCardService.GetCardPlayCost);
+        if (cardsWithCosts.Any(c => c is null))
+        {
+            // One or more of the cards has no play cost, and cannot be played.
+            return false;
+        }
+        
+        // TODO: Check against the applied effects to see if any of the cards are prevented from being played.
+        
+        // Get the total memory cost to play all cards, or use the override if provided.
+        var memoryCost = overrideMemoryCost ?? gameCards
+            .Select(queryCardService.GetCardPlayCost)
+            .OfType<int>()
+            .Sum();
+
+        if (gameStateRepository.CanPayCost(playToField, memoryCost))
+        {
+            // To avoid doing an expensive check for pre-check abilities, if the player can already pay the cost, we can just return true here.
+            return true;
+        }
+        
+        // Get the total maximum memory cost reduction available for all cards being played.
+        var eventProperties = new EventProperties
+        {
+            TriggerEvents = [TriggerEvent.Played, TriggerEvent.PlayInterrupt],
+            TargetCards = [.. gameCards.Select(c => c.GlobalId)],
+            TargetPlayer = playToField,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
+            ReasonPlayer = reasonAbility is not null ? queryAbilityService.GetHandlerPlayer(reasonAbility) : null,
+            EventReason = queryAbilityService.GetEventReasonForAbility(reasonAbility),
+        };
+        
+        var preCheckReduction = GetPreCheckMemoryCostReduction(eventProperties);
+        return gameStateRepository.CanPayCost(playToField, memoryCost - preCheckReduction);
     }
 
     public async Task<int> PlayCards(IEnumerable<GameCard> gameCards,
@@ -53,7 +97,6 @@ internal sealed class PlayCardService
         CancellationToken cancellationToken = default)
     {
         var successfulPlays = 0;
-        var targets = new List<GameCharacterId>();
         // Materialised: creating the limbo characters below must not change which cards count as playable.
         var playableCards = gameCards.Where(queryCardService.CardIsPlayable).ToList();
         if (playableCards.Count == 0)
@@ -70,7 +113,7 @@ internal sealed class PlayCardService
         var eventProperties = new EventProperties
         {
             TriggerEvents = [TriggerEvent.Played],
-            TargetCards = [.. playableCards.Select(c => c.GlobalId)],
+            TargetCards = [.. gameCards.Select(c => c.GlobalId)],
             TargetCharacters = associatedCharacters.Select(c => c.Value.CharacterIdentifier),
             TargetPlayer = playToField,
             ReasonAbility = reasonAbility?.AbilityIdentifier,
@@ -101,9 +144,12 @@ internal sealed class PlayCardService
             .Where(c => !filteredAssociatedCharacters.ContainsKey(c.Key))
             .Select(c => c.Value));
 
-        // Perform DigiXros and Assembly.
+        // Perform DigiXros and Assembly, passing on the reduction the first window gave because the handler discards the first window's information
+        // once it has finished, and DigiXros needs to know how far the cost has already come down to decide whether it is mandatory.
         var secondResult =
-            await interruptiveHandler.TriggerInterruptiveAbilities(filteredEventProperties with { TriggerEvents = [TriggerEvent.PlayInterrupt] }, cancellationToken);
+            await interruptiveHandler.TriggerInterruptiveAbilities(filteredEventProperties with { TriggerEvents = [TriggerEvent.PlayInterrupt] },
+                cancellationToken,
+                interruptResult.ReducePaidCost);
         if (secondResult.CancelAction)
         {
             moveZoneService.DiscardPlayingCharacters(associatedCharacters.Values);
@@ -133,6 +179,8 @@ internal sealed class PlayCardService
         var memoryCost = overrideMemoryCost ?? filteredTargetCards
             .Select(queryCardService.GetCardById)
             .Sum(c => queryCardService.GetCardPlayCost(c) ?? 0);
+        
+        // Subtract each window's own reduction, not the carried total, because the carried total is only for abilities to read and would count the first window twice.
         var paidCost = memoryCost - interruptResult.ReducePaidCost - secondResult.ReducePaidCost;
 
         // Pay the memory cost.
@@ -152,5 +200,47 @@ internal sealed class PlayCardService
         // Trigger on play abilities.
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEventProperties, cancellationToken);
         return successfulPlays;
+    }
+    
+    private int GetPreCheckMemoryCostReduction(EventProperties eventProperties)
+    {
+        // In order to find the memory cost reduction available for a play/procedure, we need to do a check against the pre-check immediate abilities.
+        var preCheckAbilities = immediateAbilityService.GetTriggeredImmediateAbilities(eventProperties)
+            .Where(a => a.AbilityTypeModifier.HasFlag(AbilityTypeModifier.PreCheck))
+            // For a pre-check we need to make sure the activation condition is also satisfied, as the pre-check is only valid if the ability can be activated.
+            .Where(a => queryAbilityService.IsSatisfyActivationCondition(a, eventProperties))
+            .Where(a => a.Value is not null)
+            .ToList();
+        
+        return preCheckAbilities.Sum(GetPreCheckValueResult);
+
+        int GetPreCheckValueResult(RegisteredAbility registeredAbility)
+        {
+            if (registeredAbility.Value is null)
+            {
+                // If there is no value, the ability itself is suggesting no effective change to the paid cost, so we return 0.
+                return 0;
+            }
+
+            var maxTargetCardValue = eventProperties.TargetCards.Any()
+                ? eventProperties.TargetCards.Max(c => registeredAbility.Value(
+                    registeredAbility.AbilityIdentifier,
+                    c,
+                    null,
+                    eventProperties.TargetPlayer,
+                    eventProperties.ReasonAbility,
+                    eventProperties.EventReason))
+                : 0;
+            var maxTargetCharacterValue = eventProperties.TargetCharacters.Any()
+                ? eventProperties.TargetCharacters.Max(c => registeredAbility.Value(
+                    registeredAbility.AbilityIdentifier,
+                    null,
+                    c,
+                    eventProperties.TargetPlayer,
+                    eventProperties.ReasonAbility,
+                    eventProperties.EventReason))
+                : 0;
+            return Math.Max(maxTargetCardValue, maxTargetCharacterValue);
+        }
     }
 }
