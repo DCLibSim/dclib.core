@@ -198,9 +198,12 @@ internal partial class MoveZoneService
             var result = gameCharacterRepository.Remove(gameCharacterId);
             if (!result || attackState is null)
             {
+                // The character has been removed, and the attack state is null so no further action is required.
                 return result;
             }
 
+            // Clear out the attack state if either the attacker or target is the character that has been cleaned up.
+            // This is to prevent a situation where the attack state is left in an invalid state with a character that no longer exists.
             if (attackState.Attacker == gameCharacterId)
             {
                 attackState.Attacker = null;

@@ -388,7 +388,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 }
                 else
                 {
-                    abilityRepository.UnregisterAbility(grantedAbilities[existingCopy]);
+                    UnregisterGrantedAbility(grantedAbilities[existingCopy]);
                 }
             }
             
@@ -462,6 +462,12 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             AbilityHandler? handler = null,
             List<CardFieldId>? copiedAbilityFieldIds = null)
         {
+            if (gameFieldRepository.GetCharacterLocation(character).HasFlag(Location.Removed))
+            {
+                // If the character is removed, we want to freeze all applied effects on it, keeping its state as it was when it was removed.
+                return false;
+            }
+            
             var key = new GrantedAbilityKey(character,
                 ability.AbilityIdentifier,
                 copiedAbility);
@@ -503,7 +509,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 return false;
             }
 
-            if (!abilityRepository.UnregisterAbility(grantedAbility.AbilityIdentifier))
+            if (!UnregisterGrantedAbility(grantedAbility))
             {
                 throw new InvalidGameOperationException($"Could not unregister duplicated ability '{grantedAbility}' before updating its type modifier.");
             }
@@ -517,16 +523,31 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
     private void CompletelyRemoveCopiedAbility(GrantedAbilityKey key)
     {
+        // Completely remove the ability, and not just unregister the ability, as the ability will never be re-activated if the copying ability is no longer active.
         var grantedAbilityId = grantedAbilities[key];
         var existingCopyAbility = abilityRepository.GetRegisteredAbilityById(grantedAbilityId);
+
+        AbilityHandler? handler = existingCopyAbility is not null
+            ? service.GetHandler(existingCopyAbility)
+            : null;
+        if (handler is not null && handler.Value.IsCharacter && gameFieldRepository.GetCharacterLocation(handler.Value.AsCharacter).HasFlag(Location.Removed))
+        {
+            // If the character is removed, we want to freeze all applied effects on it, keeping its state as it was when it was removed.
+            // This is the ruling used for [On Deletion] effects, which activate after a character has been removed.
+            return;
+        }
+        
         var (handlerGroup, _, _, _) = existingCopyAbility is not null
             ? service.GetAbilityActivationCountInformation(existingCopyAbility)
             : (null, null, 1, ResetEvent.None);
         if (existingCopyAbility is not null && handlerGroup is not null)
         {
+            // If we are completely removing the ability, we should clear out the activation counts for the handler group,
+            // so that it can be re-activated if the ability is re-applied.
             abilityRepository.ResetActivationCountForHandlerGroup(handlerGroup);
         }
-                    
+        
+        // Remove the ability from all repositories and tracking dictionaries.
         abilityRepository.RemoveAbility(grantedAbilityId);
         grantedAbilities.Remove(key);
         attachedFieldIds.Remove(key);
@@ -656,6 +677,13 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             return false;
         }
 
+        if (gameFieldRepository.GetCharacterLocation(characterId).HasFlag(Location.Removed))
+        {
+            // If the character is removed, we want to freeze all applied effects on it, keeping its state as it was when it was removed.
+            // This is the ruling used for [On Deletion] effects, which activate after a character has been removed.
+            return false;
+        }
+
         return appliedEffects.Remove(abilityId);
     }
 
@@ -682,16 +710,16 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             || gameCharacterRepository.Get(resolvedHandler.AsCharacter) is null;
         foreach (var key in keysForAbility)
         {
-            // If the ability is a copied ability that is copied from a card that has had its field identifier reset, we should delete it as it can never be re-activated.
-            // If the ability is a copied ability that had its copying card's field identifier reset, we should delete it as it can never be re-activated.
             var fieldIds = attachedFieldIds.GetValueOrDefault(key, []);
             if (reset || (fieldIds.Count > 0 && gameCardRepository.CheckActiveFieldIds(fieldIds).Count() != fieldIds.Count))
             {
+                // If the ability is a copied ability that is copied from a card that has had its field identifier reset, we should delete it as it can never be re-activated.
+                // If the ability is a copied ability that had its copying card's field identifier reset, we should delete it as it can never be re-activated.
                 CompletelyRemoveCopiedAbility(key);
             }
             else
             {
-                abilityRepository.UnregisterAbility(grantedAbilities[key]);
+                UnregisterGrantedAbility(grantedAbilities[key]);
             }
         }
     }
@@ -778,5 +806,24 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         }
 
         return changes;
+    }
+    
+    private bool UnregisterGrantedAbility(RegisteredAbility registeredAbility)
+    {
+        if (registeredAbility.Handler.IsCharacter && gameFieldRepository.GetCharacterLocation(registeredAbility.Handler.AsCharacter).HasFlag(Location.Removed))
+        {
+            // If the character is removed, we want to freeze all applied effects on it, keeping its state as it was when it was removed.
+            // This is the ruling used for [On Deletion] effects, which activate after a character has been removed.
+            return false;
+        }
+        
+        return abilityRepository.UnregisterAbility(registeredAbility.AbilityIdentifier);
+    }
+    
+    private bool UnregisterGrantedAbility(AbilityId abilityId)
+    {
+        // If the ability is not registered, we can skip unregistering it.
+        var registeredAbility = abilityRepository.GetRegisteredAbilityById(abilityId);
+        return registeredAbility is not null && UnregisterGrantedAbility(registeredAbility);
     }
 }
