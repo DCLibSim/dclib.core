@@ -322,21 +322,19 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 }
             }
             
-            foreach (var (card, abilityToCopy) in abilitiesToCopy)
+            foreach (var (cardToCopyFrom, abilityToCopy) in abilitiesToCopy)
             {
                 var prevTypeModifier = abilityToCopy.AbilityTypeModifier;
                 
                 // For copied abilities, if the source ability is from a card (direct source, not queried from ability service handler).
-                List<CardFieldId> copiedAbilityFieldIds = [card.FieldId];
+                List<CardFieldId> copiedAbilityFieldIds = [cardToCopyFrom.FieldId];
                 CardFieldId? copiedCardFieldId;
                 if (ability.Handler.IsCard && (copiedCardFieldId = gameCardRepository.Get(ability.Handler.AsCard)?.FieldId) is not null)
                 {
                     copiedAbilityFieldIds.Add(copiedCardFieldId.Value);
                 }
 
-                var key = new GrantedAbilityKey(handler,
-                    ability.AbilityIdentifier,
-                    abilityToCopy.AbilityIdentifier);
+                var key = new GrantedAbilityKey(handler, ability.AbilityIdentifier, abilityToCopy.AbilityIdentifier);
                 var fieldIds = grantedAbilityTracker.GetFieldIdsForAbilityKey(key);
                 if (fieldIds.Count > 0 && !fieldIds.SequenceEqual(copiedAbilityFieldIds))
                 {
@@ -344,18 +342,19 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                     // We need to completely remove the copied ability as all new reactivations are considered completely new abilities with new identifiers.
                     CompletelyRemoveCopiedAbility(key);
                 }
-
-                // Remove the Character type modifier, but keep all other modifiers.
-                var newCharacterTypeModifier = (gameFieldRepository.GetCardLocation(card.GlobalId) & Location.Character) switch
+                
+                // As we are registering the abilities, as a duplicate copy to the card we're copying from rather than to the character itself.
+                // This is done so that the activation count limit is tied to the card we are copying from.
+                var newCharacterTypeModifier = (gameFieldRepository.GetCardLocation(cardToCopyFrom.GlobalId) & Location.Character) switch
                 {
                     Location.TopCard => AbilityTypeModifier.Character,
                     Location.DigivolutionCard => AbilityTypeModifier.Inherited,
                     Location.LinkedCard => AbilityTypeModifier.Link,
-                    _ => throw new ArgumentOutOfRangeException(nameof(card),
-                        $"Card '{card.GlobalId}' is not in a valid location to copy its ability '{abilityToCopy.AbilityIdentifier}' to character '{handler}'.")
+                    _ => throw new ArgumentOutOfRangeException(nameof(cardToCopyFrom),
+                        $"Card '{cardToCopyFrom.GlobalId}' is not in a valid location to copy its ability '{abilityToCopy.AbilityIdentifier}' to character '{handler}'.")
                 };
-                var newTypeModifier = (prevTypeModifier & ~AbilityTypeModifier.Character) | newCharacterTypeModifier;
-                RegisterOrReactivateAbility(handler, abilityToCopy.AbilityIdentifier, ability, newTypeModifier, card.GlobalId, copiedAbilityFieldIds);
+                var newTypeModifier = (prevTypeModifier & ~AbilityTypeModifier.Character) | newCharacterTypeModifier | AbilityTypeModifier.Granted;
+                RegisterOrReactivateAbility(handler, abilityToCopy.AbilityIdentifier, ability, newTypeModifier, cardToCopyFrom.GlobalId, copiedAbilityFieldIds);
             }
         }
         else
@@ -374,7 +373,9 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             
             foreach (var character in characters)
             {
-                RegisterOrReactivateAbility(character.CharacterIdentifier, abilityToCopy, ability);
+                var prevTypeModifier = abilityRepository.GetAbilityTypeModifier(abilityToCopy);
+                var newTypeModifier = prevTypeModifier | AbilityTypeModifier.Granted;
+                RegisterOrReactivateAbility(character.CharacterIdentifier, abilityToCopy, ability, newTypeModifier);
             }
         }
 
@@ -421,9 +422,9 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 return true;
             }
 
-            // Clone the ability, the source card should be the copier rather than the original's source.
+            // Clone the ability, the source card should be from the copier rather than the original's source.
             // This is because this is an effect that is actively applying to another handler.
-            var newAbility = abilityRepository.CloneAbility(copiedAbility, copier.Handler);
+            var newAbility = abilityRepository.CloneAbility(copiedAbility, copier.Source);
             if (newModifier is not null)
             {
                 abilityRepository.SetAbilityTypeModifier(newAbility, newModifier.Value);
