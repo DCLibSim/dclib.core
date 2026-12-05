@@ -72,51 +72,39 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     public IEnumerable<RegisteredAbility> GetAppliedEffectsForCard(GameCardId card, params AppliedEffect[] appliedEffects)
     {
         UpdateAppliedEffects();
-        return appliedEffectTracker.GetAppliedEffectsForCard(card)
-            .Select(abilityRepository.GetRegisteredAbilityById)
-            .OfType<RegisteredAbility>()
-            .Where(ability => appliedEffects.Contains(ability.Effect))
+        return FilterForRegisteredAppliedEffects(appliedEffectTracker.GetAppliedEffectsForCard(card), appliedEffects)
             .Where(a => IsApplicableDespiteImmunity(a, card));
     }
     
     public IEnumerable<RegisteredAbility> GetAppliedEffectsForCharacter(GameCharacterId character, params AppliedEffect[] appliedEffects)
     {
         UpdateAppliedEffects();
-        return appliedEffectTracker.GetAppliedEffectsForCharacter(character)
-            .Select(abilityRepository.GetRegisteredAbilityById)
-            .OfType<RegisteredAbility>()
-            .Where(ability => appliedEffects.Contains(ability.Effect))
+        return FilterForRegisteredAppliedEffects(appliedEffectTracker.GetAppliedEffectsForCharacter(character), appliedEffects)
             .Where(a => IsApplicableDespiteImmunity(a, character));
     }
 
     public IEnumerable<RegisteredAbility> GetAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect)
     {
         UpdateAppliedEffects();
-        return appliedEffectTracker.GetAppliedEffectsForPlayer(player)
-            .Select(abilityRepository.GetRegisteredAbilityById)
-            .OfType<RegisteredAbility>()
-            .Where(ability => ability.Effect == appliedEffect);
+        return FilterForRegisteredAppliedEffects(appliedEffectTracker.GetAppliedEffectsForPlayer(player), appliedEffect);
     }
     
     public RegisteredAbility? GetLastAppliedEffectsForCard(GameCardId card, AppliedEffect appliedEffect)
     {
-        UpdateAppliedEffects();
-        var abilities = GetAppliedEffectsForCard(card, appliedEffect).ToArray();
-        return abilities.Length > 0 ? GetPrioritisedAppliedEffect(card, abilities) : null;
+        // There is no UpdateAppliedEffects() here, as GetAppliedEffectsForCard already updates them before returning the effects.
+        return GetPrioritised(card, GetAppliedEffectsForCard(card, appliedEffect));
     }
     
     public RegisteredAbility? GetLastAppliedEffectsForCharacter(GameCharacterId character, AppliedEffect appliedEffect)
     {
-        UpdateAppliedEffects();
-        var abilities = GetAppliedEffectsForCharacter(character, appliedEffect).ToArray();
-        return abilities.Length > 0 ? GetPrioritisedAppliedEffect(character, abilities) : null;
+        // There is no UpdateAppliedEffects() here, as GetAppliedEffectsForCharacter already updates them before returning the effects.
+        return GetPrioritised(character, GetAppliedEffectsForCharacter(character, appliedEffect));
     }
     
     public RegisteredAbility? GetLastAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect)
     {
-        UpdateAppliedEffects();
-        var abilities = GetAppliedEffectsForPlayer(player, appliedEffect).ToArray();
-        return abilities.Length > 0 ? GetPrioritisedAppliedEffect(player, abilities) : null;
+        // There is no UpdateAppliedEffects() here, as GetAppliedEffectsForPlayer already updates them before returning the effects.
+        return GetPrioritised(player, GetAppliedEffectsForPlayer(player, appliedEffect));
     }
 
     public RegisteredAbility GetPrioritisedAppliedEffect(AbilityHandler target, params RegisteredAbility[] appliedEffects)
@@ -440,6 +428,14 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         }
     }
 
+    private static bool BypassesImmunity(RegisteredAbility ability)
+    {
+        // If the ability is an immune to effect, or it has the rule modifier always bypasses immunity.
+        // No established ruling covers conflicting immunity effects.
+        // We allow immunity effects to bypass one another to prevent circular dependencies, allowing multiple immunity effects to coexist.
+        return ability.Effect is AppliedEffect.ImmuneToEffect || ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Rule);
+    }
+
     private bool CharacterIsRemovedState(GameCharacterId character)
     {
         return gameFieldRepository.GetCharacterLocation(character).HasFlag(Location.Removed);
@@ -484,6 +480,14 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         return ability.Target is null || ability.Target(ability.AbilityIdentifier, targetCard, targetCharacter, targetPlayer, targetAbility);
     }
 
+    private IEnumerable<RegisteredAbility> FilterForRegisteredAppliedEffects(IEnumerable<AbilityId> abilityIds, params AppliedEffect[] appliedEffects)
+    {
+        return abilityIds
+            .Select(abilityRepository.GetRegisteredAbilityById)
+            .OfType<RegisteredAbility>()
+            .Where(ability => appliedEffects.Contains(ability.Effect));
+    }
+
     private List<RegisteredAbility> GetActiveRegisteredAbilities(EventProperties? eventProperties = null)
     {
         return abilityRepository.GetContinuousAbilities()
@@ -491,13 +495,16 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             .ToList();
     }
 
+    private RegisteredAbility? GetPrioritised(AbilityHandler target, IEnumerable<RegisteredAbility> appliedEffects)
+    {
+        var abilities = appliedEffects.ToArray();
+        return abilities.Length > 0 ? GetPrioritisedAppliedEffect(target, abilities) : null;
+    }
+
     private bool IsApplicableDespiteImmunity(RegisteredAbility ability, GameCardId card)
     {
-        if (ability.Effect is AppliedEffect.ImmuneToEffect || ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Rule))
+        if (BypassesImmunity(ability))
         {
-            // If the ability is an immune to effect, or it has the rule modifier always bypasses immunity.
-            // No established ruling covers conflicting immunity effects.
-            // We allow immunity effects to bypass one another to prevent circular dependencies, allowing multiple immunity effects to coexist.
             return true;
         }
 
@@ -510,11 +517,8 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
     private bool IsApplicableDespiteImmunity(RegisteredAbility ability, GameCharacterId character)
     {
-        if (ability.Effect is AppliedEffect.ImmuneToEffect || ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Rule))
+        if (BypassesImmunity(ability))
         {
-            // If the ability is an immune to effect, or it has the rule modifier always bypasses immunity.
-            // No established ruling covers conflicting immunity effects.
-            // We allow immunity effects to bypass one another to prevent circular dependencies, allowing multiple immunity effects to coexist.
             return true;
         }
 

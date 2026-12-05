@@ -50,15 +50,7 @@ internal sealed class AppliedEffectTracker
     /// <returns>If it was added, or was already there.</returns>
     public bool AddAppliedEffectToCard(AbilityId abilityId, GameCardId cardId)
     {
-        if (appliedEffectsToCards.TryGetValue(cardId, out var appliedEffects))
-        {
-            return appliedEffects.Add(abilityId);
-        }
-
-        appliedEffects = new HashSet<AbilityId>();
-        appliedEffectsToCards[cardId] = appliedEffects;
-
-        return appliedEffects.Add(abilityId);
+        return Add(appliedEffectsToCards, cardId, abilityId);
     }
 
     /// <summary>
@@ -69,15 +61,7 @@ internal sealed class AppliedEffectTracker
     /// <returns>If it was added, or was already there.</returns>
     public bool AddAppliedEffectToCharacter(AbilityId abilityId, GameCharacterId characterId)
     {
-        if (appliedEffectsToCharacters.TryGetValue(characterId, out var appliedEffects))
-        {
-            return appliedEffects.Add(abilityId);
-        }
-
-        appliedEffects = new HashSet<AbilityId>();
-        appliedEffectsToCharacters[characterId] = appliedEffects;
-
-        return appliedEffects.Add(abilityId);
+        return Add(appliedEffectsToCharacters, characterId, abilityId);
     }
 
     /// <summary>
@@ -88,15 +72,7 @@ internal sealed class AppliedEffectTracker
     /// <returns>If it was added, or was already there.</returns>
     public bool AddAppliedEffectToPlayer(AbilityId abilityId, Player player)
     {
-        if (appliedEffectsToPlayers.TryGetValue(player, out var appliedEffects))
-        {
-            return appliedEffects.Add(abilityId);
-        }
-
-        appliedEffects = new HashSet<AbilityId>();
-        appliedEffectsToPlayers[player] = appliedEffects;
-
-        return appliedEffects.Add(abilityId);
+        return Add(appliedEffectsToPlayers, player, abilityId);
     }
     
     /// <summary>
@@ -181,19 +157,7 @@ internal sealed class AppliedEffectTracker
     /// <returns>If it was removed, or was not present.</returns>
     public bool RemoveAppliedEffectFromCard(AbilityId abilityId, GameCardId cardId)
     {
-        if (appliedEffectsToCards.TryGetValue(cardId, out var appliedEffects))
-        {
-            var result = appliedEffects.Remove(abilityId);
-            if (result && appliedEffects.Count is 0)
-            {
-                // As the card no longer has applied effects, simply completely remove it from the dictionary.
-                appliedEffectsToCards.Remove(cardId);
-            }
-            
-            return result;
-        }
-
-        return false;
+        return Remove(appliedEffectsToCards, cardId, abilityId);
     }
 
     /// <summary>
@@ -204,19 +168,7 @@ internal sealed class AppliedEffectTracker
     /// <returns>If it was removed, or was not present.</returns>
     public bool RemoveAppliedEffectFromCharacter(AbilityId abilityId, GameCharacterId characterId)
     {
-        if (appliedEffectsToCharacters.TryGetValue(characterId, out var appliedEffects))
-        {
-            var result = appliedEffects.Remove(abilityId);
-            if (result && appliedEffects.Count is 0)
-            {
-                // As the character no longer has applied effects, simply completely remove it from the dictionary.
-                appliedEffectsToCharacters.Remove(characterId);
-            }
-            
-            return result;
-        }
-
-        return false;
+        return Remove(appliedEffectsToCharacters, characterId, abilityId);
     }
 
     /// <summary>
@@ -227,11 +179,36 @@ internal sealed class AppliedEffectTracker
     /// <returns>If it was removed, or was not present.</returns>
     public bool RemoveAppliedEffectFromPlayer(AbilityId abilityId, Player player)
     {
-        if (appliedEffectsToPlayers.TryGetValue(player, out var appliedEffects))
+        return Remove(appliedEffectsToPlayers, player, abilityId);
+    }
+
+    private static bool Add<TKey>(Dictionary<TKey, HashSet<AbilityId>> appliedEffectsByTarget, TKey target, AbilityId abilityId)
+        where TKey : notnull
+    {
+        if (!appliedEffectsByTarget.TryGetValue(target, out var appliedEffects))
         {
-            return appliedEffects.Remove(abilityId);
+            appliedEffects = new HashSet<AbilityId>();
+            appliedEffectsByTarget[target] = appliedEffects;
         }
 
-        return false;
+        return appliedEffects.Add(abilityId);
+    }
+
+    private static bool Remove<TKey>(Dictionary<TKey, HashSet<AbilityId>> appliedEffectsByTarget, TKey target, AbilityId abilityId)
+        where TKey : notnull
+    {
+        if (!appliedEffectsByTarget.TryGetValue(target, out var appliedEffects))
+        {
+            return false;
+        }
+
+        var result = appliedEffects.Remove(abilityId);
+        if (result && appliedEffects.Count is 0)
+        {
+            // As the target no longer has applied effects, simply completely remove it from the dictionary.
+            appliedEffectsByTarget.Remove(target);
+        }
+
+        return result;
     }
 }
