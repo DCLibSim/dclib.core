@@ -38,7 +38,8 @@ internal sealed class AppliedEffectTracker
     /// <param name="gameStateVersion">The game state version that it was registered at.</param>
     public void AddAbilityAsPersistent(AbilityId abilityId, int gameStateVersion)
     {
-        activatedPersistentAbilities.Add(abilityId, gameStateVersion);
+        // If there is already a value, we should always use the earlier one.
+        activatedPersistentAbilities.TryAdd(abilityId, gameStateVersion);
     }
     
     /// <summary>

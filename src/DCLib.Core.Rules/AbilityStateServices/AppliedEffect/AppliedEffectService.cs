@@ -214,8 +214,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         // An ability is classified as a persistent ability as long as it's a Continuous Ability, and was not granted by another ability.
         // Note, these abilities will typically have a Timing attached. However, we do not plan to use the timings category for any rules mechanics.
         // If rules change, or a card can grant a persistent ability we can use the Timings Category as the check instead.
-        return ability.AbilityType is AbilityType.Continuous
-               && !ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Granted);
+        return ability.AbilityType is AbilityType.Continuous && !ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Granted);
     }
 
     private void AddAppliedEffectsByAbility(RegisteredAbility ability)
