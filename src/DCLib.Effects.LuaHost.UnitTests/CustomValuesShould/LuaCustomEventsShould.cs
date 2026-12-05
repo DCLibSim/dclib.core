@@ -1,10 +1,9 @@
 namespace DCLib.Effects.LuaHost.UnitTests.CustomValuesShould;
 
 using Core.Rules.Abstractions.Types;
-using Core.Rules.GameHandlers;
+using Core.Rules.Abstractions.Services.GameHandlerService;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Rules;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using Exceptions;
@@ -256,7 +255,7 @@ public sealed class LuaCustomEventsShould
         return offers;
     }
 
-    private static GameCardId AddDigimon(PuzzleHandler puzzleHandler, Player player, string setId)
+    private static GameCardId AddDigimon(IPuzzleHandler puzzleHandler, Player player, string setId)
     {
         var cardId = puzzleHandler.AddCardToLocation(
             player,

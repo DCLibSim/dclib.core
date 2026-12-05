@@ -1,7 +1,6 @@
 namespace DCLib.Effects.LuaHost.UnitTests.Helpers;
 
-using Core.Rules.GameHandlers;
-using DCLib.Core.Rules;
+using Core.Rules.Abstractions.Services.GameHandlerService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.PublicServices;
 using DCLib.Core.Rules.ServiceCollectionExtensions;
@@ -20,13 +19,13 @@ internal sealed class LuaPuzzleMockCreator
         ServiceProvider = serviceProvider;
         ScriptSource = scriptSource;
         MockGameMessageService = mockGameMessageService;
-        PuzzleHandler = new PuzzleHandler(serviceProvider, mockGameMessageService);
+        PuzzleHandler = serviceProvider.GetRequiredService<IPuzzleHandler>();
         LuaScriptRuntime = new DcLibScriptRuntime(serviceProvider);
     }
 
     public DcLibScriptRuntime LuaScriptRuntime { get; set; }
 
-    public PuzzleHandler PuzzleHandler { get; set; }
+    public IPuzzleHandler PuzzleHandler { get; set; }
 
     public IGameMessageService MockGameMessageService { get; set; }
 

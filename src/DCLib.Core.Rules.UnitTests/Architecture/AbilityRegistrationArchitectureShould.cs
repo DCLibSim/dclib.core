@@ -6,7 +6,7 @@ using DCLib.Core.Rules.DerivedAbilityServices.GrantedRegistration;
 using DCLib.Core.Rules.PublicServices;
 using DCLib.Core.Rules.ServiceCollectionExtensions;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
-using GameHandlers;
+using DCLib.Core.Rules.Abstractions.Services.GameHandlerService;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 
@@ -28,7 +28,7 @@ public sealed class AbilityRegistrationArchitectureShould
         });
         using var scope = provider.CreateScope();
 
-        Assert.NotNull(scope.ServiceProvider.GetRequiredService<PuzzleHandler>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IPuzzleHandler>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IAbilityService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IAbilityGrantRegistrationService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IQueryAbilityService>());
@@ -52,7 +52,7 @@ public sealed class AbilityRegistrationArchitectureShould
         });
         using var scope = provider.CreateScope();
 
-        Assert.NotNull(scope.ServiceProvider.GetRequiredService<PuzzleHandler>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IPuzzleHandler>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IAbilityService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IAbilityGrantRegistrationService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IQueryAbilityService>());
@@ -63,7 +63,7 @@ public sealed class AbilityRegistrationArchitectureShould
     {
         // The public facade delegates source registration to the derived registration contract;
         // that lower-tier contract does not depend back on the facade or gameplay layer.
-        var assembly = typeof(PuzzleHandler).Assembly;
+        var assembly = typeof(IPuzzleHandler).Assembly;
         var abilityServiceType = assembly.GetType("DCLib.Core.Rules.PublicServices.AbilityService");
         Assert.NotNull(abilityServiceType);
 
