@@ -278,24 +278,25 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     {
         if (ability.Effect is AppliedEffect.DuplicateAsStackAbility)
         {
-            var handler = service.GetHandler(ability).AsCharacter;
+            var character = service.GetHandler(ability).AsCharacter;
+            bool IsTargeted(GameCard card) => EvaluateTarget(ability, card.GlobalId, null, null, null);
             var cardsToCopyFrom = ability.AbilityTypeModifier is AbilityTypeModifier.Field
                 ? queryFieldService.GetMatchingCardsForAppliedEffects(
                     referencePlayer: service.GetHandlerPlayer(ability),
                     locationSelf: ability.TargetLocation.Owner,
                     locationOpponent: ability.TargetLocation.Opponent,
-                    filter: card => EvaluateTarget(ability, card.GlobalId, null, null, null))
+                    filter: IsTargeted)
                 : queryFieldService.GetCardsFromStack(
-                    gameCharacterId: handler,
+                    gameCharacterId: character,
                     stackLocation: ability.TargetLocation.Owner,
-                    filter: card => EvaluateTarget(ability, card.GlobalId, null, null, null));
+                    filter: IsTargeted);
             
             // Get all abilities from the target cards with the 'Character' modifier and registered to those cards.
             // These abilities should be changed to have no modifier, and be registered to the character.
             var abilitiesToCopy = cardsToCopyFrom
                 .SelectMany(card => abilityRepository.GetAbilitiesRegisteredToOriginalHandler(card.GlobalId)
                     // If the ability evaluates to null because it has no ability function, then the ability will always be copied.
-                    .Where(a  => (GetAbilityValue(ability, card.GlobalId, handler, null, a.AbilityIdentifier, Reason.None) ?? 1) > 0)
+                    .Where(a  => (GetAbilityValue(ability, card.GlobalId, character, null, a.AbilityIdentifier, Reason.None) ?? 1) > 0)
                     .Select(a => (Card: card, Ability: a)))
                 .Where(a => (a.Ability.Location & ability.Location & Location.Field) > 0)
                 .Where(a => a.Ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Character))
@@ -306,9 +307,11 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
             // Remove existing copied abilities
             var existingCopies = grantedAbilityTracker.GetAllGrantedAbilityKeys()
-                .Where(key => key.CharacterRegisteredTo == handler && key.CopyingAbility == ability.AbilityIdentifier)
+                .Where(key => key.CharacterRegisteredTo == character
+                              && key.CopyingAbility == ability.AbilityIdentifier
+                              && !copiedAbilityIds.Contains(key.SourceAbility))
                 .ToList();
-            foreach (var existingCopy in existingCopies.Where(key => !copiedAbilityIds.Contains(key.SourceAbility)))
+            foreach (var existingCopy in existingCopies)
             {
                 var fieldIds = grantedAbilityTracker.GetFieldIdsForAbilityKey(existingCopy);
                 if (fieldIds.Count > 0 && gameCardRepository.CheckActiveFieldIds(fieldIds).Count() != fieldIds.Count)
@@ -324,17 +327,14 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             
             foreach (var (cardToCopyFrom, abilityToCopy) in abilitiesToCopy)
             {
-                var prevTypeModifier = abilityToCopy.AbilityTypeModifier;
-                
                 // For copied abilities, if the source ability is from a card (direct source, not queried from ability service handler).
                 List<CardFieldId> copiedAbilityFieldIds = [cardToCopyFrom.FieldId];
-                CardFieldId? copiedCardFieldId;
-                if (ability.Handler.IsCard && (copiedCardFieldId = gameCardRepository.Get(ability.Handler.AsCard)?.FieldId) is not null)
+                if (ability.Handler.IsCard && gameCardRepository.Get(ability.Handler.AsCard)?.FieldId is { } copiedCardFieldId)
                 {
-                    copiedAbilityFieldIds.Add(copiedCardFieldId.Value);
+                    copiedAbilityFieldIds.Add(copiedCardFieldId);
                 }
 
-                var key = new GrantedAbilityKey(handler, ability.AbilityIdentifier, abilityToCopy.AbilityIdentifier);
+                var key = new GrantedAbilityKey(character, ability.AbilityIdentifier, abilityToCopy.AbilityIdentifier);
                 var fieldIds = grantedAbilityTracker.GetFieldIdsForAbilityKey(key);
                 if (fieldIds.Count > 0 && !fieldIds.SequenceEqual(copiedAbilityFieldIds))
                 {
@@ -351,10 +351,10 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                     Location.DigivolutionCard => AbilityTypeModifier.Inherited,
                     Location.LinkedCard => AbilityTypeModifier.Link,
                     _ => throw new ArgumentOutOfRangeException(nameof(cardToCopyFrom),
-                        $"Card '{cardToCopyFrom.GlobalId}' is not in a valid location to copy its ability '{abilityToCopy.AbilityIdentifier}' to character '{handler}'.")
+                        $"Card '{cardToCopyFrom.GlobalId}' is not in a valid location to copy its ability '{abilityToCopy.AbilityIdentifier}' to character '{character}'.")
                 };
-                var newTypeModifier = (prevTypeModifier & ~AbilityTypeModifier.Character) | newCharacterTypeModifier | AbilityTypeModifier.Granted;
-                RegisterOrReactivateAbility(handler, abilityToCopy.AbilityIdentifier, ability, newTypeModifier, cardToCopyFrom.GlobalId, copiedAbilityFieldIds);
+                var newTypeModifier = (abilityToCopy.AbilityTypeModifier & ~AbilityTypeModifier.Character) | newCharacterTypeModifier | AbilityTypeModifier.Granted;
+                RegisterOrReactivateAbility(character, abilityToCopy.AbilityIdentifier, ability, newTypeModifier, cardToCopyFrom.GlobalId, copiedAbilityFieldIds);
             }
         }
         else
@@ -370,26 +370,25 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             {
                 throw new InvalidGameStateException($"Ability '{abilityToCopy}' was not found.");
             }
-            
+
+            var newTypeModifier = abilityRepository.GetAbilityTypeModifier(abilityToCopy) | AbilityTypeModifier.Granted;
             foreach (var character in characters)
             {
-                var prevTypeModifier = abilityRepository.GetAbilityTypeModifier(abilityToCopy);
-                var newTypeModifier = prevTypeModifier | AbilityTypeModifier.Granted;
                 RegisterOrReactivateAbility(character.CharacterIdentifier, abilityToCopy, ability, newTypeModifier);
             }
         }
 
-        bool RegisterOrReactivateAbility(GameCharacterId character,
+        void RegisterOrReactivateAbility(GameCharacterId character,
             AbilityId copiedAbility,
             RegisteredAbility copier,
             AbilityTypeModifier? newModifier = null,
             AbilityHandler? handler = null,
             List<CardFieldId>? associatedFieldIds = null)
         {
-            if (gameFieldRepository.GetCharacterLocation(character).HasFlag(Location.Removed))
+            if (CharacterIsRemovedState(character))
             {
                 // If the character is removed, we want to freeze all applied effects on it, keeping its state as it was when it was removed.
-                return false;
+                return;
             }
 
             var key = new GrantedAbilityKey(character, copier.AbilityIdentifier, copiedAbility);
@@ -398,70 +397,46 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             // This keeps the same ability instance for the key, whether or not the immunity applies. The immunity is checked against the character
             // receiving the ability, even when the ability is registered to a card instead (duplicated abilities).
             var isImmune = !IsApplicableDespiteImmunity(copier, character);
-            if (grantedAbilityTracker.TryGetGrantedAbilityByKey(key, out var grantedAbility))
+
+            if (!grantedAbilityTracker.TryGetGrantedAbilityByKey(key, out var grantedAbility))
             {
-                // If an ability was granted already, we want to reactivate or register the ability.
-                if (abilityRepository.GetRegisteredAbilityById(grantedAbility) is { } registeredAbility)
+                // The ability had not been granted yet, so we need to clone the ability.
+                // The source handler should be the same handler as the copying handler because this is an effect that is actively applying to the character.
+                grantedAbility = abilityRepository.CloneAbility(copiedAbility, service.GetHandler(copier));
+                if (newModifier is not null)
                 {
-                    if (isImmune)
-                    {
-                        // Unregister the ability while the character is immune, so it can be registered again as the same ability once it stops.
-                        return UnregisterGrantedAbility(registeredAbility);
-                    }
-
-                    // As the granted ability is already registered, we simply want to make sure it's registered correctly.
-                    if (copier.Effect is not AppliedEffect.DuplicateAsStackAbility || newModifier is null || newModifier == registeredAbility.AbilityTypeModifier)
-                    {
-                        // If an effect is granting the ability and not duplicating, then we don't need to do anything because the type modifier will not change.
-                        // If nothing will change, return to prevent marking a change.
-                        return false;
-                    }
-
-                    // Unregister the ability so that we can update the type modifier with the new value before re-registering.
-                    if (!UnregisterGrantedAbility(registeredAbility))
-                    {
-                        throw new InvalidGameOperationException($"Could not unregister duplicated ability '{grantedAbility}' before updating its type modifier.");
-                    }
-
-                    abilityRepository.SetAbilityTypeModifier(registeredAbility.AbilityIdentifier, newModifier.Value);
-                    abilityRepository.RegisterAbility(registeredAbility.AbilityIdentifier, handler ?? character);
-                    return true;
+                    abilityRepository.SetAbilityTypeModifier(grantedAbility, newModifier.Value);
                 }
 
-                if (isImmune)
+                var oldAbility = grantedAbilityTracker.AddGrantedAbility(key, grantedAbility, associatedFieldIds);
+                if (oldAbility.HasValue)
                 {
-                    // The ability stays unregistered while the character is immune.
-                    return false;
+                    // If a value was returned, this is because there was an old value that needs to be cleared.
+                    abilityRepository.RemoveAbility(oldAbility.Value);
+                }
+            }
+            else if (copier.Effect is AppliedEffect.DuplicateAsStackAbility && newModifier is not null && newModifier != abilityRepository.GetAbilityTypeModifier(grantedAbility))
+            {
+                // Unregister the ability (if it is registered) so that we can update the type modifier with the new value before it is registered again.
+                // If an effect is granting the ability and not duplicating, then we don't need to do anything because the type modifier will not change.
+                if (abilityRepository.GetRegisteredAbilityById(grantedAbility) is { } registeredAbility && !UnregisterGrantedAbility(registeredAbility))
+                {
+                    throw new InvalidGameOperationException($"Could not unregister duplicated ability '{grantedAbility}' before updating its type modifier.");
                 }
 
-                // Register the ability once again.
+                abilityRepository.SetAbilityTypeModifier(grantedAbility, newModifier.Value);
+            }
+
+            // Make sure the ability is only registered while the character is not immune. Nothing changes if it already is in the right state.
+            var registered = abilityRepository.GetRegisteredAbilityById(grantedAbility);
+            if (isImmune && registered is not null)
+            {
+                UnregisterGrantedAbility(registered);
+            }
+            else if (!isImmune && registered is null)
+            {
                 abilityRepository.RegisterAbility(grantedAbility, handler ?? character);
-                return true;
             }
-
-            // Clone the ability, the source card should be from the copier rather than the original's source.
-            // This is because this is an effect that is actively applying to another handler.
-            var newAbility = abilityRepository.CloneAbility(copiedAbility, service.GetHandler(copier));
-            if (newModifier is not null)
-            {
-                abilityRepository.SetAbilityTypeModifier(newAbility, newModifier.Value);
-            }
-
-            var oldAbility = grantedAbilityTracker.AddGrantedAbility(key, newAbility, associatedFieldIds);
-            if (oldAbility.HasValue)
-            {
-                // If a value was returned, this is because there was an old value that needs to be cleared.
-                abilityRepository.RemoveAbility(oldAbility.Value);
-            }
-
-            if (isImmune)
-            {
-                // The ability is granted, but is not registered until the character stops being immune.
-                return false;
-            }
-
-            abilityRepository.RegisterAbility(newAbility, handler ?? character);
-            return true;
         }
     }
 
