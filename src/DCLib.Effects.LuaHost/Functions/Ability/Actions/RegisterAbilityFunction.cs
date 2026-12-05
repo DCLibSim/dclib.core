@@ -31,7 +31,7 @@ internal sealed class RegisterAbilityFunction : ILuaFunction<RegisterAbilityFunc
         [LuaTableField("condition", Required = false)] ConditionFunc? Condition,
         [LuaTableField("mandatory_when", Required = false)] ConditionFunc? MandatoryWhen,
         [LuaTableField("operation", Required = false)] OperationFunc? Operation,
-        [LuaTableField("range", Required = false)] TargetRange? TargetRange,
+        [LuaTableField("targetRange", Required = false)] TargetRange? TargetRange,
         [LuaTableField("reset", typeof(ILuaConverter<int>), Required = false)] ResetEvent? Reset,
         [LuaTableField("keyword", typeof(ILuaConverter<int>), Required = false)] AbilityKeyword? Keyword,
         [LuaTableField("keyword_action", typeof(ILuaConverter<int>), Required = false)] EffectKeyword? KeywordAction,

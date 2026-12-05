@@ -44,7 +44,7 @@ internal partial class AbilityRepository
         return abilityId;
     }
 
-    public AbilityId CloneAbility(AbilityId abilityId)
+    public AbilityId CloneAbility(AbilityId abilityId, AbilityHandler? abilityHandler = null)
     {
         var originalAbility = GetRegisteredAbilityById(abilityId) ?? unregisteredAbilities.GetValueOrDefault(abilityId)
             ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}' to clone.");
@@ -53,7 +53,7 @@ internal partial class AbilityRepository
         {
             AbilityIdentifier = new AbilityId(),
             OriginalSource = originalAbility.OriginalSource,
-            Source = originalAbility.Source,
+            Source = abilityHandler ?? originalAbility.Source,
             Handler = null,
             AbilityType = originalAbility.AbilityType,
             AbilityTypeModifier = originalAbility.AbilityTypeModifier,
