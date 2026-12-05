@@ -2,7 +2,6 @@ namespace DCLib.Core.Rules.Models;
 
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
-using Data.Types;
 
 /// <summary>
 /// Represents an ability that has been registered and assigned to a handler.

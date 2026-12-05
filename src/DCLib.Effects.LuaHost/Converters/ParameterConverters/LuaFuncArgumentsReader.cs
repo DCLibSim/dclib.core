@@ -29,10 +29,28 @@ internal sealed class LuaFuncArgumentsReader(IServiceProvider serviceProvider) :
                     $"Request type '{typeof(TRequest).FullName}' has an invalid or duplicate Lua argument index {argument.Index}.");
             }
 
+            LuaValue argumentValue;
+            if (arguments.Length > argument.Index && arguments[argument.Index].Type is not LuaValueType.Nil)
+            {
+                argumentValue = arguments[argument.Index];
+            }
+            else if (argument.Required)
+            {
+                // The argument is required, but there is no argument at that index.
+                // This is a Lua Error, so we throw an exception.
+                throw new MissingLuaFieldException(parameter.Name ?? typeof(TRequest).Name);
+            }
+            else
+            {
+                // As it is optional, and there is no argument, we pass null to the constructor. The converter will not be called.
+                values[index] = null;
+                continue;
+            }
+
             values[index] = ConvertValue(
                 parameter.ParameterType,
                 argument.ConverterType,
-                arguments[argument.Index],
+                argumentValue,
                 $"request parameter '{parameter.Name}'");
         }
 
@@ -98,8 +116,7 @@ internal sealed class LuaFuncArgumentsReader(IServiceProvider serviceProvider) :
     {
         var effectiveType = Nullable.GetUnderlyingType(targetType) ?? targetType;
         var defaultConverterType = effectiveType.IsEnum ? typeof(int) : effectiveType;
-        var converterServiceType = converterType
-            ?? typeof(ILuaConverter<>).MakeGenericType(defaultConverterType);
+        var converterServiceType = ResolveConverterServiceType(converterType, defaultConverterType);
         var converter = serviceProvider.GetRequiredService(converterServiceType);
         var converterContract = GetConverterContract(converterServiceType);
         var convertMethod = converterContract.GetMethod(nameof(ILuaConverter<>.ConvertToEngine))
@@ -120,6 +137,11 @@ internal sealed class LuaFuncArgumentsReader(IServiceProvider serviceProvider) :
         {
             value = Enum.ToObject(effectiveType, value);
         }
+        else if (value is int intValue && effectiveType == typeof(uint) && intValue >= 0)
+        {
+            // Numbers arrive from Lua through the int converter; unsigned parameters are checked and widened here.
+            value = (uint)intValue;
+        }
         else if (value is not null && !effectiveType.IsInstanceOfType(value))
         {
             throw new InvalidOperationException(
@@ -128,6 +150,22 @@ internal sealed class LuaFuncArgumentsReader(IServiceProvider serviceProvider) :
         }
 
         return value;
+    }
+
+    /// <summary>
+    /// A converter hint is either a full converter service type (an <see cref="ILuaConverter{TEngine}"/> or a class implementing it),
+    /// or the plain engine type, in which case it is the generic argument: <c>typeof(int)</c> means <c>ILuaConverter&lt;int&gt;</c>.
+    /// </summary>
+    private static Type ResolveConverterServiceType(Type? hint, Type defaultEngineType)
+    {
+        if (hint is null)
+        {
+            return typeof(ILuaConverter<>).MakeGenericType(defaultEngineType);
+        }
+
+        var isConverterType = hint.IsGenericType && hint.GetGenericTypeDefinition() == typeof(ILuaConverter<>)
+            || hint.GetInterfaces().Any(type => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ILuaConverter<>));
+        return isConverterType ? hint : typeof(ILuaConverter<>).MakeGenericType(hint);
     }
 
     private static Type GetConverterContract(Type converterServiceType)
