@@ -11,6 +11,7 @@ using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
+using DCLib.Core.Rules.Repositories.EffectFlagRepository.Models;
 using DCLib.Core.Rules.Repositories.GameStateChangeTracker;
 using Models;
 
@@ -408,7 +409,11 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             }
             else if (!isImmune && registered is null)
             {
-                abilityRepository.RegisterAbility(grantedAbility, handler ?? character);
+                var registerTo = handler ?? character;
+                abilityRepository.RegisterAbility(grantedAbility, registerTo);
+
+                // An unregistered ability no longer has a handler, so keep track of it for when its activation counts need to be reset.
+                grantedAbilityTracker.SetRegisteredHandler(key, registerTo);
             }
         }
     }
@@ -442,14 +447,15 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             return;
         }
         
-        var (handlerGroup, _, _, _) = existingCopyAbility is not null
-            ? service.GetAbilityActivationCountInformation(existingCopyAbility)
-            : (null, null, 1, ResetEvent.None);
-        if (existingCopyAbility is not null && handlerGroup is not null)
+        // If we are completely removing the ability, we should clear out the activation counts for the handler group,
+        // so that it can be re-activated if the ability is re-applied.
+        // This is done without the registered ability, as the ability may be unregistered (de-activated, or the character is immune) and has no handler.
+        // The handler group only exists for abilities with an activation limit that is not shared globally (see GetAbilityActivationCountInformation).
+        if (grantedAbilityTracker.TryGetRegisteredHandler(key, out var registeredHandler)
+            && abilityRepository.GetAbilityById(grantedAbilityId)?.ActivationLimit is { } activationLimit
+            && string.IsNullOrWhiteSpace(activationLimit.SetId))
         {
-            // If we are completely removing the ability, we should clear out the activation counts for the handler group,
-            // so that it can be re-activated if the ability is re-applied.
-            abilityRepository.ResetActivationCountForHandlerGroup(handlerGroup);
+            abilityRepository.ResetActivationCountForHandlerGroup(new HandlerEffectGroup(registeredHandler, activationLimit.Group));
         }
         
         // Remove the ability from all repositories and tracking dictionaries.

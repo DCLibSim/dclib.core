@@ -1,6 +1,7 @@
 namespace DCLib.Core.Rules.AbilityStateServices.AppliedEffect.Models;
 
 using Abstractions.Models;
+using Abstractions.Services.AbilityService.Models;
 
 /// <summary>
 /// A tracker for keeping track of abilities that were granted by the effects of a continuous ability.
@@ -9,6 +10,7 @@ internal sealed class GrantedAbilityTracker
 {
     private readonly Dictionary<GrantedAbilityKey, AbilityId> grantedAbilities = new();
     private readonly Dictionary<GrantedAbilityKey, List<CardFieldId>> attachedFieldIds = new();
+    private readonly Dictionary<GrantedAbilityKey, AbilityHandler> registeredHandlers = new();
 
     /// <summary>
     /// Adds an ability as a continuously granted ability.
@@ -47,6 +49,28 @@ internal sealed class GrantedAbilityTracker
         return attachedFieldIds.GetValueOrDefault(grantingKey, []);
     }
 
+    /// <summary>
+    /// Records the handler a granted ability was registered to.
+    /// This is kept, as an unregistered ability no longer has a handler, but its activation counts are still tied to it.
+    /// </summary>
+    /// <param name="key">The key associated with the granted ability.</param>
+    /// <param name="handler">The handler the ability was registered to.</param>
+    public void SetRegisteredHandler(GrantedAbilityKey key, AbilityHandler handler)
+    {
+        registeredHandlers[key] = handler;
+    }
+
+    /// <summary>
+    /// Gets the handler a granted ability was last registered to.
+    /// </summary>
+    /// <param name="key">The key associated with the granted ability.</param>
+    /// <param name="handler">The handler the ability was registered to.</param>
+    /// <returns><c>false</c> if the granted ability has never been registered.</returns>
+    public bool TryGetRegisteredHandler(GrantedAbilityKey key, out AbilityHandler handler)
+    {
+        return registeredHandlers.TryGetValue(key, out handler);
+    }
+
     public AbilityId GetGrantedAbilityByKey(GrantedAbilityKey grantingKey)
     {
         return grantedAbilities[grantingKey];
@@ -69,8 +93,8 @@ internal sealed class GrantedAbilityTracker
 
     public void RemoveAllForKey(GrantedAbilityKey key)
     {
-        
         grantedAbilities.Remove(key);
         attachedFieldIds.Remove(key);
+        registeredHandlers.Remove(key);
     }
 }
