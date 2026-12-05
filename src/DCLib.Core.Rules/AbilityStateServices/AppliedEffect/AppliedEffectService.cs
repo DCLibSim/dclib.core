@@ -393,11 +393,22 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             }
 
             var key = new GrantedAbilityKey(character, copier.AbilityIdentifier, copiedAbility);
+
+            // The ability is still granted when the character is immune to the effect granting it, but it is not registered (active).
+            // This keeps the same ability instance for the key, whether or not the immunity applies. The immunity is checked against the character
+            // receiving the ability, even when the ability is registered to a card instead (duplicated abilities).
+            var isImmune = !IsApplicableDespiteImmunity(copier, character);
             if (grantedAbilityTracker.TryGetGrantedAbilityByKey(key, out var grantedAbility))
             {
                 // If an ability was granted already, we want to reactivate or register the ability.
                 if (abilityRepository.GetRegisteredAbilityById(grantedAbility) is { } registeredAbility)
                 {
+                    if (isImmune)
+                    {
+                        // Unregister the ability while the character is immune, so it can be registered again as the same ability once it stops.
+                        return UnregisterGrantedAbility(registeredAbility);
+                    }
+
                     // As the granted ability is already registered, we simply want to make sure it's registered correctly.
                     if (copier.Effect is not AppliedEffect.DuplicateAsStackAbility || newModifier is null || newModifier == registeredAbility.AbilityTypeModifier)
                     {
@@ -415,6 +426,12 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                     abilityRepository.SetAbilityTypeModifier(registeredAbility.AbilityIdentifier, newModifier.Value);
                     abilityRepository.RegisterAbility(registeredAbility.AbilityIdentifier, handler ?? character);
                     return true;
+                }
+
+                if (isImmune)
+                {
+                    // The ability stays unregistered while the character is immune.
+                    return false;
                 }
 
                 // Register the ability once again.
@@ -435,6 +452,12 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             {
                 // If a value was returned, this is because there was an old value that needs to be cleared.
                 abilityRepository.RemoveAbility(oldAbility.Value);
+            }
+
+            if (isImmune)
+            {
+                // The ability is granted, but is not registered until the character stops being immune.
+                return false;
             }
 
             abilityRepository.RegisterAbility(newAbility, handler ?? character);
