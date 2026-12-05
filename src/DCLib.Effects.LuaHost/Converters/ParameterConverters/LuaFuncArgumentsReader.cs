@@ -38,7 +38,7 @@ internal sealed class LuaFuncArgumentsReader(IServiceProvider serviceProvider) :
             {
                 // The argument is required, but there is no argument at that index.
                 // This is a Lua Error, so we throw an exception.
-                throw new MissingLuaFieldException(typeof(TRequest).Name);
+                throw new MissingLuaFieldException(parameter.Name ?? typeof(TRequest).Name);
             }
             else
             {
