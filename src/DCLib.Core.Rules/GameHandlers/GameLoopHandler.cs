@@ -20,34 +20,27 @@ using DCLib.Core.Rules.GameplayServices.PlayerAction;
 using DCLib.Core.Rules.GameplayServices.Turn;
 
 /// <summary>
-/// The shared game loop orchestration for every game handler.
+/// The shared game loop used by every game handler, consumed by them through <see cref="IBaseGameHandler"/>.
 /// Owns <see cref="HandleAsync"/> (triggered abilities, attacks, turn/phase transitions and player action choices)
-/// and the rules check, but deliberately exposes nothing that creates cards or characters out of thin air.
-/// Setup concerns belong to the derived handlers (<see cref="PuzzleHandler"/> for puzzles and tests).
-/// Handlers are internal and created through dependency injection, consumers depend on <see cref="IBaseGameHandler"/> or a derived interface.
+/// and the rules check, but deliberately offers nothing that creates cards or characters out of thin air.
+/// Setup concerns belong to the handlers that consume it (<see cref="PuzzleHandler"/> for puzzles and tests).
 /// </summary>
-internal abstract class BaseGameHandler : IBaseGameHandler
+internal sealed class GameLoopHandler : IBaseGameHandler
 {
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly PlayerActionService playerActionService;
     private readonly IGameMessageService gameMessageService;
     private readonly ITurnService turnService;
+    private readonly IQueryCharacterService queryCharacterService;
+    private readonly IQueryCardService queryCardService;
     private readonly AttackService attackService;
+    private readonly MoveZoneService moveZoneService;
     private readonly IQueryFieldService queryFieldService;
     private readonly IResetService resetService;
     private readonly IProcedureService procedureService;
 
-    /// <summary>Queries characters, shared with derived handlers.</summary>
-    private protected readonly IQueryCharacterService queryCharacterService;
-
-    /// <summary>Queries cards, shared with derived handlers.</summary>
-    private protected readonly IQueryCardService queryCardService;
-
-    /// <summary>Moves cards between zones, shared with derived handlers.</summary>
-    private protected readonly MoveZoneService moveZoneService;
-
     /// <summary>
-    /// Creates a handler from the services needed to drive the game loop.
+    /// Creates the game loop from the services needed to drive it.
     /// </summary>
     /// <param name="gameMessageService">The service used to ask players to make choices.</param>
     /// <param name="triggeredAbilityStackService">The service that tracks triggered abilities.</param>
@@ -60,7 +53,7 @@ internal abstract class BaseGameHandler : IBaseGameHandler
     /// <param name="queryFieldService">The service used to query the field.</param>
     /// <param name="resetService">The service that resets abilities on game events.</param>
     /// <param name="procedureService">The service used to validate procedure targets.</param>
-    protected BaseGameHandler(
+    public GameLoopHandler(
         IGameMessageService gameMessageService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
         PlayerActionService playerActionService,

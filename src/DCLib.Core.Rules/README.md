@@ -69,10 +69,10 @@ F4["F4 · Derived Ability Services"]
 
 ### 3. Entry Points & Interrupt Handling
 
-* **Entry Points (`IBaseGameHandler`, `IPuzzleHandler`, `IFullGameHandler`, Public API):** Adapters exposed to external callers, scripts, and tests to orchestrate game setup and execution flows. Consumers depend on the interfaces (defined in `DCLib.Core.Rules.GameHandlers`); the handler classes are internal and are built by dependency injection with their services passed to the constructor.
-  * `IBaseGameHandler` is the shared game loop contract (`HandleAsync`). The internal abstract `BaseGameHandler` implements it: triggered abilities, attacks, turn/phase transitions, player action choices and the rules check. It offers no way to create cards or characters.
-  * `IPuzzleHandler` extends `IBaseGameHandler` with puzzle/test setup (`InitializeDuelPuzzle`, `AddCardToLocation`, `AddCardToCharacter`, `CreateCharacterOnField`). `PuzzleHandler` implements it and is registered by `RegisterPuzzleHandler()`. Tests resolve `IPuzzleHandler`.
-  * `IFullGameHandler` (planned) will extend `IBaseGameHandler` and handle game startup (decks, hands, security) without exposing `CreateCharacterOnField` or `AddCardTo*`.
+* **Entry Points (`IBaseGameHandler`, `IPuzzleHandler`, `IFullGameHandler`, Public API):** Adapters exposed to external callers, scripts, and tests to orchestrate game setup and execution flows. Consumers depend on the interfaces (defined in `DCLib.Core.Rules.GameHandlers`); the handler classes are internal and are built by dependency injection with their services passed to the constructor. Handlers consume the shared loop through `IBaseGameHandler` rather than inheriting from it.
+  * `IBaseGameHandler` is the shared game loop contract (`HandleAsync`). The internal `GameLoopHandler` implements it: triggered abilities, attacks, turn/phase transitions, player action choices and the rules check. It offers no way to create cards or characters.
+  * `IPuzzleHandler` extends `IBaseGameHandler` with puzzle/test setup (`InitializeDuelPuzzle`, `AddCardToLocation`, `AddCardToCharacter`, `CreateCharacterOnField`). `PuzzleHandler` implements it, delegates `HandleAsync` to `IBaseGameHandler`, and is registered by `RegisterPuzzleHandler()`. Tests resolve `IPuzzleHandler`.
+  * `IFullGameHandler` (planned) will extend `IBaseGameHandler`, consume it in the same way, and handle game startup (decks, hands, security) without exposing `CreateCharacterOnField` or `AddCardTo*`.
 * **Interrupt Handler:** Manages the inner resolution loop when actions pause for interrupts, keeping control flow cleanly isolated from core atomic logic.
 
 ## Ability Registration and Character Details

@@ -1,74 +1,54 @@
 ﻿namespace DCLib.Core.Rules.GameHandlers;
 
 using DCLib.Core.Data;
-using DCLib.Core.Rules.AbilityStateServices.Procedures;
-using DCLib.Core.Rules.AbilityStateServices.Reset;
-using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
 using DCLib.Core.Rules.Abstractions.Exceptions;
 using DCLib.Core.Rules.Abstractions.Models;
-using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.AtomicActions.Move;
-using DCLib.Core.Rules.BaseQueryServices.Field;
 using DCLib.Core.Rules.DerivedQueryServices.Cards;
 using DCLib.Core.Rules.DerivedQueryServices.Characters;
-using DCLib.Core.Rules.GameplayServices.Attack;
-using DCLib.Core.Rules.GameplayServices.PlayerAction;
 using DCLib.Core.Rules.GameplayServices.SetUp;
-using DCLib.Core.Rules.GameplayServices.Turn;
 
 /// <summary>
 /// A game service handler for puzzles and tests specifically.
-/// Runs the shared game loop from <see cref="BaseGameHandler"/> and additionally exposes the setup methods
+/// Consumes the shared game loop through <see cref="IBaseGameHandler"/> and additionally exposes the setup methods
 /// that create cards and characters directly, which must not exist on handlers used for real games.
 /// Created through dependency injection as <see cref="IPuzzleHandler"/>.
 /// </summary>
-internal sealed class PuzzleHandler : BaseGameHandler, IPuzzleHandler
+internal sealed class PuzzleHandler : IPuzzleHandler
 {
+    private readonly IBaseGameHandler gameLoop;
     private readonly SetUpService setUpService;
+    private readonly IQueryCardService queryCardService;
+    private readonly IQueryCharacterService queryCharacterService;
+    private readonly MoveZoneService moveZoneService;
 
     /// <summary>
-    /// Creates a puzzle handler from the services needed to drive the game loop and set up puzzles.
+    /// Creates a puzzle handler from the shared game loop and the services needed to set up puzzles.
     /// </summary>
-    /// <param name="gameMessageService">The service used to ask players to make choices.</param>
-    /// <param name="triggeredAbilityStackService">The service that tracks triggered abilities.</param>
-    /// <param name="playerActionService">The service that performs player actions.</param>
-    /// <param name="turnService">The service that tracks turns and phases.</param>
-    /// <param name="queryCharacterService">The service used to query characters.</param>
-    /// <param name="queryCardService">The service used to query cards.</param>
-    /// <param name="attackService">The service that runs the attack steps.</param>
-    /// <param name="moveZoneService">The service that moves cards between zones.</param>
-    /// <param name="queryFieldService">The service used to query the field.</param>
-    /// <param name="resetService">The service that resets abilities on game events.</param>
-    /// <param name="procedureService">The service used to validate procedure targets.</param>
+    /// <param name="gameLoop">The shared game loop that runs the game.</param>
     /// <param name="setUpService">The service that sets up the player fields.</param>
+    /// <param name="queryCardService">The service used to query cards.</param>
+    /// <param name="queryCharacterService">The service used to query characters.</param>
+    /// <param name="moveZoneService">The service that moves cards between zones.</param>
     public PuzzleHandler(
-        IGameMessageService gameMessageService,
-        ITriggeredAbilityStackService triggeredAbilityStackService,
-        PlayerActionService playerActionService,
-        ITurnService turnService,
-        IQueryCharacterService queryCharacterService,
+        IBaseGameHandler gameLoop,
+        SetUpService setUpService,
         IQueryCardService queryCardService,
-        AttackService attackService,
-        MoveZoneService moveZoneService,
-        IQueryFieldService queryFieldService,
-        IResetService resetService,
-        IProcedureService procedureService,
-        SetUpService setUpService)
-        : base(
-            gameMessageService,
-            triggeredAbilityStackService,
-            playerActionService,
-            turnService,
-            queryCharacterService,
-            queryCardService,
-            attackService,
-            moveZoneService,
-            queryFieldService,
-            resetService,
-            procedureService)
+        IQueryCharacterService queryCharacterService,
+        MoveZoneService moveZoneService)
     {
+        this.gameLoop = gameLoop;
         this.setUpService = setUpService;
+        this.queryCardService = queryCardService;
+        this.queryCharacterService = queryCharacterService;
+        this.moveZoneService = moveZoneService;
+    }
+
+    /// <inheritdoc />
+    public Task HandleAsync(CancellationToken cancellationToken = default)
+    {
+        return gameLoop.HandleAsync(cancellationToken);
     }
 
     /// <inheritdoc />

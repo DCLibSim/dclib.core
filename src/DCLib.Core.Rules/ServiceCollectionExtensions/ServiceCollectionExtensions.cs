@@ -9,6 +9,7 @@ using GameHandlers;
 using GameplayServices;
 using InterruptiveHandler;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Repositories;
 
 /// <summary>
@@ -23,12 +24,13 @@ public static class ServiceCollectionExtensions
     /// <returns>The service collection with the services added.</returns>
     public static IServiceCollection RegisterPuzzleHandler(this IServiceCollection serviceBuilder)
     {
-        return serviceBuilder.RegisterHandlerServices()
-            .AddScoped<IPuzzleHandler, PuzzleHandler>();
+        serviceBuilder.RegisterHandlerServices();
+        return serviceBuilder.AddScoped<IPuzzleHandler, PuzzleHandler>();
     }
 
     private static IServiceCollection RegisterHandlerServices(this IServiceCollection serviceBuilder)
     {
+        serviceBuilder.TryAddScoped<IBaseGameHandler, GameLoopHandler>();
         return serviceBuilder.RegisterGameRepositories()
             .RegisterBaseQueryUtilities()
             .RegisterAbilityStateServices()
