@@ -60,8 +60,8 @@ internal sealed class RegisteredAbility : Ability
     /// The source's details at registration. Null for granted or copied abilities, which resolve their source live.
     /// </summary>
     /// <remarks>
-    /// This is only set upon registration by activated abilities from the operation.
-    /// Continuous abilities do not have this set, because they resolve their source details need to be updated to the new game state.
+    /// This is set for abilities registered through the authored registration service.
+    /// Abilities registered directly by effect-state services do not receive a snapshot and resolve from current state.
     /// </remarks>
     public AbilitySourceDetails? SourceDetails { get; set; }
 }

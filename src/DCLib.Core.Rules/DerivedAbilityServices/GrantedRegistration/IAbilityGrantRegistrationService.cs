@@ -6,8 +6,8 @@ using Abstractions.Services.AbilityService.Models;
 using Data.Types;
 
 /// <summary>
-/// A service for handling the registration of granted abilities, and also inferring the registration details of an ability.
-/// Storing information about the source card at the point in time of registration.
+/// A service for registering authored abilities and resolving their source properties.
+/// It stores effective source details for authored abilities at registration time.
 /// </summary>
 /// <remarks>
 /// The service only handles the registration wrapping around activated-type abilities, and does not handle the grant registration of continuous abilities.
@@ -22,8 +22,7 @@ internal interface IAbilityGrantRegistrationService
     /// <param name="abilityId">The ID of the ability to get source details for.</param>
     /// <returns>The card types from the source (card or character), or CardTypes.Unknown for player/unknown sources.</returns>
     /// <remarks>
-    /// Uses cached details if the ability is registered and has the granted modifier.
-    /// Otherwise, resolves live via GetSourceHandler.Match pattern.
+    /// Uses stored registration details when available; abilities registered directly by effect-state services resolve live.
     /// </remarks>
     public CardTypes GetSourceCardTypes(AbilityId abilityId);
 
@@ -33,8 +32,7 @@ internal interface IAbilityGrantRegistrationService
     /// <param name="abilityId">The ID of the ability to get source details for.</param>
     /// <returns>The colour from the source (card or character), or Colour.Unknown for player/unknown sources.</returns>
     /// <remarks>
-    /// Uses cached details if the ability is registered and has the granted modifier.
-    /// Otherwise, resolves live via GetSourceHandler.Match pattern.
+    /// Uses stored registration details when available; abilities registered directly by effect-state services resolve live.
     /// </remarks>
     public Colour GetSourceColour(AbilityId abilityId);
 
@@ -44,8 +42,7 @@ internal interface IAbilityGrantRegistrationService
     /// <param name="abilityId">The ID of the ability to get source details for.</param>
     /// <returns>The level from the source (card or character), or null if there is no level.</returns>
     /// <remarks>
-    /// Uses cached details if the ability is registered and has the granted modifier.
-    /// Otherwise, resolves live via GetSourceHandler.Match pattern.
+    /// Uses stored registration details when available; abilities registered directly by effect-state services resolve live.
     /// </remarks>
     public int? GetSourceLevel(AbilityId abilityId);
 
@@ -55,8 +52,7 @@ internal interface IAbilityGrantRegistrationService
     /// <param name="abilityId">The ID of the ability to get source details for.</param>
     /// <returns>The DP from the source (card or character), or null if there is no DP.</returns>
     /// <remarks>
-    /// Uses cached details if the ability is registered and has the granted modifier.
-    /// Otherwise, resolves live via GetSourceHandler.Match pattern.
+    /// Uses stored registration details when available; abilities registered directly by effect-state services resolve live.
     /// </remarks>
     public int? GetSourceDp(AbilityId abilityId);
 
@@ -66,8 +62,7 @@ internal interface IAbilityGrantRegistrationService
     /// <param name="abilityId">The ID of the ability to get source details for.</param>
     /// <returns>A set of card names from the source (card or character), or empty set for player/unknown sources.</returns>
     /// <remarks>
-    /// Uses cached details if the ability is registered and has the granted modifier.
-    /// Otherwise, resolves live via GetSourceHandler.Match pattern.
+    /// Uses stored registration details when available; abilities registered directly by effect-state services resolve live.
     /// </remarks>
     public HashSet<int> GetSourceNames(AbilityId abilityId);
 
@@ -77,8 +72,7 @@ internal interface IAbilityGrantRegistrationService
     /// <param name="abilityId">The ID of the ability to get source details for.</param>
     /// <returns>A set of traits from the source (card or character), or empty set for player/unknown sources.</returns>
     /// <remarks>
-    /// Uses cached details if the ability is registered and has the granted modifier.
-    /// Otherwise, resolves live via GetSourceHandler.Match pattern.
+    /// Uses stored registration details when available; abilities registered directly by effect-state services resolve live.
     /// </remarks>
     public HashSet<Trait> GetSourceTraits(AbilityId abilityId);
 
@@ -88,8 +82,7 @@ internal interface IAbilityGrantRegistrationService
     /// <param name="abilityId">The ID of the ability to get source details for.</param>
     /// <returns>A set of archetypes from the source (card or character), or empty set for player/unknown sources.</returns>
     /// <remarks>
-    /// Uses cached details if the ability is registered and has the granted modifier.
-    /// Otherwise, resolves live via GetSourceHandler.Match pattern.
+    /// Uses stored registration details when available; abilities registered directly by effect-state services resolve live.
     /// </remarks>
     public HashSet<Archetype> GetSourceArchetypes(AbilityId abilityId);
 

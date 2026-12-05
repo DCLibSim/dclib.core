@@ -72,6 +72,8 @@ internal partial class AbilityRepository
             Operation = originalAbility.Operation,
             Effect = originalAbility.Effect,
             Value = originalAbility.Value,
+            Target = originalAbility.Target,
+            TargetLocation = originalAbility.TargetLocation,
             ReasonModifier = originalAbility.ReasonModifier,
             Label = originalAbility.Label,
             LabelObject = originalAbility.LabelObject

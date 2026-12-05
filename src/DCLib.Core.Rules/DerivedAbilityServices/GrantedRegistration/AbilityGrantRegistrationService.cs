@@ -4,6 +4,7 @@ using Abstractions.Exceptions;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
+using BaseQueryServices.Abilities;
 using Data.Types;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
@@ -13,12 +14,18 @@ using Repositories.AbilityRepository;
 internal sealed class AbilityGrantRegistrationService : IAbilityGrantRegistrationService
 {
     private readonly IAbilityRepository abilityRepository;
+    private readonly IQueryAbilityService queryAbilityService;
     private readonly IQueryCardService queryCardService;
     private readonly IQueryCharacterService queryCharacterService;
 
-    public AbilityGrantRegistrationService(IAbilityRepository abilityRepository, IQueryCardService queryCardService, IQueryCharacterService queryCharacterService)
+    public AbilityGrantRegistrationService(
+        IAbilityRepository abilityRepository,
+        IQueryAbilityService queryAbilityService,
+        IQueryCardService queryCardService,
+        IQueryCharacterService queryCharacterService)
     {
         this.abilityRepository = abilityRepository;
+        this.queryAbilityService = queryAbilityService;
         this.queryCardService = queryCardService;
         this.queryCharacterService = queryCharacterService;
     }
@@ -237,8 +244,8 @@ internal sealed class AbilityGrantRegistrationService : IAbilityGrantRegistratio
             return false;
         }
 
-        // We have to get the source details before we register, because registering it may change the source details.
-        var sourceRegistrationDetails = CreateSourceRegistrationDetails(ability.Source);
+        // Capture the handler's effective properties before registration so authored abilities retain their registration-time source state.
+        var sourceRegistrationDetails = CreateSourceRegistrationDetails(handler);
         abilityRepository.RegisterAbility(abilityId, handler);
         abilityRepository.SetSourceDetails(abilityId, sourceRegistrationDetails);
         return true;
@@ -288,13 +295,6 @@ internal sealed class AbilityGrantRegistrationService : IAbilityGrantRegistratio
 
     private static AbilitySourceDetails? GetCachedSourceDetails(RegisteredAbility ability)
     {
-        if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Granted))
-        {
-            // As the ability is not granted, the source details are not meant to be cached.
-            // So we return null to indicate that the source details should be resolved live.
-            return null;
-        }
-
         return ability.SourceDetails;
     }
 
@@ -311,6 +311,6 @@ internal sealed class AbilityGrantRegistrationService : IAbilityGrantRegistratio
         // If the ability is not a granted ability, we should instead check it against the handler.
         return ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Granted)
             ? ability.Source
-            : ability.Handler;
+            : queryAbilityService.GetHandler(ability);
     }
 }
