@@ -89,7 +89,7 @@ internal sealed partial class AppliedEffectService
     private void DuplicateAbilitiesOntoCharacter(RegisteredAbility ability)
     {
         var character = service.GetHandler(ability).AsCharacter;
-        var abilitiesToCopy = GetAbilitiesToDuplicate(ability, character);
+        var abilitiesToCopy = GetTargetsForDuplicationAbility(ability, character);
 
         var copiedAbilityIds = abilitiesToCopy
             .Select(a => a.Ability.AbilityIdentifier)
@@ -104,7 +104,7 @@ internal sealed partial class AppliedEffectService
 
     private void DuplicateAbility(RegisteredAbility ability, GameCharacterId character, GameCard cardToCopyFrom, RegisteredAbility abilityToCopy)
     {
-        var copiedAbilityFieldIds = GetDuplicatedFieldIds(ability, cardToCopyFrom);
+        var copiedAbilityFieldIds = GetFieldIdsForDuplication(ability, cardToCopyFrom);
 
         var key = new GrantedAbilityKey(character, ability.AbilityIdentifier, abilityToCopy.AbilityIdentifier);
         var fieldIds = grantedAbilityTracker.GetFieldIdsForAbilityKey(key);
@@ -115,11 +115,11 @@ internal sealed partial class AppliedEffectService
             CompletelyRemoveCopiedAbility(key);
         }
 
-        var newTypeModifier = GetDuplicatedTypeModifier(character, cardToCopyFrom, abilityToCopy);
+        var newTypeModifier = GetTypeModifierForDuplicateAbility(character, cardToCopyFrom, abilityToCopy);
         GrantAbilityToCharacter(character, abilityToCopy.AbilityIdentifier, ability, newTypeModifier, cardToCopyFrom.GlobalId, copiedAbilityFieldIds);
     }
 
-    private List<(GameCard Card, RegisteredAbility Ability)> GetAbilitiesToDuplicate(RegisteredAbility ability, GameCharacterId character)
+    private List<(GameCard Card, RegisteredAbility Ability)> GetTargetsForDuplicationAbility(RegisteredAbility ability, GameCharacterId character)
     {
         bool IsTargeted(GameCard card) => EvaluateTarget(ability, card.GlobalId, null, null, null);
         var cardsToCopyFrom = ability.AbilityTypeModifier is AbilityTypeModifier.Field
@@ -145,7 +145,7 @@ internal sealed partial class AppliedEffectService
             .ToList();
     }
 
-    private List<CardFieldId> GetDuplicatedFieldIds(RegisteredAbility ability, GameCard cardToCopyFrom)
+    private List<CardFieldId> GetFieldIdsForDuplication(RegisteredAbility ability, GameCard cardToCopyFrom)
     {
         // For copied abilities, if the source ability is from a card (direct source, not queried from ability service handler).
         List<CardFieldId> copiedAbilityFieldIds = [cardToCopyFrom.FieldId];
@@ -157,7 +157,7 @@ internal sealed partial class AppliedEffectService
         return copiedAbilityFieldIds;
     }
 
-    private AbilityTypeModifier GetDuplicatedTypeModifier(GameCharacterId character, GameCard cardToCopyFrom, RegisteredAbility abilityToCopy)
+    private AbilityTypeModifier GetTypeModifierForDuplicateAbility(GameCharacterId character, GameCard cardToCopyFrom, RegisteredAbility abilityToCopy)
     {
         // As we are registering the abilities, as a duplicate copy to the card we're copying from rather than to the character itself.
         // This is done so that the activation count limit is tied to the card we are copying from.

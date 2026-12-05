@@ -256,7 +256,7 @@ internal sealed partial class AppliedEffectService
             GetAbilityValue(a, null, character, null, ability.AbilityIdentifier, Reason.None) is null or 0);
     }
 
-    private void RemoveAppliedEffectsByAbility(RegisteredAbility ability)
+    private void RemoveAppliedEffectsFromAbility(RegisteredAbility ability)
     {
         var abilityHandler = service.GetHandler(ability);
         if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field)

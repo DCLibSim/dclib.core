@@ -76,6 +76,8 @@ internal sealed partial class AppliedEffectService : IAppliedEffectService
 
     private bool CharacterIsRemovedState(GameCharacterId character)
     {
+        // Check if a character is currently removed from the field, but saved for ability resolution purposes.
+        // If a character is in this state, we want to make sure its continuous abilities don't change, neither its copied abilities nor applied effects.
         return gameFieldRepository.GetCharacterLocation(character).HasFlag(Location.Removed);
     }
 
@@ -86,11 +88,9 @@ internal sealed partial class AppliedEffectService : IAppliedEffectService
             .ToList();
     }
 
-    /// <summary>
-    /// Abilities that grant or duplicate other abilities are handled by registering those abilities, instead of tracking who they apply to.
-    /// </summary>
     private static bool IsGrantAbility(RegisteredAbility ability)
     {
+        // A grant ability is one of two applied effects that are meant to create new abilities at a continuous lifecycle.
         return ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.DuplicateAsStackAbility;
     }
 
@@ -136,7 +136,7 @@ internal sealed partial class AppliedEffectService : IAppliedEffectService
             }
             else
             {
-                RemoveAppliedEffectsByAbility(ability);
+                RemoveAppliedEffectsFromAbility(ability);
             }
             
             changes++;
@@ -153,7 +153,7 @@ internal sealed partial class AppliedEffectService : IAppliedEffectService
             }
             else
             {
-                RemoveAppliedEffectsByAbility(ability);
+                RemoveAppliedEffectsFromAbility(ability);
                 AddAppliedEffectsByAbility(ability);
             }
         }
