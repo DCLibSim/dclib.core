@@ -413,6 +413,8 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
     private static bool EvaluateTarget(Ability ability, GameCardId? targetCard, GameCharacterId? targetCharacter, Player? targetPlayer, AbilityId? targetAbility)
     {
+        // If the ability has no target function, we treat every available target as satisfying the condition.
+        // Otherwise, evaluate the target function against the targets.
         return ability.Target is null || ability.Target(ability.AbilityIdentifier, targetCard, targetCharacter, targetPlayer, targetAbility);
     }
 
