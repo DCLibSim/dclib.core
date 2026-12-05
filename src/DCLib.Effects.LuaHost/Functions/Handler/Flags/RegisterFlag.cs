@@ -10,7 +10,7 @@ using NuLua;
 /// <summary>
 /// The <c>RegisterFlag</c> function of the Card, Character and Game tables. Each table says which kind of handler its first argument is
 /// (<see cref="ReadHandler"/>), so <c>card:RegisterFlag(...)</c> rejects a character, and <c>Game.RegisterFlag(...)</c> takes a player number.
-/// The arguments are read by hand, because the reset is optional and <c>LuaFuncArgumentsReader</c> needs every argument to be present.
+/// The reset is optional (<see cref="ResetEvent.None"/> when omitted), so its argument is declared <c>Required = false</c>.
 /// </summary>
 internal class RegisterFlag : ILuaFunction<RegisterFlag.Request>
 {
@@ -23,7 +23,7 @@ internal class RegisterFlag : ILuaFunction<RegisterFlag.Request>
     public record Request(
         [LuaFuncArgument(0, typeof(AbilityHandler))] AbilityHandler Handler,
         [LuaFuncArgument(1, typeof(int))] uint Group,
-        [LuaFuncArgument(2, typeof(int))] ResetEvent Reset);
+        [LuaFuncArgument(2, typeof(int), Required = false)] ResetEvent Reset);
 
     public RegisterFlag(IAbilityService abilityService, ILuaFuncArgumentsReader argumentsReader)
     {
