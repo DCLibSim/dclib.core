@@ -257,7 +257,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             referencePlayer: abilityHandlerPlayer,
             locationSelf: ability.TargetLocation.Owner,
             locationOpponent: ability.TargetLocation.Opponent,
-            filter: card => ability.Target is null || ability.Target(ability.AbilityIdentifier, card.GlobalId, null, null, null));
+            filter: card => EvaluateTarget(ability, card.GlobalId, null, null, null));
         foreach (var card in matchingCards)
         {
             appliedEffectTracker.AddAppliedEffectToCard(ability.AbilityIdentifier, card.GlobalId);
@@ -267,7 +267,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             referencePlayer: abilityHandlerPlayer,
             locationSelf: ability.TargetLocation.Owner,
             locationOpponent: ability.TargetLocation.Opponent,
-            filter: character => ability.Target is null || ability.Target(ability.AbilityIdentifier, null, character.CharacterIdentifier, null, null));
+            filter: character => EvaluateTarget(ability, null, character.CharacterIdentifier, null, null));
         foreach (var character in matchingCharacters)
         {
             appliedEffectTracker.AddAppliedEffectToCharacter(ability.AbilityIdentifier, character.CharacterIdentifier);
@@ -276,11 +276,6 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
     private void AddGrantedAbilityByAbility(RegisteredAbility ability)
     {
-        if (ability.Target is null)
-        {
-            return;
-        }
-        
         if (ability.Effect is AppliedEffect.DuplicateAsStackAbility)
         {
             var handler = service.GetHandler(ability).AsCharacter;
@@ -289,19 +284,11 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                     referencePlayer: service.GetHandlerPlayer(ability),
                     locationSelf: ability.TargetLocation.Owner,
                     locationOpponent: ability.TargetLocation.Opponent,
-                    filter: card => ability.Target(ability.AbilityIdentifier,
-                        card.GlobalId,
-                        null,
-                        null,
-                        null))
+                    filter: card => EvaluateTarget(ability, card.GlobalId, null, null, null))
                 : queryFieldService.GetCardsFromStack(
                     gameCharacterId: handler,
                     stackLocation: ability.TargetLocation.Owner,
-                    filter: card => ability.Target(ability.AbilityIdentifier,
-                        card.GlobalId,
-                        null,
-                        null,
-                        null));
+                    filter: card => EvaluateTarget(ability, card.GlobalId, null, null, null));
             
             // Get all abilities from the target cards with the 'Character' modifier and registered to those cards.
             // These abilities should be changed to have no modifier, and be registered to the character.
@@ -377,11 +364,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 referencePlayer: service.GetHandlerPlayer(ability),
                 locationSelf: ability.TargetLocation.Owner,
                 locationOpponent: ability.TargetLocation.Opponent,
-                filter: character => ability.Target(ability.AbilityIdentifier,
-                    null,
-                    character.CharacterIdentifier,
-                    null,
-                    null));
+                filter: character => EvaluateTarget(ability, null, character.CharacterIdentifier, null, null));
 
             var abilityToCopy = new AbilityId(ability.LabelObject);
             if (abilityRepository.GetAbilityById(abilityToCopy) == null)
@@ -426,6 +409,11 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         abilityRepository.RemoveAbility(grantedAbilityId);
         grantedAbilityTracker.RemoveAllForKey(key);
         appliedEffectTracker.RemovePersistentAbilityInstance(grantedAbilityId);
+    }
+
+    private static bool EvaluateTarget(Ability ability, GameCardId? targetCard, GameCharacterId? targetCharacter, Player? targetPlayer, AbilityId? targetAbility)
+    {
+        return ability.Target is null || ability.Target(ability.AbilityIdentifier, targetCard, targetCharacter, targetPlayer, targetAbility);
     }
 
     private List<RegisteredAbility> GetActiveRegisteredAbilities(EventProperties? eventProperties = null)
