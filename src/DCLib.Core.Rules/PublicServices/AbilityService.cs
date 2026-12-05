@@ -6,6 +6,7 @@ using Abstractions.Services.AbilityService;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using BaseQueryServices.Abilities;
+using Data.Types;
 using DerivedAbilityServices.Activate;
 using DerivedAbilityServices.GrantedRegistration;
 using Repositories.AbilityRepository;
@@ -72,6 +73,20 @@ internal sealed class AbilityService : IAbilityService
         queryAbilityService.GetAbilitiesForHandlerWithKeywordAction(handler, keywordAction)
             .Select(ability => ability.AbilityIdentifier)
             .ToList();
+    
+    public HashSet<Archetype> GetSourceArchetypes(AbilityId abilityId) => grantRegistrationService.GetSourceArchetypes(abilityId);
+    
+    public CardTypes GetSourceCardTypes(AbilityId abilityId) => grantRegistrationService.GetSourceCardTypes(abilityId);
+    
+    public Colour GetSourceColour(AbilityId abilityId) => grantRegistrationService.GetSourceColour(abilityId);
+    
+    public int? GetSourceDp(AbilityId abilityId) => grantRegistrationService.GetSourceDp(abilityId); 
+    
+    public int? GetSourceLevel(AbilityId abilityId) => grantRegistrationService.GetSourceLevel(abilityId);
+    
+    public HashSet<int> GetSourceNames(AbilityId abilityId) => grantRegistrationService.GetSourceNames(abilityId);
+    
+    public HashSet<Trait> GetSourceTraits(AbilityId abilityId) => grantRegistrationService.GetSourceTraits(abilityId);
 
     public Timing GetTiming(AbilityId abilityId) => (Timing) abilityRepository.GetCategoryTiming(abilityId);
 
