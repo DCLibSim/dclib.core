@@ -59,14 +59,15 @@ script throws `LuaScriptNotFoundException`. Scripts run through NuLua's async AP
 |---|---|
 | `DcLibScriptRuntime.cs` | Entry point: load scripts, register a card's abilities |
 | `Builder/` | Builds the Lua state: tables, functions and scripts, in order |
-| `Card/`, `Ability/`, `Character/` | The Lua functions exposed to scripts |
+| `Card/`, `Ability/`, `Character/`, `Game/` | Small table registration classes; function implementations are split into type-based subfolders such as `Properties/`, `Actions/`, `Conditions/` and `Fields/` |
 | `Converters/` | Convert between Lua values and engine types, and read function arguments |
 
 ## Adding a Lua function
 
 1. Write a class implementing `ILuaFunction<TRequest>`: a request record decoded from the Lua arguments, and a `Handle` method that calls an engine service.
-2. Add it to the table in the matching `Register...Table` method.
-3. Register the class in that folder's `ServiceCollectionExtensions`.
+2. Put the implementation in a type-based subfolder of its table folder (`Properties/`, `Actions/`, `Conditions/`, `Fields/`, or another fitting category).
+3. Add it to the table in the matching `Register...Table` method.
+4. Register the class in that table folder's `ServiceCollectionExtensions`.
 
 ## Tests
 

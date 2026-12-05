@@ -1,25 +1,29 @@
 namespace DCLib.Effects.LuaHost.Functions.Character;
 
+using Actions;
+using Conditions;
+using Fields;
+using Properties;
 using Microsoft.Extensions.DependencyInjection;
 
 internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddLuaCharacterFunctions(this IServiceCollection services)
     {
-        services.AddScoped<LuaCharacter.GetController>();
-        services.AddScoped<LuaCharacter.IsColourFunction>();
-        services.AddScoped<LuaCharacter.IsLevelFunction>();
-        services.AddScoped<LuaCharacter.IsNameFunction>();
-        services.AddScoped<LuaCharacter.GetTopCardFunction>();
-        services.AddScoped<LuaCharacter.AddToDigivolutionCardFunction>();
-        services.AddScoped<LuaCharacter.GetDigivolutionCardsFunction>();
-        services.AddScoped<LuaCharacter.GetDpFunction>();
-        services.AddScoped<LuaCharacter.IsSuspendedFunction>();
-        services.AddScoped<LuaCharacter.IsTamerFunction>();
-        services.AddScoped<LuaCharacter.DigivolveFunction>();
-        services.AddScoped<LuaCharacter.MergeFunction>();
-        services.AddScoped<LuaCharacter.RegisterFlagFunction>();
-        services.AddScoped<LuaCharacter.GetFlagFunction>();
+        services.AddScoped<GetController>();
+        services.AddScoped<IsColourFunction>();
+        services.AddScoped<IsLevelFunction>();
+        services.AddScoped<IsNameFunction>();
+        services.AddScoped<GetTopCardFunction>();
+        services.AddScoped<AddToDigivolutionCardFunction>();
+        services.AddScoped<GetDigivolutionCardsFunction>();
+        services.AddScoped<GetDpFunction>();
+        services.AddScoped<IsSuspendedFunction>();
+        services.AddScoped<IsTamerFunction>();
+        services.AddScoped<DigivolveFunction>();
+        services.AddScoped<MergeFunction>();
+        services.AddScoped<RegisterFlagFunction>();
+        services.AddScoped<GetFlagFunction>();
         return services;
     }
 }

@@ -1,24 +1,27 @@
 namespace DCLib.Effects.LuaHost.Functions.Ability;
 
+using Actions;
+using Conditions;
+using Properties;
 using Microsoft.Extensions.DependencyInjection;
 
 internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddLuaAbilityFunctions(this IServiceCollection services)
     {
-        services.AddScoped<LuaAbility.RegisterAbilityFunction>();
-        services.AddScoped<LuaAbility.GetHandlerFunction>();
-        services.AddScoped<LuaAbility.GetHandlerPlayerFunction>();
-        services.AddScoped<LuaAbility.GetSourceArchetypesFunction>();
-        services.AddScoped<LuaAbility.GetSourceCardTypesFunction>();
-        services.AddScoped<LuaAbility.GetSourceColourFunction>();
-        services.AddScoped<LuaAbility.GetSourceDpFunction>();
-        services.AddScoped<LuaAbility.GetSourceLevelFunction>();
-        services.AddScoped<LuaAbility.GetSourceNamesFunction>();
-        services.AddScoped<LuaAbility.GetSourceTraitsFunction>();
-        services.AddScoped<LuaAbility.IsKeywordFunction>();
-        services.AddScoped<LuaAbility.HasKeywordActionFunction>();
-        services.AddScoped<LuaAbility.HasTimingFunction>();
+        services.AddScoped<RegisterAbilityFunction>();
+        services.AddScoped<GetHandlerFunction>();
+        services.AddScoped<GetHandlerPlayerFunction>();
+        services.AddScoped<GetSourceArchetypesFunction>();
+        services.AddScoped<GetSourceCardTypesFunction>();
+        services.AddScoped<GetSourceColourFunction>();
+        services.AddScoped<GetSourceDpFunction>();
+        services.AddScoped<GetSourceLevelFunction>();
+        services.AddScoped<GetSourceNamesFunction>();
+        services.AddScoped<GetSourceTraitsFunction>();
+        services.AddScoped<IsKeywordFunction>();
+        services.AddScoped<HasKeywordActionFunction>();
+        services.AddScoped<HasTimingFunction>();
         return services;
     }
 }

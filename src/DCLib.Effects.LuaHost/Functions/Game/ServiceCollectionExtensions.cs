@@ -1,39 +1,43 @@
 namespace DCLib.Effects.LuaHost.Functions.Game;
 
+using Actions;
+using Conditions;
+using Fields;
+using Properties;
 using Microsoft.Extensions.DependencyInjection;
 
 internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddLuaGameFunctions(this IServiceCollection services)
     {
-        services.AddScoped<LuaGame.GetMatchingCharactersFunction>();
-        services.AddScoped<LuaGame.GetMatchingCardsFunction>();
-        services.AddScoped<LuaGame.GetAbilitiesForHandlerWithKeywordFunction>();
-        services.AddScoped<LuaGame.GetAbilitiesForHandlerWithKeywordActionFunction>();
-        services.AddScoped<LuaGame.GetAbilitiesForHandlerWithTimingFunction>();
-        services.AddScoped<LuaGame.IsHasAbilitiesWithKeywordActionFunction>();
-        services.AddScoped<LuaGame.IsExistingMatchingCharacterFunction>();
-        services.AddScoped<LuaGame.PreventDeletionFunction>();
-        services.AddScoped<LuaGame.CanPayCostFunction>();
-        services.AddScoped<LuaGame.GetMemoryFunction>();
-        services.AddScoped<LuaGame.GetReducedPaidCostFunction>();
-        services.AddScoped<LuaGame.ReducePaidCostFunction>();
-        services.AddScoped<LuaGame.SuspendFunction>();
-        services.AddScoped<LuaGame.SelectMatchingCharacterFunction>();
-        services.AddScoped<LuaGame.SelectCardsFunction>();
-        services.AddScoped<LuaGame.SelectMatchingCardFunction>();
-        services.AddScoped<LuaGame.DeleteFunction>();
-        services.AddScoped<LuaGame.AddSecurityFunction>();
-        services.AddScoped<LuaGame.LoadScriptFunction>();
-        services.AddScoped<LuaGame.DrawCardsFunction>();
-        services.AddScoped<LuaGame.RevealCardsFunction>();
-        services.AddScoped<LuaGame.UnrevealCardsFunction>();
-        services.AddScoped<LuaGame.CreateCharacterFunction>();
-        services.AddScoped<LuaGame.PerformProcedureFunction>();
-        services.AddScoped<LuaGame.DnaDigivolveFunction>();
-        services.AddScoped<LuaGame.RaiseEventFunction>();
-        services.AddScoped<LuaGame.RegisterFlagFunction>();
-        services.AddScoped<LuaGame.GetFlagFunction>();
+        services.AddScoped<GetMatchingCharactersFunction>();
+        services.AddScoped<GetMatchingCardsFunction>();
+        services.AddScoped<GetAbilitiesForHandlerWithKeywordFunction>();
+        services.AddScoped<GetAbilitiesForHandlerWithKeywordActionFunction>();
+        services.AddScoped<GetAbilitiesForHandlerWithTimingFunction>();
+        services.AddScoped<IsHasAbilitiesWithKeywordActionFunction>();
+        services.AddScoped<IsExistingMatchingCharacterFunction>();
+        services.AddScoped<PreventDeletionFunction>();
+        services.AddScoped<CanPayCostFunction>();
+        services.AddScoped<GetMemoryFunction>();
+        services.AddScoped<GetReducedPaidCostFunction>();
+        services.AddScoped<ReducePaidCostFunction>();
+        services.AddScoped<SuspendFunction>();
+        services.AddScoped<SelectMatchingCharacterFunction>();
+        services.AddScoped<SelectCardsFunction>();
+        services.AddScoped<SelectMatchingCardFunction>();
+        services.AddScoped<DeleteFunction>();
+        services.AddScoped<AddSecurityFunction>();
+        services.AddScoped<LoadScriptFunction>();
+        services.AddScoped<DrawCardsFunction>();
+        services.AddScoped<RevealCardsFunction>();
+        services.AddScoped<UnrevealCardsFunction>();
+        services.AddScoped<CreateCharacterFunction>();
+        services.AddScoped<PerformProcedureFunction>();
+        services.AddScoped<DnaDigivolveFunction>();
+        services.AddScoped<RaiseEventFunction>();
+        services.AddScoped<RegisterFlagFunction>();
+        services.AddScoped<GetFlagFunction>();
         return services;
     }
 }
