@@ -403,18 +403,28 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
             // Make sure the ability is only registered while the character is not immune. Nothing changes if it already is in the right state.
             var registered = abilityRepository.GetRegisteredAbilityById(grantedAbility);
-            if (isImmune && registered is not null)
+            if (isImmune)
             {
-                UnregisterGrantedAbility(registered);
-            }
-            else if (!isImmune && registered is null)
-            {
-                var registerTo = handler ?? character;
-                abilityRepository.RegisterAbility(grantedAbility, registerTo);
+                // If the character is immune to the copying ability's effects, we create the ability but leave it unregistered.
+                if (registered is not null)
+                {
+                    UnregisterGrantedAbility(registered);
+                }
 
-                // An unregistered ability no longer has a handler, so keep track of it for when its activation counts need to be reset.
-                grantedAbilityTracker.SetRegisteredHandler(key, registerTo);
+                return;
             }
+            
+            if (registered is not null)
+            {
+                // If the ability is already registered, we don't need to do anything.
+                return;
+            }
+
+            var registerTo = handler ?? character;
+            abilityRepository.RegisterAbility(grantedAbility, registerTo);
+
+            // An unregistered ability no longer has a handler, so keep track of it for when its activation counts need to be reset.
+            grantedAbilityTracker.SetRegisteredHandler(key, registerTo);
         }
     }
 
