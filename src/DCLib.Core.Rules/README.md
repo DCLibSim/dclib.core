@@ -26,9 +26,9 @@ flowchart TB
 
     IH["Interrupt Handler"]
 
-    subgraph FOUNDATION["Foundation Services (F0 - F4)"]
-        direction TB
-        F4["F4 · Ability Activation"]
+subgraph FOUNDATION["Foundation Services (F0 - F4)"]
+direction TB
+F4["F4 · Derived Ability Services"]
         F3["F3 · Derived Queries"]
         F2["F2 · Ability & Effect State"]
         F1["F1 · Base Queries"]
@@ -57,9 +57,9 @@ flowchart TB
 
 * **F0 (Repositories):** Authoritative storage and source of truth for game state.
 * **F1 (Base Queries):** Read-only lookups over raw stored state without higher-level calculations.
-* **F2 (Ability & Effect State):** Manages applied effects, triggered queues, manual/quick abilities, and procedures.
-* **F3 (Derived Queries):** Computes effective card and character properties by combining base data with active effects.
-* **F4 (Ability Activation):** Validates activation conditions, checks restrictions, and executes ability operations.
+* **F2 (Ability & Effect State):** Manages applied effects, triggered queues, manual/quick abilities, and procedures. F2 registers the abilities that continuous abilities grant or copy directly through the repository, without a registration snapshot (see [Ability Registration](#ability-registration-and-character-details)).
+* **F3 (Derived Queries):** Computes effective card and character properties by combining base data with active effects. This includes the derived ability queries (for example `Is{CardType}` on an ability's source, and the character details of a registered ability), which live in `DerivedQueryServices/Abilities`, not in the F1 `QueryAbilityService`.
+* **F4 (Derived Ability Services):** Ability services that depend on derived character and card queries (F3). They register, activate and restrict abilities using effective values, such as a character's current type, level or DP, that only exist once applied effects have been computed. Members: ability registration, ability activation (validates activation conditions, checks restrictions, executes ability operations) and quick activation. "Derived" here means "may read derived values". It does not mean read-only, and the no-mutation rule below applies to query services, not to this tier.
 
 ### 2. Action Services (A0 – A2)
 
@@ -72,8 +72,24 @@ flowchart TB
 * **Entry Points (`PuzzleHandler`, `GameHandler`, Public API):** Adapters exposed to external callers, scripts, and tests to orchestrate game setup and execution flows.
 * **Interrupt Handler:** Manages the inner resolution loop when actions pause for interrupts, keeping control flow cleanly isolated from core atomic logic.
 
+## Ability Registration and Character Details
+
+Abilities reach the repository by two routes, which deliberately differ:
+
+* **Authored abilities (Lua / Public API):** `AbilityService.RegisterAbility` is a thin adapter over the F4 `AbilityRegistrationService`. That service builds a `CharacterDetails` record through `QueryCharacterService` (effective type, level, DP and so on at the moment of registration), registers the ability through `IAbilityRepository`, and stores the details in a side map keyed by `AbilityId`. The ability's source details are therefore frozen as they were at registration.
+* **Granted or copied abilities (F2):** `AppliedEffectService` registers abilities that a continuous ability grants or copies (`GrantAbilities`, `DuplicateAsStackAbility`) straight through the repository. They store no snapshot and always resolve their character from the newest game state. This is intentional: F2 cannot depend on F3, and these abilities exist only while the granting ability is active.
+
+Reading the source of an ability goes through one lookup, `QueryAbilitySourceService` (F3): it returns the stored snapshot if one exists and otherwise queries the character live. Callers do not need to know which route registered the ability.
+
+Rules that keep this safe:
+
+* Registration details are stored in a side map, not on the ability. Cloning an ability gives the clone a new id, so a granted copy can never inherit a stale snapshot.
+* `AbilityRegistrationService` is the only way authored abilities are registered, and nothing in F2 references it. Do not call `IAbilityRepository.RegisterAbility` directly for authored abilities.
+* The F1 `QueryAbilityService` stays free of character and card logic. Any ability query that needs an effective character or card value belongs in F3.
+
 ## Dependency Principles
 
-* **Directionality:** Action Services may depend on Foundation Services and the Interrupt Handler. Foundation Services **must never** depend on Action Services or Entry Points.
+* **Directionality:** Action Services may depend on Foundation Services and the Interrupt Handler. Foundation Services **must never** depend on Action Services or Entry Points. Within Foundation, F2 must never depend on F3 or F4: anything that needs a derived value belongs in F3 or above.
 * **Acyclic Structure:** Dependencies within the same tier or across layers must remain strictly acyclic to prevent circular reference bottlenecks.
-* **Immutability of Queries:** Query services and repositories maintain a strict boundary—queries inspect state but never mutate it.
+* **Immutability of Queries:** Query services and repositories maintain a strict boundary—queries inspect state but never mutate it. Registration and other writes live in separate services, never in a query service.
+* **Public API:** Public services are thin adapters (look up by ID, call an internal service). They hold no logic of their own.

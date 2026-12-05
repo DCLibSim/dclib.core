@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.AtomicActions.Move;
 
-using AbilityActivationService.Activate;
 using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
 using DCLib.Core.Rules.AbilityStateServices.Reset;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
@@ -11,6 +10,7 @@ using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using DerivedAbilityServices.Activate;
 using InterruptiveHandler;
 
 /// <summary>

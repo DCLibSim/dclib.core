@@ -13,6 +13,11 @@ using DCLib.Core.Rules.Abstractions.Types;
 internal interface IQueryCharacterService
 {
     /// <summary>
+    /// Gets the card type(s) of a character, including types added by applied effects.
+    /// </summary>
+    public CardTypes GetCardTypes(GameCharacter character);
+    
+    /// <summary>
     /// Gets the character from the repository by the character's identifier.
     /// </summary>
     /// <param name="characterId">The character identifier to retrieve the character for.</param>

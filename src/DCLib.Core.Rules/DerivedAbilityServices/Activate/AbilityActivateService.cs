@@ -1,4 +1,4 @@
-namespace DCLib.Core.Rules.AbilityActivationService.Activate;
+namespace DCLib.Core.Rules.DerivedAbilityServices.Activate;
 
 using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
 using DCLib.Core.Rules.Abstractions.Exceptions;

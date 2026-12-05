@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
-using AbilityActivationService.Activate;
 using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Services.AbilityService;
 using AtomicActions.Memory;
@@ -20,6 +19,7 @@ using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using DerivedAbilityServices.Activate;
 using DerivedQueryServices.Characters;
 using Mocking;
 using NSubstitute;

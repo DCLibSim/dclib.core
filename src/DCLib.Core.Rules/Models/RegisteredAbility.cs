@@ -2,6 +2,7 @@ namespace DCLib.Core.Rules.Models;
 
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
+using Data.Types;
 
 /// <summary>
 /// Represents an ability that has been registered and assigned to a handler.
@@ -10,7 +11,7 @@ using Abstractions.Services.AbilityService.Models;
 internal sealed class RegisteredAbility : Ability
 {
     public RegisteredAbility() { }
-    
+
     public RegisteredAbility(Ability originalAbility, AbilityHandler handler)
     {
         this.Handler = handler;
@@ -41,7 +42,7 @@ internal sealed class RegisteredAbility : Ability
         this.Label = originalAbility.Label;
         this.LabelObject = originalAbility.LabelObject;
     }
-    
+
     /// <summary>
     /// The ability's registered handler.
     /// </summary>
@@ -54,4 +55,13 @@ internal sealed class RegisteredAbility : Ability
         get => base.Handler!.Value;
         private init => base.Handler = value;
     }
+
+    /// <summary>
+    /// The source's details at registration. Null for granted or copied abilities, which resolve their source live.
+    /// </summary>
+    /// <remarks>
+    /// This is set for abilities registered through the authored registration service.
+    /// Abilities registered directly by effect-state services do not receive a snapshot and resolve from current state.
+    /// </remarks>
+    public AbilitySourceDetails? SourceDetails { get; set; }
 }

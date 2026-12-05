@@ -1,12 +1,14 @@
 namespace DCLib.Core.Rules.PublicServices;
 
-using AbilityActivationService.Activate;
 using Abstractions.Delegates;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using BaseQueryServices.Abilities;
+using Data.Types;
+using DerivedAbilityServices.Activate;
+using DerivedAbilityServices.GrantedRegistration;
 using Repositories.AbilityRepository;
 using Repositories.EffectFlagRepository;
 using Repositories.EffectFlagRepository.Models;
@@ -17,12 +19,14 @@ internal sealed class AbilityService : IAbilityService
     private readonly IAbilityRepository abilityRepository;
     private readonly IAbilityActivateService abilityActivateService;
     private readonly IGameCharacterRepository gameCharacterRepository;
+    private readonly IAbilityGrantRegistrationService grantRegistrationService;
     private readonly IQueryAbilityService queryAbilityService;
     private readonly IEffectFlagRepository effectFlagRepository;
 
     public AbilityService(
         IAbilityRepository abilityRepository,
         IAbilityActivateService abilityActivateService,
+        IAbilityGrantRegistrationService grantRegistrationService,
         IGameCharacterRepository gameCharacterRepository,
         IQueryAbilityService queryAbilityService,
         IEffectFlagRepository effectFlagRepository)
@@ -30,6 +34,7 @@ internal sealed class AbilityService : IAbilityService
         this.abilityRepository = abilityRepository;
         this.abilityActivateService = abilityActivateService;
         this.gameCharacterRepository = gameCharacterRepository;
+        this.grantRegistrationService = grantRegistrationService;
         this.queryAbilityService = queryAbilityService;
         this.effectFlagRepository = effectFlagRepository;
     }
@@ -68,6 +73,20 @@ internal sealed class AbilityService : IAbilityService
         queryAbilityService.GetAbilitiesForHandlerWithKeywordAction(handler, keywordAction)
             .Select(ability => ability.AbilityIdentifier)
             .ToList();
+    
+    public HashSet<Archetype> GetSourceArchetypes(AbilityId abilityId) => grantRegistrationService.GetSourceArchetypes(abilityId);
+    
+    public CardTypes GetSourceCardTypes(AbilityId abilityId) => grantRegistrationService.GetSourceCardTypes(abilityId);
+    
+    public Colour GetSourceColour(AbilityId abilityId) => grantRegistrationService.GetSourceColour(abilityId);
+    
+    public int? GetSourceDp(AbilityId abilityId) => grantRegistrationService.GetSourceDp(abilityId); 
+    
+    public int? GetSourceLevel(AbilityId abilityId) => grantRegistrationService.GetSourceLevel(abilityId);
+    
+    public HashSet<int> GetSourceNames(AbilityId abilityId) => grantRegistrationService.GetSourceNames(abilityId);
+    
+    public HashSet<Trait> GetSourceTraits(AbilityId abilityId) => grantRegistrationService.GetSourceTraits(abilityId);
 
     public Timing GetTiming(AbilityId abilityId) => (Timing) abilityRepository.GetCategoryTiming(abilityId);
 
@@ -91,7 +110,7 @@ internal sealed class AbilityService : IAbilityService
 
     public TargetFunc? GetTarget(AbilityId abilityId) => abilityRepository.GetTarget(abilityId);
 
-    public void RegisterAbility(AbilityId abilityId, AbilityHandler handler) => abilityRepository.RegisterAbility(abilityId, handler);
+    public void RegisterAbility(AbilityId abilityId, AbilityHandler handler) => grantRegistrationService.RegisterAbility(abilityId, handler);
 
     public void SetAbilityType(AbilityId abilityId, AbilityType abilityType) => abilityRepository.SetAbilityType(abilityId, abilityType);
 

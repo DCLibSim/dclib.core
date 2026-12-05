@@ -212,7 +212,7 @@ internal sealed class PuzzleHandlerMockCreation
     public static PuzzleHandlerMockCreation Create()
     {
         var mockGameMessageService = Substitute.For<IGameMessageService>();
-        var serviceProvider = RegisterServices(mockGameMessageService);
+        var serviceProvider = RegisterServices(mockGameMessageService, null);
         var puzzleHandler = new PuzzleHandler(
             serviceProvider,
             mockGameMessageService);
@@ -225,7 +225,7 @@ internal sealed class PuzzleHandlerMockCreation
     /// </summary>
     public static PuzzleHandlerMockCreation Create(IGameMessageService customMockGameMessageService)
     {
-        var serviceProvider = RegisterServices(customMockGameMessageService);
+        var serviceProvider = RegisterServices(customMockGameMessageService, null);
         var puzzleHandler = new PuzzleHandler(
             serviceProvider,
             customMockGameMessageService);
@@ -233,12 +233,29 @@ internal sealed class PuzzleHandlerMockCreation
         return new PuzzleHandlerMockCreation(serviceProvider, customMockGameMessageService, puzzleHandler);
     }
 
-    private static IServiceProvider RegisterServices(IGameMessageService mockGameMessageService)
+    /// <summary>
+    /// Creates a PuzzleHandler with additional test-only service registrations.
+    /// </summary>
+    public static PuzzleHandlerMockCreation Create(Action<IServiceCollection> configureServices)
+    {
+        var mockGameMessageService = Substitute.For<IGameMessageService>();
+        var serviceProvider = RegisterServices(mockGameMessageService, configureServices);
+        var puzzleHandler = new PuzzleHandler(
+            serviceProvider,
+            mockGameMessageService);
+
+        return new PuzzleHandlerMockCreation(serviceProvider, mockGameMessageService, puzzleHandler);
+    }
+
+    private static IServiceProvider RegisterServices(
+        IGameMessageService mockGameMessageService,
+        Action<IServiceCollection>? configureServices)
     {
         var services = new ServiceCollection();
         services.RegisterPuzzleHandler();
         services.RegisterPublicApiServices();
         services.AddSingleton(mockGameMessageService);
+        configureServices?.Invoke(services);
 
         return services.BuildServiceProvider();
     }

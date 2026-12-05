@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
-using AbilityActivationService.Activate;
 using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService;
@@ -12,6 +11,7 @@ using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
+using DerivedAbilityServices.Activate;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
 using Mocking;

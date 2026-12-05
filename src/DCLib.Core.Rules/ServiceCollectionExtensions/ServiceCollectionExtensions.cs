@@ -1,9 +1,9 @@
 namespace DCLib.Core.Rules.ServiceCollectionExtensions;
 
-using AbilityActivationService;
 using AbilityStateServices;
 using AtomicActions;
 using BaseQueryServices;
+using DerivedAbilityServices;
 using DerivedQueryServices;
 using GameplayServices;
 using InterruptiveHandler;

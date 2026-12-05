@@ -1,5 +1,7 @@
 namespace DCLib.Effects.LuaHost.Functions.Ability;
 
+using System.Globalization;
+using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Delegates;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
@@ -21,10 +23,221 @@ internal static partial class LuaAbility
             .CreateFunction<RegisterAbilityFunction, RegisterAbilityFunction.Request>("Register")
             .CreateFunction<GetHandlerFunction, GetHandlerFunction.Request>("GetHandler")
             .CreateFunction<GetHandlerPlayerFunction, GetHandlerPlayerFunction.Request>("GetHandlerPlayer")
+            .CreateFunction<GetSourceArchetypesFunction, GetSourceArchetypesFunction.Request>("GetSourceArchetypes")
+            .CreateFunction<GetSourceCardTypesFunction, GetSourceCardTypesFunction.Request>("GetSourceCardTypes")
+            .CreateFunction<GetSourceColourFunction, GetSourceColourFunction.Request>("GetSourceColour")
+            .CreateFunction<GetSourceDpFunction, GetSourceDpFunction.Request>("GetSourceDp")
+            .CreateFunction<GetSourceLevelFunction, GetSourceLevelFunction.Request>("GetSourceLevel")
+            .CreateFunction<GetSourceNamesFunction, GetSourceNamesFunction.Request>("GetSourceNames")
+            .CreateFunction<GetSourceTraitsFunction, GetSourceTraitsFunction.Request>("GetSourceTraits")
             .CreateFunction<IsKeywordFunction, IsKeywordFunction.Request>("IsKeyword")
             .CreateFunction<HasKeywordActionFunction, HasKeywordActionFunction.Request>("HasKeywordAction")
             .CreateFunction<HasTimingFunction, HasTimingFunction.Request>("HasTiming");
         return builder;
+    }
+
+    private static LuaValue ToLuaArray(ILuaState state, ILuaConverter<int> intConverter, IEnumerable<int> values)
+    {
+        var table = state.CreateTable();
+        var index = 1;
+        foreach (var value in values)
+        {
+            table[index++] = intConverter.ConvertToScript(value);
+        }
+
+        return table;
+    }
+
+    private static int ToLuaNumber(Archetype value) => int.Parse(value.ToString(), CultureInfo.InvariantCulture);
+
+    private static int ToLuaNumber(Trait value) => int.Parse(value.ToString(), CultureInfo.InvariantCulture);
+
+    /// <summary><c>ability:GetSourceArchetypes()</c>: the source card or character's archetypes as numeric IDs.</summary>
+    public sealed class GetSourceArchetypesFunction : ILuaFunction<GetSourceArchetypesFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaState state;
+        private readonly ILuaConverter<int> intConverter;
+        private readonly IAbilityService abilityService;
+
+        public record Request([LuaFuncArgument(0)] AbilityId AbilityId);
+
+        public GetSourceArchetypesFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<int> intConverter,
+            ILuaState state,
+            IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.state = state;
+            this.intConverter = intConverter;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            ToLuaArray(state, intConverter, abilityService.GetSourceArchetypes(request.AbilityId).Select(ToLuaNumber));
+    }
+
+    /// <summary><c>ability:GetSourceCardTypes()</c>: the source card or character's card types as a bit mask.</summary>
+    public sealed class GetSourceCardTypesFunction : ILuaFunction<GetSourceCardTypesFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaConverter<int> intConverter;
+        private readonly IAbilityService abilityService;
+
+        public record Request([LuaFuncArgument(0)] AbilityId AbilityId);
+
+        public GetSourceCardTypesFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<int> intConverter,
+            IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.intConverter = intConverter;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            intConverter.ConvertToScript((int) abilityService.GetSourceCardTypes(request.AbilityId));
+    }
+
+    /// <summary><c>ability:GetSourceColour()</c>: the source card or character's colour as a bit mask.</summary>
+    public sealed class GetSourceColourFunction : ILuaFunction<GetSourceColourFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaConverter<int> intConverter;
+        private readonly IAbilityService abilityService;
+
+        public record Request([LuaFuncArgument(0)] AbilityId AbilityId);
+
+        public GetSourceColourFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<int> intConverter,
+            IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.intConverter = intConverter;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            intConverter.ConvertToScript((int) abilityService.GetSourceColour(request.AbilityId));
+    }
+
+    /// <summary><c>ability:GetSourceDp()</c>: the source DP, or nil if it has no DP.</summary>
+    public sealed class GetSourceDpFunction : ILuaFunction<GetSourceDpFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaConverter<int> intConverter;
+        private readonly IAbilityService abilityService;
+
+        public record Request([LuaFuncArgument(0)] AbilityId AbilityId);
+
+        public GetSourceDpFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<int> intConverter,
+            IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.intConverter = intConverter;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            abilityService.GetSourceDp(request.AbilityId) is { } dp
+                ? intConverter.ConvertToScript(dp)
+                : LuaValue.Nil;
+    }
+
+    /// <summary><c>ability:GetSourceLevel()</c>: the source level, or nil if it has no level.</summary>
+    public sealed class GetSourceLevelFunction : ILuaFunction<GetSourceLevelFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaConverter<int> intConverter;
+        private readonly IAbilityService abilityService;
+
+        public record Request([LuaFuncArgument(0)] AbilityId AbilityId);
+
+        public GetSourceLevelFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<int> intConverter,
+            IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.intConverter = intConverter;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            abilityService.GetSourceLevel(request.AbilityId) is { } level
+                ? intConverter.ConvertToScript(level)
+                : LuaValue.Nil;
+    }
+
+    /// <summary><c>ability:GetSourceNames()</c>: the source's card-name IDs.</summary>
+    public sealed class GetSourceNamesFunction : ILuaFunction<GetSourceNamesFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaState state;
+        private readonly ILuaConverter<int> intConverter;
+        private readonly IAbilityService abilityService;
+
+        public record Request([LuaFuncArgument(0)] AbilityId AbilityId);
+
+        public GetSourceNamesFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<int> intConverter,
+            ILuaState state,
+            IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.state = state;
+            this.intConverter = intConverter;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            ToLuaArray(state, intConverter, abilityService.GetSourceNames(request.AbilityId));
+    }
+
+    /// <summary><c>ability:GetSourceTraits()</c>: the source card or character's traits as numeric IDs.</summary>
+    public sealed class GetSourceTraitsFunction : ILuaFunction<GetSourceTraitsFunction.Request>
+    {
+        private readonly ILuaFuncArgumentsReader argumentsReader;
+        private readonly ILuaState state;
+        private readonly ILuaConverter<int> intConverter;
+        private readonly IAbilityService abilityService;
+
+        public record Request([LuaFuncArgument(0)] AbilityId AbilityId);
+
+        public GetSourceTraitsFunction(
+            ILuaFuncArgumentsReader argumentsReader,
+            ILuaConverter<int> intConverter,
+            ILuaState state,
+            IAbilityService abilityService)
+        {
+            this.argumentsReader = argumentsReader;
+            this.state = state;
+            this.intConverter = intConverter;
+            this.abilityService = abilityService;
+        }
+
+        public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
+
+        public LuaValue Handle(Request request) =>
+            ToLuaArray(state, intConverter, abilityService.GetSourceTraits(request.AbilityId).Select(ToLuaNumber));
     }
 
     /// <summary>

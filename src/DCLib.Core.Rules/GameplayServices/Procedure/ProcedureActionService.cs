@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.GameplayServices.Procedure;
 
-using AbilityActivationService.Activate;
 using Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.AbilityStateServices.Procedures;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
@@ -12,6 +11,7 @@ using DCLib.Core.Rules.AtomicActions.Move;
 using DCLib.Core.Rules.BaseQueryServices.Abilities;
 using DCLib.Core.Rules.Models;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using DerivedAbilityServices.Activate;
 using InterruptiveHandler;
 
 internal sealed class ProcedureActionService : IProcedureActionService

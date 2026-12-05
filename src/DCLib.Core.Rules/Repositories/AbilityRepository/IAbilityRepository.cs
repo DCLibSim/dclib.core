@@ -290,6 +290,13 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The source handler.</returns>
     public AbilityHandler GetSource(AbilityId abilityId);
+    
+    /// <summary>
+    /// Gets the source registration details for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The source registration details, or null if not set.</returns>
+    public AbilitySourceDetails? GetSourceDetails(AbilityId abilityId);
 
     /// <summary>
     /// Gets the target function for the specified ability.
@@ -325,6 +332,13 @@ internal interface IAbilityRepository
     /// <param name="ability">The ability to check.</param>
     /// <returns>If the ability is currently activating.</returns>
     public bool IsActivating(AbilityId ability);
+    
+    /// <summary>
+    /// Checks if the specified ability is registered.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>True if the ability is registered; otherwise, false.</returns>
+    public bool IsRegistered(AbilityId abilityId);
 
     /// <summary>
     /// Registers an existing ability with a handler, creating a RegisteredAbility.
@@ -581,6 +595,13 @@ internal interface IAbilityRepository
     /// <param name="value">The reset information to set.</param>
     /// <remarks>As this is a rules engine unique property, it will not mutate game state.</remarks>
     public void SetResetInformation(AbilityId abilityId, ResetInformation value);
+    
+    /// <summary>
+    /// Sets the source registration details for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <param name="sourceRegistrationDetails">The source registration details to set.</param>
+    public void SetSourceDetails(AbilityId abilityId, AbilitySourceDetails? sourceRegistrationDetails);
 
     /// <summary>
     /// Sets the active target condition for the specified ability.
