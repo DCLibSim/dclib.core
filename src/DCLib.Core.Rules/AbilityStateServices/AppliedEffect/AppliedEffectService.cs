@@ -545,6 +545,15 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
     private void RemoveAppliedEffectsByAbility(RegisteredAbility ability)
     {
+        var abilityHandler = service.GetHandler(ability);
+        if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field)
+            && abilityHandler.IsCharacter
+            && CharacterIsRemovedState(abilityHandler.AsCharacter))
+        {
+            // A removed character keeps its already-applied self effects frozen.
+            return;
+        }
+
         if (IsPersistent(ability))
         {
             // If the ability is a persistent ability, we should remove it from the version tracking because it is no longer active.
