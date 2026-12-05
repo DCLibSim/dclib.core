@@ -30,7 +30,7 @@ internal sealed class LuaFuncArgumentsReader(IServiceProvider serviceProvider) :
             }
 
             LuaValue argumentValue;
-            if (arguments.Length > argument.Index)
+            if (arguments.Length > argument.Index && arguments[argument.Index].Type is not LuaValueType.Nil)
             {
                 argumentValue = arguments[argument.Index];
             }
