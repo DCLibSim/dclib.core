@@ -1,12 +1,11 @@
 namespace DCLib.Effects.LuaHost.Functions.Game;
 
 using DCLib.Effects.LuaHost.Builder;
-using Flags;
 using NuLua;
 using DCLib.Effects.LuaHost.Functions.Game.Actions;
 using DCLib.Effects.LuaHost.Functions.Game.Conditions;
-using DCLib.Effects.LuaHost.Functions.Game.Fields;
 using DCLib.Effects.LuaHost.Functions.Game.Properties;
+using Handler;
 
 /// <summary>
 /// The <c>Game</c> table: engine actions and queries that card scripts call, each mapped to one
@@ -34,8 +33,6 @@ internal static class LuaGame
             .CreateFunction<SuspendFunction, SuspendFunction.Request>("Suspend")
             .CreateFunction<RevealCardsFunction, RevealCardsFunction.Request>("RevealCards")
             .CreateFunction<UnrevealCardsFunction, UnrevealCardsFunction.Request>("UnrevealCards")
-            .CreateFunction<RegisterFlagFunction, RegisterFlagRequest>("RegisterFlag")
-            .CreateFunction<GetFlagFunction, GetFlagRequest>("GetFlag")
             .CreateAsyncFunction<SelectMatchingCharacterFunction, SelectMatchingCharacterFunction.Request>("SelectMatchingCharacter")
             .CreateAsyncFunction<SelectCardsFunction, SelectCardsFunction.Request>("SelectCards")
             .CreateAsyncFunction<SelectMatchingCardFunction, SelectMatchingCardFunction.Request>("SelectMatchingCard")
@@ -46,7 +43,8 @@ internal static class LuaGame
             .CreateFunction<CreateCharacterFunction, CreateCharacterFunction.Request>("CreateCharacter")
             .CreateAsyncFunction<PerformProcedureFunction, ProcedureRequest>("PerformProcedure")
             .CreateAsyncFunction<DnaDigivolveFunction, ProcedureRequest>("DNADigivolve")
-            .CreateAsyncFunction<RaiseEventFunction, RaiseEventFunction.Request>("RaiseEvent");
+            .CreateAsyncFunction<RaiseEventFunction, RaiseEventFunction.Request>("RaiseEvent")
+            .RegisterHandlerFunctions();
         return builder;
     }
 }

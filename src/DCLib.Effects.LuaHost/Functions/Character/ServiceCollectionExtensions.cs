@@ -2,9 +2,8 @@ namespace DCLib.Effects.LuaHost.Functions.Character;
 
 using Actions;
 using Conditions;
-using Fields;
-using Properties;
 using Microsoft.Extensions.DependencyInjection;
+using Properties;
 
 internal static class ServiceCollectionExtensions
 {
@@ -22,8 +21,6 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<IsTamerFunction>();
         services.AddScoped<DigivolveFunction>();
         services.AddScoped<MergeFunction>();
-        services.AddScoped<RegisterFlagFunction>();
-        services.AddScoped<GetFlagFunction>();
         return services;
     }
 }

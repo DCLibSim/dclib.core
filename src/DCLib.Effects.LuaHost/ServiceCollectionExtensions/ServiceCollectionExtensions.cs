@@ -7,6 +7,7 @@ using Functions.Card;
 using Functions.Character;
 using Functions.Game;
 using Functions.Group;
+using Functions.Handler;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NuLua;
@@ -22,6 +23,7 @@ public static class ServiceCollectionExtensions
         services.AddLuaCharacterFunctions();
         services.AddLuaGameFunctions();
         services.AddLuaGroupFunctions();
+        services.AddLuaHandlerFunctions();
         services.AddLuaConverters();
 
         return services;

@@ -2,7 +2,6 @@ namespace DCLib.Effects.LuaHost.Functions.Game;
 
 using Actions;
 using Conditions;
-using Fields;
 using Properties;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -36,8 +35,6 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<PerformProcedureFunction>();
         services.AddScoped<DnaDigivolveFunction>();
         services.AddScoped<RaiseEventFunction>();
-        services.AddScoped<RegisterFlagFunction>();
-        services.AddScoped<GetFlagFunction>();
         return services;
     }
 }

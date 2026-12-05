@@ -1,12 +1,10 @@
 namespace DCLib.Effects.LuaHost.Functions.Card;
 
 using DCLib.Effects.LuaHost.Builder;
-using Flags;
 using NuLua;
-using DCLib.Effects.LuaHost.Functions.Card.Actions;
 using DCLib.Effects.LuaHost.Functions.Card.Conditions;
-using DCLib.Effects.LuaHost.Functions.Card.Fields;
 using DCLib.Effects.LuaHost.Functions.Card.Properties;
+using Handler;
 
 internal static class LuaCard
 {
@@ -23,8 +21,7 @@ internal static class LuaCard
             .CreateFunction<GetLevelFunction, GetLevelFunction.Request>("GetLevel")
             .CreateFunction<IsTraitFunction, IsTraitFunction.Request>("IsTrait")
             .CreateFunction<GetPlayCostFunction, GetPlayCostFunction.Request>("GetPlayCost")
-            .CreateFunction<RegisterFlagFunction, RegisterFlagRequest>("RegisterFlag")
-            .CreateFunction<GetFlagFunction, GetFlagRequest>("GetFlag");
+            .RegisterHandlerFunctions();
         return builder;
     }
 }

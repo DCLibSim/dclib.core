@@ -1,8 +1,6 @@
 namespace DCLib.Effects.LuaHost.Functions.Card;
 
-using Actions;
 using Conditions;
-using Fields;
 using Properties;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -20,8 +18,6 @@ internal static class ServiceCollectionExtensions
         services.TryAddScoped<GetLevelFunction>();
         services.TryAddScoped<IsTraitFunction>();
         services.TryAddScoped<GetPlayCostFunction>();
-        services.TryAddScoped<RegisterFlagFunction>();
-        services.TryAddScoped<GetFlagFunction>();
         return services;
     }
 }

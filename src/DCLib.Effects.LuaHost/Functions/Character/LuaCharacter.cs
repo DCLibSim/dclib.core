@@ -1,12 +1,11 @@
 namespace DCLib.Effects.LuaHost.Functions.Character;
 
 using DCLib.Effects.LuaHost.Builder;
-using Flags;
 using NuLua;
 using DCLib.Effects.LuaHost.Functions.Character.Actions;
 using DCLib.Effects.LuaHost.Functions.Character.Conditions;
-using DCLib.Effects.LuaHost.Functions.Character.Fields;
 using DCLib.Effects.LuaHost.Functions.Character.Properties;
+using Handler;
 
 internal static class LuaCharacter
 {
@@ -27,8 +26,7 @@ internal static class LuaCharacter
             .CreateFunction<IsTamerFunction, IsTamerFunction.Request>("IsTamer")
             .CreateFunction<DigivolveFunction, DigivolveFunction.Request>("Digivolve")
             .CreateAsyncFunction<MergeFunction, MergeFunction.Request>("Merge")
-            .CreateFunction<RegisterFlagFunction, RegisterFlagRequest>("RegisterFlag")
-            .CreateFunction<GetFlagFunction, GetFlagRequest>("GetFlag");
+            .RegisterHandlerFunctions();
         return builder;
     }
 }
