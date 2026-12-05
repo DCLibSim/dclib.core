@@ -1,4 +1,4 @@
-namespace DCLib.Core.Rules.Abstractions.Services.GameHandlerService;
+namespace DCLib.Core.Rules.GameHandlers;
 
 /// <summary>
 /// The shared game loop contract for every game handler.

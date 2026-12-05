@@ -6,7 +6,6 @@ using DCLib.Core.Rules.AbilityStateServices.Reset;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
 using DCLib.Core.Rules.Abstractions.Exceptions;
 using DCLib.Core.Rules.Abstractions.Models;
-using DCLib.Core.Rules.Abstractions.Services.GameHandlerService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.AtomicActions.Move;

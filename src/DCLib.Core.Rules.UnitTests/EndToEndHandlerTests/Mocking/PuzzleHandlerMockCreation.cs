@@ -14,7 +14,7 @@ using DCLib.Core.Rules.PublicServices;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.ServiceCollectionExtensions;
-using DCLib.Core.Rules.Abstractions.Services.GameHandlerService;
+using DCLib.Core.Rules.GameHandlers;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 

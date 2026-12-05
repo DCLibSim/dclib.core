@@ -1,8 +1,8 @@
-namespace DCLib.Core.Rules.Abstractions.Services.GameHandlerService;
+namespace DCLib.Core.Rules.GameHandlers;
 
 using DCLib.Core.Data;
-using Models;
-using Types;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Types;
 
 /// <summary>
 /// The game handler contract for puzzles and tests.

@@ -1,7 +1,6 @@
 namespace DCLib.Core.Rules.ServiceCollectionExtensions;
 
 using AbilityStateServices;
-using Abstractions.Services.GameHandlerService;
 using AtomicActions;
 using BaseQueryServices;
 using DerivedAbilityServices;

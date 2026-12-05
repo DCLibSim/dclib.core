@@ -14,7 +14,7 @@ using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DerivedAbilityServices.Activate;
 using DerivedQueryServices.Characters;
-using DCLib.Core.Rules.Abstractions.Services.GameHandlerService;
+using DCLib.Core.Rules.GameHandlers;
 using GameplayServices.Attack;
 using Mocking;
 using NSubstitute;

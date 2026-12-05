@@ -1,6 +1,6 @@
 namespace DCLib.Effects.LuaHost.UnitTests.TaiShould;
 
-using Core.Rules.Abstractions.Services.GameHandlerService;
+using Core.Rules.GameHandlers;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
