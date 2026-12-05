@@ -1,7 +1,6 @@
 ﻿namespace DCLib.Core.Rules.GameplayServices.PlayerAction;
 
 using System.Threading.Tasks;
-using AbilityActivationService.Activate;
 using Abstractions.Exceptions;
 using DCLib.Core.Rules.AbilityStateServices.ManualAbility;
 using DCLib.Core.Rules.AbilityStateServices.Procedures;
@@ -17,6 +16,7 @@ using DCLib.Core.Rules.GameplayServices.Attack;
 using DCLib.Core.Rules.GameplayServices.Play;
 using DCLib.Core.Rules.GameplayServices.Procedure;
 using DCLib.Core.Rules.Models;
+using DerivedAbilityServices.Activate;
 
 /// <summary>
 /// Defines the actions a player can do explicitly.

@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.GameplayServices.Attack;
 
-using AbilityActivationService.Activate;
 using AbilityStateServices.QuickAbility;
 using Abstractions.Exceptions;
 using DCLib.Core.Data.Types;
@@ -18,6 +17,7 @@ using DCLib.Core.Rules.DerivedQueryServices.Cards;
 using DCLib.Core.Rules.DerivedQueryServices.Characters;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using DerivedAbilityServices.Activate;
 
 /// <summary>
 /// Provides the functionality to check what attacks are legal and begin attacks.

@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
-using AbilityActivationService.Activate;
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.GameMessageService.Types;
 using BaseQueryServices.Abilities;
@@ -13,6 +12,7 @@ using DCLib.Core.Rules.Repositories.AbilityRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
+using DerivedAbilityServices.Activate;
 using DerivedQueryServices.Characters;
 using GameplayServices.Attack;
 using Mocking;

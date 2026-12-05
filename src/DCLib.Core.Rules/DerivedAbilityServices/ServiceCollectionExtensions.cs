@@ -1,4 +1,4 @@
-namespace DCLib.Core.Rules.AbilityActivationService;
+namespace DCLib.Core.Rules.DerivedAbilityServices;
 
 using Activate;
 using Microsoft.Extensions.DependencyInjection;

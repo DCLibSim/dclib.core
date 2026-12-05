@@ -1,12 +1,12 @@
 namespace DCLib.Core.Rules.InterruptiveHandler;
 
-using AbilityActivationService.Activate;
 using AbilityStateServices.Immediate;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameMessageService;
 using Abstractions.Types;
 using BaseQueryServices.Abilities;
+using DerivedAbilityServices.Activate;
 using Models;
 using Repositories.AbilityRepository;
 using Repositories.GameStateRepository;

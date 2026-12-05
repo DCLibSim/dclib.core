@@ -1,12 +1,12 @@
 namespace DCLib.Core.Rules.PublicServices;
 
-using AbilityActivationService.Activate;
 using Abstractions.Delegates;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using BaseQueryServices.Abilities;
+using DerivedAbilityServices.Activate;
 using Repositories.AbilityRepository;
 using Repositories.EffectFlagRepository;
 using Repositories.EffectFlagRepository.Models;
