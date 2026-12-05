@@ -12,6 +12,7 @@ using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateChangeTracker;
+using Models;
 
 internal sealed class AppliedEffectService : IAppliedEffectService
 {
@@ -28,16 +29,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     /// </summary>
     private readonly HashSet<RegisteredAbility> previouslyActiveAbilities = [];
 
-    /// <summary>
-    /// A list of registered persistent abilities that are in <see cref="previouslyActiveAbilities"/>, and which version number they were activated in.
-    /// </summary>
-    private readonly Dictionary<AbilityId, int> activatedPersistentAbilities = new();
-    
-    // All the dictionaries for storing data regarding which continuous abilities are applying to which cards, characters, and players.
-    // The abilities are ordered from oldest to newest, meaning that the newest abilities should take priority in cases where order matters.
-    private readonly Dictionary<GameCardId, HashSet<AbilityId>> appliedEffectsToCards = new();
-    private readonly Dictionary<GameCharacterId, HashSet<AbilityId>> appliedEffectsToCharacters = new();
-    private readonly Dictionary<Player, HashSet<AbilityId>> appliedEffectsToPlayers = new();
+    private readonly AppliedEffectTracker appliedEffectTracker = new();
     
     // All the dictionaries for storing data regarding the copied/granted abilities, so we can reset or delete or de-active abilities as needed.
     private record struct GrantedAbilityKey(GameCharacterId CharacterRegisteredTo, AbilityId CopyingAbility, AbilityId SourceAbility);
@@ -84,33 +76,30 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     public IEnumerable<RegisteredAbility> GetAppliedEffectsForCard(GameCardId card, params AppliedEffect[] appliedEffects)
     {
         UpdateAppliedEffects();
-        return appliedEffectsToCards.TryGetValue(card, out var effects)
-            ? effects.Select(abilityRepository.GetRegisteredAbilityById)
-                .OfType<RegisteredAbility>()
-                .Where(ability => appliedEffects.Contains(ability.Effect))
-                .Where(a => IsApplicableDespiteImmunity(a, card))
-            : [];
+        return appliedEffectTracker.GetAppliedEffectsForCard(card)
+            .Select(abilityRepository.GetRegisteredAbilityById)
+            .OfType<RegisteredAbility>()
+            .Where(ability => appliedEffects.Contains(ability.Effect))
+            .Where(a => IsApplicableDespiteImmunity(a, card));
     }
     
     public IEnumerable<RegisteredAbility> GetAppliedEffectsForCharacter(GameCharacterId character, params AppliedEffect[] appliedEffects)
     {
         UpdateAppliedEffects();
-        return appliedEffectsToCharacters.TryGetValue(character, out var effects)
-            ? effects.Select(abilityRepository.GetRegisteredAbilityById)
-                .OfType<RegisteredAbility>()
-                .Where(ability => appliedEffects.Contains(ability.Effect))
-                .Where(a => IsApplicableDespiteImmunity(a, character))
-            : [];
+        return appliedEffectTracker.GetAppliedEffectsForCharacter(character)
+            .Select(abilityRepository.GetRegisteredAbilityById)
+            .OfType<RegisteredAbility>()
+            .Where(ability => appliedEffects.Contains(ability.Effect))
+            .Where(a => IsApplicableDespiteImmunity(a, character));
     }
 
     public IEnumerable<RegisteredAbility> GetAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect)
     {
         UpdateAppliedEffects();
-        return appliedEffectsToPlayers.TryGetValue(player, out var effects)
-            ? effects.Select(abilityRepository.GetRegisteredAbilityById)
-                .OfType<RegisteredAbility>()
-                .Where(ability => ability.Effect == appliedEffect)
-            : [];
+        return appliedEffectTracker.GetAppliedEffectsForPlayer(player)
+            .Select(abilityRepository.GetRegisteredAbilityById)
+            .OfType<RegisteredAbility>()
+            .Where(ability => ability.Effect == appliedEffect);
     }
     
     public RegisteredAbility? GetLastAppliedEffectsForCard(GameCardId card, AppliedEffect appliedEffect)
@@ -170,13 +159,11 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             }
 
             // If both are persistent, we want to check which one was turned active last.
-            var xActivatedTime = activatedPersistentAbilities.GetValueOrDefault(x.AbilityIdentifier, -1);
-            var yActivatedTime = activatedPersistentAbilities.GetValueOrDefault(y.AbilityIdentifier, -1);
-
-            // If they are equal, do a comparison between which got activated first.
-            if (xActivatedTime != yActivatedTime)
+            var persistentCompareResult = appliedEffectTracker.ComparePersistencePriority(x.AbilityIdentifier, y.AbilityIdentifier);
+            if (persistentCompareResult != 0)
             {
-                return xActivatedTime.CompareTo(yActivatedTime);
+                // If the result is not 0, they have a different priority and can be returned.
+                return persistentCompareResult;
             }
 
             // There is currently no official ruling situation, where two persistent abilities of the same applied effect can affect the same character(s)
@@ -237,19 +224,19 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
     private void AddAppliedEffectsByAbility(RegisteredAbility ability)
     {
-        // Track when this ability became active, if it is a persistent ability.
         if (IsPersistent(ability))
         {
-            activatedPersistentAbilities.Add(ability.AbilityIdentifier, gameStateVersionCache);
+            // If it is a persistent ability, we need to track at what point in the game state it became active.
+            appliedEffectTracker.AddAbilityAsPersistent(ability.AbilityIdentifier, gameStateVersionCache);
         }
         
         // If the ability does not have a field effect or does not have a Target, then it will only ever apply to itself.
         if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field))
         {
             service.GetHandler(ability).Match(
-                card => AddAppliedEffectToCard(ability.AbilityIdentifier, card),
-                character => AddAppliedEffectToCharacter(ability.AbilityIdentifier, character),
-                player => AddAppliedEffectToPlayer(ability.AbilityIdentifier, player));
+                card => appliedEffectTracker.AddAppliedEffectToCard(ability.AbilityIdentifier, card),
+                character => appliedEffectTracker.AddAppliedEffectToCharacter(ability.AbilityIdentifier, character),
+                player => appliedEffectTracker.AddAppliedEffectToPlayer(ability.AbilityIdentifier, player));
             return;
         }
 
@@ -260,12 +247,12 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             // If not 0, we add the effect to the appropriate player(s) based on the target location flags.
             if (ability.TargetLocation.Owner > Location.Unknown)
             {
-                AddAppliedEffectToPlayer(ability.AbilityIdentifier, abilityHandlerPlayer);
+                appliedEffectTracker.AddAppliedEffectToPlayer(ability.AbilityIdentifier, abilityHandlerPlayer);
             }
 
             if (ability.TargetLocation.Opponent > Location.Unknown)
             {
-                AddAppliedEffectToPlayer(ability.AbilityIdentifier, Player.InvertPlayer(abilityHandlerPlayer));
+                appliedEffectTracker.AddAppliedEffectToPlayer(ability.AbilityIdentifier, Player.InvertPlayer(abilityHandlerPlayer));
             }
         }
 
@@ -278,7 +265,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             filter: card => ability.Target is null || ability.Target(ability.AbilityIdentifier, card.GlobalId, null, null, null));
         foreach (var card in matchingCards)
         {
-            AddAppliedEffectToCard(ability.AbilityIdentifier, card.GlobalId);
+            appliedEffectTracker.AddAppliedEffectToCard(ability.AbilityIdentifier, card.GlobalId);
         }
 
         var matchingCharacters = queryFieldService.GetMatchingCharacters(
@@ -288,47 +275,8 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             filter: character => ability.Target is null || ability.Target(ability.AbilityIdentifier, null, character.CharacterIdentifier, null, null));
         foreach (var character in matchingCharacters)
         {
-            AddAppliedEffectToCharacter(ability.AbilityIdentifier, character.CharacterIdentifier);
+            appliedEffectTracker.AddAppliedEffectToCharacter(ability.AbilityIdentifier, character.CharacterIdentifier);
         }
-    }
-
-    private bool AddAppliedEffectToCard(AbilityId abilityId, GameCardId cardId)
-    {
-        if (appliedEffectsToCards.TryGetValue(cardId, out var appliedEffects))
-        {
-            return appliedEffects.Add(abilityId);
-        }
-
-        appliedEffects = new HashSet<AbilityId>();
-        appliedEffectsToCards[cardId] = appliedEffects;
-
-        return appliedEffects.Add(abilityId);
-    }
-
-    private bool AddAppliedEffectToCharacter(AbilityId abilityId, GameCharacterId cardId)
-    {
-        if (appliedEffectsToCharacters.TryGetValue(cardId, out var appliedEffects))
-        {
-            return appliedEffects.Add(abilityId);
-        }
-
-        appliedEffects = new HashSet<AbilityId>();
-        appliedEffectsToCharacters[cardId] = appliedEffects;
-
-        return appliedEffects.Add(abilityId);
-    }
-
-    private bool AddAppliedEffectToPlayer(AbilityId abilityId, Player player)
-    {
-        if (appliedEffectsToPlayers.TryGetValue(player, out var appliedEffects))
-        {
-            return appliedEffects.Add(abilityId);
-        }
-
-        appliedEffects = new HashSet<AbilityId>();
-        appliedEffectsToPlayers[player] = appliedEffects;
-
-        return appliedEffects.Add(abilityId);
     }
 
     private void AddGrantedAbilityByAbility(RegisteredAbility ability)
@@ -551,7 +499,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         abilityRepository.RemoveAbility(grantedAbilityId);
         grantedAbilities.Remove(key);
         attachedFieldIds.Remove(key);
-        activatedPersistentAbilities.Remove(grantedAbilityId);
+        appliedEffectTracker.RemovePersistentAbilityInstance(grantedAbilityId);
     }
 
     private List<RegisteredAbility> GetActiveRegisteredAbilities(EventProperties? eventProperties = null)
@@ -597,30 +545,24 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
     private void RemoveAppliedEffectsByAbility(RegisteredAbility ability)
     {
-        // If the ability is a persistent ability, we should remove it from the version tracking.
         if (IsPersistent(ability))
         {
-            activatedPersistentAbilities.Remove(ability.AbilityIdentifier);
+            // If the ability is a persistent ability, we should remove it from the version tracking because it is no longer active.
+            appliedEffectTracker.RemovePersistentAbilityInstance(ability.AbilityIdentifier);
         }
         
         // If the ability does not have a field effect, then it will only ever apply to itself.
         if (!ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field))
         {
             var result = service.GetHandler(ability).Match(
-                card => RemoveAppliedEffectFromCard(ability.AbilityIdentifier, card),
-                character => RemoveAppliedEffectFromCharacter(ability.AbilityIdentifier, character),
-                player => RemoveAppliedEffectFromPlayer(ability.AbilityIdentifier, player));
+                card => appliedEffectTracker.RemoveAppliedEffectFromCard(ability.AbilityIdentifier, card),
+                character => appliedEffectTracker.RemoveAppliedEffectFromCharacter(ability.AbilityIdentifier, character),
+                player => appliedEffectTracker.RemoveAppliedEffectFromPlayer(ability.AbilityIdentifier, player));
 
             if (!result && (ability.AbilityTypeModifier & AbilityTypeModifier.CharacterFromCard) > 0)
             {
                 // As the character and the card relationship may have been cleared, we should just completely clear it out.
-                foreach (var characters in appliedEffectsToCharacters)
-                {
-                    if (characters.Value.Remove(ability.AbilityIdentifier) && characters.Value.Count is 0)
-                    {
-                        appliedEffectsToCharacters.Remove(characters.Key);
-                    }
-                }
+                RemoveAppliedEffectFromAllCharacters(ability.AbilityIdentifier);
             }
             
             return;
@@ -633,70 +575,20 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             // If not 0, we add the effect to the appropriate player(s) based on the target location flags.
             if (ability.TargetLocation.Owner > Location.Unknown)
             {
-                RemoveAppliedEffectFromPlayer(ability.AbilityIdentifier, abilityHandlerPlayer);
+                appliedEffectTracker.RemoveAppliedEffectFromPlayer(ability.AbilityIdentifier, abilityHandlerPlayer);
             }
 
             if (ability.TargetLocation.Opponent > Location.Unknown)
             {
-                RemoveAppliedEffectFromPlayer(ability.AbilityIdentifier, Player.InvertPlayer(abilityHandlerPlayer));
+                appliedEffectTracker.RemoveAppliedEffectFromPlayer(ability.AbilityIdentifier, Player.InvertPlayer(abilityHandlerPlayer));
             }
         }
 
         // If the ability does not affect a player, find all instances where the ability was applied to a card or character, and remove the ability.
-        foreach (var cards in appliedEffectsToCards)
-        {
-            if (cards.Value.Remove(ability.AbilityIdentifier) && cards.Value.Count is 0)
-            {
-                appliedEffectsToCards.Remove(cards.Key);
-            }
-        }
-        
-        foreach (var characters in appliedEffectsToCharacters)
-        {
-            if (characters.Value.Remove(ability.AbilityIdentifier) && characters.Value.Count is 0)
-            {
-                appliedEffectsToCharacters.Remove(characters.Key);
-            }
-        }
+        RemoveAppliedEffectFromAllCards(ability.AbilityIdentifier);
+        RemoveAppliedEffectFromAllCharacters(ability.AbilityIdentifier);
     }
-
-    private bool RemoveAppliedEffectFromCard(AbilityId abilityId, GameCardId cardId)
-    {
-        if (!appliedEffectsToCards.TryGetValue(cardId, out var appliedEffects))
-        {
-            return false;
-        }
-
-        return appliedEffects.Remove(abilityId);
-    }
-
-    private bool RemoveAppliedEffectFromCharacter(AbilityId abilityId, GameCharacterId characterId)
-    {
-        if (!appliedEffectsToCharacters.TryGetValue(characterId, out var appliedEffects))
-        {
-            return false;
-        }
-
-        if (gameFieldRepository.GetCharacterLocation(characterId).HasFlag(Location.Removed))
-        {
-            // If the character is removed, we want to freeze all applied effects on it, keeping its state as it was when it was removed.
-            // This is the ruling used for [On Deletion] effects, which activate after a character has been removed.
-            return false;
-        }
-
-        return appliedEffects.Remove(abilityId);
-    }
-
-    private bool RemoveAppliedEffectFromPlayer(AbilityId abilityId, Player player)
-    {
-        if (!appliedEffectsToPlayers.TryGetValue(player, out var appliedEffects))
-        {
-            return false;
-        }
-
-        return appliedEffects.Remove(abilityId);
-    }
-
+    
     private void RemoveAbilitiesGrantedBy(RegisteredAbility ability)
     {
         var keysForAbility = grantedAbilities.Keys
@@ -825,5 +717,34 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         // If the ability is not registered, we can skip unregistering it.
         var registeredAbility = abilityRepository.GetRegisteredAbilityById(abilityId);
         return registeredAbility is not null && UnregisterGrantedAbility(registeredAbility);
+    }
+
+    private void RemoveAppliedEffectFromAllCards(AbilityId abilityId)
+    {
+        // Iterates through all character-based applied effects and removes any instance of the ability.
+        foreach (var card in appliedEffectTracker.GetAllCardsWithAppliedEffects())
+        {
+            appliedEffectTracker.RemoveAppliedEffectFromCard(abilityId, card);
+        }
+    }
+
+    private void RemoveAppliedEffectFromAllCharacters(AbilityId abilityId)
+    {
+        // Iterates through all character-based applied effects and removes any instance of the ability.
+        foreach (var character in appliedEffectTracker.GetAllCharactersWithAppliedEffects())
+        {
+            if (CharacterIsRemovedState(character))
+            {
+                // As the character is removed, we don't want to make changes to it.
+                continue;
+            }
+            
+            appliedEffectTracker.RemoveAppliedEffectFromCharacter(abilityId, character);
+        }
+    }
+
+    private bool CharacterIsRemovedState(GameCharacterId character)
+    {
+        return gameFieldRepository.GetCharacterLocation(character).HasFlag(Location.Removed);
     }
 }
