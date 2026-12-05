@@ -189,7 +189,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         return isHandlerLocation && isSatisfyCondition;
     }
 
-    private static bool IsPersistent(RegisteredAbility ability)
+    public static bool IsPersistent(RegisteredAbility ability)
     {
         // An ability is classified as a persistent ability as long as it's a Continuous Ability, and was not granted by another ability.
         // Note, these abilities will typically have a Timing attached. However, we do not plan to use the timings category for any rules mechanics.
@@ -218,16 +218,9 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         var abilityHandlerPlayer = service.GetHandlerPlayer(ability);
         if (ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Player))
         {
-            // If the ability affects a player, we check that the target location is not 0 (which indicates it doesn't target said player at all).
-            // If not 0, we add the effect to the appropriate player(s) based on the target location flags.
-            if (ability.TargetLocation.Owner > Location.Unknown)
+            foreach (var player in GetTargetedPlayers(ability, abilityHandlerPlayer))
             {
-                appliedEffectTracker.AddAppliedEffectToPlayer(ability.AbilityIdentifier, abilityHandlerPlayer);
-            }
-
-            if (ability.TargetLocation.Opponent > Location.Unknown)
-            {
-                appliedEffectTracker.AddAppliedEffectToPlayer(ability.AbilityIdentifier, Player.InvertPlayer(abilityHandlerPlayer));
+                appliedEffectTracker.AddAppliedEffectToPlayer(ability.AbilityIdentifier, player);
             }
         }
 
@@ -493,6 +486,22 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         return abilities.Length > 0 ? GetPrioritisedAppliedEffect(target, abilities) : null;
     }
 
+    private IEnumerable<Player> GetTargetedPlayers(RegisteredAbility ability, Player? handlerPlayer = null)
+    {
+        // If the ability affects a player, we check that the target location is not 0 (which indicates it doesn't target said player at all).
+        // If not 0, we add the effect to the appropriate player(s) based on the target location flags.
+        handlerPlayer ??= service.GetHandlerPlayer(ability);
+        if (ability.TargetLocation.Owner > Location.Unknown)
+        {
+            yield return handlerPlayer.Value;
+        }
+
+        if (ability.TargetLocation.Opponent > Location.Unknown)
+        {
+            yield return Player.InvertPlayer(handlerPlayer.Value);
+        }
+    }
+
     private bool IsApplicableDespiteImmunity(RegisteredAbility ability, GameCardId card)
     {
         if (BypassesImmunity(ability))
@@ -562,20 +571,12 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             
             return;
         }
-
-        var abilityHandlerPlayer = service.GetHandlerPlayer(ability);
+        
         if (ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Player))
         {
-            // If the ability affects a player, we check that the target location is not 0 (which indicates it doesn't target said player at all).
-            // If not 0, we add the effect to the appropriate player(s) based on the target location flags.
-            if (ability.TargetLocation.Owner > Location.Unknown)
+            foreach (var player in GetTargetedPlayers(ability))
             {
-                appliedEffectTracker.RemoveAppliedEffectFromPlayer(ability.AbilityIdentifier, abilityHandlerPlayer);
-            }
-
-            if (ability.TargetLocation.Opponent > Location.Unknown)
-            {
-                appliedEffectTracker.RemoveAppliedEffectFromPlayer(ability.AbilityIdentifier, Player.InvertPlayer(abilityHandlerPlayer));
+                appliedEffectTracker.RemoveAppliedEffectFromPlayer(ability.AbilityIdentifier, player);
             }
         }
 
