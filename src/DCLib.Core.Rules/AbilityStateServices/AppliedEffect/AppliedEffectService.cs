@@ -88,7 +88,7 @@ internal sealed partial class AppliedEffectService : IAppliedEffectService
             .ToList();
     }
 
-    private static bool IsGrantAbility(RegisteredAbility ability)
+    private static bool IsCopyingAbility(RegisteredAbility ability)
     {
         // A grant ability is one of two applied effects that are meant to create new abilities at a continuous lifecycle.
         return ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.DuplicateAsStackAbility;
@@ -122,7 +122,7 @@ internal sealed partial class AppliedEffectService : IAppliedEffectService
 
         var changes = 0;
         var activeContinuousAbilities = GetActiveRegisteredAbilities(eventProperties)
-            .OrderByDescending(IsGrantAbility)
+            .OrderByDescending(IsCopyingAbility)
             .ToHashSet();
         
         // Remove applied effects that no longer apply.
@@ -130,9 +130,9 @@ internal sealed partial class AppliedEffectService : IAppliedEffectService
         foreach (var ability in removedAbilities)
         {
             previouslyActiveAbilities.Remove(ability);
-            if (IsGrantAbility(ability))
+            if (IsCopyingAbility(ability))
             {
-                RemoveAbilitiesGrantedBy(ability);
+                RemoveAbilitiesCopiedBy(ability);
             }
             else
             {
@@ -147,9 +147,9 @@ internal sealed partial class AppliedEffectService : IAppliedEffectService
         var remainingActiveAbilities = activeContinuousAbilities.Where(previouslyActiveAbilities.Contains);
         foreach (var ability in remainingActiveAbilities)
         {
-            if (IsGrantAbility(ability))
+            if (IsCopyingAbility(ability))
             {
-                AddGrantedAbilityByAbility(ability);
+                AddCopiedAbilitiesByAbility(ability);
             }
             else
             {
@@ -163,9 +163,9 @@ internal sealed partial class AppliedEffectService : IAppliedEffectService
         foreach (var ability in activeContinuousAbilities.Except(remainingActiveAbilities))
         {
             previouslyActiveAbilities.Add(ability);
-            if (IsGrantAbility(ability))
+            if (IsCopyingAbility(ability))
             {
-                AddGrantedAbilityByAbility(ability);
+                AddCopiedAbilitiesByAbility(ability);
             }
             else
             {
