@@ -1,5 +1,6 @@
 namespace DCLib.Effects.LuaHost.UnitTests.BT9_XAntibodyShould;
 
+using Core.Rules.GameHandlers;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules;

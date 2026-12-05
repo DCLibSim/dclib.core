@@ -5,6 +5,7 @@ using AtomicActions;
 using BaseQueryServices;
 using DerivedAbilityServices;
 using DerivedQueryServices;
+using GameHandlers;
 using GameplayServices;
 using InterruptiveHandler;
 using Microsoft.Extensions.DependencyInjection;

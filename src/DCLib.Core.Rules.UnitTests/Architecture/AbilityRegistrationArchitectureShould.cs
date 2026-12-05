@@ -6,6 +6,7 @@ using DCLib.Core.Rules.DerivedAbilityServices.GrantedRegistration;
 using DCLib.Core.Rules.PublicServices;
 using DCLib.Core.Rules.ServiceCollectionExtensions;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
+using GameHandlers;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 
