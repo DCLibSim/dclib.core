@@ -39,20 +39,6 @@ internal sealed class GameLoopHandler : IBaseGameHandler
     private readonly IResetService resetService;
     private readonly IProcedureService procedureService;
 
-    /// <summary>
-    /// Creates the game loop from the services needed to drive it.
-    /// </summary>
-    /// <param name="gameMessageService">The service used to ask players to make choices.</param>
-    /// <param name="triggeredAbilityStackService">The service that tracks triggered abilities.</param>
-    /// <param name="playerActionService">The service that performs player actions.</param>
-    /// <param name="turnService">The service that tracks turns and phases.</param>
-    /// <param name="queryCharacterService">The service used to query characters.</param>
-    /// <param name="queryCardService">The service used to query cards.</param>
-    /// <param name="attackService">The service that runs the attack steps.</param>
-    /// <param name="moveZoneService">The service that moves cards between zones.</param>
-    /// <param name="queryFieldService">The service used to query the field.</param>
-    /// <param name="resetService">The service that resets abilities on game events.</param>
-    /// <param name="procedureService">The service used to validate procedure targets.</param>
     public GameLoopHandler(
         IGameMessageService gameMessageService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
@@ -79,7 +65,6 @@ internal sealed class GameLoopHandler : IBaseGameHandler
         this.procedureService = procedureService;
     }
 
-    /// <inheritdoc />
     public async Task HandleAsync(CancellationToken cancellationToken = default)
     {
         // If there are triggered abilities resolve those first.

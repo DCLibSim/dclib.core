@@ -97,6 +97,8 @@ internal sealed class PuzzleHandler : IPuzzleHandler
             case Location.Trash:
             case Location.AllZones:
             case Location.Removed:
+            case Location.Playing:
+            case Location.Revealed:
             default:
                 throw new InvalidOperationException("Only TopCard, DigivolutionCard, and LinkedCard are valid locations for adding cards to a character.");
         }
