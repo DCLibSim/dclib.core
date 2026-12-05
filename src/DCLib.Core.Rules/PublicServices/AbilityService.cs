@@ -7,6 +7,7 @@ using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
 using BaseQueryServices.Abilities;
 using DerivedAbilityServices.Activate;
+using DerivedAbilityServices.GrantedRegistration;
 using Repositories.AbilityRepository;
 using Repositories.EffectFlagRepository;
 using Repositories.EffectFlagRepository.Models;
@@ -17,12 +18,14 @@ internal sealed class AbilityService : IAbilityService
     private readonly IAbilityRepository abilityRepository;
     private readonly IAbilityActivateService abilityActivateService;
     private readonly IGameCharacterRepository gameCharacterRepository;
+    private readonly IAbilityGrantRegistrationService grantRegistrationService;
     private readonly IQueryAbilityService queryAbilityService;
     private readonly IEffectFlagRepository effectFlagRepository;
 
     public AbilityService(
         IAbilityRepository abilityRepository,
         IAbilityActivateService abilityActivateService,
+        IAbilityGrantRegistrationService grantRegistrationService,
         IGameCharacterRepository gameCharacterRepository,
         IQueryAbilityService queryAbilityService,
         IEffectFlagRepository effectFlagRepository)
@@ -30,6 +33,7 @@ internal sealed class AbilityService : IAbilityService
         this.abilityRepository = abilityRepository;
         this.abilityActivateService = abilityActivateService;
         this.gameCharacterRepository = gameCharacterRepository;
+        this.grantRegistrationService = grantRegistrationService;
         this.queryAbilityService = queryAbilityService;
         this.effectFlagRepository = effectFlagRepository;
     }
@@ -91,7 +95,7 @@ internal sealed class AbilityService : IAbilityService
 
     public TargetFunc? GetTarget(AbilityId abilityId) => abilityRepository.GetTarget(abilityId);
 
-    public void RegisterAbility(AbilityId abilityId, AbilityHandler handler) => abilityRepository.RegisterAbility(abilityId, handler);
+    public void RegisterAbility(AbilityId abilityId, AbilityHandler handler) => grantRegistrationService.RegisterAbility(abilityId, handler);
 
     public void SetAbilityType(AbilityId abilityId, AbilityType abilityType) => abilityRepository.SetAbilityType(abilityId, abilityType);
 

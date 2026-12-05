@@ -446,7 +446,7 @@ internal partial class AbilityRepository
         var ability = ResolveAbility(abilityId);
         ability?.MandatoryWhen = value;
     }
-    
+
     public TargetFunc? GetTarget(AbilityId abilityId)
         => ResolveAbility(abilityId)?.Target;
 
@@ -482,6 +482,14 @@ internal partial class AbilityRepository
 
     public GameCardId GetOriginalSource(AbilityId abilityId)
         => ResolveAbility(abilityId)?.OriginalSource ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+    
+    public AbilitySourceDetails? GetSourceDetails(AbilityId abilityId)
+        => GetRegisteredAbilityById(abilityId)?.SourceDetails ?? throw new ArgumentOutOfRangeException($"Could not find registered ability '{abilityId}'.");
+
+    public void SetSourceDetails(AbilityId abilityId, AbilitySourceDetails? sourceRegistrationDetails)
+    {
+        GetRegisteredAbilityById(abilityId)?.SourceDetails = sourceRegistrationDetails;
+    }
     
     public Ability? GetAbilityById(AbilityId abilityId) => ResolveAbility(abilityId);
     

@@ -80,6 +80,18 @@ internal partial class AbilityRepository
         unregisteredAbilities[clonedAbility.AbilityIdentifier] = clonedAbility;
         return clonedAbility.AbilityIdentifier;
     }
+    
+    public bool IsRegistered(AbilityId abilityId)
+    {
+        return (continuousAbilities.Any(a => a.AbilityIdentifier == abilityId)
+                || activatedAbilities.Any(a => a.AbilityIdentifier == abilityId)
+                || triggeredAbilities.Any(a => a.AbilityIdentifier == abilityId)
+                || immediateAbilities.Any(a => a.AbilityIdentifier == abilityId)
+                || procedureAbilities.Any(a => a.AbilityIdentifier == abilityId)
+                || securityAbilities.Any(a => a.AbilityIdentifier == abilityId)
+                || counterAbilities.Any(a => a.AbilityIdentifier == abilityId)
+                || eventHooks.Any(a => a.AbilityIdentifier == abilityId));
+    }
 
     public AbilityId RegisterAbility(AbilityId abilityId, AbilityHandler handler)
     {
