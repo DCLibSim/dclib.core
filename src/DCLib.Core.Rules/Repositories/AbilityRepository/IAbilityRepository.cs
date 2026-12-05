@@ -36,8 +36,9 @@ internal interface IAbilityRepository
     /// The clone will have the same properties but a different AbilityId.
     /// </summary>
     /// <param name="abilityId">The ID of the ability to clone.</param>
+    /// <param name="newSource">The new source handler, if we need to overwrite the source handler.</param>
     /// <returns>The ID of the newly cloned ability.</returns>
-    public AbilityId CloneAbility(AbilityId abilityId);
+    public AbilityId CloneAbility(AbilityId abilityId, AbilityHandler? newSource = null);
 
     /// <summary>
     /// A method for comparing the registration order of two different <see cref="AbilityType.Continuous"/> abilities.

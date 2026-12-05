@@ -9,14 +9,15 @@ internal sealed class GrantedAbilityTracker
 {
     private readonly Dictionary<GrantedAbilityKey, AbilityId> grantedAbilities = new();
     private readonly Dictionary<GrantedAbilityKey, List<CardFieldId>> attachedFieldIds = new();
-    
+
     /// <summary>
     /// Adds an ability as a continuously granted ability.
     /// </summary>
     /// <param name="key">The key associated with the granted ability.</param>
     /// <param name="newAbility">The new ability we have created.</param>
+    /// <param name="associatedFieldIds">Field identifiers associated with the ability upon registration.</param>
     /// <returns>The identifier of the old ability, if it is different from the new one.</returns>
-    public AbilityId? AddGrantedAbility(GrantedAbilityKey key, AbilityId newAbility)
+    public AbilityId? AddGrantedAbility(GrantedAbilityKey key, AbilityId newAbility, List<CardFieldId>? associatedFieldIds = null)
     {
         if (grantedAbilities.TryGetValue(key, out var oldAbility))
         {
@@ -27,12 +28,13 @@ internal sealed class GrantedAbilityTracker
         
         // Adds the ability as a new ability to the key.
         grantedAbilities.Add(key, newAbility);
-        return null;
-    }
 
-    public void AddGrantedAbilityFieldIds(GrantedAbilityKey key, List<CardFieldId> copiedAbilityFieldIds)
-    {
-        attachedFieldIds[key] = copiedAbilityFieldIds;
+        if (associatedFieldIds is not null)
+        {
+            attachedFieldIds[key] = associatedFieldIds;
+        }
+        
+        return null;
     }
 
     public IEnumerable<GrantedAbilityKey> GetAllGrantedAbilityKeys()

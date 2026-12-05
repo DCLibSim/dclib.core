@@ -421,13 +421,15 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 return true;
             }
 
-            var newAbility = abilityRepository.CloneAbility(copiedAbility);
+            // Clone the ability, the source card should be the copier rather than the original's source.
+            // This is because this is an effect that is actively applying to another handler.
+            var newAbility = abilityRepository.CloneAbility(copiedAbility, copier.Handler);
             if (newModifier is not null)
             {
                 abilityRepository.SetAbilityTypeModifier(newAbility, newModifier.Value);
             }
 
-            var oldAbility = grantedAbilityTracker.AddGrantedAbility(key, newAbility);
+            var oldAbility = grantedAbilityTracker.AddGrantedAbility(key, newAbility, associatedFieldIds);
             if (oldAbility.HasValue)
             {
                 // If a value was returned, this is because there was an old value that needs to be cleared.
@@ -435,12 +437,6 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             }
 
             abilityRepository.RegisterAbility(newAbility, handler ?? character);
-
-            if (associatedFieldIds is not null)
-            {
-                grantedAbilityTracker.AddGrantedAbilityFieldIds(key, associatedFieldIds);
-            }
-
             return true;
         }
     }
