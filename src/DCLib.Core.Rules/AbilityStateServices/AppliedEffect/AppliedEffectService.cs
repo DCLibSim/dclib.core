@@ -135,21 +135,18 @@ internal sealed class AppliedEffectService : IAppliedEffectService
                 return xPersistent ? 1 : -1;
             }
             
+            if (xPersistent)
+            {
+                // If both are persistent, we want to check which one was turned active last.
+                var persistentCompareResult = appliedEffectTracker.ComparePersistencePriority(x.AbilityIdentifier, y.AbilityIdentifier);
+                if (persistentCompareResult != 0)
+                {
+                    // If the result is not 0, they have a different priority and can be returned.
+                    return persistentCompareResult;
+                }
+            }
+
             // If both are not persistent, we can skip straight to comparing which was registered later.
-            if (!xPersistent)
-            {
-                // Check which was registered later between the two abilities were registered.
-                return abilityRepository.CompareContinuousRegisteredOrder(x.AbilityIdentifier, y.AbilityIdentifier);
-            }
-
-            // If both are persistent, we want to check which one was turned active last.
-            var persistentCompareResult = appliedEffectTracker.ComparePersistencePriority(x.AbilityIdentifier, y.AbilityIdentifier);
-            if (persistentCompareResult != 0)
-            {
-                // If the result is not 0, they have a different priority and can be returned.
-                return persistentCompareResult;
-            }
-
             // There is currently no official ruling situation, where two persistent abilities of the same applied effect can affect the same character(s)
             // and also apply different values.
             // So for now, we simply re-use the registered order which guarantees a difference but is not reliable for non-granted abilities.
@@ -174,13 +171,8 @@ internal sealed class AppliedEffectService : IAppliedEffectService
             return value;
         }
 
-        if (ability.Value is null)
-        {
-            abilityValueCache[cacheKey] = null;
-            return null;
-        }
-
-        var evaluatedValue = ability.Value(ability.AbilityIdentifier, targetCard, targetCharacter, targetPlayer, targetAbility, targetReason);
+        // An ability without a Value function is cached as null.
+        var evaluatedValue = ability.Value?.Invoke(ability.AbilityIdentifier, targetCard, targetCharacter, targetPlayer, targetAbility, targetReason);
         abilityValueCache[cacheKey] = evaluatedValue;
         return evaluatedValue;
     }
@@ -197,7 +189,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         return isHandlerLocation && isSatisfyCondition;
     }
 
-    public bool IsPersistent(RegisteredAbility ability)
+    private static bool IsPersistent(RegisteredAbility ability)
     {
         // An ability is classified as a persistent ability as long as it's a Continuous Ability, and was not granted by another ability.
         // Note, these abilities will typically have a Timing attached. However, we do not plan to use the timings category for any rules mechanics.
@@ -450,7 +442,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         AbilityHandler? handler = existingCopyAbility is not null
             ? service.GetHandler(existingCopyAbility)
             : null;
-        if (handler is not null && handler.Value.IsCharacter && gameFieldRepository.GetCharacterLocation(handler.Value.AsCharacter).HasFlag(Location.Removed))
+        if (handler is not null && handler.Value.IsCharacter && CharacterIsRemovedState(handler.Value.AsCharacter))
         {
             // If the character is removed, we want to freeze all applied effects on it, keeping its state as it was when it was removed.
             // This is the ruling used for [On Deletion] effects, which activate after a character has been removed.
@@ -524,9 +516,17 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
         // Applied Effects evaluated should inherently be negating-style (prevention) effects, meaning a value of 1 means that it invalidates the ability.
         // Check that all immunities resolve to 0.
-        var immuneEffectsForCard = GetAppliedEffectsForCharacter(character, AppliedEffect.ImmuneToEffect);
-        return immuneEffectsForCard.All(a =>
+        var immuneEffectsForCharacter = GetAppliedEffectsForCharacter(character, AppliedEffect.ImmuneToEffect);
+        return immuneEffectsForCharacter.All(a =>
             GetAbilityValue(a, null, character, null, ability.AbilityIdentifier, Reason.None) is null or 0);
+    }
+
+    /// <summary>
+    /// Abilities that grant or duplicate other abilities are handled by registering those abilities, instead of tracking who they apply to.
+    /// </summary>
+    private static bool IsGrantAbility(RegisteredAbility ability)
+    {
+        return ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.DuplicateAsStackAbility;
     }
 
     private void RemoveAppliedEffectsByAbility(RegisteredAbility ability)
@@ -661,7 +661,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
         var changes = 0;
         var activeContinuousAbilities = GetActiveRegisteredAbilities(eventProperties)
-            .OrderByDescending(a => a.Effect is AppliedEffect.GrantAbilities or AppliedEffect.DuplicateAsStackAbility)
+            .OrderByDescending(IsGrantAbility)
             .ToHashSet();
         
         // Remove applied effects that no longer apply.
@@ -669,7 +669,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         foreach (var ability in removedAbilities)
         {
             previouslyActiveAbilities.Remove(ability);
-            if (ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.DuplicateAsStackAbility)
+            if (IsGrantAbility(ability))
             {
                 RemoveAbilitiesGrantedBy(ability);
             }
@@ -686,7 +686,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         var remainingActiveAbilities = activeContinuousAbilities.Where(previouslyActiveAbilities.Contains);
         foreach (var ability in remainingActiveAbilities)
         {
-            if (ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.DuplicateAsStackAbility)
+            if (IsGrantAbility(ability))
             {
                 AddGrantedAbilityByAbility(ability);
             }
@@ -702,7 +702,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
         foreach (var ability in activeContinuousAbilities.Except(remainingActiveAbilities))
         {
             previouslyActiveAbilities.Add(ability);
-            if (ability.Effect is AppliedEffect.GrantAbilities or AppliedEffect.DuplicateAsStackAbility)
+            if (IsGrantAbility(ability))
             {
                 AddGrantedAbilityByAbility(ability);
             }
@@ -719,7 +719,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
     
     private bool UnregisterGrantedAbility(RegisteredAbility registeredAbility)
     {
-        if (registeredAbility.Handler.IsCharacter && gameFieldRepository.GetCharacterLocation(registeredAbility.Handler.AsCharacter).HasFlag(Location.Removed))
+        if (registeredAbility.Handler.IsCharacter && CharacterIsRemovedState(registeredAbility.Handler.AsCharacter))
         {
             // If the character is removed, we want to freeze all applied effects on it, keeping its state as it was when it was removed.
             // This is the ruling used for [On Deletion] effects, which activate after a character has been removed.
