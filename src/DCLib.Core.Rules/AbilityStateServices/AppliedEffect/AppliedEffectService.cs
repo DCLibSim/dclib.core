@@ -424,7 +424,7 @@ internal sealed class AppliedEffectService : IAppliedEffectService
 
             // Clone the ability, the source card should be from the copier rather than the original's source.
             // This is because this is an effect that is actively applying to another handler.
-            var newAbility = abilityRepository.CloneAbility(copiedAbility, copier.Source);
+            var newAbility = abilityRepository.CloneAbility(copiedAbility, service.GetHandler(copier));
             if (newModifier is not null)
             {
                 abilityRepository.SetAbilityTypeModifier(newAbility, newModifier.Value);
