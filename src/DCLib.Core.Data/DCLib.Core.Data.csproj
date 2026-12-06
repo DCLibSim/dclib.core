@@ -1,5 +1,12 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>DCLib.Core.Data</PackageId>
+    <Description>Card and game state data models and repository contracts for the DCLib card game rules engine.</Description>
+    <PackageTags>dclib;card-game;data</PackageTags>
+  </PropertyGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="DCLib.Core.Data.UnitTests" />
   </ItemGroup>
