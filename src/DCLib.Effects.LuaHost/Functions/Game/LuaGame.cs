@@ -9,7 +9,7 @@ using Handler;
 
 /// <summary>
 /// The <c>Game</c> table: engine actions and queries that card scripts call, each mapped to one
-/// <see cref="IGameStateService"/> member. Functions that can open an interrupt window or prompt a player are async.
+/// <see cref="DCLib.Core.Rules.Abstractions.Services.GameStateService.IGameStateService"/> member. Functions that can open an interrupt window or prompt a player are async.
 /// </summary>
 internal static class LuaGame
 {

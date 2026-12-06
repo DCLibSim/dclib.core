@@ -93,6 +93,11 @@ jobs:
             --configuration Release --no-build \
             -p:Version="${VERSION}" \
             --output ./artifacts
+          
+          dotnet pack DCLib.Effects.LuaHost/DCLib.Effects.LuaHost.csproj \
+            --configuration Release --no-build \
+            -p:Version="${VERSION}" \
+            --output ./artifacts
         working-directory: src/
         env:
           VERSION: ${{ env.VERSION }}

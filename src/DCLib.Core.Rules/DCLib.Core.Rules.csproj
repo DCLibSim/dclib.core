@@ -1,5 +1,12 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>DCLib.Core.Rules</PackageId>
+    <Description>The DCLib card game rules engine: gameplay services, state management and the game handler.</Description>
+    <PackageTags>dclib;card-game;rules-engine</PackageTags>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\DCLib.Core.Rules.Abstractions\DCLib.Core.Rules.Abstractions.csproj" />
   </ItemGroup>

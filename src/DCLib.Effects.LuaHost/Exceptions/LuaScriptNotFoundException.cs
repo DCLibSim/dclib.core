@@ -6,5 +6,8 @@ namespace DCLib.Effects.LuaHost.Exceptions;
 public class LuaScriptNotFoundException(string scriptName)
     : Exception($"Lua script '{scriptName}' was not found by the script source.")
 {
+    /// <summary>
+    /// The name of the script that was not found.
+    /// </summary>
     public string ScriptName { get; } = scriptName;
 }

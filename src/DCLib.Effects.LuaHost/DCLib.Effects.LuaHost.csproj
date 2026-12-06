@@ -2,7 +2,16 @@
 
   <PropertyGroup>
     <RootNamespace>DCLib.Effects.LuaHost</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageId>DCLib.Effects.LuaHost</PackageId>
+    <Description>Lua scripting host for the DCLib card game rules engine. Runs card effect scripts on the NuLua Lua 5.4 interpreter and exposes the DCLib game state to them.</Description>
+    <PackageTags>dclib;lua;scripting;card-game</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\DCLib.Core.Rules.Abstractions\DCLib.Core.Rules.Abstractions.csproj" />

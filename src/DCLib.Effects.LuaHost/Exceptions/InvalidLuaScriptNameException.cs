@@ -6,5 +6,8 @@ namespace DCLib.Effects.LuaHost.Exceptions;
 public class InvalidLuaScriptNameException(string scriptName)
     : Exception($"'{scriptName}' is not a valid Lua script name. Use a relative name with forward slashes, such as 'Utility.lua'.")
 {
+    /// <summary>
+    /// The script name that was rejected.
+    /// </summary>
     public string ScriptName { get; } = scriptName;
 }

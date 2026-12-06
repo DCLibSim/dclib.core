@@ -20,6 +20,7 @@ internal interface IAsyncLuaFunction<TRequest>
     /// Handles the decoded request and returns a Lua value.
     /// </summary>
     /// <param name="request">The decoded request object.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The Lua value result.</returns>
     public ValueTask<LuaValue> HandleAsync(TRequest request, CancellationToken cancellationToken);
 }

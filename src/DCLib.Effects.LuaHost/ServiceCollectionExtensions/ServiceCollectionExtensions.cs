@@ -12,8 +12,17 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NuLua;
 
+/// <summary>
+/// Dependency injection registration for the DCLib Lua host.
+/// </summary>
 public static class ServiceCollectionExtensions
 {
+    /// <summary>
+    /// Registers the DCLib Lua host: the script runtime, the Lua state accessor, the Lua function tables (Ability, Card, Character,
+    /// Game, Group and Handler) and the converters between Lua values and DCLib types.
+    /// </summary>
+    /// <param name="services">The service collection to add the Lua host to.</param>
+    /// <returns>The same service collection, for chaining.</returns>
     public static IServiceCollection AddDcLibLuaHost(this IServiceCollection services)
     {
         services.TryAddScoped<DcLibScriptRuntime>();
