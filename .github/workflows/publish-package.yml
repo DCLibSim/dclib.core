@@ -1,0 +1,86 @@
+
+name: Publish NuGet Packages
+
+on:
+  workflow_run:
+    workflows: [Build Validation]
+    branches: [main]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+  packages: write
+
+jobs:
+  publish:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      (github.event.workflow_run.event == 'push' ||
+       github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout first: checkout cleans the workspace.
+      - name: Checkout release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+
+      - name: Download NuGet artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: nuget-package
+          path: artifacts-downloaded/
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Determine publishing stream
+        id: stream
+        run: |
+          VERSION=$(cat artifacts-downloaded/version.txt)
+
+          echo "Package version: $VERSION"
+
+          if [[ "$VERSION" == *-* ]]; then
+            echo "stream=prerelease" >> "$GITHUB_OUTPUT"
+          else
+            echo "stream=stable" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish to GitHub Packages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_OWNER: ${{ github.repository_owner }}
+        run: |
+          GITHUB_OWNER="${GITHUB_OWNER,,}"
+
+          dotnet nuget push artifacts-downloaded/*.nupkg \
+            --source "https://nuget.pkg.github.com/${GITHUB_OWNER}/index.json" \
+            --api-key "$GITHUB_TOKEN" \
+            --skip-duplicate
+
+      - name: Create stable release tag
+        if: steps.stream.outputs.stream == 'stable'
+        run: |
+          VERSION=$(cat artifacts-downloaded/version.txt)
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git tag -a "v${VERSION}" -m "Release v${VERSION}"
+          git push origin "v${VERSION}"
+
+      - name: Upload published package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages-published
+          path: artifacts-downloaded/*.nupkg
+          if-no-files-found: error
+          retention-days: 7

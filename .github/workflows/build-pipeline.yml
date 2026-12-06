@@ -6,6 +6,7 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -14,53 +15,102 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
 
+      - name: Determine version
+        run: |
+          # Find the latest stable release tag.
+          LAST_TAG=$(git tag --list 'v[0-9]*' --sort=-version:refname | head -n 1)
+          LAST_TAG=${LAST_TAG#v}
+
+          if [ -z "$LAST_TAG" ]; then
+            LAST_TAG="0.0.0"
+          fi
+
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$LAST_TAG"
+
+          NEXT_PATCH=$((PATCH + 1))
+
+          # Manual runs create stable releases.
+          # Pushes and PRs use prerelease versions.
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            VERSION="${MAJOR}.${MINOR}.${NEXT_PATCH}"
+            RELEASE_TYPE="stable"
+          else
+            VERSION="${MAJOR}.${MINOR}.${NEXT_PATCH}-alpha.${GITHUB_RUN_NUMBER}"
+            RELEASE_TYPE="prerelease"
+          fi
+
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "RELEASE_TYPE=$RELEASE_TYPE" >> "$GITHUB_ENV"
+
+          echo "Building version: $VERSION"
+          echo "Release type: $RELEASE_TYPE"
+
       - name: Restore dependencies
         run: dotnet restore
         working-directory: src/
 
-      - name: Build the project
+      - name: Build
         run: >
           dotnet build
           --configuration Release
           --no-restore
-          /p:TreatWarningsAsErrors
-        # Add back /p:TreatWarningsAsErrors=true, when all warnings are resolved
+          -p:Version=${{ env.VERSION }}
+          -p:TreatWarningsAsErrors=true
         working-directory: src/
 
-      - name: Run tests
+      - name: Test
         run: >
           dotnet test
           --configuration Release
           --no-build
           --verbosity normal
         working-directory: src/
-        
+
       - name: Pack NuGet packages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         run: |
           mkdir -p artifacts
-          
+
           dotnet pack DCLib.Core.Rules.Abstractions/DCLib.Core.Rules.Abstractions.csproj \
-            --configuration Release --no-build --output ./artifacts
-          
+            --configuration Release --no-build \
+            -p:Version="${VERSION}" \
+            --output ./artifacts
+
           dotnet pack DCLib.Core.Data/DCLib.Core.Data.csproj \
-            --configuration Release --no-build --output ./artifacts
-          
+            --configuration Release --no-build \
+            -p:Version="${VERSION}" \
+            --output ./artifacts
+
           dotnet pack DCLib.Core.Rules/DCLib.Core.Rules.csproj \
-            --configuration Release --no-build --output ./artifacts
+            --configuration Release --no-build \
+            -p:Version="${VERSION}" \
+            --output ./artifacts
         working-directory: src/
-        
-      - name: Upload NuGet artifact
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          VERSION: ${{ env.VERSION }}
+
+      - name: Save package metadata
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        run: |
+          echo "$VERSION" > src/artifacts/version.txt
+          echo "$RELEASE_TYPE" > src/artifacts/release-type.txt
+        env:
+          VERSION: ${{ env.VERSION }}
+          RELEASE_TYPE: ${{ env.RELEASE_TYPE }}
+
+      - name: Upload NuGet artifacts
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: actions/upload-artifact@v4
         with:
           name: nuget-package
-          path: src/artifacts/*.nupkg
+          path: src/artifacts/*
           if-no-files-found: error
           retention-days: 7
