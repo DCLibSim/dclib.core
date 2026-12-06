@@ -50,10 +50,10 @@ public class ActivationCountResetShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -127,10 +127,10 @@ public class ActivationCountResetShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
@@ -154,10 +154,10 @@ public class ActivationCountResetShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var newCardId = puzzleHandler.AddCardToLocation(player, newCard, Location.BattleArea | Location.TopCard);
         var newCharacterId = puzzleHandler.CreateCharacterOnField(player, newCardId, Location.BattleArea);
@@ -194,10 +194,10 @@ public class ActivationCountResetShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
@@ -285,10 +285,10 @@ public class ActivationCountResetShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);

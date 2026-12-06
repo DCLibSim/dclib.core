@@ -33,9 +33,9 @@ public sealed class DrawCardsShould
     {
         SetId = setId,
         CardType = CardTypes.Digimon,
-        Colour = Colour.Red,
+        CharacterColour = Colour.Red,
         CardName = 1,
         PlayCost = 1,
-        DP = 1000,
+        Dp = 1000,
     };
 }

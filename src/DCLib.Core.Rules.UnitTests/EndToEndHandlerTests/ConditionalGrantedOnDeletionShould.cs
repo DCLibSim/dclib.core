@@ -154,26 +154,26 @@ public class ConditionalGrantedOnDeletionShould
         {
             fillerCardIds.Add(puzzleHandler.AddCardToLocation(
                 player,
-                new Card { SetId = $"FILLER-{i}", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 900 + i, PlayCost = 1, DP = 1000 },
+                new Card { SetId = $"FILLER-{i}", CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 900 + i, PlayCost = 1, Dp = 1000 },
                 Location.Trash));
         }
 
         // Stack: Xiaomon (base, Egg) -> middle card (directly above Xiaomon) -> top card.
         var xiaomonCardId = puzzleHandler.AddCardToLocation(
             player,
-            new Card { SetId = "BT4-006", CardType = CardTypes.DigiEgg, Colour = Colour.Purple, CardName = 1, PlayCost = 0 },
+            new Card { SetId = "BT4-006", CardType = CardTypes.DigiEgg, CharacterColour = Colour.Purple, CardName = 1, PlayCost = 0 },
             Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, xiaomonCardId, Location.BattleArea);
 
         var middleCardId = puzzleHandler.AddCardToLocation(
             player,
-            new Card { SetId = "TEST-MIDDLE", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 2, PlayCost = 2, DP = 2000 },
+            new Card { SetId = "TEST-MIDDLE", CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 2, PlayCost = 2, Dp = 2000 },
             Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(characterRepository.Get(characterId)!, cardQueryService.GetCardById(middleCardId)));
 
         var topCardId = puzzleHandler.AddCardToLocation(
             player,
-            new Card { SetId = "TEST-TOP", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 3, PlayCost = 3, DP = 4000 },
+            new Card { SetId = "TEST-TOP", CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 3, PlayCost = 3, Dp = 4000 },
             Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(characterRepository.Get(characterId)!, cardQueryService.GetCardById(topCardId)));
         Assert.Equal(topCardId, characterRepository.Get(characterId)!.TopCard);

@@ -23,20 +23,20 @@ public sealed class AppliedEffectsOnRevealedCardsShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         }, Location.BattleArea | Location.TopCard);
         var sourceCharacterId = setup.PuzzleHandler.CreateCharacterOnField(player, sourceCardId, Location.BattleArea);
         var targetCardId = setup.PuzzleHandler.AddCardToLocation(player, new Card
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
-            DP = 1000,
+            Dp = 1000,
         }, Location.Hand);
 
         var abilityService = setup.GetRequiredService<IAbilityService>();

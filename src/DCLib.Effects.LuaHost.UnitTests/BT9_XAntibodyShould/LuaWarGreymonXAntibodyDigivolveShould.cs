@@ -46,11 +46,11 @@ public class LuaWarGreymonXAntibodyDigivolveShould
             {
                 SetId = WarGreymonNumber,
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Yellow,
+                CharacterColour = Colour.Yellow,
                 Level = 6,
                 CardName = WarGreymonName,
                 PlayCost = 12,
-                DP = 1000,
+                Dp = 1000,
             },
             Location.Hand);
 
@@ -101,11 +101,11 @@ public class LuaWarGreymonXAntibodyDigivolveShould
         {
             SetId = setId,
             CardType = CardTypes.Digimon,
-            Colour = Colour.Blue,
+            CharacterColour = Colour.Blue,
             Level = 3,
             CardName = cardName,
             PlayCost = 3,
-            DP = 3000,
+            Dp = 3000,
         };
         var cardId = puzzleHandler.AddCardToLocation(
             player,

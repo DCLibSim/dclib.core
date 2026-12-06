@@ -98,6 +98,11 @@ jobs:
             --configuration Release --no-build \
             -p:Version="${VERSION}" \
             --output ./artifacts
+          
+          dotnet pack DCLib.Core.Data.Sqlite/DCLib.Core.Data.Sqlite.csproj \
+            --configuration Release --no-build \
+            -p:Version="${VERSION}" \
+            --output ./artifacts
         working-directory: src/
         env:
           VERSION: ${{ env.VERSION }}

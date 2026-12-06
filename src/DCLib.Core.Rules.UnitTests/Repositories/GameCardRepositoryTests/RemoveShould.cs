@@ -17,7 +17,7 @@ public sealed class RemoveShould
         var added = repo.Add(new Card
         {
             CardType = CardTypes.Option,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 5,
             SetId = "T-001",
@@ -48,7 +48,7 @@ public sealed class RemoveShould
         var added = repo.Add(new Card
         {
             CardType = CardTypes.Option,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 5,
             SetId = "T-001",
@@ -67,7 +67,7 @@ public sealed class RemoveShould
         var added1 = repo.Add(new Card
         {
             CardType = CardTypes.Option,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 5,
             SetId = "T-001",
@@ -75,7 +75,7 @@ public sealed class RemoveShould
         var added2 = repo.Add(new Card
         {
             CardType = CardTypes.Tamer,
-            Colour = Colour.Black,
+            CharacterColour = Colour.Black,
             CardName = 2,
             PlayCost = 5,
             SetId = "T-001",

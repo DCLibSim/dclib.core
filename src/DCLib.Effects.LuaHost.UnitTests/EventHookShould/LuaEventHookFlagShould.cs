@@ -54,25 +54,25 @@ public class LuaEventHookFlagShould
 
         var watcherCardId = puzzleHandler.AddCardToLocation(
             turnPlayer,
-            new Card { SetId = WatcherNumber, CardType = CardTypes.Digimon, Colour = Colour.Red, Level = 3, CardName = 140, PlayCost = 3, DP = 3000 },
+            new Card { SetId = WatcherNumber, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, Level = 3, CardName = 140, PlayCost = 3, Dp = 3000 },
             Location.BattleArea | Location.TopCard);
         var watcherCharacterId = puzzleHandler.CreateCharacterOnField(turnPlayer, watcherCardId, Location.BattleArea);
 
         // Final Xros Blade needs a red Digimon to be used. Shoutmon is only here for that, and for its own [Main] prompt.
         var shoutmonCardId = puzzleHandler.AddCardToLocation(
             turnPlayer,
-            new Card { SetId = "SHOUTMON-X7", CardType = CardTypes.Digimon, Colour = Colour.Red, Level = 7, CardName = 120, PlayCost = 12, DP = 12000 },
+            new Card { SetId = "SHOUTMON-X7", CardType = CardTypes.Digimon, CharacterColour = Colour.Red, Level = 7, CardName = 120, PlayCost = 12, Dp = 12000 },
             Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(turnPlayer, shoutmonCardId, Location.BattleArea);
 
         var finalXrosBladeCardId = puzzleHandler.AddCardToLocation(
             turnPlayer,
-            new Card { SetId = FinalXrosBladeNumber, CardType = CardTypes.Option, Colour = Colour.Red, CardName = 130, UseCost = 9 },
+            new Card { SetId = FinalXrosBladeNumber, CardType = CardTypes.Option, CharacterColour = Colour.Red, CardName = 130, UseCost = 9 },
             Location.Hand);
 
         var victimCardId = puzzleHandler.AddCardToLocation(
             opponent,
-            new Card { SetId = "VICTIM", CardType = CardTypes.Digimon, Colour = Colour.Blue, Level = 4, CardName = 141, PlayCost = 4, DP = 4000 },
+            new Card { SetId = "VICTIM", CardType = CardTypes.Digimon, CharacterColour = Colour.Blue, Level = 4, CardName = 141, PlayCost = 4, Dp = 4000 },
             Location.BattleArea | Location.TopCard);
         var victimCharacterId = puzzleHandler.CreateCharacterOnField(opponent, victimCardId, Location.BattleArea);
 

@@ -135,11 +135,11 @@ public class LuaDigivolveShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = baseColour,
+            CharacterColour = baseColour,
             Level = 2,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -148,11 +148,11 @@ public class LuaDigivolveShould
         {
             SetId = AgumonNumber,
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             Level = 3,
             CardName = 2,
             PlayCost = 1,
-            DP = 1000,
+            Dp = 1000,
         };
         var agumonCardId = puzzleHandler.AddCardToLocation(player, agumon, Location.Hand);
         

@@ -239,10 +239,10 @@ public class AppliedEffectImmunityShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
 
         var cardId = puzzleHandler.AddCardToLocation(

@@ -114,7 +114,7 @@ public sealed class LuaScriptPropertiesShould
 
         var checkerCard = puzzleHandler.AddCardToLocation(
             turnPlayer,
-            new Card { SetId = Checker, CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 0, DP = 1000 },
+            new Card { SetId = Checker, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000 },
             Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(turnPlayer, checkerCard, Location.BattleArea);
 

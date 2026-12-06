@@ -109,7 +109,7 @@ public sealed class EffectFlagsShould
     {
         var cardId = setup.PuzzleHandler.AddCardToLocation(player, new Card
         {
-            SetId = "EF-DIGIMON", CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 0, DP = 1000,
+            SetId = "EF-DIGIMON", CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000,
         }, Location.BattleArea | Location.TopCard);
         return (cardId, setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea));
     }

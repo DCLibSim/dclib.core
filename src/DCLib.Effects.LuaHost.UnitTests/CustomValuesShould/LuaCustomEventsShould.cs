@@ -259,7 +259,7 @@ public sealed class LuaCustomEventsShould
     {
         var cardId = puzzleHandler.AddCardToLocation(
             player,
-            new Card { SetId = setId, CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 0, DP = 1000 },
+            new Card { SetId = setId, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000 },
             Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
         return cardId;

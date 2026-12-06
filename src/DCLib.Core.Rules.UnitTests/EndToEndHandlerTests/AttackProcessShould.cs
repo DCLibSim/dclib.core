@@ -45,10 +45,10 @@ public sealed class AttackProcessShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
 
         var cardId = puzzleHandler.AddCardToLocation(
@@ -190,7 +190,7 @@ public sealed class AttackProcessShould
         {
             SetId = "SECURITY",
             CardType = CardTypes.Tamer,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 3,
             PlayCost = 3
         }, Location.Security);
@@ -270,7 +270,7 @@ public sealed class AttackProcessShould
             {
                 SetId = "COUNTER",
                 CardType = CardTypes.Tamer,
-                Colour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 5,
                 PlayCost = 5
             }, Location.Hand);
@@ -312,7 +312,7 @@ public sealed class AttackProcessShould
             {
                 SetId = "SECURITY-EFFECT",
                 CardType = CardTypes.Tamer,
-                Colour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 6,
                 PlayCost = 6
             }, Location.Security);
@@ -386,7 +386,7 @@ public sealed class AttackProcessShould
         {
             SetId = "SECURITY",
             CardType = CardTypes.Tamer,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 3,
             PlayCost = 3
         }, Location.Security);
@@ -421,10 +421,10 @@ public sealed class AttackProcessShould
             {
                 SetId = "SECURITY-DIGIMON",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 3,
                 PlayCost = 3,
-                DP = 1000
+                Dp = 1000
             }, Location.Security);
 
         var attackService = setup.GetRequiredService<AttackService>();
@@ -462,10 +462,10 @@ public sealed class AttackProcessShould
         {
             SetId = "SECURITY-DIGIMON",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 4,
             PlayCost = 4,
-            DP = 3000
+            Dp = 3000
         }, Location.Security);
 
         var attackService = setup.GetRequiredService<AttackService>();
@@ -578,10 +578,10 @@ public sealed class AttackProcessShould
             {
                 SetId = $"TEST-{power}",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = power,
                 PlayCost = 0,
-                DP = power
+                Dp = power
             }, Location.BattleArea | Location.TopCard);
         var characterId = setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
         return setup.GetRequiredService<IQueryCharacterService>().GetCharacter(characterId);

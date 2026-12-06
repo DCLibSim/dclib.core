@@ -167,7 +167,7 @@ public class ZombiePlutomonAssemblyShould
 
         private static Card Make(string setId, int name, short cost, int level) => new()
         {
-            SetId = setId, CardName = name, Colour = Colour.Purple, CardType = CardTypes.Digimon, PlayCost = cost, Level = level, DP = 1000,
+            SetId = setId, CardName = name, CharacterColour = Colour.Purple, CardType = CardTypes.Digimon, PlayCost = cost, Level = level, Dp = 1000,
         };
 
         private int AssemblyReduction() =>

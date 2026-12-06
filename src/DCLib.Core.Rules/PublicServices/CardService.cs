@@ -15,11 +15,11 @@ internal sealed class CardService : ICardService
         this.queryCardService = queryCardService;
     }
 
-    public Colour GetColour(GameCardId gameCardId) => queryCardService.GetCardById(gameCardId).CardData.Colour;
+    public Colour GetColour(GameCardId gameCardId) => queryCardService.GetCardById(gameCardId).CardData.CharacterColour;
 
     public Player GetController(GameCardId gameCardId) => queryCardService.GetController(queryCardService.GetCardById(gameCardId));
 
-    public int GetDp(GameCardId gameCardId) => queryCardService.GetCardById(gameCardId).CardData.DP;
+    public int GetDp(GameCardId gameCardId) => queryCardService.GetCardById(gameCardId).CardData.Dp;
 
     public int? GetLevel(GameCardId gameCardId)
     {

@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>DCLib.Core.Data.Sqlite</PackageId>
+    <Description>Reads DCLib card data from a SQLite database, and ships the schema the database must follow.</Description>
+    <PackageTags>dclib;card-game;sqlite;data</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DCLib.Core.Data\DCLib.Core.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Schema/Schema.sql" Pack="true" PackagePath="contentFiles/any/any/" />
+    <None Update="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

@@ -15,7 +15,7 @@ internal static class GameFieldTestHelpers
             CardType = type,
             CardName = 1,
             SetId = "T-001",
-            Colour = Colour.Purple,
+            CharacterColour = Colour.Purple,
             PlayCost = 3,
         }, new Player());
 

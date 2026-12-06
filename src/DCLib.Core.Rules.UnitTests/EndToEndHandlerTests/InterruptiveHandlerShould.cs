@@ -198,10 +198,10 @@ public class DeleteCharactersInterruptionScenarios
             {
                 SetId = $"DELETE-{i}",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 1,
                 PlayCost = 2,
-                DP = dpValues[i],
+                Dp = dpValues[i],
             };
             var cardId = setup.PuzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
             cardIds.Add(cardId);

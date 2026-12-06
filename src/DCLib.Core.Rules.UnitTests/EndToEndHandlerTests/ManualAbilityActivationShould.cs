@@ -29,10 +29,10 @@ public class ManualAbilityActivationShould
         {
             SetId = "X",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 0,
-            DP = 1000,
+            Dp = 1000,
         }, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), topCard, Location.BattleArea);
 
@@ -87,19 +87,19 @@ public class ManualAbilityActivationShould
         {
             SetId = "T",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 0,
-            DP = 1000,
+            Dp = 1000,
         }, Location.BattleArea | Location.TopCard);
         var underCard = puzzleHandler.AddCardToLocation(new Player(0), new Card
         {
             SetId = "T-UNDER",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 2,
             PlayCost = 0,
-            DP = 1000,
+            Dp = 1000,
         }, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), topCard, Location.BattleArea);
 
@@ -156,19 +156,19 @@ public class ManualAbilityActivationShould
         {
             SetId = "L1",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 0,
-            DP = 1000,
+            Dp = 1000,
         }, Location.BattleArea | Location.TopCard);
         var linkedCard = puzzleHandler.AddCardToLocation(new Player(0), new Card
         {
             SetId = "L2",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 0,
-            DP = 1000,
+            Dp = 1000,
         }, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), topCard, Location.BattleArea);
 
@@ -223,10 +223,10 @@ public class ManualAbilityActivationShould
         {
             SetId = "C1",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 0,
-            DP = 1000,
+            Dp = 1000,
         }, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), topCard, Location.BattleArea);
 
@@ -279,10 +279,10 @@ public class ManualAbilityActivationShould
         {
             SetId = "NA",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 0,
-            DP = 1000,
+            Dp = 1000,
         }, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), topCard, Location.BattleArea);
 
@@ -319,10 +319,10 @@ public class ManualAbilityActivationShould
         {
             SetId = "AF",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 0,
-            DP = 1000,
+            Dp = 1000,
         }, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), topCard, Location.BattleArea);
 

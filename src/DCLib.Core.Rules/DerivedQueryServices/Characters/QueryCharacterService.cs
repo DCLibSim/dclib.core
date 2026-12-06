@@ -65,7 +65,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
     public Colour GetColour(GameCharacter character)
     {
         // TODO: Check for applied effects that modify the colour of a character.
-        var baseColour = cardRepository.Get(character.TopCard)?.CardData.Colour
+        var baseColour = cardRepository.Get(character.TopCard)?.CardData.CharacterColour
             ?? throw new InvalidGameStateException($"Top card of character {character.CharacterIdentifier} not found");
         return baseColour;
     }
@@ -99,7 +99,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
         // If the evaluated value is less than 0, or null then we should not use it and just use the card's original DP instead. 
         var originalDp = createDpValue is >= 0
             ? createDpValue.Value
-            : cardRepository.Get(character.TopCard)?.CardData.DP ?? -1;
+            : cardRepository.Get(character.TopCard)?.CardData.Dp ?? -1;
 
         // If the card still has no original DP then we return -1 as its DP cannot be changed.
         if (originalDp < 0)

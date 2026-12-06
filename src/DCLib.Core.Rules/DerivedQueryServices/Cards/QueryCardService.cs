@@ -1,6 +1,7 @@
 ﻿namespace DCLib.Core.Rules.DerivedQueryServices.Cards;
 
 using Abstractions.Exceptions;
+using Data.Types;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
@@ -36,6 +37,12 @@ internal sealed class QueryCardService : IQueryCardService
     {
         var playCost = gameCard.CardData.PlayCost;
         return playCost >= 0 ? playCost : null;
+    }
+
+    public Colour GetColour(GameCard gameCard)
+    {
+        var originalColour = gameCard.CardData.CharacterColour | gameCard.CardData.OptionColour;
+        return originalColour;
     }
 
     public int[] GetCardNames(GameCard gameCard)

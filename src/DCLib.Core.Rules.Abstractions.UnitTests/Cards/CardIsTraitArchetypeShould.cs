@@ -15,9 +15,9 @@ public sealed class CardIsTraitArchetypeShould
             SetId = string.Empty,
             CardType = CardTypes.Digimon,
             CardName = 0,
-            Colour = Colour.White,
+            CharacterColour = Colour.White,
             PlayCost = 5,
-            DP = 1000,
+            Dp = 1000,
             Traits = [0x501, 0x514]
         };
         mockCard = new GameCard(cardData, 0);

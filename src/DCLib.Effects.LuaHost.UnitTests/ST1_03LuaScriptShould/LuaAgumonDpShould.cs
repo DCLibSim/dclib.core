@@ -39,10 +39,10 @@ public class LuaAgumonDpShould
         {
             SetId = AgumonNumber,
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 3,
             PlayCost = 3,
-            DP = BaseDp,
+            Dp = BaseDp,
         };
         var cardId = puzzleHandler.AddCardToLocation(player, agumon, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);

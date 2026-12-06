@@ -34,10 +34,10 @@ public class PassTurnShould
         {
             SetId = "BT1-029",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 3,
-            DP = 2000,
+            Dp = 2000,
         };
         var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);
@@ -104,10 +104,10 @@ public class PassTurnShould
         {
             SetId = "BT1-029",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 3,
-            DP = 2000,
+            Dp = 2000,
         };
         var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);
@@ -154,10 +154,10 @@ public class PassTurnShould
         {
             SetId = "BT1-100",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Green,
+            CharacterColour = Colour.Green,
             CardName = 100,
             PlayCost = 3,
-            DP = 2000,
+            Dp = 2000,
         };
         var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);

@@ -157,7 +157,7 @@ public sealed class RaiseEventShould
     {
         var cardId = setup.PuzzleHandler.AddCardToLocation(player, new Card
         {
-            SetId = setId, CardType = CardTypes.Digimon, Colour = Colour.Red, CardName = 1, PlayCost = 0, DP = 1000,
+            SetId = setId, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000,
         }, Location.BattleArea | Location.TopCard);
         return (cardId, setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea));
     }
