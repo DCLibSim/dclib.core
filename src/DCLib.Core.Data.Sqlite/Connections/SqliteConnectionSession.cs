@@ -1,4 +1,4 @@
-namespace DCLib.Core.Data.Sqlite;
+namespace DCLib.Core.Data.Sqlite.Connections;
 
 using Microsoft.Data.Sqlite;
 

@@ -1,6 +1,7 @@
 namespace DCLib.Core.Data.Sqlite;
 
 using System.Collections.Immutable;
+using Connections;
 using DCLib.Core.Data.Types;
 using Microsoft.Data.Sqlite;
 using Reading;

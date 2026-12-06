@@ -1,6 +1,5 @@
-namespace DCLib.Core.Data.Sqlite;
+namespace DCLib.Core.Data.Sqlite.Reading;
 
-using Reading;
 using Schema;
 
 internal static class SqliteCardQueries
