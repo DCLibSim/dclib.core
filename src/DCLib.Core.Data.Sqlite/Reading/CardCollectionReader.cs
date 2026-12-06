@@ -18,6 +18,7 @@ internal static class CardCollectionReader
     /// <param name="tableName">The table to read, taken from <see cref="SqliteSchema"/>.</param>
     /// <param name="valueColumn">The column that holds the value, taken from <see cref="SqliteSchema"/>.</param>
     /// <param name="readValue">Reads the value from the given column ordinal.</param>
+    /// <param name="filter">Limits the read to some cards, or null to read every row.</param>
     /// <returns>The values of each card, keyed by set id. Cards without any value have no entry.</returns>
     /// <exception cref="InvalidDataException">A row refers to a card that does not exist.</exception>
     public static Dictionary<string, HashSet<T>> Read<T>(
@@ -26,12 +27,14 @@ internal static class CardCollectionReader
         IReadOnlySet<string> cardSetIds,
         string tableName,
         string valueColumn,
-        Func<SqliteDataReader, int, T> readValue)
+        Func<SqliteDataReader, int, T> readValue,
+        SetIdFilter? filter = null)
     {
         var valuesByCard = new Dictionary<string, HashSet<T>>(StringComparer.Ordinal);
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = $"SELECT {SqliteSchema.SetId}, {valueColumn} FROM {tableName};";
+        command.CommandText = $"SELECT {SqliteSchema.SetId}, {valueColumn} FROM {tableName} {SetIdFilter.WhereClause(filter)};";
+        filter?.AddTo(command);
 
         using var reader = command.ExecuteReader();
         while (reader.Read())

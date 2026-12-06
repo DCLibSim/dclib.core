@@ -22,6 +22,65 @@ public static class SqliteCardReader
     public static IReadOnlyList<Card> ReadAll(string databasePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
+        return ReadCards(databasePath, filter: null);
+    }
+
+    /// <summary>
+    /// Reads only the cards with the given set ids from a database opened in read-only mode.
+    /// </summary>
+    /// <param name="databasePath">The path to the SQLite database file.</param>
+    /// <param name="setIds">The set ids of the cards to read. Duplicates are ignored, and matching is exact (case-sensitive).</param>
+    /// <returns>The requested cards, ordered by set id. Empty if <paramref name="setIds"/> is empty.</returns>
+    /// <exception cref="ArgumentException"><paramref name="databasePath"/> is null, empty, or whitespace, or <paramref name="setIds"/> contains a null, empty, or whitespace id.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="setIds"/> is null.</exception>
+    /// <exception cref="KeyNotFoundException">One or more of the requested cards are not in the database. The message lists them all.</exception>
+    /// <exception cref="SqliteException">The database cannot be opened or does not contain the expected schema.</exception>
+    /// <exception cref="InvalidDataException">A stored integer is outside the range of its corresponding data type.</exception>
+    public static IReadOnlyList<Card> Read(string databasePath, IEnumerable<string> setIds)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
+        ArgumentNullException.ThrowIfNull(setIds);
+
+        var requested = setIds.ToHashSet(StringComparer.Ordinal);
+        if (requested.Any(string.IsNullOrWhiteSpace))
+        {
+            throw new ArgumentException("A set id cannot be null, empty, or whitespace.", nameof(setIds));
+        }
+
+        if (requested.Count == 0)
+        {
+            return [];
+        }
+
+        var cards = ReadCards(databasePath, new SetIdFilter(requested));
+        if (cards.Count < requested.Count)
+        {
+            var found = cards.Select(static card => card.SetId).ToHashSet(StringComparer.Ordinal);
+            var missing = requested.Where(id => !found.Contains(id)).Order(StringComparer.Ordinal);
+            throw new KeyNotFoundException($"Cards not found in '{databasePath}': {string.Join(", ", missing)}.");
+        }
+
+        return cards;
+    }
+
+    /// <summary>
+    /// Reads a single card from a database opened in read-only mode.
+    /// </summary>
+    /// <param name="databasePath">The path to the SQLite database file.</param>
+    /// <param name="setId">The set id of the card to read.</param>
+    /// <returns>The card.</returns>
+    /// <exception cref="ArgumentException"><paramref name="databasePath"/> or <paramref name="setId"/> is null, empty, or whitespace.</exception>
+    /// <exception cref="KeyNotFoundException">The card is not in the database.</exception>
+    /// <exception cref="SqliteException">The database cannot be opened or does not contain the expected schema.</exception>
+    /// <exception cref="InvalidDataException">A stored integer is outside the range of its corresponding data type.</exception>
+    public static Card ReadOne(string databasePath, string setId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(setId);
+        return Read(databasePath, [setId])[0];
+    }
+
+    private static List<Card> ReadCards(string databasePath, SetIdFilter? filter)
+    {
 
         var connectionString = new SqliteConnectionStringBuilder
         {
@@ -44,8 +103,10 @@ public static class SqliteCardReader
                        {SqliteSchema.Cards.OptionColour}, {SqliteSchema.Cards.CardName}, {SqliteSchema.Cards.PlayCost},
                        {SqliteSchema.Cards.UseCost}, {SqliteSchema.Cards.Dp}, {SqliteSchema.Cards.Level}
                 FROM {SqliteSchema.Cards.Table}
+                {SetIdFilter.WhereClause(filter)}
                 ORDER BY {SqliteSchema.SetId};
                 """;
+            filter?.AddTo(command);
 
             using var reader = command.ExecuteReader();
             while (reader.Read())
@@ -70,27 +131,30 @@ public static class SqliteCardReader
             cardSetIds,
             SqliteSchema.CardAliases.Table,
             SqliteSchema.CardAliases.AliasId,
-            static (reader, ordinal) => reader.ReadInteger<int>(ordinal));
+            static (reader, ordinal) => reader.ReadInteger<int>(ordinal),
+            filter);
         var traits = CardCollectionReader.Read(
             connection,
             transaction,
             cardSetIds,
             SqliteSchema.CardTraits.Table,
             SqliteSchema.CardTraits.Trait,
-            static (reader, ordinal) => new Trait(reader.ReadInteger<ushort>(ordinal)));
+            static (reader, ordinal) => new Trait(reader.ReadInteger<ushort>(ordinal)),
+            filter);
         var archetypes = CardCollectionReader.Read(
             connection,
             transaction,
             cardSetIds,
             SqliteSchema.CardArchetypes.Table,
             SqliteSchema.CardArchetypes.Archetype,
-            static (reader, ordinal) => new Archetype(reader.ReadInteger<ushort>(ordinal)));
+            static (reader, ordinal) => new Archetype(reader.ReadInteger<ushort>(ordinal)),
+            filter);
 
-        var cards = new Card[rows.Count];
+        var cards = new List<Card>(rows.Count);
         for (var index = 0; index < rows.Count; index++)
         {
             var row = rows[index];
-            cards[index] = new Card
+            cards.Add(new Card
             {
                 SetId = row.SetId,
                 CardType = row.CardType,
@@ -110,7 +174,7 @@ public static class SqliteCardReader
                 Archetypes = archetypes.TryGetValue(row.SetId, out var cardArchetypes)
                     ? cardArchetypes
                     : []
-            };
+            });
         }
 
         transaction.Commit();
