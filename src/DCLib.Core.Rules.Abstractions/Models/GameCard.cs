@@ -74,7 +74,7 @@ public sealed class GameCard
     /// <returns>If the card belongs to the colour.</returns>
     public bool IsColour(Colour colours)
     {
-        return (this.CardData.Colour & colours) > 0;
+        return (this.CardData.DigimonColour & colours) > 0;
     }
 
     /// <summary>

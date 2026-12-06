@@ -117,7 +117,7 @@ public class LuaDnaDigivolveShould
 
         Card Digimon(Colour colour, int level, int name) => new()
         {
-            SetId = "BT1-001", CardType = CardTypes.Digimon, Colour = colour, Level = level, CardName = name, PlayCost = (short) level, DP = level * 1000,
+            SetId = "BT1-001", CardType = CardTypes.Digimon, DigimonColour = colour, Level = level, CardName = name, PlayCost = (short) level, Dp = level * 1000,
         };
 
         // A Level 2 base card with a Level 3 card digivolved onto it, so each character has a top card and a digivolution card.
@@ -133,7 +133,7 @@ public class LuaDnaDigivolveShould
         var firstId = CreateStackedCharacter(firstColour, FirstBaseName, FirstTopName);
         var secondId = CreateStackedCharacter(secondColour, SecondBaseName, SecondTopName);
 
-        var dna = new Card { SetId = DnaNumber, CardType = CardTypes.Digimon, Colour = Colour.Red, Level = 4, CardName = DnaCardName, PlayCost = 6, DP = 6000 };
+        var dna = new Card { SetId = DnaNumber, CardType = CardTypes.Digimon, DigimonColour = Colour.Red, Level = 4, CardName = DnaCardName, PlayCost = 6, Dp = 6000 };
         var dnaCardId = puzzleHandler.AddCardToLocation(player, dna, Location.Hand);
 
         await setup.LuaScriptRuntime.InitialiseAsync(initialiseScript, new Dictionary<string, string> { { DnaNumber, dnaScript } });

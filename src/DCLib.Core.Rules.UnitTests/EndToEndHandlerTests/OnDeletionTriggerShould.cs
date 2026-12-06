@@ -75,10 +75,10 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
 
         var cardId = puzzleHandler.AddCardToLocation(
@@ -161,10 +161,10 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
@@ -210,10 +210,10 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -224,10 +224,10 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
-            DP = 1000,
+            Dp = 1000,
         };
         var topCardId = puzzleHandler.AddCardToLocation(player, topCard, Location.Hand);
         var character = characterService.GetCharacter(characterId)
@@ -276,10 +276,10 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -288,10 +288,10 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
-            DP = 1000,
+            Dp = 1000,
         };
         var topCardId = puzzleHandler.AddCardToLocation(player, topCard, Location.Hand);
         var character = characterService.GetCharacter(characterId)
@@ -349,10 +349,10 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var topCardId = puzzleHandler.AddCardToLocation(player, topCard, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, topCardId, Location.BattleArea);
@@ -361,10 +361,10 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
-            DP = 1000,
+            Dp = 1000,
         };
         var linkedCardId = puzzleHandler.AddCardToLocation(player, linkedCard, Location.Hand);
         Assert.True(characterRepository.AddLinkedCard(characterId, linkedCardId));
@@ -419,10 +419,10 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -431,10 +431,10 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
-            DP = 1000,
+            Dp = 1000,
         };
         var topCardId = puzzleHandler.AddCardToLocation(player, topCard, Location.Hand);
         var character = characterService.GetCharacter(characterId)
@@ -492,10 +492,10 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var topCardId = puzzleHandler.AddCardToLocation(player, topCard, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, topCardId, Location.BattleArea);
@@ -504,10 +504,10 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
-            DP = 1000,
+            Dp = 1000,
         };
         var linkedCardId = puzzleHandler.AddCardToLocation(player, linkedCard, Location.Hand);
         Assert.True(characterRepository.AddLinkedCard(characterId, linkedCardId));
@@ -561,10 +561,10 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
@@ -627,10 +627,10 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
@@ -698,10 +698,10 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-999",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 99,
             PlayCost = 1,
-            DP = 1000,
+            Dp = 1000,
         };
         var sourceCardId = puzzleHandler.AddCardToLocation(player, sourceCard, Location.Hand);
 
@@ -709,10 +709,10 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);

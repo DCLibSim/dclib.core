@@ -312,10 +312,10 @@ public class InterruptiveHandlerInformationShould
         {
             SetId = setId,
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var cardId = setup.PuzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
         var characterId = setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);

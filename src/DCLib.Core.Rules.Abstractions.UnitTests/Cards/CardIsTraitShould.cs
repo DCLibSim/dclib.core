@@ -15,9 +15,9 @@ public sealed class CardIsTraitShould
             SetId = string.Empty,
             CardType = CardTypes.Digimon,
             CardName = 0,
-            Colour = Colour.White,
+            DigimonColour = Colour.White,
             PlayCost = 5,
-            DP = 1000,
+            Dp = 1000,
             Traits = [0x500, 0x511, 0x2f12, 0x1abc]
         };
         mockCard = new GameCard(cardData, 0);

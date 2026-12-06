@@ -120,10 +120,10 @@ public class MoveZoneFaceUpDefaultShould
     {
         SetId = "TEST-001",
         CardType = CardTypes.Digimon,
-        Colour = Colour.Red,
+        DigimonColour = Colour.Red,
         CardName = 1,
         PlayCost = 1,
-        DP = 1000,
+        Dp = 1000,
     };
 
     private static GameCard Get(PuzzleHandlerMockCreation setup, GameCardId cardId) =>

@@ -81,11 +81,11 @@ public sealed class DarknessBagramonScenario
             {
                 SetId = DarknessBagramonNumber,
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Purple,
+                DigimonColour = Colour.Purple,
                 CardName = NameDarknessBagramon,
                 PlayCost = DarknessBagramonCost,
                 Level = 7,
-                DP = 12000,
+                Dp = 12000,
                 Traits = [BagraArmy],
             },
             Location.Hand);
@@ -118,7 +118,7 @@ public sealed class DarknessBagramonScenario
             fillerCount++;
             AddUnder(
                 tamer,
-                new Card { SetId = $"TEST-{fillerCount:000}", CardType = CardTypes.Digimon, Colour = Colour.Purple, CardName = 8000 + fillerCount, PlayCost = 3, Level = 4, DP = 4000 });
+                new Card { SetId = $"TEST-{fillerCount:000}", CardType = CardTypes.Digimon, DigimonColour = Colour.Purple, CardName = 8000 + fillerCount, PlayCost = 3, Level = 4, Dp = 4000 });
         }
     }
 
@@ -213,7 +213,7 @@ public sealed class DarknessBagramonScenario
     {
         var card = setup.PuzzleHandler.AddCardToLocation(
             Turn,
-            new Card { SetId = number, CardType = CardTypes.Tamer, Colour = Colour.Purple, CardName = name, PlayCost = cost },
+            new Card { SetId = number, CardType = CardTypes.Tamer, DigimonColour = Colour.Purple, CardName = name, PlayCost = cost },
             Location.BattleArea | Location.TopCard);
         tamers[tamer] = setup.PuzzleHandler.CreateCharacterOnField(Turn, card, Location.BattleArea);
         scripted.Add((card, number));
@@ -224,11 +224,11 @@ public sealed class DarknessBagramonScenario
 
     private static Card BagramonCard() => new()
     {
-        SetId = "TEST-BAG", CardType = CardTypes.Digimon, Colour = Colour.Purple, CardName = NameBagramon, PlayCost = 6, Level = 5, DP = 6000,
+        SetId = "TEST-BAG", CardType = CardTypes.Digimon, DigimonColour = Colour.Purple, CardName = NameBagramon, PlayCost = 6, Level = 5, Dp = 6000,
     };
 
     private static Card DarkKnightmonCard() => new()
     {
-        SetId = "TEST-DKM", CardType = CardTypes.Digimon, Colour = Colour.Purple, CardName = NameDarkKnightmon, PlayCost = 6, Level = 5, DP = 6000,
+        SetId = "TEST-DKM", CardType = CardTypes.Digimon, DigimonColour = Colour.Purple, CardName = NameDarkKnightmon, PlayCost = 6, Level = 5, Dp = 6000,
     };
 }

@@ -359,7 +359,7 @@ internal sealed class AttackService
     private int GetSecurityPower(GameCard securityCard)
     {
         // TODO: Change this to be impacted by applied effects that increase or decrease Security Digimon's DP.
-        return securityCard.CardData.DP; 
+        return securityCard.CardData.Dp; 
     }
 
     public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false) =>

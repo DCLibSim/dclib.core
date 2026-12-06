@@ -20,9 +20,9 @@ public sealed class CardIsColourShould
             SetId = string.Empty,
             CardName = 0,
             CardType = CardTypes.Digimon,
-            Colour = cardColours,
+            DigimonColour = cardColours,
             PlayCost = 5,
-            DP = 1000,
+            Dp = 1000,
         };
         var card = new GameCard(cardData, 0);
         Assert.False(card.IsColour(colours));
@@ -41,9 +41,9 @@ public sealed class CardIsColourShould
             SetId = string.Empty,
             CardType = CardTypes.Digimon,
             CardName = 0,
-            Colour = cardColours,
+            DigimonColour = cardColours,
             PlayCost = 5,
-            DP = 1000,
+            Dp = 1000,
         };
         var card = new GameCard(cardData, 0);
         Assert.True(card.IsColour(colours));

@@ -46,11 +46,11 @@ public class LuaWarGreymonXAntibodyShould
             {
                 SetId = WarGreymonNumber,
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Red,
+                DigimonColour = Colour.Red,
                 Level = 6,
                 CardName = WarGreymonName,
                 PlayCost = 12,
-                DP = 12000,
+                Dp = 12000,
             },
             Location.BattleArea | Location.TopCard);
         var warGreymonCharacterId = puzzleHandler.CreateCharacterOnField(
@@ -62,11 +62,11 @@ public class LuaWarGreymonXAntibodyShould
             {
                 SetId = "X-ANTIBODY",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Red,
+                DigimonColour = Colour.Red,
                 Level = 5,
                 CardName = XAntibodyName,
                 PlayCost = 0,
-                DP = 1000,
+                Dp = 1000,
             },
             warGreymonCharacterId,
             Location.DigivolutionCard);
@@ -77,11 +77,11 @@ public class LuaWarGreymonXAntibodyShould
             {
                 SetId = MagnamonNumber,
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Blue | Colour.Yellow,
+                DigimonColour = Colour.Blue | Colour.Yellow,
                 Level = 6,
                 CardName = MagnamonName,
                 PlayCost = 12,
-                DP = 1000,
+                Dp = 1000,
             },
             Location.BattleArea | Location.TopCard);
         var magnamonCharacterId = puzzleHandler.CreateCharacterOnField(

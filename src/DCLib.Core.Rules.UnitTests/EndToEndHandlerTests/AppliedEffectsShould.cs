@@ -39,10 +39,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -52,10 +52,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
-            DP = 1000,
+            Dp = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
 
@@ -124,10 +124,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var cardIdA = puzzleHandler.AddCardToLocation(player, cardA, Location.BattleArea | Location.TopCard);
         var characterIdA = puzzleHandler.CreateCharacterOnField(player, cardIdA, Location.BattleArea);
@@ -137,10 +137,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-004",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Blue,
+            DigimonColour = Colour.Blue,
             CardName = 4,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var cardIdB = puzzleHandler.AddCardToLocation(player, cardB, Location.BattleArea | Location.TopCard);
         var characterIdB = puzzleHandler.CreateCharacterOnField(player, cardIdB, Location.BattleArea);
@@ -149,10 +149,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
-            DP = 1000,
+            Dp = 1000,
         };
         var digivolutionCardIdA = puzzleHandler.AddCardToLocation(player, digivolutionCardA, Location.Hand);
         var digivolveAbilityIdA = setup.CreateDigivolveAbility(
@@ -163,10 +163,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-005",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Blue,
+            DigimonColour = Colour.Blue,
             CardName = 5,
             PlayCost = 1,
-            DP = 1000,
+            Dp = 1000,
         };
         var digivolutionCardIdB = puzzleHandler.AddCardToLocation(player, digivolutionCardB, Location.Hand);
         var digivolveAbilityIdB = setup.CreateDigivolveAbility(
@@ -218,10 +218,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -230,10 +230,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
-            DP = 1000,
+            Dp = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
         var digivolveAbilityId = setup.CreateDigivolveAbility(
@@ -327,10 +327,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
         var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
@@ -339,10 +339,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
-            DP = 1000,
+            Dp = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
         var digivolveAbilityId = setup.CreateDigivolveAbility(
@@ -414,10 +414,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-100",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 100,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var targetCardId = puzzleHandler.AddCardToLocation(player, targetCard, Location.BattleArea | Location.TopCard);
         var targetCharacterId = puzzleHandler.CreateCharacterOnField(player, targetCardId, Location.BattleArea);
@@ -426,10 +426,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-150",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Blue,
+            DigimonColour = Colour.Blue,
             CardName = 150,
             PlayCost = 1,
-            DP = 1000,
+            Dp = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
         var digivolveAbilityId = setup.CreateDigivolveAbility(
@@ -500,10 +500,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-200",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 200,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var copiedSourceCardId = puzzleHandler.AddCardToLocation(
             player,
@@ -518,10 +518,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-201",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Blue,
+            DigimonColour = Colour.Blue,
             CardName = 201,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var copySourceCardId = puzzleHandler.AddCardToLocation(player, copySourceCard, Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(
@@ -548,10 +548,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-202",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Green,
+            DigimonColour = Colour.Green,
             CardName = 202,
             PlayCost = 1,
-            DP = 1000,
+            Dp = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
         var digivolveAbilityId = setup.CreateDigivolveAbility(
@@ -631,10 +631,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-300",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 300,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var targetCardId = puzzleHandler.AddCardToLocation(player, targetCard, Location.BattleArea | Location.TopCard);
         var targetCharacterId = puzzleHandler.CreateCharacterOnField(player, targetCardId, Location.BattleArea);
@@ -652,10 +652,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-301",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Blue,
+            DigimonColour = Colour.Blue,
             CardName = 301,
             PlayCost = 2,
-            DP = 1000,
+            Dp = 1000,
         };
         var grantSourceCardId = puzzleHandler.AddCardToLocation(player, grantSourceCard, Location.BattleArea | Location.TopCard);
         var grantSourceCharacterId = puzzleHandler.CreateCharacterOnField(player, grantSourceCardId, Location.BattleArea);
@@ -664,10 +664,10 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-302",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Green,
+            DigimonColour = Colour.Green,
             CardName = 302,
             PlayCost = 1,
-            DP = 1000,
+            Dp = 1000,
         };
         var digivolutionCardId = puzzleHandler.AddCardToLocation(player, digivolutionCard, Location.Hand);
         var digivolveAbilityId = setup.CreateDigivolveAbility(

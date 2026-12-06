@@ -36,10 +36,10 @@ public class PlayCardPlayerActionShould
         {
             SetId = "BT1-029",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 3,
-            DP = 1000,
+            Dp = 1000,
         };
         var gameCardId = puzzleHandler.AddCardToLocation(new Player(0), gabumonCard, Location.Hand);
 
@@ -92,10 +92,10 @@ public class PlayCardPlayerActionShould
         {
             SetId = "BT1-029",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 3,
-            DP = 1000,
+            Dp = 1000,
         };
         var gameCardId = puzzleHandler.AddCardToLocation(new Player(0), gabumonCard, Location.Hand);
 
@@ -150,10 +150,10 @@ public class PlayCardPlayerActionShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 3,
-            DP = 1000,
+            Dp = 1000,
         };
         var gameCardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.Hand);
 

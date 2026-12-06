@@ -645,12 +645,12 @@ public class RevealedCardShould
         abilityService.SetOperation(useAbilityId, async (_, _, _, _, _, _, _) =>
         {
             // 1. Condition: a Digimon of the Option's colour is in the Battle Area or Breeding Area.
-            var colour = Get(setup, optionCardId).CardData.Colour;
+            var colour = Get(setup, optionCardId).CardData.DigimonColour;
             var canUse = queryFieldService.IsExistingCards(
                 Player0,
                 Location.BattleArea | Location.BreedingArea,
                 Location.Unknown,
-                card => card.CardData.Colour == colour);
+                card => card.CardData.DigimonColour == colour);
             steps.Add($"condition:{canUse}");
             if (!canUse)
             {
@@ -939,11 +939,11 @@ public class RevealedCardShould
     {
         SetId = "TEST-001",
         CardType = cardType,
-        Colour = Colour.Red,
+        DigimonColour = Colour.Red,
         CardName = 1,
         PlayCost = (short) (cardType == CardTypes.Option ? 0 : playCost),
         UseCost = (short) (cardType == CardTypes.Option ? 1 : 0),
-        DP = dp,
+        Dp = dp,
     };
 
     /// <summary>

@@ -329,10 +329,10 @@ public sealed class PerformProcedureShould
     {
         SetId = setId,
         CardType = CardTypes.Digimon,
-        Colour = Colour.Red,
+        DigimonColour = Colour.Red,
         CardName = 1,
         PlayCost = 0,
-        DP = 3000,
+        Dp = 3000,
     };
 
     private sealed record Scenario(

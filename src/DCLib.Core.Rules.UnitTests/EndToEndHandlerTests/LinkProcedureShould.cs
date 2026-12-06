@@ -464,10 +464,10 @@ public sealed class LinkProcedureShould
             {
                 SetId = setId,
                 CardType = CardTypes.Tamer,
-                Colour = Colour.Red,
+                DigimonColour = Colour.Red,
                 CardName = 1,
                 PlayCost = 0,
-                DP = -1,
+                Dp = -1,
             },
             Location.BattleArea | Location.TopCard);
         return (cardId, setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea));
@@ -567,10 +567,10 @@ public sealed class LinkProcedureShould
         {
             SetId = setId,
             CardType = CardTypes.Digimon,
-            Colour = colour,
+            DigimonColour = colour,
             CardName = 1,
             PlayCost = 0,
-            DP = dp,
+            Dp = dp,
         };
     }
 }

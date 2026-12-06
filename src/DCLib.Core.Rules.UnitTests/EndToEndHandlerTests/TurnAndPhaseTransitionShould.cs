@@ -305,10 +305,10 @@ public class TurnAndPhaseTransitionShould
         {
             SetId = "BT1-029",
             CardType = CardTypes.Digimon,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 3,
-            DP = 1000,
+            Dp = 1000,
         };
         var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);

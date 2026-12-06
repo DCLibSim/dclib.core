@@ -77,7 +77,7 @@ internal sealed class AbilityGrantRegistrationService : IAbilityGrantRegistratio
                 // As it's a card, we  need to get the card's colour from the card data.
                 // TODO: Make sure all the properties are being retrieved from the query card service instead of grabbed directly.
                 var card = queryCardService.GetCardById(cdId);
-                return card.CardData.Colour;
+                return card.CardData.DigimonColour;
             },
             chId =>
             {
@@ -135,7 +135,7 @@ internal sealed class AbilityGrantRegistrationService : IAbilityGrantRegistratio
                 // As it's a card, we  need to get the card's DP from the card data.
                 // TODO: Make sure all the properties are being retrieved from the query card service instead of grabbed directly.
                 var card = queryCardService.GetCardById(cdId);
-                return card.CardData.DP >= 0 ? card.CardData.DP : null;
+                return card.CardData.Dp >= 0 ? card.CardData.Dp : null;
             },
             chId =>
             {
@@ -282,9 +282,9 @@ internal sealed class AbilityGrantRegistrationService : IAbilityGrantRegistratio
             // TODO: Make sure all the properties are being retrieved from the query card service.
             return new AbilitySourceDetails(
                 card.CardData.CardType,
-                card.CardData.Colour,
+                card.CardData.DigimonColour,
                 card.CardData.Level > 0 ? card.CardData.Level : null,
-                card.CardData.DP >= 0 ? card.CardData.DP : null,
+                card.CardData.Dp >= 0 ? card.CardData.Dp : null,
                 queryCardService.GetCardNames(card),
                 new HashSet<Trait>(card.CardData.Traits),
                 new HashSet<Archetype>(card.CardData.Archetypes));

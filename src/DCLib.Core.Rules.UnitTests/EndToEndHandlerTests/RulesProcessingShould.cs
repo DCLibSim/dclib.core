@@ -715,10 +715,10 @@ public class RulesProcessingShould
         {
             SetId = setId,
             CardType = cardType,
-            Colour = Colour.Red,
+            DigimonColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
-            DP = dp,
+            Dp = dp,
         };
     }
 

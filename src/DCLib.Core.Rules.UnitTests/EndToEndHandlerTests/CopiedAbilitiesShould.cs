@@ -53,10 +53,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-OPT-SOURCE",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Red,
+                DigimonColour = Colour.Red,
                 CardName = 10,
                 PlayCost = 2,
-                DP = 1000,
+                Dp = 1000,
             },
             Location.BattleArea | Location.TopCard);
         var copySourceCharacterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
@@ -67,10 +67,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-OPT",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Blue,
+                DigimonColour = Colour.Blue,
                 CardName = 11,
                 PlayCost = 2,
-                DP = 1000,
+                Dp = 1000,
             },
             Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(
@@ -175,10 +175,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-TOP-SOURCE",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Red,
+                DigimonColour = Colour.Red,
                 CardName = 21,
                 PlayCost = 2,
-                DP = 2000,
+                Dp = 2000,
             },
             Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
@@ -188,10 +188,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-TOP-COPIER",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Blue,
+                DigimonColour = Colour.Blue,
                 CardName = 20,
                 PlayCost = 2,
-                DP = 2000,
+                Dp = 2000,
             },
             Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(
@@ -248,10 +248,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-TOP-REPLACEMENT",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Green,
+                DigimonColour = Colour.Green,
                 CardName = 22,
                 PlayCost = 2,
-                DP = 2000,
+                Dp = 2000,
             },
             Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(
@@ -314,10 +314,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-NTH-TOP",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Blue,
+                DigimonColour = Colour.Blue,
                 CardName = 30,
                 PlayCost = 2,
-                DP = 1000,
+                Dp = 1000,
             },
             Location.BattleArea | Location.TopCard);
         var firstCardId = puzzleHandler.AddCardToLocation(player,
@@ -325,10 +325,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-NTH-FIRST",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Red,
+                DigimonColour = Colour.Red,
                 CardName = 31,
                 PlayCost = 2,
-                DP = 1000,
+                Dp = 1000,
             },
             Location.Hand);
         var secondCardId = puzzleHandler.AddCardToLocation(player,
@@ -336,10 +336,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-NTH-SECOND",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Red,
+                DigimonColour = Colour.Red,
                 CardName = 32,
                 PlayCost = 2,
-                DP = 1000,
+                Dp = 1000,
             },
             Location.Hand);
         var characterId = puzzleHandler.CreateCharacterOnField(player, firstCardId, Location.BattleArea);
@@ -360,10 +360,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-NTH-REPLACEMENT",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Green,
+                DigimonColour = Colour.Green,
                 CardName = 33,
                 PlayCost = 2,
-                DP = 1000,
+                Dp = 1000,
             },
             Location.Hand);
         var replacementAbilityId = CreateOncePerTurnAbility(abilityService, abilityRepository, replacementCardId, () => { });
@@ -474,10 +474,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-TRASHED-DIGIVOLUTION",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Red,
+                DigimonColour = Colour.Red,
                 CardName = 34,
                 PlayCost = 2,
-                DP = 2000,
+                Dp = 2000,
             },
             Location.BattleArea | Location.TopCard);
         var sourceTopCardId = puzzleHandler.AddCardToLocation(
@@ -486,10 +486,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-TRASHED-DIGIVOLUTION-TOP",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Blue,
+                DigimonColour = Colour.Blue,
                 CardName = 35,
                 PlayCost = 2,
-                DP = 2000,
+                Dp = 2000,
             },
             Location.Hand);
         var characterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
@@ -599,10 +599,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-REMOVED-TOP-SOURCE",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Red,
+                DigimonColour = Colour.Red,
                 CardName = 38,
                 PlayCost = 2,
-                DP = 2000,
+                Dp = 2000,
             },
             Location.BattleArea | Location.TopCard);
         var characterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
@@ -612,10 +612,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-REMOVED-TOP-COPIER",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Blue,
+                DigimonColour = Colour.Blue,
                 CardName = 37,
                 PlayCost = 2,
-                DP = 2000,
+                Dp = 2000,
             },
             Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(
@@ -849,10 +849,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-TOP-BASE",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Red,
+                DigimonColour = Colour.Red,
                 CardName = 1,
                 PlayCost = 2,
-                DP = 1000,
+                Dp = 1000,
             },
             Location.BattleArea | Location.TopCard);
         var sourceCharacterId = puzzleHandler.CreateCharacterOnField(
@@ -865,10 +865,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-TOP-SOURCE",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Red,
+                DigimonColour = Colour.Red,
                 CardName = 2,
                 PlayCost = 3,
-                DP = 2000,
+                Dp = 2000,
             },
             Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(
@@ -984,10 +984,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "BT1-COPY-SOURCE",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Red,
+                DigimonColour = Colour.Red,
                 CardName = 1,
                 PlayCost = 2,
-                DP = 1000,
+                Dp = 1000,
             },
             Location.BattleArea | Location.TopCard);
         var copySourceCharacterId = puzzleHandler.CreateCharacterOnField(
@@ -1001,10 +1001,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "BT1-COPY-EFFECT",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Blue,
+                DigimonColour = Colour.Blue,
                 CardName = 2,
                 PlayCost = 2,
-                DP = 1000,
+                Dp = 1000,
             },
             Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(
@@ -1093,10 +1093,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-SOURCE",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Red,
+                DigimonColour = Colour.Red,
                 CardName = 1,
                 PlayCost = 2,
-                DP = 2000,
+                Dp = 2000,
             },
             Location.BattleArea | Location.TopCard);
         var copySourceCharacterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
@@ -1107,10 +1107,10 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-EFFECT",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Blue,
+                DigimonColour = Colour.Blue,
                 CardName = 2,
                 PlayCost = 2,
-                DP = 2000,
+                Dp = 2000,
             },
             Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(

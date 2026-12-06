@@ -43,7 +43,7 @@ public class LuaFinalXrosBladeMagnamonShould
 
         var finalXrosBladeCardId = puzzleHandler.AddCardToLocation(
             turnPlayer,
-            new Card { SetId = FinalXrosBladeNumber, CardType = CardTypes.Option, Colour = Colour.Red, CardName = 130, UseCost = 9 },
+            new Card { SetId = FinalXrosBladeNumber, CardType = CardTypes.Option, DigimonColour = Colour.Red, CardName = 130, UseCost = 9 },
             Location.Hand);
         var shoutmonCardId = puzzleHandler.AddCardToLocation(
             turnPlayer,
@@ -51,11 +51,11 @@ public class LuaFinalXrosBladeMagnamonShould
             {
                 SetId = "SHOUTMON-X7",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Red,
+                DigimonColour = Colour.Red,
                 Level = 7,
                 CardName = ShoutmonName,
                 PlayCost = 12,
-                DP = 12000,
+                Dp = 12000,
             },
             Location.BattleArea | Location.TopCard);
         var shoutmonCharacterId = puzzleHandler.CreateCharacterOnField(turnPlayer, shoutmonCardId, Location.BattleArea);
@@ -67,11 +67,11 @@ public class LuaFinalXrosBladeMagnamonShould
             {
                 SetId = MagnamonNumber,
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Blue | Colour.Yellow,
+                DigimonColour = Colour.Blue | Colour.Yellow,
                 Level = 6,
                 CardName = MagnamonName,
                 PlayCost = 12,
-                DP = 8000,
+                Dp = 8000,
             },
             Location.BattleArea | Location.TopCard);
         var magnamonCharacterId = puzzleHandler.CreateCharacterOnField(opponent, magnamonCardId, Location.BattleArea);
@@ -80,11 +80,11 @@ public class LuaFinalXrosBladeMagnamonShould
             {
                 SetId = "MAGNAMON-BASE",
                 CardType = CardTypes.Digimon,
-                Colour = Colour.Blue,
+                DigimonColour = Colour.Blue,
                 Level = 5,
                 CardName = BaseDigimonName,
                 PlayCost = 0,
-                DP = 5000,
+                Dp = 5000,
             },
             magnamonCharacterId,
             Location.DigivolutionCard);

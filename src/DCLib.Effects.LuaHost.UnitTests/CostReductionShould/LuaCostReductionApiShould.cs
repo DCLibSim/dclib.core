@@ -341,11 +341,11 @@ public class LuaCostReductionApiShould
     {
         SetId = setId,
         CardType = type,
-        Colour = Colour.Purple,
+        DigimonColour = Colour.Purple,
         CardName = name,
         PlayCost = cost,
         Level = type == CardTypes.Tamer ? -1 : 4,
-        DP = 1000,
+        Dp = 1000,
         Traits = [.. traits ?? []],
     };
 }

@@ -260,10 +260,10 @@ public class PlayingCharacterShould
     {
         SetId = "TEST-001",
         CardType = cardType,
-        Colour = Colour.Red,
+        DigimonColour = Colour.Red,
         CardName = 1,
         PlayCost = 3,
-        DP = 1000,
+        Dp = 1000,
     };
 
     private static GameCardId AddCard(PuzzleHandlerMockCreation setup, Location location) =>

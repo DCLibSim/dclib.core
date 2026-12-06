@@ -90,7 +90,7 @@ public sealed class LuaDnaDigivolveEventsShould
 
         Card Digimon(string setId, Colour colour, int level, int name) => new()
         {
-            SetId = setId, CardType = CardTypes.Digimon, Colour = colour, Level = level, CardName = name, PlayCost = (short) level, DP = level * 1000,
+            SetId = setId, CardType = CardTypes.Digimon, DigimonColour = colour, Level = level, CardName = name, PlayCost = (short) level, Dp = level * 1000,
         };
         GameCharacterId OnField(Card card)
         {
