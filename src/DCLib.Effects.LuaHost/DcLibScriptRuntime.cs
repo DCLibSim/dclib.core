@@ -14,8 +14,8 @@ using NuLua;
 using NuLua.Lua54;
 
 /// <summary>
-/// The main entry-point for Lua-scripted card abilities. Apps use it through <see cref="ILuaInterpreter"/>, which
-/// <c>AddDcLibLuaHost</c> registers per scope.
+/// The implementation of <see cref="ILuaInterpreter"/>. <c>AddDcLibLuaHost</c> registers it as that interface, one per scope; nothing
+/// outside this assembly refers to the class itself.
 /// </summary>
 internal sealed class DcLibScriptRuntime : ILuaInterpreter
 {
