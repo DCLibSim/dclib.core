@@ -111,10 +111,10 @@ public sealed class GameCard
     }
 
     /// <summary>
-    /// Determines whether the card has a trait.
+    /// Determines whether one of the card's traits belongs to a trait archetype (see <see cref="TraitArchetype"/>).
     /// </summary>
-    /// <param name="traitArchetypes">A list of traits that will be accepted.</param>
-    /// <returns>If the card belongs to any of the provided traits.</returns>
+    /// <param name="traitArchetypes">The trait archetypes that will be accepted. A check that names several archetypes at once needs a single trait in all of them.</param>
+    /// <returns>If any one of the card's traits is in any of the provided trait archetype checks.</returns>
     public bool IsTraitArchetype(params TraitArchetype[] traitArchetypes)
     {
         foreach (var archetype in this.CardData.Traits)
