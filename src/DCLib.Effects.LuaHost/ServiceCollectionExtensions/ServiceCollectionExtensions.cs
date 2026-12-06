@@ -18,7 +18,7 @@ using NuLua;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the DCLib Lua host: the script runtime, the Lua state accessor, the Lua function tables (Ability, Card, Character,
+    /// Registers the DCLib Lua host: the script runtime (resolved as <see cref="ILuaInterpreter"/>, one per scope), the Lua state accessor, the Lua function tables (Ability, Card, Character,
     /// Game, Group and Handler) and the converters between Lua values and DCLib types.
     /// </summary>
     /// <param name="services">The service collection to add the Lua host to.</param>
@@ -26,6 +26,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddDcLibLuaHost(this IServiceCollection services)
     {
         services.TryAddScoped<DcLibScriptRuntime>();
+        services.TryAddScoped<ILuaInterpreter, DcLibScriptRuntime>();
         services.AddLuaStateAccessor();
         services.AddLuaAbilityFunctions();
         services.AddLuaCardFunctions();
