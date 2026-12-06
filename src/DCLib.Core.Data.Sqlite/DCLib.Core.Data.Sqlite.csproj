@@ -1,20 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
-  </PropertyGroup>
-
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <ProjectReference Include="..\DCLib.Core.Data\DCLib.Core.Data.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <None Update="Schema.sql" Pack="true" PackagePath="contentFiles/any/any/" />
-    <None Update="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>
