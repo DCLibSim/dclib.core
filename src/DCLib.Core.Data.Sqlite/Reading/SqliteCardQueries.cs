@@ -5,7 +5,7 @@ using Schema;
 internal static class SqliteCardQueries
 {
     public static string ReadCards(SetIdFilter? filter) => $"""
-        SELECT {SqliteSchema.SetId}, {SqliteSchema.Cards.CardType}, {SqliteSchema.Cards.DigimonColour},
+        SELECT {SqliteSchema.SetId}, {SqliteSchema.Cards.CardType}, {SqliteSchema.Cards.CharacterColour},
                {SqliteSchema.Cards.OptionColour}, {SqliteSchema.Cards.CardName}, {SqliteSchema.Cards.PlayCost},
                {SqliteSchema.Cards.UseCost}, {SqliteSchema.Cards.Dp}, {SqliteSchema.Cards.Level}
         FROM {SqliteSchema.Cards.Table}

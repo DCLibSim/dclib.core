@@ -18,7 +18,7 @@ internal static class SqliteSchema
     {
         public const string Table = "Cards";
         public const string CardType = "CardType";
-        public const string DigimonColour = "DigimonColour";
+        public const string CharacterColour = "CharacterColour";
         public const string OptionColour = "OptionColour";
         public const string CardName = "CardName";
         public const string PlayCost = "PlayCost";

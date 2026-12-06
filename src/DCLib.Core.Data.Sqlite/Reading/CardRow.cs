@@ -8,7 +8,7 @@ using Types;
 internal sealed record CardRow(
     string SetId,
     CardTypes CardType,
-    Colour DigimonColour,
+    Colour CharacterColour,
     Colour OptionColour,
     int CardName,
     short PlayCost,
