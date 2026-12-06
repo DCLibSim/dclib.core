@@ -1,9 +1,10 @@
 namespace DCLib.Core.Data.Sqlite;
 
 using System.Collections.Immutable;
-using System.Numerics;
 using DCLib.Core.Data.Types;
 using Microsoft.Data.Sqlite;
+using Reading;
+using Schema;
 
 /// <summary>
 /// Reads card data from a SQLite database using the schema shipped with this library.
@@ -38,11 +39,12 @@ public static class SqliteCardReader
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = """
-                SELECT SetId, CardType, DigimonColour, OptionColour, CardName,
-                       PlayCost, UseCost, Dp, Level
-                FROM Cards
-                ORDER BY SetId;
+            command.CommandText = $"""
+                SELECT {SqliteSchema.SetId}, {SqliteSchema.Cards.CardType}, {SqliteSchema.Cards.DigimonColour},
+                       {SqliteSchema.Cards.OptionColour}, {SqliteSchema.Cards.CardName}, {SqliteSchema.Cards.PlayCost},
+                       {SqliteSchema.Cards.UseCost}, {SqliteSchema.Cards.Dp}, {SqliteSchema.Cards.Level}
+                FROM {SqliteSchema.Cards.Table}
+                ORDER BY {SqliteSchema.SetId};
                 """;
 
             using var reader = command.ExecuteReader();
@@ -50,33 +52,39 @@ public static class SqliteCardReader
             {
                 rows.Add(new CardRow(
                     reader.GetString(0),
-                    (CardTypes)ReadInteger<int>(reader, 1),
-                    (Colour)ReadInteger<int>(reader, 2),
-                    (Colour)ReadInteger<int>(reader, 3),
-                    ReadInteger<int>(reader, 4),
-                    ReadInteger<short>(reader, 5),
-                    ReadInteger<short>(reader, 6),
-                    ReadInteger<int>(reader, 7),
-                    ReadInteger<int>(reader, 8)));
+                    (CardTypes)reader.ReadInteger<int>(1),
+                    (Colour)reader.ReadInteger<int>(2),
+                    (Colour)reader.ReadInteger<int>(3),
+                    reader.ReadInteger<int>(4),
+                    reader.ReadInteger<short>(5),
+                    reader.ReadInteger<short>(6),
+                    reader.ReadInteger<int>(7),
+                    reader.ReadInteger<int>(8)));
             }
         }
 
         var cardSetIds = rows.Select(static row => row.SetId).ToHashSet(StringComparer.Ordinal);
-        var aliases = ReadCollection(connection, transaction, cardSetIds, "CardAliases", "AliasId", ReadInteger<int>);
-        var traits = ReadCollection(
+        var aliases = CardCollectionReader.Read(
             connection,
             transaction,
             cardSetIds,
-            "CardTraits",
-            "Trait",
-            static (reader, ordinal) => new Trait(ReadInteger<ushort>(reader, ordinal)));
-        var archetypes = ReadCollection(
+            SqliteSchema.CardAliases.Table,
+            SqliteSchema.CardAliases.AliasId,
+            static (reader, ordinal) => reader.ReadInteger<int>(ordinal));
+        var traits = CardCollectionReader.Read(
             connection,
             transaction,
             cardSetIds,
-            "CardArchetypes",
-            "Archetype",
-            static (reader, ordinal) => new Archetype(ReadInteger<ushort>(reader, ordinal)));
+            SqliteSchema.CardTraits.Table,
+            SqliteSchema.CardTraits.Trait,
+            static (reader, ordinal) => new Trait(reader.ReadInteger<ushort>(ordinal)));
+        var archetypes = CardCollectionReader.Read(
+            connection,
+            transaction,
+            cardSetIds,
+            SqliteSchema.CardArchetypes.Table,
+            SqliteSchema.CardArchetypes.Archetype,
+            static (reader, ordinal) => new Archetype(reader.ReadInteger<ushort>(ordinal)));
 
         var cards = new Card[rows.Count];
         for (var index = 0; index < rows.Count; index++)
@@ -108,66 +116,4 @@ public static class SqliteCardReader
         transaction.Commit();
         return cards;
     }
-
-    private static Dictionary<string, HashSet<T>> ReadCollection<T>(
-        SqliteConnection connection,
-        SqliteTransaction transaction,
-        IReadOnlySet<string> cardSetIds,
-        string tableName,
-        string valueColumn,
-        Func<SqliteDataReader, int, T> readValue)
-    {
-        var valuesByCard = new Dictionary<string, HashSet<T>>(StringComparer.Ordinal);
-        using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = $"SELECT SetId, {valueColumn} FROM {tableName};";
-
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
-        {
-            var setId = reader.GetString(0);
-            if (!cardSetIds.Contains(setId))
-            {
-                throw new InvalidDataException(
-                    $"Table '{tableName}' contains a row for unknown card '{setId}'.");
-            }
-
-            if (!valuesByCard.TryGetValue(setId, out var values))
-            {
-                values = [];
-                valuesByCard.Add(setId, values);
-            }
-
-            values.Add(readValue(reader, 1));
-        }
-
-        return valuesByCard;
-    }
-
-    /// <summary>
-    /// Reads an integer column, rejecting values that do not fit in <typeparamref name="T"/> instead of silently truncating them.
-    /// </summary>
-    private static T ReadInteger<T>(SqliteDataReader reader, int ordinal)
-        where T : IBinaryInteger<T>, IMinMaxValue<T>
-    {
-        var value = reader.GetInt64(ordinal);
-        if (value < long.CreateChecked(T.MinValue) || value > long.CreateChecked(T.MaxValue))
-        {
-            throw new InvalidDataException(
-                $"SQLite value '{value}' in column '{reader.GetName(ordinal)}' is outside the {typeof(T).Name} range.");
-        }
-
-        return T.CreateChecked(value);
-    }
-
-    private sealed record CardRow(
-        string SetId,
-        CardTypes CardType,
-        Colour DigimonColour,
-        Colour OptionColour,
-        int CardName,
-        short PlayCost,
-        short UseCost,
-        int Dp,
-        int Level);
 }

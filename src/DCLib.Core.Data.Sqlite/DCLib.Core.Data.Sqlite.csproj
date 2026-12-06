@@ -5,6 +5,7 @@
     <PackageId>DCLib.Core.Data.Sqlite</PackageId>
     <Description>Reads DCLib card data from a SQLite database, and ships the schema the database must follow.</Description>
     <PackageTags>dclib;card-game;sqlite;data</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,7 +17,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="Schema.sql" Pack="true" PackagePath="contentFiles/any/any/" />
+    <None Update="Schema/Schema.sql" Pack="true" PackagePath="contentFiles/any/any/" />
+    <None Update="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>
