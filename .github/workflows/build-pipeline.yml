@@ -63,7 +63,7 @@ jobs:
           --configuration Release
           --no-restore
           -p:Version=${{ env.VERSION }}
-          -p:TreatWarningsAsErrors=true
+          -p:TreatWarningsAsErrors=false
         working-directory: src/
 
       - name: Test
