@@ -12,6 +12,12 @@ using Schema;
 /// </summary>
 public sealed class DCLibSqliteCardReader
 {
+    /// <summary>
+    /// A card with nothing set, used only to read the defaults <see cref="Card"/> declares for "no value". The database stores NULL
+    /// for those, and the reader falls back to these so the value stays defined in <c>DCLib.Core.Data</c> alone.
+    /// </summary>
+    private static readonly Card CardDefaults = new() { SetId = string.Empty, CardType = 0, CardName = 0 };
+
     private readonly DCLibSqliteConnectionSession connectionSession;
 
     /// <summary>
@@ -206,10 +212,10 @@ public sealed class DCLibSqliteCardReader
                     (Colour)reader.ReadInteger<int>(2),
                     (Colour)reader.ReadInteger<int>(3),
                     reader.ReadInteger<int>(4),
-                    reader.ReadInteger<short>(5),
-                    reader.ReadInteger<short>(6),
-                    reader.ReadInteger<int>(7),
-                    reader.ReadInteger<int>(8)));
+                    reader.ReadNullableInteger<short>(5),
+                    reader.ReadNullableInteger<short>(6),
+                    reader.ReadNullableInteger<int>(7),
+                    reader.ReadNullableInteger<int>(8)));
             }
         }
 
@@ -253,10 +259,11 @@ public sealed class DCLibSqliteCardReader
                 CardAliases = aliases.TryGetValue(row.SetId, out var cardAliases)
                     ? cardAliases.ToImmutableHashSet()
                     : ImmutableHashSet<int>.Empty,
-                PlayCost = row.PlayCost,
-                UseCost = row.UseCost,
-                Dp = row.Dp,
-                Level = row.Level,
+                // NULL in the database means "no value": keep what Card defaults these properties to.
+                PlayCost = row.PlayCost ?? CardDefaults.PlayCost,
+                UseCost = row.UseCost ?? CardDefaults.UseCost,
+                Dp = row.Dp ?? CardDefaults.Dp,
+                Level = row.Level ?? CardDefaults.Level,
                 Traits = traits.TryGetValue(row.SetId, out var cardTraits)
                     ? cardTraits
                     : [],
@@ -293,10 +300,10 @@ public sealed class DCLibSqliteCardReader
                     (Colour)reader.ReadInteger<int>(2),
                     (Colour)reader.ReadInteger<int>(3),
                     reader.ReadInteger<int>(4),
-                    reader.ReadInteger<short>(5),
-                    reader.ReadInteger<short>(6),
-                    reader.ReadInteger<int>(7),
-                    reader.ReadInteger<int>(8)));
+                    reader.ReadNullableInteger<short>(5),
+                    reader.ReadNullableInteger<short>(6),
+                    reader.ReadNullableInteger<int>(7),
+                    reader.ReadNullableInteger<int>(8)));
             }
         }
 
@@ -342,10 +349,11 @@ public sealed class DCLibSqliteCardReader
                 CardAliases = aliases.TryGetValue(row.SetId, out var cardAliases)
                     ? cardAliases.ToImmutableHashSet()
                     : ImmutableHashSet<int>.Empty,
-                PlayCost = row.PlayCost,
-                UseCost = row.UseCost,
-                Dp = row.Dp,
-                Level = row.Level,
+                // NULL in the database means "no value": keep what Card defaults these properties to.
+                PlayCost = row.PlayCost ?? CardDefaults.PlayCost,
+                UseCost = row.UseCost ?? CardDefaults.UseCost,
+                Dp = row.Dp ?? CardDefaults.Dp,
+                Level = row.Level ?? CardDefaults.Level,
                 Traits = traits.TryGetValue(row.SetId, out var cardTraits)
                     ? cardTraits
                     : [],
