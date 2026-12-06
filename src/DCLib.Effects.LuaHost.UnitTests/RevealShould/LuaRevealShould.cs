@@ -134,7 +134,7 @@ public class LuaRevealShould
     {
         SetId = "TEST-001",
         CardType = CardTypes.Digimon,
-        DigimonColour = Colour.Red,
+        CharacterColour = Colour.Red,
         CardName = 1,
         PlayCost = 1,
         Dp = 1000,

@@ -28,13 +28,13 @@ public sealed class Card
     public required CardTypes CardType { get; init; } = 0;
 
     /// <summary>
-    /// The colours associated with a card, a card can have multiple colours.
+    /// The colours associated with the card as a Digimon or Tamer, a card can have multiple colours.
     /// </summary>
     /// <remarks>
     /// Currently, there are no gameplay benefits to the sequence of a card's
     /// colours, so a flag is used instead.
     /// </remarks>
-    public required Colour DigimonColour { get; init; } = 0;
+    public Colour CharacterColour { get; init; } = 0;
     
     /// <summary>
     /// The colours associated with the card's option-side, specific to options and dual cards.

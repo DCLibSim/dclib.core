@@ -333,7 +333,7 @@ public class PlaceCharacterAsDigivolutionCardShould
     {
         SetId = "TEST-001",
         CardType = CardTypes.Digimon,
-        DigimonColour = Colour.Red,
+        CharacterColour = Colour.Red,
         CardName = 1,
         PlayCost = 3,
         Dp = 1000,

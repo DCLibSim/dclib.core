@@ -41,7 +41,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
@@ -54,7 +54,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
             Dp = 1000,
@@ -110,7 +110,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "BT1-003",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 3,
             PlayCost = 2,
             Dp = 1000,
@@ -123,7 +123,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "BT1-004",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 4,
             PlayCost = 1,
             Dp = 1000,
@@ -166,7 +166,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "BT1-008",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 8,
             PlayCost = 2,
             Dp = 1000,
@@ -179,7 +179,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "BT1-009",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Blue,
+            CharacterColour = Colour.Blue,
             CardName = 9,
             PlayCost = 1,
             Dp = 1000,
@@ -239,7 +239,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
@@ -252,7 +252,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
             Dp = 1000,
@@ -318,7 +318,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "BT1-004",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 4,
             PlayCost = 2,
             Dp = 2000,
@@ -330,7 +330,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "BT1-005",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Blue,
+            CharacterColour = Colour.Blue,
             CardName = 5,
             PlayCost = 2,
             Dp = 2000,
@@ -343,7 +343,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "BT1-006",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 6,
             PlayCost = 1,
             Dp = 2000,
@@ -354,7 +354,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "BT1-007",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Blue,
+            CharacterColour = Colour.Blue,
             CardName = 7,
             PlayCost = 1,
             Dp = 2000,
@@ -433,7 +433,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "BT1-008",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 8,
             PlayCost = 2,
             Dp = 1000,
@@ -446,7 +446,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "BT1-009",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 9,
             PlayCost = 1,
             Dp = 1000,
@@ -505,7 +505,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "BT1-010",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 10,
             PlayCost = 2,
             Dp = 1000,
@@ -518,7 +518,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "BT1-011",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 11,
             PlayCost = 1,
             Dp = 1000,
@@ -622,7 +622,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "DIAG-BASE",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 98,
             PlayCost = 2,
             Dp = 1000,
@@ -634,7 +634,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "DIAG1",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 99,
             PlayCost = 1,
             Dp = 1000,
@@ -670,7 +670,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "DIAG-BASE",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 97,
             PlayCost = 2,
             Dp = 1000,
@@ -683,7 +683,7 @@ public class DigivolutionPlayerActionShould
         {
             SetId = "DIAG-DIGI",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 98,
             PlayCost = 1,
             Dp = 1000,

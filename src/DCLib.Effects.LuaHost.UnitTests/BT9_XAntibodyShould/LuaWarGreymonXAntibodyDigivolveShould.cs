@@ -46,7 +46,7 @@ public class LuaWarGreymonXAntibodyDigivolveShould
             {
                 SetId = WarGreymonNumber,
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Yellow,
+                CharacterColour = Colour.Yellow,
                 Level = 6,
                 CardName = WarGreymonName,
                 PlayCost = 12,
@@ -101,7 +101,7 @@ public class LuaWarGreymonXAntibodyDigivolveShould
         {
             SetId = setId,
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Blue,
+            CharacterColour = Colour.Blue,
             Level = 3,
             CardName = cardName,
             PlayCost = 3,

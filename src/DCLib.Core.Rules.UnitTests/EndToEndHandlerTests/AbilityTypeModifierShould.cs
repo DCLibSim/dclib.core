@@ -34,7 +34,7 @@ public class AbilityTypeModifierShould
         {
             SetId = "BT1-200",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Yellow,
+            CharacterColour = Colour.Yellow,
             CardName = 200,
             PlayCost = 2,
             Dp = 1000,
@@ -47,7 +47,7 @@ public class AbilityTypeModifierShould
         {
             SetId = "BT1-201",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Yellow,
+            CharacterColour = Colour.Yellow,
             CardName = 201,
             PlayCost = 1,
             Dp = 1000,
@@ -100,7 +100,7 @@ public class AbilityTypeModifierShould
         {
             SetId = "BT1-300",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Blue,
+            CharacterColour = Colour.Blue,
             CardName = 300,
             PlayCost = 2,
             Dp = 1000,
@@ -113,7 +113,7 @@ public class AbilityTypeModifierShould
         {
             SetId = "BT1-301",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Blue,
+            CharacterColour = Colour.Blue,
             CardName = 301,
             PlayCost = 1,
             Dp = 1000,

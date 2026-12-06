@@ -239,7 +239,7 @@ public class AppliedEffectImmunityShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,

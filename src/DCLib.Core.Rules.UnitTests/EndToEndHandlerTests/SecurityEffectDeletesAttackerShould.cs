@@ -39,14 +39,14 @@ public sealed class SecurityEffectDeletesAttackerShould
 
         var attackerCardId = setup.PuzzleHandler.AddCardToLocation(
             new Player(0),
-            new Card { SetId = "SE-ATTACKER", CardType = CardTypes.Digimon, DigimonColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 2000 },
+            new Card { SetId = "SE-ATTACKER", CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 2000 },
             Location.BattleArea | Location.TopCard);
         var attackerId = setup.PuzzleHandler.CreateCharacterOnField(new Player(0), attackerCardId, Location.BattleArea);
         var attacker = setup.GetRequiredService<IQueryCharacterService>().GetCharacter(attackerId);
 
         var securityCardId = setup.PuzzleHandler.AddCardToLocation(
             new Player(1),
-            new Card { SetId = "SE-SECURITY", CardType = CardTypes.Option, DigimonColour = Colour.Red, CardName = 2, UseCost = 1 },
+            new Card { SetId = "SE-SECURITY", CardType = CardTypes.Option, CharacterColour = Colour.Red, CardName = 2, UseCost = 1 },
             Location.Security);
 
         var gameStateService = setup.GetRequiredService<IGameStateService>();

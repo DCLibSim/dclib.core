@@ -135,7 +135,7 @@ public class LuaDigivolveShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = baseColour,
+            CharacterColour = baseColour,
             Level = 2,
             CardName = 1,
             PlayCost = 2,
@@ -148,7 +148,7 @@ public class LuaDigivolveShould
         {
             SetId = AgumonNumber,
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             Level = 3,
             CardName = 2,
             PlayCost = 1,

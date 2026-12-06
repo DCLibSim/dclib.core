@@ -249,7 +249,7 @@ public class PreCheckCostReductionShould
     {
         SetId = "TEST-001",
         CardType = CardTypes.Digimon,
-        DigimonColour = Colour.Red,
+        CharacterColour = Colour.Red,
         CardName = 1,
         PlayCost = playCost,
         Dp = 1000,

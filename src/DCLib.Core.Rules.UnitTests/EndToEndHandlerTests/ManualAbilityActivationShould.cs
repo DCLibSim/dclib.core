@@ -29,7 +29,7 @@ public class ManualAbilityActivationShould
         {
             SetId = "X",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 0,
             Dp = 1000,
@@ -87,7 +87,7 @@ public class ManualAbilityActivationShould
         {
             SetId = "T",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 0,
             Dp = 1000,
@@ -96,7 +96,7 @@ public class ManualAbilityActivationShould
         {
             SetId = "T-UNDER",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 2,
             PlayCost = 0,
             Dp = 1000,
@@ -156,7 +156,7 @@ public class ManualAbilityActivationShould
         {
             SetId = "L1",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 0,
             Dp = 1000,
@@ -165,7 +165,7 @@ public class ManualAbilityActivationShould
         {
             SetId = "L2",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 0,
             Dp = 1000,
@@ -223,7 +223,7 @@ public class ManualAbilityActivationShould
         {
             SetId = "C1",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 0,
             Dp = 1000,
@@ -279,7 +279,7 @@ public class ManualAbilityActivationShould
         {
             SetId = "NA",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 0,
             Dp = 1000,
@@ -319,7 +319,7 @@ public class ManualAbilityActivationShould
         {
             SetId = "AF",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 0,
             Dp = 1000,

@@ -15,7 +15,7 @@ internal sealed class CardService : ICardService
         this.queryCardService = queryCardService;
     }
 
-    public Colour GetColour(GameCardId gameCardId) => queryCardService.GetCardById(gameCardId).CardData.DigimonColour;
+    public Colour GetColour(GameCardId gameCardId) => queryCardService.GetCardById(gameCardId).CardData.CharacterColour;
 
     public Player GetController(GameCardId gameCardId) => queryCardService.GetController(queryCardService.GetCardById(gameCardId));
 

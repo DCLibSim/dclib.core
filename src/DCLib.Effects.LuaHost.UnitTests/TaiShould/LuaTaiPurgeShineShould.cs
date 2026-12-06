@@ -43,12 +43,12 @@ public class LuaTaiPurgeShineShould
 
         var taiCardId = puzzleHandler.AddCardToLocation(
             turnPlayer,
-            new Card { SetId = TaiNumber, CardType = CardTypes.Tamer, DigimonColour = Colour.Red, CardName = TaiName, PlayCost = 3 },
+            new Card { SetId = TaiNumber, CardType = CardTypes.Tamer, CharacterColour = Colour.Red, CardName = TaiName, PlayCost = 3 },
             Location.BattleArea | Location.TopCard);
         var taiCharacterId = puzzleHandler.CreateCharacterOnField(turnPlayer, taiCardId, Location.BattleArea);
         var purgeShineCardId = puzzleHandler.AddCardToLocation(
             turnPlayer,
-            new Card { SetId = PurgeShineNumber, CardType = CardTypes.Option, DigimonColour = Colour.Red, CardName = PurgeShineName, UseCost = 4 },
+            new Card { SetId = PurgeShineNumber, CardType = CardTypes.Option, CharacterColour = Colour.Red, CardName = PurgeShineName, UseCost = 4 },
             Location.Hand);
         var ownDigimonId = AddDigimon(puzzleHandler, turnPlayer, "OWN-DIGIMON", 3000);
         var weakOpponentDigimonId = AddDigimon(puzzleHandler, opponent, "OPPONENT-WEAK", 3000);
@@ -128,7 +128,7 @@ public class LuaTaiPurgeShineShould
             {
                 SetId = setId,
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Blue,
+                CharacterColour = Colour.Blue,
                 Level = 4,
                 CardName = DigimonName,
                 PlayCost = 5,

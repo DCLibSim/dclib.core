@@ -65,7 +65,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
     public Colour GetColour(GameCharacter character)
     {
         // TODO: Check for applied effects that modify the colour of a character.
-        var baseColour = cardRepository.Get(character.TopCard)?.CardData.DigimonColour
+        var baseColour = cardRepository.Get(character.TopCard)?.CardData.CharacterColour
             ?? throw new InvalidGameStateException($"Top card of character {character.CharacterIdentifier} not found");
         return baseColour;
     }

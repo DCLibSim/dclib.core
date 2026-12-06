@@ -329,7 +329,7 @@ public sealed class PerformProcedureShould
     {
         SetId = setId,
         CardType = CardTypes.Digimon,
-        DigimonColour = Colour.Red,
+        CharacterColour = Colour.Red,
         CardName = 1,
         PlayCost = 0,
         Dp = 3000,

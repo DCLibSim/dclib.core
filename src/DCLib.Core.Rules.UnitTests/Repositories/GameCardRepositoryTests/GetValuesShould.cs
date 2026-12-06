@@ -15,7 +15,7 @@ public sealed class GetValuesShould
         var card1 = new Card
         {
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Black,
+            CharacterColour = Colour.Black,
             CardName = 1,
             PlayCost = 10,
             Dp = 1000,
@@ -24,7 +24,7 @@ public sealed class GetValuesShould
         var card2 = new Card
         {
             CardType = CardTypes.Option,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 5,
             SetId = "T-002",
@@ -59,7 +59,7 @@ public sealed class GetValuesShould
         var added1 = repo.Add(new Card
         {
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Black,
+            CharacterColour = Colour.Black,
             CardName = 1,
             PlayCost = 10,
             Dp = 1000,
@@ -68,7 +68,7 @@ public sealed class GetValuesShould
         var added2 = repo.Add(new Card
         {
             CardType = CardTypes.Option,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 5,
             SetId = "T-001",
@@ -89,7 +89,7 @@ public sealed class GetValuesShould
         var added = repo.Add(new Card
         {
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Black,
+            CharacterColour = Colour.Black,
             CardName = 1,
             PlayCost = 10,
             Dp = 1000,

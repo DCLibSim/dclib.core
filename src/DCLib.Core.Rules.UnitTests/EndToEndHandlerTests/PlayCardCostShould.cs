@@ -37,7 +37,7 @@ public class PlayCardCostShould
             {
                 SetId = "TEST-001",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 1,
                 PlayCost = (short) playCost,
                 Dp = 1000,

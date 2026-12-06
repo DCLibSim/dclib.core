@@ -53,7 +53,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-OPT-SOURCE",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 10,
                 PlayCost = 2,
                 Dp = 1000,
@@ -67,7 +67,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-OPT",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Blue,
+                CharacterColour = Colour.Blue,
                 CardName = 11,
                 PlayCost = 2,
                 Dp = 1000,
@@ -175,7 +175,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-TOP-SOURCE",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 21,
                 PlayCost = 2,
                 Dp = 2000,
@@ -188,7 +188,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-TOP-COPIER",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Blue,
+                CharacterColour = Colour.Blue,
                 CardName = 20,
                 PlayCost = 2,
                 Dp = 2000,
@@ -248,7 +248,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-TOP-REPLACEMENT",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Green,
+                CharacterColour = Colour.Green,
                 CardName = 22,
                 PlayCost = 2,
                 Dp = 2000,
@@ -314,7 +314,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-NTH-TOP",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Blue,
+                CharacterColour = Colour.Blue,
                 CardName = 30,
                 PlayCost = 2,
                 Dp = 1000,
@@ -325,7 +325,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-NTH-FIRST",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 31,
                 PlayCost = 2,
                 Dp = 1000,
@@ -336,7 +336,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-NTH-SECOND",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 32,
                 PlayCost = 2,
                 Dp = 1000,
@@ -360,7 +360,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-NTH-REPLACEMENT",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Green,
+                CharacterColour = Colour.Green,
                 CardName = 33,
                 PlayCost = 2,
                 Dp = 1000,
@@ -474,7 +474,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-TRASHED-DIGIVOLUTION",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 34,
                 PlayCost = 2,
                 Dp = 2000,
@@ -486,7 +486,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-TRASHED-DIGIVOLUTION-TOP",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Blue,
+                CharacterColour = Colour.Blue,
                 CardName = 35,
                 PlayCost = 2,
                 Dp = 2000,
@@ -599,7 +599,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-REMOVED-TOP-SOURCE",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 38,
                 PlayCost = 2,
                 Dp = 2000,
@@ -612,7 +612,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-REMOVED-TOP-COPIER",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Blue,
+                CharacterColour = Colour.Blue,
                 CardName = 37,
                 PlayCost = 2,
                 Dp = 2000,
@@ -849,7 +849,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-TOP-BASE",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 1,
                 PlayCost = 2,
                 Dp = 1000,
@@ -865,7 +865,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-TOP-SOURCE",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 2,
                 PlayCost = 3,
                 Dp = 2000,
@@ -984,7 +984,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "BT1-COPY-SOURCE",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 1,
                 PlayCost = 2,
                 Dp = 1000,
@@ -1001,7 +1001,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "BT1-COPY-EFFECT",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Blue,
+                CharacterColour = Colour.Blue,
                 CardName = 2,
                 PlayCost = 2,
                 Dp = 1000,
@@ -1093,7 +1093,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-SOURCE",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 1,
                 PlayCost = 2,
                 Dp = 2000,
@@ -1107,7 +1107,7 @@ public class CopiedAbilitiesShould
             {
                 SetId = "COPY-EFFECT",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Blue,
+                CharacterColour = Colour.Blue,
                 CardName = 2,
                 PlayCost = 2,
                 Dp = 2000,

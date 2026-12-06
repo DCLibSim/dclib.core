@@ -126,7 +126,7 @@ public sealed class MandatoryAbilitiesShould
             .SetSuspended(gameCharacterId, Position.Suspended);
         var counterCardId = setup.PuzzleHandler.AddCardToLocation(new Player(1), new Card
         {
-            SetId = "MW-COUNTER", CardType = CardTypes.Tamer, DigimonColour = Colour.Red, CardName = 5, PlayCost = 5,
+            SetId = "MW-COUNTER", CardType = CardTypes.Tamer, CharacterColour = Colour.Red, CardName = 5, PlayCost = 5,
         }, Location.Hand);
 
         var operationRuns = 0;
@@ -160,7 +160,7 @@ public sealed class MandatoryAbilitiesShould
         var (_, characterId) = AddDigimon(setup, new Player(0), "MW-SECURITY-ATK", 2000);
         var securityCardId = setup.PuzzleHandler.AddCardToLocation(new Player(1), new Card
         {
-            SetId = "MW-SECURITY", CardType = CardTypes.Tamer, DigimonColour = Colour.Red, CardName = 6, PlayCost = 6,
+            SetId = "MW-SECURITY", CardType = CardTypes.Tamer, CharacterColour = Colour.Red, CardName = 6, PlayCost = 6,
         }, Location.Security);
 
         var operationRuns = 0;
@@ -309,7 +309,7 @@ public sealed class MandatoryAbilitiesShould
     {
         var cardId = setup.PuzzleHandler.AddCardToLocation(player, new Card
         {
-            SetId = setId, CardType = CardTypes.Digimon, DigimonColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = dp,
+            SetId = setId, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = dp,
         }, Location.BattleArea | Location.TopCard);
         return (cardId, setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea));
     }

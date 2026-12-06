@@ -41,7 +41,7 @@ internal sealed class QueryCardService : IQueryCardService
 
     public Colour GetColour(GameCard gameCard)
     {
-        var originalColour = gameCard.CardData.DigimonColour | gameCard.CardData.OptionColour;
+        var originalColour = gameCard.CardData.CharacterColour | gameCard.CardData.OptionColour;
         return originalColour;
     }
 

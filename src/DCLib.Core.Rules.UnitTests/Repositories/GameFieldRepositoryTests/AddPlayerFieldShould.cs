@@ -20,7 +20,7 @@ public sealed class AddPlayerFieldShould
                 CardType = CardTypes.Digimon,
                 CardName = 1,
                 SetId = "T-001",
-                DigimonColour = Colour.Purple,
+                CharacterColour = Colour.Purple,
                 PlayCost = 3,
                 Dp = 1000,
             }, player),
@@ -29,7 +29,7 @@ public sealed class AddPlayerFieldShould
                 CardType = CardTypes.DigiEgg,
                 CardName = 1,
                 SetId = "T-001",
-                DigimonColour = Colour.Purple,
+                CharacterColour = Colour.Purple,
                 PlayCost = -1,
             }, player),
         };

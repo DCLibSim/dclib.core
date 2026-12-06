@@ -123,7 +123,7 @@ public sealed class LuaBlastDnaDigivolveShould
         {
             var cardId = puzzleHandler.AddCardToLocation(
                 Attacking,
-                new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, DigimonColour = colour, Level = 3, CardName = name, PlayCost = 3, Dp = 3000 },
+                new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, CharacterColour = colour, Level = 3, CardName = name, PlayCost = 3, Dp = 3000 },
                 Location.BattleArea | Location.TopCard);
             return puzzleHandler.CreateCharacterOnField(Attacking, cardId, Location.BattleArea);
         }
@@ -132,7 +132,7 @@ public sealed class LuaBlastDnaDigivolveShould
         var second = OnField(Colour.Blue, HandMaterialName);
         var blastCardId = puzzleHandler.AddCardToLocation(
             Attacking,
-            new Card { SetId = BlastNumber, CardType = CardTypes.Digimon, DigimonColour = Colour.Red, Level = 4, CardName = BlastCardName, PlayCost = 6, Dp = 6000 },
+            new Card { SetId = BlastNumber, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, Level = 4, CardName = BlastCardName, PlayCost = 6, Dp = 6000 },
             Location.Hand);
         await setup.LuaScriptRuntime.InitialiseAsync(
             await EmbeddedScripts.ReadAsync("Initialise.lua"),
@@ -182,7 +182,7 @@ public sealed class LuaBlastDnaDigivolveShould
         setup.PuzzleHandler.InitializeDuelPuzzle();
         var cardId = setup.PuzzleHandler.AddCardToLocation(
             Defending,
-            new Card { SetId = "BDNA-BAD", CardType = CardTypes.Digimon, DigimonColour = Colour.Red, Level = 4, CardName = 9, PlayCost = 6, Dp = 6000 },
+            new Card { SetId = "BDNA-BAD", CardType = CardTypes.Digimon, CharacterColour = Colour.Red, Level = 4, CardName = 9, PlayCost = 6, Dp = 6000 },
             Location.Hand);
         const string script = """
             if not BlastDnaDigivolve then Game.LoadScript("BlastDnaDigivolve.lua") end
@@ -278,7 +278,7 @@ public sealed class LuaBlastDnaDigivolveShould
 
         static Card Digimon(Colour colour, int level, int name, string setId = "BT1-001") => new()
         {
-            SetId = setId, CardType = CardTypes.Digimon, DigimonColour = colour, Level = level, CardName = name, PlayCost = (short) level, Dp = level * 1000,
+            SetId = setId, CardType = CardTypes.Digimon, CharacterColour = colour, Level = level, CardName = name, PlayCost = (short) level, Dp = level * 1000,
         };
     }
 

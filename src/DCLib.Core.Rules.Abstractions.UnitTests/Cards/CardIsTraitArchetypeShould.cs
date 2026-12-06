@@ -15,7 +15,7 @@ public sealed class CardIsTraitArchetypeShould
             SetId = string.Empty,
             CardType = CardTypes.Digimon,
             CardName = 0,
-            DigimonColour = Colour.White,
+            CharacterColour = Colour.White,
             PlayCost = 5,
             Dp = 1000,
             Traits = [0x501, 0x514]

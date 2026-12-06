@@ -20,7 +20,7 @@ public sealed class CardIsColourShould
             SetId = string.Empty,
             CardName = 0,
             CardType = CardTypes.Digimon,
-            DigimonColour = cardColours,
+            CharacterColour = cardColours,
             PlayCost = 5,
             Dp = 1000,
         };
@@ -41,7 +41,7 @@ public sealed class CardIsColourShould
             SetId = string.Empty,
             CardType = CardTypes.Digimon,
             CardName = 0,
-            DigimonColour = cardColours,
+            CharacterColour = cardColours,
             PlayCost = 5,
             Dp = 1000,
         };

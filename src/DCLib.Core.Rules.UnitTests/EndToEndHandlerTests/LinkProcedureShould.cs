@@ -464,7 +464,7 @@ public sealed class LinkProcedureShould
             {
                 SetId = setId,
                 CardType = CardTypes.Tamer,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 1,
                 PlayCost = 0,
                 Dp = -1,
@@ -567,7 +567,7 @@ public sealed class LinkProcedureShould
         {
             SetId = setId,
             CardType = CardTypes.Digimon,
-            DigimonColour = colour,
+            CharacterColour = colour,
             CardName = 1,
             PlayCost = 0,
             Dp = dp,

@@ -15,7 +15,7 @@ public sealed class GetShould
         var card = new Card
         {
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Black,
+            CharacterColour = Colour.Black,
             CardName = 1,
             PlayCost = 10,
             Dp = 1000,
@@ -48,7 +48,7 @@ public sealed class GetShould
         var card = new Card
         {
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Black,
+            CharacterColour = Colour.Black,
             CardName = 1,
             PlayCost = 10,
             Dp = 1000,

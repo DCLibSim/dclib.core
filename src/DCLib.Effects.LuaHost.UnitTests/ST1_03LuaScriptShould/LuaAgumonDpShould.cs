@@ -39,7 +39,7 @@ public class LuaAgumonDpShould
         {
             SetId = AgumonNumber,
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 3,
             PlayCost = 3,
             Dp = BaseDp,

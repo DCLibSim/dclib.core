@@ -305,7 +305,7 @@ public class TurnAndPhaseTransitionShould
         {
             SetId = "BT1-029",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 3,
             Dp = 1000,

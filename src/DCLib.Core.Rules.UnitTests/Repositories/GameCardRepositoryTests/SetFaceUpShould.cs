@@ -45,7 +45,7 @@ public sealed class SetFaceUpShould
     private static Card NewCard() => new()
     {
         CardType = CardTypes.Digimon,
-        DigimonColour = Colour.Black,
+        CharacterColour = Colour.Black,
         CardName = 1,
         PlayCost = 10,
         Dp = 1000,

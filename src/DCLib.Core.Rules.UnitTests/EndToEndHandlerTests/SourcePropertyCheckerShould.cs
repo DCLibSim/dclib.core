@@ -579,7 +579,7 @@ public sealed class SourcePropertyCheckerShould
         {
             SetId = $"SOURCE-{cardType}",
             CardType = cardType,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 0,
             Dp = cardType == CardTypes.Digimon ? 1000 : -1,

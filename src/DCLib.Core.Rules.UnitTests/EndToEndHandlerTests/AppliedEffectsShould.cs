@@ -39,7 +39,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
@@ -52,7 +52,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
             Dp = 1000,
@@ -124,7 +124,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
@@ -137,7 +137,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-004",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Blue,
+            CharacterColour = Colour.Blue,
             CardName = 4,
             PlayCost = 2,
             Dp = 1000,
@@ -149,7 +149,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
             Dp = 1000,
@@ -163,7 +163,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-005",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Blue,
+            CharacterColour = Colour.Blue,
             CardName = 5,
             PlayCost = 1,
             Dp = 1000,
@@ -218,7 +218,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
@@ -230,7 +230,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
             Dp = 1000,
@@ -327,7 +327,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
@@ -339,7 +339,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
             Dp = 1000,
@@ -414,7 +414,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-100",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 100,
             PlayCost = 2,
             Dp = 1000,
@@ -426,7 +426,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-150",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Blue,
+            CharacterColour = Colour.Blue,
             CardName = 150,
             PlayCost = 1,
             Dp = 1000,
@@ -500,7 +500,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-200",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 200,
             PlayCost = 2,
             Dp = 1000,
@@ -518,7 +518,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-201",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Blue,
+            CharacterColour = Colour.Blue,
             CardName = 201,
             PlayCost = 2,
             Dp = 1000,
@@ -548,7 +548,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-202",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Green,
+            CharacterColour = Colour.Green,
             CardName = 202,
             PlayCost = 1,
             Dp = 1000,
@@ -631,7 +631,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-300",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 300,
             PlayCost = 2,
             Dp = 1000,
@@ -652,7 +652,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-301",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Blue,
+            CharacterColour = Colour.Blue,
             CardName = 301,
             PlayCost = 2,
             Dp = 1000,
@@ -664,7 +664,7 @@ public class AppliedEffectsShould
         {
             SetId = "BT1-302",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Green,
+            CharacterColour = Colour.Green,
             CardName = 302,
             PlayCost = 1,
             Dp = 1000,

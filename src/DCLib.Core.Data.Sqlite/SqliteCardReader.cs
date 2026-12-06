@@ -247,7 +247,7 @@ public sealed class SqliteCardReader
             {
                 SetId = row.SetId,
                 CardType = row.CardType,
-                DigimonColour = row.DigimonColour,
+                CharacterColour = row.DigimonColour,
                 OptionColour = row.OptionColour,
                 CardName = row.CardName,
                 CardAliases = aliases.TryGetValue(row.SetId, out var cardAliases)
@@ -336,7 +336,7 @@ public sealed class SqliteCardReader
             {
                 SetId = row.SetId,
                 CardType = row.CardType,
-                DigimonColour = row.DigimonColour,
+                CharacterColour = row.DigimonColour,
                 OptionColour = row.OptionColour,
                 CardName = row.CardName,
                 CardAliases = aliases.TryGetValue(row.SetId, out var cardAliases)

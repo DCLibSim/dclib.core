@@ -222,7 +222,7 @@ public class PlacingCharactersUnderCharactersShould
     {
         SetId = "TEST-001",
         CardType = cardType,
-        DigimonColour = Colour.Red,
+        CharacterColour = Colour.Red,
         CardName = 1,
         PlayCost = 3,
         Dp = 1000,

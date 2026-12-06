@@ -198,7 +198,7 @@ public class DeleteCharactersInterruptionScenarios
             {
                 SetId = $"DELETE-{i}",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 1,
                 PlayCost = 2,
                 Dp = dpValues[i],

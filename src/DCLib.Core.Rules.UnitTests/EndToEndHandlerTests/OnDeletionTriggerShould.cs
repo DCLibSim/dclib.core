@@ -75,7 +75,7 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
@@ -161,7 +161,7 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
@@ -210,7 +210,7 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
@@ -224,7 +224,7 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
             Dp = 1000,
@@ -276,7 +276,7 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
@@ -288,7 +288,7 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
             Dp = 1000,
@@ -349,7 +349,7 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
@@ -361,7 +361,7 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
             Dp = 1000,
@@ -419,7 +419,7 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
@@ -431,7 +431,7 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
             Dp = 1000,
@@ -492,7 +492,7 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
@@ -504,7 +504,7 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-002",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 2,
             PlayCost = 1,
             Dp = 1000,
@@ -561,7 +561,7 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
@@ -627,7 +627,7 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
@@ -698,7 +698,7 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-999",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 99,
             PlayCost = 1,
             Dp = 1000,
@@ -709,7 +709,7 @@ public class OnDeletionTriggerShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,

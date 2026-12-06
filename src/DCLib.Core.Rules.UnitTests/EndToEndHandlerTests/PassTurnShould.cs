@@ -34,7 +34,7 @@ public class PassTurnShould
         {
             SetId = "BT1-029",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 3,
             Dp = 2000,
@@ -104,7 +104,7 @@ public class PassTurnShould
         {
             SetId = "BT1-029",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 3,
             Dp = 2000,
@@ -154,7 +154,7 @@ public class PassTurnShould
         {
             SetId = "BT1-100",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Green,
+            CharacterColour = Colour.Green,
             CardName = 100,
             PlayCost = 3,
             Dp = 2000,

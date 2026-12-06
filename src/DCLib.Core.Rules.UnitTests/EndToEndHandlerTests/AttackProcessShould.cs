@@ -45,7 +45,7 @@ public sealed class AttackProcessShould
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
@@ -190,7 +190,7 @@ public sealed class AttackProcessShould
         {
             SetId = "SECURITY",
             CardType = CardTypes.Tamer,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 3,
             PlayCost = 3
         }, Location.Security);
@@ -270,7 +270,7 @@ public sealed class AttackProcessShould
             {
                 SetId = "COUNTER",
                 CardType = CardTypes.Tamer,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 5,
                 PlayCost = 5
             }, Location.Hand);
@@ -312,7 +312,7 @@ public sealed class AttackProcessShould
             {
                 SetId = "SECURITY-EFFECT",
                 CardType = CardTypes.Tamer,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 6,
                 PlayCost = 6
             }, Location.Security);
@@ -386,7 +386,7 @@ public sealed class AttackProcessShould
         {
             SetId = "SECURITY",
             CardType = CardTypes.Tamer,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 3,
             PlayCost = 3
         }, Location.Security);
@@ -421,7 +421,7 @@ public sealed class AttackProcessShould
             {
                 SetId = "SECURITY-DIGIMON",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = 3,
                 PlayCost = 3,
                 Dp = 1000
@@ -462,7 +462,7 @@ public sealed class AttackProcessShould
         {
             SetId = "SECURITY-DIGIMON",
             CardType = CardTypes.Digimon,
-            DigimonColour = Colour.Red,
+            CharacterColour = Colour.Red,
             CardName = 4,
             PlayCost = 4,
             Dp = 3000
@@ -578,7 +578,7 @@ public sealed class AttackProcessShould
             {
                 SetId = $"TEST-{power}",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 CardName = power,
                 PlayCost = 0,
                 Dp = power

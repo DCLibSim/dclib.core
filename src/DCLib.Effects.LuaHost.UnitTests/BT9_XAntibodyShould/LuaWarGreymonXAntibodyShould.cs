@@ -46,7 +46,7 @@ public class LuaWarGreymonXAntibodyShould
             {
                 SetId = WarGreymonNumber,
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 Level = 6,
                 CardName = WarGreymonName,
                 PlayCost = 12,
@@ -62,7 +62,7 @@ public class LuaWarGreymonXAntibodyShould
             {
                 SetId = "X-ANTIBODY",
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Red,
+                CharacterColour = Colour.Red,
                 Level = 5,
                 CardName = XAntibodyName,
                 PlayCost = 0,
@@ -77,7 +77,7 @@ public class LuaWarGreymonXAntibodyShould
             {
                 SetId = MagnamonNumber,
                 CardType = CardTypes.Digimon,
-                DigimonColour = Colour.Blue | Colour.Yellow,
+                CharacterColour = Colour.Blue | Colour.Yellow,
                 Level = 6,
                 CardName = MagnamonName,
                 PlayCost = 12,

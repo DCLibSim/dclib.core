@@ -112,7 +112,7 @@ public sealed class LuaTimingsShould
 
         var cardId = puzzleHandler.AddCardToLocation(
             turnPlayer,
-            new Card { SetId = CardNumber, CardType = CardTypes.Digimon, DigimonColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000 },
+            new Card { SetId = CardNumber, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000 },
             Location.BattleArea | Location.TopCard);
         puzzleHandler.CreateCharacterOnField(turnPlayer, cardId, Location.BattleArea);
 

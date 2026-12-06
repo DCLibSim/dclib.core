@@ -176,7 +176,7 @@ public sealed class TimingQueriesShould
         var player = new Player(0);
         var cardId = setup.PuzzleHandler.AddCardToLocation(player, new Card
         {
-            SetId = setId, CardType = CardTypes.Digimon, DigimonColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000,
+            SetId = setId, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000,
         }, Location.BattleArea | Location.TopCard);
         return (cardId, setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea));
     }
