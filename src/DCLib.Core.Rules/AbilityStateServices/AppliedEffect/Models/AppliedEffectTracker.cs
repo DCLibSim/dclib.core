@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.AbilityStateServices.AppliedEffect.Models;
 
-using System.Collections;
 using System.Collections.Generic;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Types;

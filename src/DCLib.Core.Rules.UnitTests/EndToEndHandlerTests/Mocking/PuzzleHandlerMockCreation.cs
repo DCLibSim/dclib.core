@@ -14,6 +14,7 @@ using DCLib.Core.Rules.PublicServices;
 using DCLib.Core.Rules.Repositories.GameCardRepository;
 using DCLib.Core.Rules.Repositories.GameCharacterRepository;
 using DCLib.Core.Rules.ServiceCollectionExtensions;
+using DCLib.Core.Rules.GameHandlers;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 
@@ -25,7 +26,7 @@ internal sealed class PuzzleHandlerMockCreation
     private PuzzleHandlerMockCreation(
         IServiceProvider serviceProvider,
         IGameMessageService mockGameMessageService,
-        PuzzleHandler puzzleHandler)
+        IPuzzleHandler puzzleHandler)
     {
         ServiceProvider = serviceProvider;
         MockGameMessageService = mockGameMessageService;
@@ -36,7 +37,7 @@ internal sealed class PuzzleHandlerMockCreation
 
     public IGameMessageService MockGameMessageService { get; }
 
-    public PuzzleHandler PuzzleHandler { get; }
+    public IPuzzleHandler PuzzleHandler { get; }
 
     public T GetRequiredService<T>() where T : notnull
     {
@@ -213,9 +214,7 @@ internal sealed class PuzzleHandlerMockCreation
     {
         var mockGameMessageService = Substitute.For<IGameMessageService>();
         var serviceProvider = RegisterServices(mockGameMessageService, null);
-        var puzzleHandler = new PuzzleHandler(
-            serviceProvider,
-            mockGameMessageService);
+        var puzzleHandler = serviceProvider.GetRequiredService<IPuzzleHandler>();
 
         return new PuzzleHandlerMockCreation(serviceProvider, mockGameMessageService, puzzleHandler);
     }
@@ -226,9 +225,7 @@ internal sealed class PuzzleHandlerMockCreation
     public static PuzzleHandlerMockCreation Create(IGameMessageService customMockGameMessageService)
     {
         var serviceProvider = RegisterServices(customMockGameMessageService, null);
-        var puzzleHandler = new PuzzleHandler(
-            serviceProvider,
-            customMockGameMessageService);
+        var puzzleHandler = serviceProvider.GetRequiredService<IPuzzleHandler>();
 
         return new PuzzleHandlerMockCreation(serviceProvider, customMockGameMessageService, puzzleHandler);
     }
@@ -240,9 +237,7 @@ internal sealed class PuzzleHandlerMockCreation
     {
         var mockGameMessageService = Substitute.For<IGameMessageService>();
         var serviceProvider = RegisterServices(mockGameMessageService, configureServices);
-        var puzzleHandler = new PuzzleHandler(
-            serviceProvider,
-            mockGameMessageService);
+        var puzzleHandler = serviceProvider.GetRequiredService<IPuzzleHandler>();
 
         return new PuzzleHandlerMockCreation(serviceProvider, mockGameMessageService, puzzleHandler);
     }

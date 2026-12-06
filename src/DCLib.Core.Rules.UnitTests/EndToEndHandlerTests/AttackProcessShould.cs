@@ -14,6 +14,7 @@ using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DerivedAbilityServices.Activate;
 using DerivedQueryServices.Characters;
+using DCLib.Core.Rules.GameHandlers;
 using GameplayServices.Attack;
 using Mocking;
 using NSubstitute;
@@ -617,7 +618,7 @@ public sealed class AttackProcessShould
     }
 
     private static async Task AssertAttackSteps(
-        PuzzleHandler puzzleHandler,
+        IPuzzleHandler puzzleHandler,
         AttackService attackService,
         IEnumerable<AttackStep> expectedSteps)
     {

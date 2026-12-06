@@ -1,8 +1,8 @@
 namespace DCLib.Effects.LuaHost.UnitTests.BT9_XAntibodyShould;
 
+using Core.Rules.GameHandlers;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Rules;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -92,7 +92,7 @@ public class LuaWarGreymonXAntibodyDigivolveShould
     }
 
     private static GameCharacterId AddCharacter(
-        PuzzleHandler puzzleHandler,
+        IPuzzleHandler puzzleHandler,
         Player player,
         string setId,
         int cardName)

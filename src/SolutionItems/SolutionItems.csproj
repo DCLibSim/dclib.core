@@ -8,10 +8,14 @@
     <None Include="..\..\.editorconfig" />
     <None Include="..\..\.gitignore" />
     <None Include="..\..\LICENSE" />
-    <None Include="..\..\.github\**\*" Link="\github\%(RecursiveDir)/%(Filename)%(Extension)" />
     <None Include="..\..\*.md" />
     <None Include="..\Directory.Build.props" />
     <None Include="..\Directory.Packages.props" />
+    <None Include="..\..\.github\workflows\**\*" Link="github/workflows/%(RecursiveDir)/%(Filename)%(Extension)" />
+    <None Include="..\..\.github\*" Exclude="..\..\.github\copilot-instructions.md" Link="github/%(Filename)%(Extension)" />
+    <None Include="..\..\.github\agents\**\*" Link="copilot/agents/%(RecursiveDir)/%(Filename)%(Extension)" />
+    <None Include="..\..\.github\skills\**\*" Link="copilot/skills/%(RecursiveDir)/%(Filename)%(Extension)" />
+    <None Include="..\..\.github\copilot-instructions.md" Link="copilot/copilot-instructions.md" />
   </ItemGroup>
 
 </Project>

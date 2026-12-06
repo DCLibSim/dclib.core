@@ -1,8 +1,8 @@
 namespace DCLib.Effects.LuaHost.UnitTests.TaiShould;
 
+using Core.Rules.GameHandlers;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
-using DCLib.Core.Rules;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.CharacterService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
@@ -120,7 +120,7 @@ public class LuaTaiPurgeShineShould
         Assert.Equal(3000, characterService.GetDp(ownDigimonId));
     }
 
-    private static GameCharacterId AddDigimon(PuzzleHandler puzzleHandler, Player player, string setId, int dp)
+    private static GameCharacterId AddDigimon(IPuzzleHandler puzzleHandler, Player player, string setId, int dp)
     {
         var cardId = puzzleHandler.AddCardToLocation(
             player,

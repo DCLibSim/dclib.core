@@ -1,31 +1,31 @@
-﻿namespace DCLib.Core.Rules;
+﻿namespace DCLib.Core.Rules.GameHandlers;
 
-using AbilityStateServices.Procedures;
-using AbilityStateServices.Reset;
-using AbilityStateServices.TriggeredAbilityStack;
-using Abstractions.Exceptions;
-using Abstractions.Services.AbilityService.Models;
-using Abstractions.Services.GameStateService.Types;
-using AtomicActions.Move;
-using BaseQueryServices.Field;
-using Data.Types;
-using DCLib.Core.Data;
+using DCLib.Core.Data.Types;
+using DCLib.Core.Rules.AbilityStateServices.Procedures;
+using DCLib.Core.Rules.AbilityStateServices.Reset;
+using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
+using DCLib.Core.Rules.Abstractions.Exceptions;
 using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService.Types;
+using DCLib.Core.Rules.Abstractions.Services.GameStateService.Types;
 using DCLib.Core.Rules.Abstractions.Types;
-using DerivedQueryServices.Cards;
-using DerivedQueryServices.Characters;
-using GameplayServices.Attack;
-using GameplayServices.PlayerAction;
-using GameplayServices.SetUp;
-using GameplayServices.Turn;
-using Microsoft.Extensions.DependencyInjection;
+using DCLib.Core.Rules.AtomicActions.Move;
+using DCLib.Core.Rules.BaseQueryServices.Field;
+using DCLib.Core.Rules.DerivedQueryServices.Cards;
+using DCLib.Core.Rules.DerivedQueryServices.Characters;
+using DCLib.Core.Rules.GameplayServices.Attack;
+using DCLib.Core.Rules.GameplayServices.PlayerAction;
+using DCLib.Core.Rules.GameplayServices.Turn;
 
 /// <summary>
-/// A game service handler for puzzles specifically.
+/// The shared game loop used by every game handler, consumed by them through <see cref="IBaseGameHandler"/>.
+/// Owns <see cref="HandleAsync"/> (triggered abilities, attacks, turn/phase transitions and player action choices)
+/// and the rules check, but deliberately offers nothing that creates cards or characters out of thin air.
+/// Setup concerns belong to the handlers that consume it (<see cref="PuzzleHandler"/> for puzzles and tests).
 /// </summary>
-public sealed class PuzzleHandler
+internal sealed class GameLoopHandler : IBaseGameHandler
 {
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly PlayerActionService playerActionService;
@@ -38,36 +38,33 @@ public sealed class PuzzleHandler
     private readonly IQueryFieldService queryFieldService;
     private readonly IResetService resetService;
     private readonly IProcedureService procedureService;
-    private readonly SetUpService setUpService;
 
-    /// <summary>
-    /// Default constructor for creating a puzzle handler.
-    /// </summary>
-    /// <param name="serviceProvider"></param>
-    /// <param name="gameMessageService"></param>
-    public PuzzleHandler(
-        IServiceProvider serviceProvider,
-        IGameMessageService gameMessageService)
+    public GameLoopHandler(
+        IGameMessageService gameMessageService,
+        ITriggeredAbilityStackService triggeredAbilityStackService,
+        PlayerActionService playerActionService,
+        ITurnService turnService,
+        IQueryCharacterService queryCharacterService,
+        IQueryCardService queryCardService,
+        AttackService attackService,
+        MoveZoneService moveZoneService,
+        IQueryFieldService queryFieldService,
+        IResetService resetService,
+        IProcedureService procedureService)
     {
         this.gameMessageService = gameMessageService;
-        this.setUpService = serviceProvider.GetRequiredService<SetUpService>();
-        this.queryCardService = serviceProvider.GetRequiredService<IQueryCardService>();
-        this.attackService = serviceProvider.GetRequiredService<AttackService>();
-        this.moveZoneService = serviceProvider.GetRequiredService<MoveZoneService>();
-        this.triggeredAbilityStackService = serviceProvider.GetRequiredService<ITriggeredAbilityStackService>();
-        this.playerActionService = serviceProvider.GetRequiredService<PlayerActionService>();
-        this.procedureService = serviceProvider.GetRequiredService<IProcedureService>();
-        this.queryCharacterService = serviceProvider.GetRequiredService<IQueryCharacterService>();
-        this.queryFieldService = serviceProvider.GetRequiredService<IQueryFieldService>();
-        this.resetService = serviceProvider.GetRequiredService<IResetService>();
-        this.turnService = serviceProvider.GetRequiredService<ITurnService>();
+        this.triggeredAbilityStackService = triggeredAbilityStackService;
+        this.playerActionService = playerActionService;
+        this.turnService = turnService;
+        this.queryCharacterService = queryCharacterService;
+        this.queryCardService = queryCardService;
+        this.attackService = attackService;
+        this.moveZoneService = moveZoneService;
+        this.queryFieldService = queryFieldService;
+        this.resetService = resetService;
+        this.procedureService = procedureService;
     }
 
-    /// <summary>
-    /// Handles the main game loop, processing triggered abilities and player actions asynchronously.
-    /// </summary>
-    /// <param name="cancellationToken">Token to cancel the operation.</param>
-    /// <returns>A task representing the asynchronous operation.</returns>
     public async Task HandleAsync(CancellationToken cancellationToken = default)
     {
         // If there are triggered abilities resolve those first.
@@ -105,85 +102,6 @@ public sealed class PuzzleHandler
 
         // As we are in an open Game State (Turn Player Main Phase with no effects triggered), the turn player must make a choice to progress the game.
         await HandlePlayerActionChoice(cancellationToken);
-    }
-
-    /// <summary>
-    /// Initializes the duel puzzle by setting up player fields and executing pending actions.
-    /// </summary>
-    public void InitializeDuelPuzzle()
-    {
-        setUpService.InitializeFields([], []);
-    }
-
-    /// <summary>
-    /// Adds a card to a specific location on the field as a pending action.
-    /// </summary>
-    /// <param name="player">The player adding the card.</param>
-    /// <param name="card">The card to add.</param>
-    /// <param name="location">The location to add the card to.</param>
-    /// <returns>An action that returns the GameCardId when executed during InitializeDuelPuzzle.</returns>
-    public GameCardId AddCardToLocation(Player player, Card card, Location location)
-    {
-        return moveZoneService.CreateCard(player, card, location);
-    }
-
-    /// <summary>
-    /// Creates a card underneath the character as a digivolution card.
-    /// </summary>
-    /// <param name="card">The card to create.</param>
-    /// <param name="characterId">The character to add it to.</param>
-    /// <param name="location">The location the card should be in.</param>
-    /// <returns>The card that was created.</returns>
-    public GameCardId AddCardToCharacter(Card card, GameCharacterId characterId, Location location)
-    {
-        var character = queryCharacterService.GetCharacter(characterId);
-        var player = queryCharacterService.GetController(character.CharacterIdentifier);
-        switch (location & Location.Character)
-        {
-            case Location.TopCard:
-                var cardId = moveZoneService.CreateCard(player, card, Location.Deck);
-                var gameCard = queryCardService.GetCardById(cardId);
-                moveZoneService.AddCardToCharacterTopCard(gameCard, character);
-                return cardId;
-            case Location.DigivolutionCard:
-                var digivolutionCardId = moveZoneService.CreateCard(player, card, Location.Deck);
-                var digivolutionGameCard = queryCardService.GetCardById(digivolutionCardId);
-                moveZoneService.AddCardToCharacterBottomDigivolutionCard(digivolutionGameCard, character);
-                return digivolutionCardId;
-            case Location.LinkedCard:
-                var linkedCardId = moveZoneService.CreateCard(player, card, Location.Deck);
-                var linkedGameCard = queryCardService.GetCardById(linkedCardId);
-                moveZoneService.LinkCardsToCharacter([linkedGameCard], character);
-                return linkedCardId;
-            case Location.Unknown:
-            case Location.Deck:
-            case Location.DigiEggDeck:
-            case Location.Hand:
-            case Location.BreedingArea:
-            case Location.BattleArea:
-            case Location.Field:
-            case Location.Character:
-            case Location.Security:
-            case Location.Trash:
-            case Location.AllZones:
-            case Location.Removed:
-            default:
-                throw new InvalidOperationException("Only TopCard, DigivolutionCard, and LinkedCard are valid locations for adding cards to a character.");
-        }
-    }
-
-    /// <summary>
-    /// A method for use in puzzle creation and testing.
-    /// Should not exist in the base GameHandler Service.
-    /// </summary>
-    /// <param name="player">The player creating the character.</param>
-    /// <param name="topCard">The top card of the character.</param>
-    /// <param name="location">The location to create the character at.</param>
-    public GameCharacterId CreateCharacterOnField(Player player, GameCardId topCard, Location location)
-    {
-        var gameCard = queryCardService.GetCardById(topCard);
-        return moveZoneService.CreateCharacter(gameCard, player, location)?.CharacterIdentifier
-            ?? throw new InvalidGameOperationException($"Failed to create character from card {topCard}.");
     }
 
     private async Task<bool> HandleAttackTransition(CancellationToken cancellationToken)
