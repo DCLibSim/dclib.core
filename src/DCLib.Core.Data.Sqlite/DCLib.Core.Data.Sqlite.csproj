@@ -1,5 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
     <ProjectReference Include="..\DCLib.Core.Data\DCLib.Core.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Schema.sql" Pack="true" PackagePath="contentFiles/any/any/" />
   </ItemGroup>
 </Project>
