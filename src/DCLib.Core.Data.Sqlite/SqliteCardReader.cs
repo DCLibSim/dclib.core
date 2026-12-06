@@ -1,6 +1,7 @@
 namespace DCLib.Core.Data.Sqlite;
 
 using System.Collections.Immutable;
+using System.Numerics;
 using DCLib.Core.Data.Types;
 using Microsoft.Data.Sqlite;
 
@@ -24,7 +25,9 @@ public static class SqliteCardReader
         var connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = databasePath,
-            Mode = SqliteOpenMode.ReadOnly
+            Mode = SqliteOpenMode.ReadOnly,
+            // One-shot read: pooling would keep the file handle open after disposal, which blocks replacing or deleting the database.
+            Pooling = false
         }.ToString();
 
         using var connection = new SqliteConnection(connectionString);
@@ -47,33 +50,33 @@ public static class SqliteCardReader
             {
                 rows.Add(new CardRow(
                     reader.GetString(0),
-                    (CardTypes)ReadInt32(reader, 1),
-                    (Colour)ReadInt32(reader, 2),
-                    (Colour)ReadInt32(reader, 3),
-                    ReadInt32(reader, 4),
-                    ReadInt16(reader, 5),
-                    ReadInt16(reader, 6),
-                    ReadInt32(reader, 7),
-                    ReadInt32(reader, 8)));
+                    (CardTypes)ReadInteger<int>(reader, 1),
+                    (Colour)ReadInteger<int>(reader, 2),
+                    (Colour)ReadInteger<int>(reader, 3),
+                    ReadInteger<int>(reader, 4),
+                    ReadInteger<short>(reader, 5),
+                    ReadInteger<short>(reader, 6),
+                    ReadInteger<int>(reader, 7),
+                    ReadInteger<int>(reader, 8)));
             }
         }
 
         var cardSetIds = rows.Select(static row => row.SetId).ToHashSet(StringComparer.Ordinal);
-        var aliases = ReadCollection(connection, transaction, cardSetIds, "CardAliases", "AliasId", ReadInt32);
+        var aliases = ReadCollection(connection, transaction, cardSetIds, "CardAliases", "AliasId", ReadInteger<int>);
         var traits = ReadCollection(
             connection,
             transaction,
             cardSetIds,
             "CardTraits",
             "Trait",
-            static (reader, ordinal) => new Trait(ReadUInt16(reader, ordinal)));
+            static (reader, ordinal) => new Trait(ReadInteger<ushort>(reader, ordinal)));
         var archetypes = ReadCollection(
             connection,
             transaction,
             cardSetIds,
             "CardArchetypes",
             "Archetype",
-            static (reader, ordinal) => new Archetype(ReadUInt16(reader, ordinal)));
+            static (reader, ordinal) => new Archetype(ReadInteger<ushort>(reader, ordinal)));
 
         var cards = new Card[rows.Count];
         for (var index = 0; index < rows.Count; index++)
@@ -141,40 +144,20 @@ public static class SqliteCardReader
         return valuesByCard;
     }
 
-    private static int ReadInt32(SqliteDataReader reader, int ordinal)
+    /// <summary>
+    /// Reads an integer column, rejecting values that do not fit in <typeparamref name="T"/> instead of silently truncating them.
+    /// </summary>
+    private static T ReadInteger<T>(SqliteDataReader reader, int ordinal)
+        where T : IBinaryInteger<T>, IMinMaxValue<T>
     {
         var value = reader.GetInt64(ordinal);
-        if (value is < int.MinValue or > int.MaxValue)
+        if (value < long.CreateChecked(T.MinValue) || value > long.CreateChecked(T.MaxValue))
         {
             throw new InvalidDataException(
-                $"SQLite value '{value}' in column '{reader.GetName(ordinal)}' is outside the Int32 range.");
+                $"SQLite value '{value}' in column '{reader.GetName(ordinal)}' is outside the {typeof(T).Name} range.");
         }
 
-        return (int)value;
-    }
-
-    private static short ReadInt16(SqliteDataReader reader, int ordinal)
-    {
-        var value = reader.GetInt64(ordinal);
-        if (value is < short.MinValue or > short.MaxValue)
-        {
-            throw new InvalidDataException(
-                $"SQLite value '{value}' in column '{reader.GetName(ordinal)}' is outside the Int16 range.");
-        }
-
-        return (short)value;
-    }
-
-    private static ushort ReadUInt16(SqliteDataReader reader, int ordinal)
-    {
-        var value = reader.GetInt64(ordinal);
-        if (value is < ushort.MinValue or > ushort.MaxValue)
-        {
-            throw new InvalidDataException(
-                $"SQLite value '{value}' in column '{reader.GetName(ordinal)}' is outside the UInt16 range.");
-        }
-
-        return (ushort)value;
+        return T.CreateChecked(value);
     }
 
     private sealed record CardRow(
