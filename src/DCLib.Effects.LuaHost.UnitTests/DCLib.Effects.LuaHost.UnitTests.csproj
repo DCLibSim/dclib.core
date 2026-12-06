@@ -4,6 +4,7 @@
         <IsPackable>false</IsPackable>
         <RootNamespace>DCLib.Effects.LuaHost.UnitTests</RootNamespace>
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);1591;EnableGenerateDocumentationFile</NoWarn>
     </PropertyGroup>
 
     <ItemGroup>

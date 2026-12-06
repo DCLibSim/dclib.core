@@ -163,7 +163,7 @@ internal sealed class LuaFuncArgumentsReader(IServiceProvider serviceProvider) :
             return typeof(ILuaConverter<>).MakeGenericType(defaultEngineType);
         }
 
-        var isConverterType = hint.IsGenericType && hint.GetGenericTypeDefinition() == typeof(ILuaConverter<>)
+        var isConverterType = (hint.IsGenericType && hint.GetGenericTypeDefinition() == typeof(ILuaConverter<>))
             || hint.GetInterfaces().Any(type => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ILuaConverter<>));
         return isConverterType ? hint : typeof(ILuaConverter<>).MakeGenericType(hint);
     }
