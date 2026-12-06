@@ -3,7 +3,7 @@ namespace DCLib.Core.Data.Sqlite.Reading;
 using System.Numerics;
 using Microsoft.Data.Sqlite;
 
-internal static class SqliteDataReaderExtensions
+internal static class DCLibSqliteDataReaderExtensions
 {
     /// <summary>
     /// Reads an integer column, rejecting values that do not fit in <typeparamref name="T"/> instead of silently truncating them.

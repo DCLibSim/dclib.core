@@ -8,7 +8,7 @@ using Schema;
 /// Limits a read to a set of card set ids. The ids travel as one JSON array parameter and are matched with SQLite's
 /// <c>json_each</c>, so the number of ids is not limited by SQLite's cap on query parameters.
 /// </summary>
-internal sealed class SetIdFilter
+internal sealed class DCLibSqliteSetIdFilter
 {
     private const string ParameterName = "$setIds";
 
@@ -18,7 +18,7 @@ internal sealed class SetIdFilter
     /// Creates a filter for the given set ids.
     /// </summary>
     /// <param name="setIds">The set ids to read. Matching is exact (case-sensitive).</param>
-    public SetIdFilter(IReadOnlyCollection<string> setIds)
+    public DCLibSqliteSetIdFilter(IReadOnlyCollection<string> setIds)
     {
         json = JsonSerializer.Serialize(setIds);
     }
@@ -28,10 +28,10 @@ internal sealed class SetIdFilter
     /// </summary>
     /// <param name="filter">The filter, or null to read every row.</param>
     /// <returns>The clause, or an empty string when there is no filter.</returns>
-    public static string WhereClause(SetIdFilter? filter) =>
+    public static string WhereClause(DCLibSqliteSetIdFilter? filter) =>
         filter is null
             ? string.Empty
-            : $"WHERE {SqliteSchema.SetId} IN (SELECT value FROM json_each({ParameterName}))";
+            : $"WHERE {DCLibSqliteSchema.SetId} IN (SELECT value FROM json_each({ParameterName}))";
 
     /// <summary>
     /// Supplies the filter's parameter to a command whose text uses <see cref="WhereClause"/>.

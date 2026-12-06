@@ -3,7 +3,7 @@ namespace DCLib.Core.Data.Sqlite;
 /// <summary>
 /// The access level requested when opening a SQLite database session.
 /// </summary>
-public enum SqliteDatabaseAccessMode
+public enum DCLibSqliteDatabaseAccessMode
 {
     /// <summary>
     /// Open an existing database without allowing changes.

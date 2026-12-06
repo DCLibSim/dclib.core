@@ -5,7 +5,7 @@ using Types;
 /// <summary>
 /// One row of the <c>Cards</c> table, before the card's aliases, traits and archetypes from the other tables are added.
 /// </summary>
-internal sealed record CardRow(
+internal sealed record DCLibSqliteCardRow(
     string SetId,
     CardTypes CardType,
     Colour CharacterColour,

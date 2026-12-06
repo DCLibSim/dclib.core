@@ -2,13 +2,13 @@ namespace DCLib.Core.Data.Sqlite.Connections;
 
 using Microsoft.Data.Sqlite;
 
-internal sealed class SqliteConnectionSession : IAsyncDisposable
+internal sealed class DCLibSqliteConnectionSession : IAsyncDisposable
 {
     private readonly SqliteConnection connection;
     private readonly SemaphoreSlim operationGate = new(1, 1);
     private bool isDisposed;
 
-    public SqliteConnectionSession(SqliteConnection connection)
+    public DCLibSqliteConnectionSession(SqliteConnection connection)
     {
         this.connection = connection;
     }
