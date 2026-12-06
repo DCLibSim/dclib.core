@@ -11,7 +11,7 @@ internal sealed record DCLibSqliteCardRow(
     Colour CharacterColour,
     Colour OptionColour,
     int CardName,
-    short PlayCost,
-    short UseCost,
-    int Dp,
-    int Level);
+    short? PlayCost,
+    short? UseCost,
+    int? Dp,
+    int? Level);

@@ -45,6 +45,30 @@ s.bonus = 1000
 
 Cards, characters and abilities appear in Lua as ID objects. Methods are called on them with `:` (for example `target:IsColour(COLOUR_RED)`).
 
+## Using the host from an app
+
+An app (the server, the client or the Tester Console App) uses `ILuaInterpreter`. Resolve one **per game**, from that game's DI scope; the scope owns the Lua state, so two games never share one.
+
+```csharp
+var services = new ServiceCollection();
+services.RegisterPuzzleHandler();                                      // DCLib.Core.Rules
+services.RegisterPublicApiServices();                                  // DCLib.Core.Rules
+services.AddDcLibLuaHost();
+services.AddSingleton<IGameMessageService, ConsoleGameMessageService>();   // how the game asks players to choose
+services.AddSingleton<ILuaScriptSource, DirectoryScriptSource>();           // where Game.LoadScript reads scripts from
+var provider = services.BuildServiceProvider();
+
+using var game = provider.CreateScope();
+var interpreter = game.ServiceProvider.GetRequiredService<ILuaInterpreter>();
+await interpreter.InitialiseAsync(initialiseLuaSource, cardScriptsByNumber);
+
+var puzzle = game.ServiceProvider.GetRequiredService<IPuzzleHandler>();
+var cardId = puzzle.AddCardToLocation(player, card, Location.Hand);
+await interpreter.RegisterCardAbilitiesAsync(cardId, card.SetId);   // false if the card has no script
+```
+
+`InitialiseAsync` runs once per interpreter and loads every script it is given; `RegisterCardAbilitiesAsync` is called for each card as it enters the game. The host never reads files itself: the app supplies `ILuaScriptSource`, and passes the `Initialise.lua` and card script text in.
+
 ## Loading other scripts
 
 `Initialise.lua` runs first and can call `Game.LoadScript("Utility.lua")` for the scripts it needs, and any loaded script can load more. The host

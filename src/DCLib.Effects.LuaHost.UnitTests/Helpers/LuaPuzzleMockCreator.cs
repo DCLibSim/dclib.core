@@ -20,10 +20,10 @@ internal sealed class LuaPuzzleMockCreator
         ScriptSource = scriptSource;
         MockGameMessageService = mockGameMessageService;
         PuzzleHandler = serviceProvider.GetRequiredService<IPuzzleHandler>();
-        LuaScriptRuntime = new DcLibScriptRuntime(serviceProvider);
+        LuaScriptRuntime = serviceProvider.GetRequiredService<ILuaInterpreter>();
     }
 
-    public DcLibScriptRuntime LuaScriptRuntime { get; set; }
+    public ILuaInterpreter LuaScriptRuntime { get; set; }
 
     public IPuzzleHandler PuzzleHandler { get; set; }
 

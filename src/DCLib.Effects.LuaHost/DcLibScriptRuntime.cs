@@ -14,9 +14,10 @@ using NuLua;
 using NuLua.Lua54;
 
 /// <summary>
-/// The main entry-point for Lua-scripted card abilities.
+/// The implementation of <see cref="ILuaInterpreter"/>. <c>AddDcLibLuaHost</c> registers it as that interface, one per scope; nothing
+/// outside this assembly refers to the class itself.
 /// </summary>
-internal sealed class DcLibScriptRuntime : IDisposable
+internal sealed class DcLibScriptRuntime : ILuaInterpreter
 {
     private readonly IServiceProvider serviceProvider;
     private readonly LuaStateAccessor luaStateAccessor;
@@ -32,15 +33,10 @@ internal sealed class DcLibScriptRuntime : IDisposable
         this.cardScriptRegistry = serviceProvider.GetRequiredService<CardScriptRegistry>();
     }
 
-    /// <summary>
-    /// Loads the initialisation script and card-specific scripts.
-    /// </summary>
-    /// <param name="initialiseScript">The shared initialisation script.</param>
-    /// <param name="individualCardScripts">Scripts keyed by card number.</param>
-    /// <param name="cancellationToken">Cancels script loading.</param>
+    /// <inheritdoc />
     public async Task InitialiseAsync(
         string initialiseScript,
-        Dictionary<string, string> individualCardScripts,
+        IReadOnlyDictionary<string, string> individualCardScripts,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(initialiseScript);
@@ -89,13 +85,7 @@ internal sealed class DcLibScriptRuntime : IDisposable
         luaState = await luaStateBuilder.BuildAsync(cancellationToken);
     }
 
-    /// <summary>
-    /// Registers the abilities defined by a card script onto one card instance.
-    /// </summary>
-    /// <param name="card">The card instance receiving the abilities.</param>
-    /// <param name="cardNumber">The card number whose script defines the abilities.</param>
-    /// <param name="cancellationToken">Cancels ability registration.</param>
-    /// <returns><see langword="true"/> if a script defined the card's abilities.</returns>
+    /// <inheritdoc />
     public Task<bool> RegisterCardAbilitiesAsync(
         GameCardId card,
         string cardNumber,
