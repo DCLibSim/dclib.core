@@ -10,7 +10,7 @@ using Schema;
 /// <summary>
 /// Reads card data from a SQLite database using the schema shipped with this library.
 /// </summary>
-public sealed class DCLibSqliteCardReader
+public sealed class DcLibSqliteCardReader
 {
     /// <summary>
     /// A card with nothing set, used only to read the defaults <see cref="Card"/> declares for "no value". The database stores NULL
@@ -18,13 +18,13 @@ public sealed class DCLibSqliteCardReader
     /// </summary>
     private static readonly Card CardDefaults = new() { SetId = string.Empty, CardType = 0, CardName = 0 };
 
-    private readonly DCLibSqliteConnectionSession connectionSession;
+    private readonly DcLibSqliteConnectionSession connectionSession;
 
     /// <summary>
     /// Creates a reader that uses a connection owned by its database session.
     /// </summary>
     /// <param name="connectionSession">The shared connection session.</param>
-    internal DCLibSqliteCardReader(DCLibSqliteConnectionSession connectionSession)
+    internal DcLibSqliteCardReader(DcLibSqliteConnectionSession connectionSession)
     {
         this.connectionSession = connectionSession;
     }
@@ -44,7 +44,7 @@ public sealed class DCLibSqliteCardReader
         return connectionSession.ExecuteAsync(
             async (connection, token) =>
             {
-                var cards = await ReadCardsAsync(connection, new DCLibSqliteSetIdFilter([setId]), token).ConfigureAwait(false);
+                var cards = await ReadCardsAsync(connection, new DcLibSqliteSetIdFilter([setId]), token).ConfigureAwait(false);
                 if (cards.Count == 0)
                 {
                     throw new KeyNotFoundException($"Card '{setId}' was not found.");
@@ -87,7 +87,7 @@ public sealed class DCLibSqliteCardReader
         return connectionSession.ExecuteAsync<IReadOnlyList<Card>>(
             async (connection, token) =>
             {
-                var cards = await ReadCardsAsync(connection, new DCLibSqliteSetIdFilter(requested), token).ConfigureAwait(false);
+                var cards = await ReadCardsAsync(connection, new DcLibSqliteSetIdFilter(requested), token).ConfigureAwait(false);
                 if (cards.Count < requested.Count)
                 {
                     var found = cards.Select(static card => card.SetId).ToHashSet(StringComparer.Ordinal);
@@ -154,7 +154,7 @@ public sealed class DCLibSqliteCardReader
             return [];
         }
 
-        var cards = ReadCards(databasePath, new DCLibSqliteSetIdFilter(requested));
+        var cards = ReadCards(databasePath, new DcLibSqliteSetIdFilter(requested));
         if (cards.Count < requested.Count)
         {
             var found = cards.Select(static card => card.SetId).ToHashSet(StringComparer.Ordinal);
@@ -181,7 +181,7 @@ public sealed class DCLibSqliteCardReader
         return Read(databasePath, [setId])[0];
     }
 
-    private static List<Card> ReadCards(string databasePath, DCLibSqliteSetIdFilter? filter)
+    private static List<Card> ReadCards(string databasePath, DcLibSqliteSetIdFilter? filter)
     {
 
         var connectionString = new SqliteConnectionStringBuilder
@@ -196,17 +196,17 @@ public sealed class DCLibSqliteCardReader
         connection.Open();
         using var transaction = connection.BeginTransaction(deferred: true);
 
-        var rows = new List<DCLibSqliteCardRow>();
+        var rows = new List<DcLibSqliteCardRow>();
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = DCLibSqliteCardQueries.ReadCards(filter);
+            command.CommandText = DcLibSqliteCardQueries.ReadCards(filter);
             filter?.AddTo(command);
 
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
-                rows.Add(new DCLibSqliteCardRow(
+                rows.Add(new DcLibSqliteCardRow(
                     reader.GetString(0),
                     (CardTypes)reader.ReadInteger<int>(1),
                     (Colour)reader.ReadInteger<int>(2),
@@ -220,28 +220,28 @@ public sealed class DCLibSqliteCardReader
         }
 
         var cardSetIds = rows.Select(static row => row.SetId).ToHashSet(StringComparer.Ordinal);
-        var aliases = DCLibSqliteCardCollectionReader.Read(
+        var aliases = DcLibSqliteCardCollectionReader.Read(
             connection,
             transaction,
             cardSetIds,
-            DCLibSqliteSchema.DCLibSqliteCardAliases.Table,
-            DCLibSqliteSchema.DCLibSqliteCardAliases.AliasId,
+            DcLibSqliteSchema.DcLibSqliteCardAliases.Table,
+            DcLibSqliteSchema.DcLibSqliteCardAliases.AliasId,
             static (reader, ordinal) => reader.ReadInteger<int>(ordinal),
             filter);
-        var traits = DCLibSqliteCardCollectionReader.Read(
+        var traits = DcLibSqliteCardCollectionReader.Read(
             connection,
             transaction,
             cardSetIds,
-            DCLibSqliteSchema.DCLibSqliteCardTraits.Table,
-            DCLibSqliteSchema.DCLibSqliteCardTraits.Trait,
+            DcLibSqliteSchema.DcLibSqliteCardTraits.Table,
+            DcLibSqliteSchema.DcLibSqliteCardTraits.Trait,
             static (reader, ordinal) => new Trait(reader.ReadInteger<ushort>(ordinal)),
             filter);
-        var archetypes = DCLibSqliteCardCollectionReader.Read(
+        var archetypes = DcLibSqliteCardCollectionReader.Read(
             connection,
             transaction,
             cardSetIds,
-            DCLibSqliteSchema.DCLibSqliteCardArchetypes.Table,
-            DCLibSqliteSchema.DCLibSqliteCardArchetypes.Archetype,
+            DcLibSqliteSchema.DcLibSqliteCardArchetypes.Table,
+            DcLibSqliteSchema.DcLibSqliteCardArchetypes.Archetype,
             static (reader, ordinal) => new Archetype(reader.ReadInteger<ushort>(ordinal)),
             filter);
 
@@ -279,22 +279,22 @@ public sealed class DCLibSqliteCardReader
 
     private static async Task<List<Card>> ReadCardsAsync(
         SqliteConnection connection,
-        DCLibSqliteSetIdFilter? filter,
+        DcLibSqliteSetIdFilter? filter,
         CancellationToken cancellationToken)
     {
         await using var transaction = connection.BeginTransaction(deferred: true);
 
-        var rows = new List<DCLibSqliteCardRow>();
+        var rows = new List<DcLibSqliteCardRow>();
         await using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = DCLibSqliteCardQueries.ReadCards(filter);
+            command.CommandText = DcLibSqliteCardQueries.ReadCards(filter);
             filter?.AddTo(command);
 
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                rows.Add(new DCLibSqliteCardRow(
+                rows.Add(new DcLibSqliteCardRow(
                     reader.GetString(0),
                     (CardTypes)reader.ReadInteger<int>(1),
                     (Colour)reader.ReadInteger<int>(2),
@@ -308,30 +308,30 @@ public sealed class DCLibSqliteCardReader
         }
 
         var cardSetIds = rows.Select(static row => row.SetId).ToHashSet(StringComparer.Ordinal);
-        var aliases = await DCLibSqliteCardCollectionReader.ReadAsync(
+        var aliases = await DcLibSqliteCardCollectionReader.ReadAsync(
             connection,
             transaction,
             cardSetIds,
-            DCLibSqliteSchema.DCLibSqliteCardAliases.Table,
-            DCLibSqliteSchema.DCLibSqliteCardAliases.AliasId,
+            DcLibSqliteSchema.DcLibSqliteCardAliases.Table,
+            DcLibSqliteSchema.DcLibSqliteCardAliases.AliasId,
             static (reader, ordinal) => reader.ReadInteger<int>(ordinal),
             filter,
             cancellationToken).ConfigureAwait(false);
-        var traits = await DCLibSqliteCardCollectionReader.ReadAsync(
+        var traits = await DcLibSqliteCardCollectionReader.ReadAsync(
             connection,
             transaction,
             cardSetIds,
-            DCLibSqliteSchema.DCLibSqliteCardTraits.Table,
-            DCLibSqliteSchema.DCLibSqliteCardTraits.Trait,
+            DcLibSqliteSchema.DcLibSqliteCardTraits.Table,
+            DcLibSqliteSchema.DcLibSqliteCardTraits.Trait,
             static (reader, ordinal) => new Trait(reader.ReadInteger<ushort>(ordinal)),
             filter,
             cancellationToken).ConfigureAwait(false);
-        var archetypes = await DCLibSqliteCardCollectionReader.ReadAsync(
+        var archetypes = await DcLibSqliteCardCollectionReader.ReadAsync(
             connection,
             transaction,
             cardSetIds,
-            DCLibSqliteSchema.DCLibSqliteCardArchetypes.Table,
-            DCLibSqliteSchema.DCLibSqliteCardArchetypes.Archetype,
+            DcLibSqliteSchema.DcLibSqliteCardArchetypes.Table,
+            DcLibSqliteSchema.DcLibSqliteCardArchetypes.Archetype,
             static (reader, ordinal) => new Archetype(reader.ReadInteger<ushort>(ordinal)),
             filter,
             cancellationToken).ConfigureAwait(false);
