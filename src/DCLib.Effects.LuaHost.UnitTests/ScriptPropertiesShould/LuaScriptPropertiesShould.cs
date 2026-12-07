@@ -112,11 +112,7 @@ public sealed class LuaScriptPropertiesShould
         var turnPlayer = new Player(0);
         puzzleHandler.InitializeDuelPuzzle();
 
-        var checkerCard = puzzleHandler.AddCardToLocation(
-            turnPlayer,
-            new Card { SetId = Checker, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000 },
-            Location.BattleArea | Location.TopCard);
-        puzzleHandler.CreateCharacterOnField(turnPlayer, checkerCard, Location.BattleArea);
+        var (_, checkerCard) = puzzleHandler.AddCharacterOnField(turnPlayer, new Card { SetId = Checker, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000 }, Location.BattleArea);
 
         var scripts = new Dictionary<string, string>();
         foreach (var number in loaded.Append(Checker))

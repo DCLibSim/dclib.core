@@ -110,11 +110,7 @@ public sealed class LuaTimingsShould
         var turnPlayer = new Player(0);
         puzzleHandler.InitializeDuelPuzzle();
 
-        var cardId = puzzleHandler.AddCardToLocation(
-            turnPlayer,
-            new Card { SetId = CardNumber, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000 },
-            Location.BattleArea | Location.TopCard);
-        puzzleHandler.CreateCharacterOnField(turnPlayer, cardId, Location.BattleArea);
+        var (_, cardId) = puzzleHandler.AddCharacterOnField(turnPlayer, new Card { SetId = CardNumber, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000 }, Location.BattleArea);
 
         await setup.LuaScriptRuntime.InitialiseAsync(
             await EmbeddedScripts.ReadAsync("Initialise.lua"),

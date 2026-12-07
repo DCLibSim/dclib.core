@@ -26,7 +26,7 @@ using NSubstitute;
 /// </list>
 /// These are written before the engine change and are expected to fail until it is made.
 /// ASSUMED (not verified): that <see cref="IGameStateService"/> is resolvable from the test provider, as the other public services are, and that
-/// a digimon placed with <c>AddCardToLocation</c> and <c>CreateCharacterOnField</c> is found by the engine from its card.
+/// a digimon placed with <c>AddCharacterOnField</c> is found by the engine from its card.
 /// </remarks>
 public sealed class RaiseEventShould
 {
@@ -155,11 +155,11 @@ public sealed class RaiseEventShould
 
     private static (GameCardId CardId, GameCharacterId CharacterId) AddDigimon(PuzzleHandlerMockCreation setup, Player player, string setId)
     {
-        var cardId = setup.PuzzleHandler.AddCardToLocation(player, new Card
+        var (characterId, cardId) = setup.PuzzleHandler.AddCharacterOnField(player, new Card
         {
             SetId = setId, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000,
-        }, Location.BattleArea | Location.TopCard);
-        return (cardId, setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea));
+        }, Location.BattleArea);
+        return (cardId, characterId);
     }
 
     // A triggered ability on the card's character (Character modifier, no Field modifier) that counts how often it runs.

@@ -307,15 +307,13 @@ public class LuaCostReductionApiShould
         var puzzleHandler = setup.PuzzleHandler;
         puzzleHandler.InitializeDuelPuzzle();
 
-        var tamerCardId = puzzleHandler.AddCardToLocation(Player0, NewCard("API-TAMER", TamerName, CardTypes.Tamer), Location.BattleArea | Location.TopCard);
-        var tamer = puzzleHandler.CreateCharacterOnField(Player0, tamerCardId, Location.BattleArea);
+        var (tamer, _) = puzzleHandler.AddCharacterOnField(Player0, NewCard("API-TAMER", TamerName, CardTypes.Tamer), Location.BattleArea);
         for (var i = 0; i < tamerCards; i++)
         {
             puzzleHandler.AddCardToCharacter(NewCard($"API-UNDER-{i}", 20 + i, CardTypes.Digimon), tamer, Location.DigivolutionCard);
         }
 
-        var digimonCardId = puzzleHandler.AddCardToLocation(Player0, NewCard(ReducerNumber, DigimonName, CardTypes.Digimon), Location.BattleArea | Location.TopCard);
-        var digimon = puzzleHandler.CreateCharacterOnField(Player0, digimonCardId, Location.BattleArea);
+        var (digimon, digimonCardId) = puzzleHandler.AddCharacterOnField(Player0, NewCard(ReducerNumber, DigimonName, CardTypes.Digimon), Location.BattleArea);
         puzzleHandler.AddCardToCharacter(NewCard("API-DIGI-UNDER", 30, CardTypes.Digimon), digimon, Location.DigivolutionCard);
 
         puzzleHandler.AddCardToLocation(

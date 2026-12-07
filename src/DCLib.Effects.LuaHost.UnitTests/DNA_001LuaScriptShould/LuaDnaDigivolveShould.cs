@@ -123,8 +123,7 @@ public class LuaDnaDigivolveShould
         // A Level 2 base card with a Level 3 card digivolved onto it, so each character has a top card and a digivolution card.
         GameCharacterId CreateStackedCharacter(Colour colour, int baseName, int topName)
         {
-            var baseCardId = puzzleHandler.AddCardToLocation(player, Digimon(colour, 2, baseName), Location.BattleArea | Location.TopCard);
-            var characterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
+            var (characterId, _) = puzzleHandler.AddCharacterOnField(player, Digimon(colour, 2, baseName), Location.BattleArea);
             var topCardId = puzzleHandler.AddCardToLocation(player, Digimon(colour, 3, topName), Location.Hand);
             Assert.True(characterService.AddAsTopCard(characterId, topCardId));
             return characterId;

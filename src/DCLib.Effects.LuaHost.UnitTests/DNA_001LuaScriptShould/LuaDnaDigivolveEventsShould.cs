@@ -94,13 +94,11 @@ public sealed class LuaDnaDigivolveEventsShould
         };
         GameCharacterId OnField(Card card)
         {
-            var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
-            return puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+            return puzzleHandler.AddCharacterOnField(player, card, Location.BattleArea).characterId;
         }
 
         // A Level 2 watcher that no DNA requirement matches, so it is never one of the merged characters.
-        var watcherCard = puzzleHandler.AddCardToLocation(player, Digimon(WatcherNumber, Colour.Red, 2, 9), Location.BattleArea | Location.TopCard);
-        puzzleHandler.CreateCharacterOnField(player, watcherCard, Location.BattleArea);
+        var (_, watcherCard) = puzzleHandler.AddCharacterOnField(player, Digimon(WatcherNumber, Colour.Red, 2, 9), Location.BattleArea);
 
         var scripts = new Dictionary<string, string>
         {

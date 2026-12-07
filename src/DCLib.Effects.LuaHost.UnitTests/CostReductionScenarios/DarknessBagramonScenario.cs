@@ -211,11 +211,11 @@ public sealed class DarknessBagramonScenario
 
     private void AddTamer(Tamer tamer, string number, int name, short cost)
     {
-        var card = setup.PuzzleHandler.AddCardToLocation(
+        var (characterId, card) = setup.PuzzleHandler.AddCharacterOnField(
             Turn,
             new Card { SetId = number, CardType = CardTypes.Tamer, CharacterColour = Colour.Purple, CardName = name, PlayCost = cost },
-            Location.BattleArea | Location.TopCard);
-        tamers[tamer] = setup.PuzzleHandler.CreateCharacterOnField(Turn, card, Location.BattleArea);
+            Location.BattleArea);
+        tamers[tamer] = characterId;
         scripted.Add((card, number));
     }
 

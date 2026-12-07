@@ -19,7 +19,7 @@ public sealed class AppliedEffectsOnRevealedCardsShould
         setup.PuzzleHandler.InitializeDuelPuzzle();
         var player = new Player(0);
 
-        var sourceCardId = setup.PuzzleHandler.AddCardToLocation(player, new Card
+        var (sourceCharacterId, sourceCardId) = setup.PuzzleHandler.AddCharacterOnField(player, new Card
         {
             SetId = "BT1-001",
             CardType = CardTypes.Digimon,
@@ -27,8 +27,7 @@ public sealed class AppliedEffectsOnRevealedCardsShould
             CardName = 1,
             PlayCost = 2,
             Dp = 1000,
-        }, Location.BattleArea | Location.TopCard);
-        var sourceCharacterId = setup.PuzzleHandler.CreateCharacterOnField(player, sourceCardId, Location.BattleArea);
+        }, Location.BattleArea);
         var targetCardId = setup.PuzzleHandler.AddCardToLocation(player, new Card
         {
             SetId = "BT1-002",

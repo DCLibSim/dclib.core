@@ -118,9 +118,7 @@ public class LuaTaiPurgeShineShould
 
     private static GameCharacterId AddDigimon(IPuzzleHandler puzzleHandler, Player player, string setId, int dp)
     {
-        var cardId = puzzleHandler.AddCardToLocation(
-            player,
-            new Card
+        return puzzleHandler.AddCharacterOnField(player, new Card
             {
                 SetId = setId,
                 CardType = CardTypes.Digimon,
@@ -129,8 +127,6 @@ public class LuaTaiPurgeShineShould
                 CardName = DigimonName,
                 PlayCost = 5,
                 Dp = dp,
-            },
-            Location.BattleArea | Location.TopCard);
-        return puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+            }, Location.BattleArea).characterId;
     }
 }

@@ -228,11 +228,11 @@ public sealed class CustomEventsShould
     private static (GameCardId CardId, GameCharacterId CharacterId) AddDigimon(
         PuzzleHandlerMockCreation setup, Player player, string setId = "CE-DIGIMON")
     {
-        var cardId = setup.PuzzleHandler.AddCardToLocation(player, new Card
+        var (characterId, cardId) = setup.PuzzleHandler.AddCharacterOnField(player, new Card
         {
             SetId = setId, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000,
-        }, Location.BattleArea | Location.TopCard);
-        return (cardId, setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea));
+        }, Location.BattleArea);
+        return (cardId, characterId);
     }
 
     private static AbilityId Register(

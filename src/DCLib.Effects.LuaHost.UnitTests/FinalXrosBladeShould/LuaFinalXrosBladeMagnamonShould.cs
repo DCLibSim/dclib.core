@@ -45,9 +45,7 @@ public class LuaFinalXrosBladeMagnamonShould
             turnPlayer,
             new Card { SetId = FinalXrosBladeNumber, CardType = CardTypes.Option, CharacterColour = Colour.Red, CardName = 130, UseCost = 9 },
             Location.Hand);
-        var shoutmonCardId = puzzleHandler.AddCardToLocation(
-            turnPlayer,
-            new Card
+        var (shoutmonCharacterId, _) = puzzleHandler.AddCharacterOnField(turnPlayer, new Card
             {
                 SetId = "SHOUTMON-X7",
                 CardType = CardTypes.Digimon,
@@ -56,14 +54,10 @@ public class LuaFinalXrosBladeMagnamonShould
                 CardName = ShoutmonName,
                 PlayCost = 12,
                 Dp = 12000,
-            },
-            Location.BattleArea | Location.TopCard);
-        var shoutmonCharacterId = puzzleHandler.CreateCharacterOnField(turnPlayer, shoutmonCardId, Location.BattleArea);
+            }, Location.BattleArea);
 
         // Magnamon X Antibody with a card under it, so placing its top card in security leaves a Digimon on the field.
-        var magnamonCardId = puzzleHandler.AddCardToLocation(
-            opponent,
-            new Card
+        var (magnamonCharacterId, magnamonCardId) = puzzleHandler.AddCharacterOnField(opponent, new Card
             {
                 SetId = MagnamonNumber,
                 CardType = CardTypes.Digimon,
@@ -72,9 +66,7 @@ public class LuaFinalXrosBladeMagnamonShould
                 CardName = MagnamonName,
                 PlayCost = 12,
                 Dp = 8000,
-            },
-            Location.BattleArea | Location.TopCard);
-        var magnamonCharacterId = puzzleHandler.CreateCharacterOnField(opponent, magnamonCardId, Location.BattleArea);
+            }, Location.BattleArea);
         puzzleHandler.AddCardToCharacter(
             new Card
             {

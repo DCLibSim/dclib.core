@@ -121,11 +121,7 @@ public sealed class LuaBlastDnaDigivolveShould
 
         GameCharacterId OnField(Colour colour, int name)
         {
-            var cardId = puzzleHandler.AddCardToLocation(
-                Attacking,
-                new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, CharacterColour = colour, Level = 3, CardName = name, PlayCost = 3, Dp = 3000 },
-                Location.BattleArea | Location.TopCard);
-            return puzzleHandler.CreateCharacterOnField(Attacking, cardId, Location.BattleArea);
+            return puzzleHandler.AddCharacterOnField(Attacking, new Card { SetId = "BT1-001", CardType = CardTypes.Digimon, CharacterColour = colour, Level = 3, CardName = name, PlayCost = 3, Dp = 3000 }, Location.BattleArea).characterId;
         }
 
         var first = OnField(Colour.Red, FieldBaseName);
@@ -244,12 +240,10 @@ public sealed class LuaBlastDnaDigivolveShould
         var characterService = setup.ServiceProvider.GetRequiredService<ICharacterService>();
 
         // Player 0 attacks with a Digimon of their own.
-        var attackerCard = puzzleHandler.AddCardToLocation(Attacking, Digimon(Colour.Yellow, 3, 20), Location.BattleArea | Location.TopCard);
-        var attackerId = puzzleHandler.CreateCharacterOnField(Attacking, attackerCard, Location.BattleArea);
+        var (attackerId, _) = puzzleHandler.AddCharacterOnField(Attacking, Digimon(Colour.Yellow, 3, 20), Location.BattleArea);
 
         // Player 1's field character: a Level 2 base card with a Level 3 card digivolved onto it, so it has a top card and a digivolution card.
-        var baseCardId = puzzleHandler.AddCardToLocation(Defending, Digimon(fieldColour, 2, FieldBaseName), Location.BattleArea | Location.TopCard);
-        var fieldId = puzzleHandler.CreateCharacterOnField(Defending, baseCardId, Location.BattleArea);
+        var (fieldId, _) = puzzleHandler.AddCharacterOnField(Defending, Digimon(fieldColour, 2, FieldBaseName), Location.BattleArea);
         var topCardId = puzzleHandler.AddCardToLocation(Defending, Digimon(fieldColour, 3, FieldTopName), Location.Hand);
         Assert.True(characterService.AddAsTopCard(fieldId, topCardId));
 
@@ -262,8 +256,7 @@ public sealed class LuaBlastDnaDigivolveShould
         if (withWatcher)
         {
             // A Level 2 watcher that no DNA requirement matches, so it is never one of the materials.
-            watcherCard = puzzleHandler.AddCardToLocation(Defending, Digimon(Colour.Green, 2, 30, WatcherNumber), Location.BattleArea | Location.TopCard);
-            puzzleHandler.CreateCharacterOnField(Defending, watcherCard.Value, Location.BattleArea);
+            watcherCard = puzzleHandler.AddCharacterOnField(Defending, Digimon(Colour.Green, 2, 30, WatcherNumber), Location.BattleArea).cardId;
             scripts[WatcherNumber] = WatcherScript;
         }
 

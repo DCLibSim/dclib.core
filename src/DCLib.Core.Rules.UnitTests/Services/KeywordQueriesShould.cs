@@ -194,11 +194,11 @@ public sealed class KeywordQueriesShould
     private static (GameCardId CardId, GameCharacterId CharacterId) AddDigimon(PuzzleHandlerMockCreation setup, string setId = "KW-DIGIMON")
     {
         var player = new Player(0);
-        var cardId = setup.PuzzleHandler.AddCardToLocation(player, new Card
+        var (characterId, cardId) = setup.PuzzleHandler.AddCharacterOnField(player, new Card
         {
             SetId = setId, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000,
-        }, Location.BattleArea | Location.TopCard);
-        return (cardId, setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea));
+        }, Location.BattleArea);
+        return (cardId, characterId);
     }
 
     private static AbilityId RegisterOnCharacter(
