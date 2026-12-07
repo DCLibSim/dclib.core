@@ -245,11 +245,7 @@ public class AppliedEffectImmunityShould
             Dp = 1000,
         };
 
-        var cardId = puzzleHandler.AddCardToLocation(
-            player, card, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(
-            player, cardId, Location.BattleArea);
-
+        var (characterId, cardId) = puzzleHandler.AddCharacterOnField(player, card, Location.BattleArea);
         return (setup, characterId, cardId);
     }
 

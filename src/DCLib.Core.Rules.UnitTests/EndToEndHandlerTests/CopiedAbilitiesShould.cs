@@ -47,7 +47,7 @@ public class CopiedAbilitiesShould
         gameStateRepository.SetMemory(player, 10);
 
         // 1. Set up the source ability and the conditional duplicate ability on the same character stack.
-        var copiedFromCardId = puzzleHandler.AddCardToLocation(
+        var (copySourceCharacterId, copiedFromCardId) = puzzleHandler.AddCharacterOnField(
             player,
             new Card
             {
@@ -58,8 +58,7 @@ public class CopiedAbilitiesShould
                 PlayCost = 2,
                 Dp = 1000,
             },
-            Location.BattleArea | Location.TopCard);
-        var copySourceCharacterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
+            Location.BattleArea);
 
         var copySourceCardId = puzzleHandler.AddCardToLocation(
             player,
@@ -169,19 +168,20 @@ public class CopiedAbilitiesShould
         gameStateRepository.SetMemory(player, 10);
 
         // 1. Set up the copier on the top card and a once-per-turn ability on the last digivolution card.
-        var copiedFromCardId = puzzleHandler.AddCardToLocation(
+        var (characterId, copiedFromCardId) = puzzleHandler.AddCharacterOnField(
             player,
             new Card
             {
+
                 SetId = "COPY-TOP-SOURCE",
                 CardType = CardTypes.Digimon,
                 CharacterColour = Colour.Red,
                 CardName = 21,
                 PlayCost = 2,
                 Dp = 2000,
+            
             },
-            Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
+            Location.BattleArea);
         var copierCardId = puzzleHandler.AddCardToLocation(
             player,
             new Card
@@ -593,19 +593,19 @@ public class CopiedAbilitiesShould
         gameStateRepository.SetMemory(player, 10);
 
         // 1. Set up the copier on top of the character and the source ability on its last digivolution card.
-        var copiedFromCardId = puzzleHandler.AddCardToLocation(
+        var (characterId, copiedFromCardId) = puzzleHandler.AddCharacterOnField(
             player,
             new Card
             {
+
                 SetId = "COPY-REMOVED-TOP-SOURCE",
                 CardType = CardTypes.Digimon,
                 CharacterColour = Colour.Red,
                 CardName = 38,
                 PlayCost = 2,
                 Dp = 2000,
-            },
-            Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
+                        },
+            Location.BattleArea);
         var copierCardId = puzzleHandler.AddCardToLocation(
             player,
             new Card
@@ -843,21 +843,18 @@ public class CopiedAbilitiesShould
 
         // Developer requirement: a copied trigger from a character's top card is queued. A second trigger then
         // de-digivolves that source, leaving the original ability on its card but invalidating the copied ability.
-        var sourceBaseCardId = puzzleHandler.AddCardToLocation(
+        var (sourceCharacterId, sourceBaseCardId) = puzzleHandler.AddCharacterOnField(
             player,
             new Card
             {
+
                 SetId = "COPY-TOP-BASE",
                 CardType = CardTypes.Digimon,
                 CharacterColour = Colour.Red,
                 CardName = 1,
                 PlayCost = 2,
                 Dp = 1000,
-            },
-            Location.BattleArea | Location.TopCard);
-        var sourceCharacterId = puzzleHandler.CreateCharacterOnField(
-            player,
-            sourceBaseCardId,
+                        },
             Location.BattleArea);
         var sourceTopCardId = puzzleHandler.AddCardToLocation(
             player,
@@ -978,21 +975,18 @@ public class CopiedAbilitiesShould
         puzzleHandler.InitializeDuelPuzzle();
 
         // 1. Set up the trigger on a digivolution card and the duplicate effect on the top card.
-        var copiedFromCardId = puzzleHandler.AddCardToLocation(
+        var (copySourceCharacterId, copiedFromCardId) = puzzleHandler.AddCharacterOnField(
             player,
             new Card
             {
+
                 SetId = "BT1-COPY-SOURCE",
                 CardType = CardTypes.Digimon,
                 CharacterColour = Colour.Red,
                 CardName = 1,
                 PlayCost = 2,
                 Dp = 1000,
-            },
-            Location.BattleArea | Location.TopCard);
-        var copySourceCharacterId = puzzleHandler.CreateCharacterOnField(
-            player,
-            copiedFromCardId,
+                        },
             Location.BattleArea);
 
         var copySourceCardId = puzzleHandler.AddCardToLocation(
@@ -1087,19 +1081,19 @@ public class CopiedAbilitiesShould
 
         puzzleHandler.InitializeDuelPuzzle();
 
-        var copiedFromCardId = puzzleHandler.AddCardToLocation(
+        var (copySourceCharacterId, copiedFromCardId) = puzzleHandler.AddCharacterOnField(
             player,
             new Card
             {
+
                 SetId = "COPY-SOURCE",
                 CardType = CardTypes.Digimon,
                 CharacterColour = Colour.Red,
                 CardName = 1,
                 PlayCost = 2,
                 Dp = 2000,
-            },
-            Location.BattleArea | Location.TopCard);
-        var copySourceCharacterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
+                        },
+            Location.BattleArea);
 
         var copySourceCardId = puzzleHandler.AddCardToLocation(
             player,

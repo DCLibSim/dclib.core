@@ -159,11 +159,10 @@ public class ConditionalGrantedOnDeletionShould
         }
 
         // Stack: Xiaomon (base, Egg) -> middle card (directly above Xiaomon) -> top card.
-        var xiaomonCardId = puzzleHandler.AddCardToLocation(
+        var (characterId, xiaomonCardId) = puzzleHandler.AddCharacterOnField(
             player,
             new Card { SetId = "BT4-006", CardType = CardTypes.DigiEgg, CharacterColour = Colour.Purple, CardName = 1, PlayCost = 0 },
-            Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, xiaomonCardId, Location.BattleArea);
+            Location.BattleArea);
 
         var middleCardId = puzzleHandler.AddCardToLocation(
             player,

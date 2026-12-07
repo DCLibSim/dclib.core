@@ -41,11 +41,7 @@ public class LuaTaiPurgeShineShould
         var opponent = new Player(1);
         puzzleHandler.InitializeDuelPuzzle();
 
-        var taiCardId = puzzleHandler.AddCardToLocation(
-            turnPlayer,
-            new Card { SetId = TaiNumber, CardType = CardTypes.Tamer, CharacterColour = Colour.Red, CardName = TaiName, PlayCost = 3 },
-            Location.BattleArea | Location.TopCard);
-        var taiCharacterId = puzzleHandler.CreateCharacterOnField(turnPlayer, taiCardId, Location.BattleArea);
+        var (taiCharacterId, taiCardId) = puzzleHandler.AddCharacterOnField(turnPlayer, new Card { SetId = TaiNumber, CardType = CardTypes.Tamer, CharacterColour = Colour.Red, CardName = TaiName, PlayCost = 3 }, Location.BattleArea);
         var purgeShineCardId = puzzleHandler.AddCardToLocation(
             turnPlayer,
             new Card { SetId = PurgeShineNumber, CardType = CardTypes.Option, CharacterColour = Colour.Red, CardName = PurgeShineName, UseCost = 4 },

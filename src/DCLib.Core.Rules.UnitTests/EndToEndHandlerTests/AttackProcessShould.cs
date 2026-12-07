@@ -51,15 +51,7 @@ public sealed class AttackProcessShould
             Dp = 1000,
         };
 
-        var cardId = puzzleHandler.AddCardToLocation(
-            player,
-            card,
-            Location.BattleArea | Location.TopCard);
-
-        var characterId = puzzleHandler.CreateCharacterOnField(
-            player,
-            cardId,
-            Location.BattleArea);
+        var (characterId, cardId) = puzzleHandler.AddCharacterOnField(player, card, Location.BattleArea);
 
         var securityEffectRuns = new Counter();
         var securityAbilityId = abilityService.CreateAbility(cardId);
@@ -573,7 +565,8 @@ public sealed class AttackProcessShould
 
     private static GameCharacter CreateCharacter(PuzzleHandlerMockCreation setup, Player player, int power)
     {
-        var cardId = setup.PuzzleHandler.AddCardToLocation(player,
+        var (characterId, cardId) = setup.PuzzleHandler.AddCharacterOnField(
+            player,
             new Card
             {
                 SetId = $"TEST-{power}",
@@ -582,8 +575,8 @@ public sealed class AttackProcessShould
                 CardName = power,
                 PlayCost = 0,
                 Dp = power
-            }, Location.BattleArea | Location.TopCard);
-        var characterId = setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+            },
+            Location.BattleArea);
         return setup.GetRequiredService<IQueryCharacterService>().GetCharacter(characterId);
     }
 
