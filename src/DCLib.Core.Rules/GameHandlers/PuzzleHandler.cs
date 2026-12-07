@@ -104,6 +104,18 @@ internal sealed class PuzzleHandler : IPuzzleHandler
         }
     }
 
+    public (GameCharacterId characterId, GameCardId cardId) AddCharacterOnField(Player player, Card topCard, Location location)
+    {
+        if ((location & Location.Field) == 0)
+        {
+            throw new InvalidGameOperationException("Cannot create a character outside of the field.");
+        }
+        
+        var cardId = AddCardToLocation(player, topCard, location | Location.TopCard);
+        var characterId = CreateCharacterOnField(player, cardId, location);
+        return (characterId, cardId);
+    }
+
     /// <inheritdoc />
     public GameCharacterId CreateCharacterOnField(Player player, GameCardId topCard, Location location)
     {
