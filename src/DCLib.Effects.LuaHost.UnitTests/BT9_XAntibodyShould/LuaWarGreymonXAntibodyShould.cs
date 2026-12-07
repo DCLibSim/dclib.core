@@ -40,9 +40,7 @@ public class LuaWarGreymonXAntibodyShould
         var opponent = new Player(1);
         puzzleHandler.InitializeDuelPuzzle();
 
-        var warGreymonCardId = puzzleHandler.AddCardToLocation(
-            turnPlayer,
-            new Card
+        var (warGreymonCharacterId, warGreymonCardId) = puzzleHandler.AddCharacterOnField(turnPlayer, new Card
             {
                 SetId = WarGreymonNumber,
                 CardType = CardTypes.Digimon,
@@ -51,12 +49,7 @@ public class LuaWarGreymonXAntibodyShould
                 CardName = WarGreymonName,
                 PlayCost = 12,
                 Dp = 12000,
-            },
-            Location.BattleArea | Location.TopCard);
-        var warGreymonCharacterId = puzzleHandler.CreateCharacterOnField(
-            turnPlayer,
-            warGreymonCardId,
-            Location.BattleArea);
+            }, Location.BattleArea);
         puzzleHandler.AddCardToCharacter(
             new Card
             {
@@ -71,9 +64,7 @@ public class LuaWarGreymonXAntibodyShould
             warGreymonCharacterId,
             Location.DigivolutionCard);
 
-        var magnamonCardId = puzzleHandler.AddCardToLocation(
-            opponent,
-            new Card
+        var (magnamonCharacterId, magnamonCardId) = puzzleHandler.AddCharacterOnField(opponent, new Card
             {
                 SetId = MagnamonNumber,
                 CardType = CardTypes.Digimon,
@@ -82,12 +73,7 @@ public class LuaWarGreymonXAntibodyShould
                 CardName = MagnamonName,
                 PlayCost = 12,
                 Dp = 1000,
-            },
-            Location.BattleArea | Location.TopCard);
-        var magnamonCharacterId = puzzleHandler.CreateCharacterOnField(
-            opponent,
-            magnamonCardId,
-            Location.BattleArea);
+            }, Location.BattleArea);
 
         await setup.LuaScriptRuntime.InitialiseAsync(
             initialiseScript,

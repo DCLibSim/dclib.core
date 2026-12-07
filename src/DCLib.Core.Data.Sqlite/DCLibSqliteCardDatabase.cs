@@ -6,20 +6,20 @@ using Microsoft.Data.Sqlite;
 /// <summary>
 /// Owns an open SQLite connection and composes database readers and writers over it.
 /// </summary>
-public sealed class DCLibSqliteCardDatabase : IAsyncDisposable
+public sealed class DcLibSqliteCardDatabase : IAsyncDisposable
 {
-    private readonly DCLibSqliteConnectionSession connectionSession;
+    private readonly DcLibSqliteConnectionSession connectionSession;
 
-    private DCLibSqliteCardDatabase(SqliteConnection connection)
+    private DcLibSqliteCardDatabase(SqliteConnection connection)
     {
-        connectionSession = new DCLibSqliteConnectionSession(connection);
-        Cards = new DCLibSqliteCardReader(connectionSession);
+        connectionSession = new DcLibSqliteConnectionSession(connection);
+        Cards = new DcLibSqliteCardReader(connectionSession);
     }
 
     /// <summary>
     /// The reader composed over this database's open connection.
     /// </summary>
-    public DCLibSqliteCardReader Cards { get; }
+    public DcLibSqliteCardReader Cards { get; }
 
     /// <summary>
     /// Opens a database in read-only mode and keeps its connection open until this instance is disposed.
@@ -29,11 +29,11 @@ public sealed class DCLibSqliteCardDatabase : IAsyncDisposable
     /// <returns>A database session that owns the open connection.</returns>
     /// <exception cref="ArgumentException"><paramref name="databasePath"/> is null, empty, or whitespace.</exception>
     /// <exception cref="SqliteException">The database cannot be opened.</exception>
-    public static async Task<DCLibSqliteCardDatabase> OpenReadOnlyAsync(
+    public static async Task<DcLibSqliteCardDatabase> OpenReadOnlyAsync(
         string databasePath,
         CancellationToken cancellationToken = default)
     {
-        return await OpenAsync(databasePath, DCLibSqliteDatabaseAccessMode.ReadOnly, cancellationToken)
+        return await OpenAsync(databasePath, DcLibSqliteDatabaseAccessMode.ReadOnly, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -47,9 +47,9 @@ public sealed class DCLibSqliteCardDatabase : IAsyncDisposable
     /// <exception cref="ArgumentException"><paramref name="databasePath"/> is null, empty, or whitespace.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="accessMode"/> is not supported.</exception>
     /// <exception cref="SqliteException">The database cannot be opened.</exception>
-    public static async Task<DCLibSqliteCardDatabase> OpenAsync(
+    public static async Task<DcLibSqliteCardDatabase> OpenAsync(
         string databasePath,
-        DCLibSqliteDatabaseAccessMode accessMode = DCLibSqliteDatabaseAccessMode.ReadOnly,
+        DcLibSqliteDatabaseAccessMode accessMode = DcLibSqliteDatabaseAccessMode.ReadOnly,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
@@ -59,8 +59,8 @@ public sealed class DCLibSqliteCardDatabase : IAsyncDisposable
             DataSource = databasePath,
             Mode = accessMode switch
             {
-                DCLibSqliteDatabaseAccessMode.ReadOnly => SqliteOpenMode.ReadOnly,
-                DCLibSqliteDatabaseAccessMode.ReadWrite => SqliteOpenMode.ReadWrite,
+                DcLibSqliteDatabaseAccessMode.ReadOnly => SqliteOpenMode.ReadOnly,
+                DcLibSqliteDatabaseAccessMode.ReadWrite => SqliteOpenMode.ReadWrite,
                 _ => throw new ArgumentOutOfRangeException(nameof(accessMode), accessMode, "Unsupported database access mode.")
             },
             Pooling = false
@@ -69,7 +69,7 @@ public sealed class DCLibSqliteCardDatabase : IAsyncDisposable
         try
         {
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-            return new DCLibSqliteCardDatabase(connection);
+            return new DcLibSqliteCardDatabase(connection);
         }
         catch
         {

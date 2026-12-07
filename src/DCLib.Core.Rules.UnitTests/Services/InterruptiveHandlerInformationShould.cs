@@ -317,8 +317,7 @@ public class InterruptiveHandlerInformationShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var cardId = setup.PuzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
-        var characterId = setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+        var (characterId, cardId) = setup.PuzzleHandler.AddCharacterOnField(player, card, Location.BattleArea);
         return (cardId, characterId);
     }
 

@@ -55,8 +55,7 @@ public class ActivationCountResetShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
-        var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
+        var (baseCharacterId, baseCardId) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
 
         // A manual ability capped at 1 activation per turn.
         var abilityId = abilityRepository.CreateAbility(baseCardId);
@@ -132,8 +131,7 @@ public class ActivationCountResetShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+        var (characterId, _) = puzzleHandler.AddCharacterOnField(player, card, Location.BattleArea);
 
         var group = new HandlerEffectGroup(characterId, 1);
         abilityRepository.RegisterHandlerActivationCount(group, new ResetInformation(ResetEvent.LeaveZone));
@@ -159,8 +157,7 @@ public class ActivationCountResetShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var newCardId = puzzleHandler.AddCardToLocation(player, newCard, Location.BattleArea | Location.TopCard);
-        var newCharacterId = puzzleHandler.CreateCharacterOnField(player, newCardId, Location.BattleArea);
+        var (newCharacterId, _) = puzzleHandler.AddCharacterOnField(player, newCard, Location.BattleArea);
         var newGroup = new HandlerEffectGroup(newCharacterId, 1);
 
         // Assert - the new character starts with a clean slate...
@@ -199,8 +196,7 @@ public class ActivationCountResetShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+        var (characterId, cardId) = puzzleHandler.AddCharacterOnField(player, card, Location.BattleArea);
 
         var operationRuns = new Counter();
         var deletedAbilityId = abilityRepository.CreateAbility(cardId);
@@ -290,8 +286,7 @@ public class ActivationCountResetShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+        var (characterId, cardId) = puzzleHandler.AddCharacterOnField(player, card, Location.BattleArea);
 
         // Registered to the card, not the character, with the Character ability type modifier.
         var abilityId = abilityRepository.CreateAbility(cardId);

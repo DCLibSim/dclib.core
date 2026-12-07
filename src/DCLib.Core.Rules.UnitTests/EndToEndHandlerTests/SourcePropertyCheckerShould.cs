@@ -56,8 +56,7 @@ public sealed class SourcePropertyCheckerShould
         var gameStateService = setup.GetRequiredService<IGameStateService>();
         var characterService = setup.GetRequiredService<IQueryCharacterService>();
         var player = new Player(0);
-        var sourceCard = AddCard(setup, player, CardTypes.Digimon, Location.BattleArea | Location.TopCard);
-        var character = setup.PuzzleHandler.CreateCharacterOnField(player, sourceCard, Location.BattleArea);
+        var (character, sourceCard) = AddCharacter(setup, player, CardTypes.Digimon);
         var typeEffectActive = true;
 
         RegisterSelfCardTypeEffect(
@@ -97,9 +96,7 @@ public sealed class SourcePropertyCheckerShould
         var player = new Player(0);
         var opponent = Player.InvertPlayer(player);
 
-        var protectedCard = AddCard(setup, opponent, CardTypes.Digimon, Location.BattleArea | Location.TopCard);
-        var protectedCharacter = setup.PuzzleHandler.CreateCharacterOnField(
-            opponent, protectedCard, Location.BattleArea);
+        var (protectedCharacter, protectedCard) = AddCharacter(setup, opponent, CardTypes.Digimon);
 
         var digimonSource = AddCard(setup, player, CardTypes.Digimon, Location.Hand);
         var immunityActive = true;
@@ -209,9 +206,7 @@ public sealed class SourcePropertyCheckerShould
         var moveZoneService = setup.GetRequiredService<DCLib.Core.Rules.AtomicActions.Move.MoveZoneService>();
         var player = new Player(0);
 
-        var sourceCard = AddCard(setup, player, CardTypes.Digimon, Location.BattleArea | Location.TopCard);
-        var character = setup.PuzzleHandler.CreateCharacterOnField(
-            player, sourceCard, Location.BattleArea);
+        var (character, sourceCard) = AddCharacter(setup, player, CardTypes.Digimon);
         var originalAbility = abilityService.CreateAbility(sourceCard);
         abilityService.SetAbilityType(originalAbility, AbilityType.Manual);
         abilityService.SetAbilityTypeModifier(originalAbility, AbilityTypeModifier.Character);
@@ -280,8 +275,7 @@ public sealed class SourcePropertyCheckerShould
         var queryAbilityService = setup.GetRequiredService<IQueryAbilityService>();
         var activateService = setup.GetRequiredService<DCLib.Core.Rules.DerivedAbilityServices.Activate.IAbilityActivateService>();
         var player = new Player(0);
-        var sourceCard = AddCard(setup, player, CardTypes.Digimon, Location.BattleArea | Location.TopCard);
-        var character = setup.PuzzleHandler.CreateCharacterOnField(player, sourceCard, Location.BattleArea);
+        var (character, sourceCard) = AddCharacter(setup, player, CardTypes.Digimon);
         AbilityId? playerSourceAbility = null;
 
         var creatingAbility = abilityService.CreateAbility(sourceCard);
@@ -323,8 +317,7 @@ public sealed class SourcePropertyCheckerShould
         var appliedEffectService = setup.GetRequiredService<IAppliedEffectService>();
         var characterService = setup.GetRequiredService<IQueryCharacterService>();
         var player = new Player(0);
-        var sourceCard = AddCard(setup, player, CardTypes.Digimon, Location.BattleArea | Location.TopCard);
-        var character = setup.PuzzleHandler.CreateCharacterOnField(player, sourceCard, Location.BattleArea);
+        var (character, sourceCard) = AddCharacter(setup, player, CardTypes.Digimon);
         AbilityId? registeredDuringEvaluation = null;
         var registrationStarted = false;
         var sourceTypesReadDuringRegistration = CardTypes.Unknown;
@@ -368,8 +361,7 @@ public sealed class SourcePropertyCheckerShould
         var queryAbilityService = setup.GetRequiredService<IQueryAbilityService>();
         var activateService = setup.GetRequiredService<DCLib.Core.Rules.DerivedAbilityServices.Activate.IAbilityActivateService>();
         var player = new Player(0);
-        var sourceCard = AddCard(setup, player, CardTypes.Digimon, Location.BattleArea | Location.TopCard);
-        var character = setup.PuzzleHandler.CreateCharacterOnField(player, sourceCard, Location.BattleArea);
+        var (character, sourceCard) = AddCharacter(setup, player, CardTypes.Digimon);
         var typeEffectActive = false;
         var observedDuringActivation = false;
         RegisterSelfCardTypeEffect(
@@ -413,8 +405,7 @@ public sealed class SourcePropertyCheckerShould
         var characterService = setup.GetRequiredService<IQueryCharacterService>();
         var moveZoneService = setup.GetRequiredService<DCLib.Core.Rules.AtomicActions.Move.MoveZoneService>();
         var player = new Player(0);
-        var sourceCard = AddCard(setup, player, CardTypes.Digimon, Location.BattleArea | Location.TopCard);
-        var character = setup.PuzzleHandler.CreateCharacterOnField(player, sourceCard, Location.BattleArea);
+        var (character, sourceCard) = AddCharacter(setup, player, CardTypes.Digimon);
         var typeEffectActive = true;
         var typeEffect = RegisterSelfCardTypeEffect(
             abilityService, sourceCard, character, CardTypes.Tamer, () => typeEffectActive);
@@ -453,8 +444,7 @@ public sealed class SourcePropertyCheckerShould
         var gameStateService = setup.GetRequiredService<IGameStateService>();
         var queryAbilityService = setup.GetRequiredService<IQueryAbilityService>();
         var player = new Player(0);
-        var sourceCard = AddCard(setup, player, CardTypes.Digimon, Location.BattleArea | Location.TopCard);
-        var character = setup.PuzzleHandler.CreateCharacterOnField(player, sourceCard, Location.BattleArea);
+        var (character, sourceCard) = AddCharacter(setup, player, CardTypes.Digimon);
 
         // These unregistered abilities are static grant templates. LabelObject is
         // reference metadata, not an in-game mutation, so it is seeded in the repository.
@@ -502,8 +492,7 @@ public sealed class SourcePropertyCheckerShould
         var player = new Player(0);
 
         // Build the stack through PuzzleHandler and MoveZoneService.
-        var sourceCard = AddCard(setup, player, CardTypes.Digimon, Location.BattleArea | Location.TopCard);
-        var character = setup.PuzzleHandler.CreateCharacterOnField(player, sourceCard, Location.BattleArea);
+        var (character, sourceCard) = AddCharacter(setup, player, CardTypes.Digimon);
         var copierCard = AddCard(setup, player, CardTypes.Digimon, Location.Hand);
         Assert.True(moveZoneService.DigivolveCharacter(
             characterRepository.Get(character)!,
@@ -569,13 +558,9 @@ public sealed class SourcePropertyCheckerShould
         return setup;
     }
 
-    private static GameCardId AddCard(
-        PuzzleHandlerMockCreation setup,
-        Player player,
-        CardTypes cardType,
-        Location location)
+    private static Card NewCard(CardTypes cardType)
     {
-        return setup.PuzzleHandler.AddCardToLocation(player, new Card
+        return new Card
         {
             SetId = $"SOURCE-{cardType}",
             CardType = cardType,
@@ -583,7 +568,24 @@ public sealed class SourcePropertyCheckerShould
             CardName = 1,
             PlayCost = 0,
             Dp = cardType == CardTypes.Digimon ? 1000 : -1,
-        }, location);
+        };
+    }
+
+    private static GameCardId AddCard(
+        PuzzleHandlerMockCreation setup,
+        Player player,
+        CardTypes cardType,
+        Location location)
+    {
+        return setup.PuzzleHandler.AddCardToLocation(player, NewCard(cardType), location);
+    }
+
+    private static (GameCharacterId CharacterId, GameCardId CardId) AddCharacter(
+        PuzzleHandlerMockCreation setup,
+        Player player,
+        CardTypes cardType)
+    {
+        return setup.PuzzleHandler.AddCharacterOnField(player, NewCard(cardType), Location.BattleArea);
     }
 
     private static AbilityId RegisterSelfCardTypeEffect(

@@ -81,15 +81,7 @@ public class OnDeletionTriggerShould
             Dp = 1000,
         };
 
-        var cardId = puzzleHandler.AddCardToLocation(
-            player,
-            card,
-            Location.BattleArea | Location.TopCard);
-
-        var characterId = puzzleHandler.CreateCharacterOnField(
-            player,
-            cardId,
-            Location.BattleArea);
+        var (characterId, cardId) = puzzleHandler.AddCharacterOnField(player, card, Location.BattleArea);
 
         var deletionEffectRuns = new Counter();
         var deletionAbilityId = RegisterDeletedAbility(
@@ -166,8 +158,7 @@ public class OnDeletionTriggerShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+        var (characterId, cardId) = puzzleHandler.AddCharacterOnField(player, card, Location.BattleArea);
 
         var operationRuns = new Counter();
         RegisterDeletedAbility(abilityRepository, cardId, cardId, AbilityTypeModifier.Character, operationRuns);
@@ -215,8 +206,7 @@ public class OnDeletionTriggerShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
+        var (characterId, baseCardId) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
 
         // Digivolve directly via MoveZoneService, bypassing the full player-action flow, so
         // baseCardId becomes a digivolution (lower stack) card and topCardId becomes the new top.
@@ -281,8 +271,7 @@ public class OnDeletionTriggerShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
+        var (characterId, baseCardId) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
 
         var topCard = new Card
         {
@@ -354,8 +343,7 @@ public class OnDeletionTriggerShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var topCardId = puzzleHandler.AddCardToLocation(player, topCard, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, topCardId, Location.BattleArea);
+        var (characterId, _) = puzzleHandler.AddCharacterOnField(player, topCard, Location.BattleArea);
 
         var linkedCard = new Card
         {
@@ -424,8 +412,7 @@ public class OnDeletionTriggerShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
+        var (characterId, baseCardId) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
 
         var topCard = new Card
         {
@@ -497,8 +484,7 @@ public class OnDeletionTriggerShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var topCardId = puzzleHandler.AddCardToLocation(player, topCard, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, topCardId, Location.BattleArea);
+        var (characterId, topCardId) = puzzleHandler.AddCharacterOnField(player, topCard, Location.BattleArea);
 
         var linkedCard = new Card
         {
@@ -566,8 +552,7 @@ public class OnDeletionTriggerShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+        var (characterId, cardId) = puzzleHandler.AddCharacterOnField(player, card, Location.BattleArea);
 
         var operationRuns = new Counter();
         var abilityId = RegisterDeletedAbility(abilityRepository, cardId, characterId, AbilityTypeModifier.None, operationRuns);
@@ -632,8 +617,7 @@ public class OnDeletionTriggerShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+        var (characterId, cardId) = puzzleHandler.AddCharacterOnField(player, card, Location.BattleArea);
 
         var topCardOperationRuns = new Counter();
         var characterOperationRuns = new Counter();
@@ -714,8 +698,7 @@ public class OnDeletionTriggerShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var cardId = puzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+        var (characterId, _) = puzzleHandler.AddCharacterOnField(player, card, Location.BattleArea);
 
         var operationRuns = new Counter();
         var abilityId = abilityRepository.CreateAbility(sourceCardId);

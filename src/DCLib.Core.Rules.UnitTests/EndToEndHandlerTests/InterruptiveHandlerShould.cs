@@ -203,9 +203,9 @@ public class DeleteCharactersInterruptionScenarios
                 PlayCost = 2,
                 Dp = dpValues[i],
             };
-            var cardId = setup.PuzzleHandler.AddCardToLocation(player, card, Location.BattleArea | Location.TopCard);
+            var (characterId, cardId) = setup.PuzzleHandler.AddCharacterOnField(player, card, Location.BattleArea);
             cardIds.Add(cardId);
-            characterIds.Add(setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea));
+            characterIds.Add(characterId);
         }
 
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();

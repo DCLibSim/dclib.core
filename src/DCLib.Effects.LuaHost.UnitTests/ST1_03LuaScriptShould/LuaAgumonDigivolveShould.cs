@@ -141,8 +141,7 @@ public class LuaDigivolveShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
-        var baseCharacterId = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
+        var (baseCharacterId, _) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
 
         var agumon = new Card
         {

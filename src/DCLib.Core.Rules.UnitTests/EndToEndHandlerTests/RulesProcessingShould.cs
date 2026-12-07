@@ -400,11 +400,7 @@ public class RulesProcessingShould
         var fieldRepository = setup.GetRequiredService<IGameFieldRepository>();
         var characterService = setup.GetRequiredService<IQueryCharacterService>();
 
-        var taiCardId = setup.PuzzleHandler.AddCardToLocation(
-            turnPlayer,
-            CreateCard("TEST-TAI", CardTypes.Tamer, 0),
-            Location.BattleArea | Location.TopCard);
-        var taiCharacterId = setup.PuzzleHandler.CreateCharacterOnField(turnPlayer, taiCardId, Location.BattleArea);
+        var (taiCharacterId, taiCardId) = setup.PuzzleHandler.AddCharacterOnField(turnPlayer, CreateCard("TEST-TAI", CardTypes.Tamer, 0), Location.BattleArea);
         var purgeShineCardId = setup.PuzzleHandler.AddCardToLocation(
             turnPlayer,
             CreateCard("TEST-PURGESHINE", CardTypes.Option, -1),
@@ -556,11 +552,7 @@ public class RulesProcessingShould
             CreateDigimon(setup, player1, "OPPONENT-1", 7000),
             CreateDigimon(setup, player1, "OPPONENT-2", 7000),
         };
-        var takatoCardId = setup.PuzzleHandler.AddCardToLocation(
-            player1,
-            CreateCard("BT19-080", CardTypes.Tamer, 0),
-            Location.BattleArea | Location.TopCard);
-        var takatoCharacterId = setup.PuzzleHandler.CreateCharacterOnField(player1, takatoCardId, Location.BattleArea);
+        var (_, takatoCardId) = setup.PuzzleHandler.AddCharacterOnField(player1, CreateCard("BT19-080", CardTypes.Tamer, 0), Location.BattleArea);
 
         foreach (var (_, characterId) in opponentDigimon)
         {
@@ -686,11 +678,7 @@ public class RulesProcessingShould
         setup.PuzzleHandler.InitializeDuelPuzzle();
 
         var player = new Player(0);
-        var cardId = setup.PuzzleHandler.AddCardToLocation(
-            player,
-            card,
-            area | Location.TopCard);
-        var characterId = setup.PuzzleHandler.CreateCharacterOnField(player, cardId, area);
+        var (characterId, cardId) = setup.PuzzleHandler.AddCharacterOnField(player, card, area);
 
         setup.GetRequiredService<IGameStateRepository>().AdvanceToPhase(TurnPhase.Main);
         setup.GetRequiredService<IGameStateRepository>().IncrementPhaseStep();
@@ -782,11 +770,7 @@ public class RulesProcessingShould
         string setId,
         int dp)
     {
-        var cardId = setup.PuzzleHandler.AddCardToLocation(
-            player,
-            CreateCard(setId, CardTypes.Digimon, dp),
-            Location.BattleArea | Location.TopCard);
-        var characterId = setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+        var (characterId, cardId) = setup.PuzzleHandler.AddCharacterOnField(player, CreateCard(setId, CardTypes.Digimon, dp), Location.BattleArea);
         return (cardId, characterId);
     }
 

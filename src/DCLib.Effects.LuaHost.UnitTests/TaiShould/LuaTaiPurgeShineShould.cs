@@ -41,11 +41,7 @@ public class LuaTaiPurgeShineShould
         var opponent = new Player(1);
         puzzleHandler.InitializeDuelPuzzle();
 
-        var taiCardId = puzzleHandler.AddCardToLocation(
-            turnPlayer,
-            new Card { SetId = TaiNumber, CardType = CardTypes.Tamer, CharacterColour = Colour.Red, CardName = TaiName, PlayCost = 3 },
-            Location.BattleArea | Location.TopCard);
-        var taiCharacterId = puzzleHandler.CreateCharacterOnField(turnPlayer, taiCardId, Location.BattleArea);
+        var (taiCharacterId, taiCardId) = puzzleHandler.AddCharacterOnField(turnPlayer, new Card { SetId = TaiNumber, CardType = CardTypes.Tamer, CharacterColour = Colour.Red, CardName = TaiName, PlayCost = 3 }, Location.BattleArea);
         var purgeShineCardId = puzzleHandler.AddCardToLocation(
             turnPlayer,
             new Card { SetId = PurgeShineNumber, CardType = CardTypes.Option, CharacterColour = Colour.Red, CardName = PurgeShineName, UseCost = 4 },
@@ -122,9 +118,7 @@ public class LuaTaiPurgeShineShould
 
     private static GameCharacterId AddDigimon(IPuzzleHandler puzzleHandler, Player player, string setId, int dp)
     {
-        var cardId = puzzleHandler.AddCardToLocation(
-            player,
-            new Card
+        return puzzleHandler.AddCharacterOnField(player, new Card
             {
                 SetId = setId,
                 CardType = CardTypes.Digimon,
@@ -133,8 +127,6 @@ public class LuaTaiPurgeShineShould
                 CardName = DigimonName,
                 PlayCost = 5,
                 Dp = dp,
-            },
-            Location.BattleArea | Location.TopCard);
-        return puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+            }, Location.BattleArea).characterId;
     }
 }

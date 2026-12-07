@@ -107,10 +107,6 @@ public class LuaWarGreymonXAntibodyDigivolveShould
             PlayCost = 3,
             Dp = 3000,
         };
-        var cardId = puzzleHandler.AddCardToLocation(
-            player,
-            card,
-            Location.BattleArea | Location.TopCard);
-        return puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+        return puzzleHandler.AddCharacterOnField(player, card, Location.BattleArea).characterId;
     }
 }

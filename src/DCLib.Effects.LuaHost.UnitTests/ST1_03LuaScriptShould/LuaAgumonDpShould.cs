@@ -44,11 +44,9 @@ public class LuaAgumonDpShould
             PlayCost = 3,
             Dp = BaseDp,
         };
-        var cardId = puzzleHandler.AddCardToLocation(player, agumon, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+        var (characterId, cardId) = puzzleHandler.AddCharacterOnField(player, agumon, Location.BattleArea);
         puzzleHandler.AddCardToCharacter(agumon, characterId, Location.TopCard);
-        var secondCardId = puzzleHandler.AddCardToLocation(player, agumon, Location.BattleArea | Location.TopCard);
-        var secondCharacterId = puzzleHandler.CreateCharacterOnField(player, secondCardId, Location.BattleArea);
+        var (secondCharacterId, secondCardId) = puzzleHandler.AddCharacterOnField(player, agumon, Location.BattleArea);
         puzzleHandler.AddCardToCharacter(agumon, secondCharacterId, Location.TopCard);
 
         // Act: run the Lua scripts, then register Agumon's abilities for this card instance.

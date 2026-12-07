@@ -253,9 +253,7 @@ public sealed class PerformProcedureShould
         setup.PuzzleHandler.InitializeDuelPuzzle();
         setup.GetRequiredService<IGameStateRepository>().SetMemory(Player0, 10);
 
-        var characterCard = setup.PuzzleHandler.AddCardToLocation(
-            Player0, CreateDigimon("PROC-CHARACTER"), Location.BattleArea | Location.TopCard);
-        var character = setup.PuzzleHandler.CreateCharacterOnField(Player0, characterCard, Location.BattleArea);
+        var (character, characterCard) = setup.PuzzleHandler.AddCharacterOnField(Player0, CreateDigimon("PROC-CHARACTER"), Location.BattleArea);
         var handler = setup.PuzzleHandler.AddCardToLocation(Player0, CreateDigimon("PROC-HANDLER"), Location.Hand);
         var suppliedCard = setup.PuzzleHandler.AddCardToLocation(Player0, CreateDigimon("PROC-SUPPLIED"), Location.Hand);
         return new Scenario(setup, handler, suppliedCard, characterCard, character);

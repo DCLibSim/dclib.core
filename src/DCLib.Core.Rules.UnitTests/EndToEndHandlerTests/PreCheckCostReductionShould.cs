@@ -183,7 +183,17 @@ public class PreCheckCostReductionShould
         Location handlerLocation = Location.BattleArea | Location.TopCard,
         Counter? operationRuns = null)
     {
-        var handlerCardId = setup.PuzzleHandler.AddCardToLocation(owner, NewCard(playCost: 1), handlerLocation);
+        GameCardId handlerCardId;
+        GameCharacterId? handlerCharacterId = null;
+        if (handlerLocation.HasFlag(Location.BattleArea))
+        {
+            (handlerCharacterId, handlerCardId) = setup.PuzzleHandler.AddCharacterOnField(owner, NewCard(playCost: 1), Location.BattleArea);
+        }
+        else
+        {
+            handlerCardId = setup.PuzzleHandler.AddCardToLocation(owner, NewCard(playCost: 1), handlerLocation);
+        }
+
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var interruptiveHandler = setup.GetRequiredService<IInterruptiveHandler>();
         var abilityId = abilityService.CreateAbility(handlerCardId);
@@ -207,9 +217,8 @@ public class PreCheckCostReductionShould
             interruptiveHandler.ReducePaidCost(triggerEvent, reduction);
             return Task.FromResult(0);
         });
-        if (handlerLocation.HasFlag(Location.BattleArea))
+        if (handlerCharacterId is { } characterId)
         {
-            var characterId = setup.PuzzleHandler.CreateCharacterOnField(owner, handlerCardId, Location.BattleArea);
             abilityService.RegisterAbility(abilityId, characterId);
         }
         else

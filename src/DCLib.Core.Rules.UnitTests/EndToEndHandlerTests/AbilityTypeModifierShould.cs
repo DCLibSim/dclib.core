@@ -39,8 +39,7 @@ public class AbilityTypeModifierShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
-        var character = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
+        var (character, _) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
 
         // Create a digivolution card and add it as a top digivolution card to the character
         var digivolutionCard = new Card
@@ -105,8 +104,7 @@ public class AbilityTypeModifierShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var baseCardId = puzzleHandler.AddCardToLocation(player, baseCard, Location.BattleArea | Location.TopCard);
-        var character = puzzleHandler.CreateCharacterOnField(player, baseCardId, Location.BattleArea);
+        var (character, _) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
 
         // Create a linked card and add it as a linked card to the character
         var linkedCard = new Card

@@ -40,11 +40,7 @@ public class LuaFinalXrosBladeSecurityShould
         var opponent = new Player(1);
         puzzleHandler.InitializeDuelPuzzle();
 
-        var attackerCardId = puzzleHandler.AddCardToLocation(
-            turnPlayer,
-            new Card { SetId = "ATTACKER", CardType = CardTypes.Digimon, CharacterColour = Colour.Red, Level = 3, CardName = 150, PlayCost = 3, Dp = 5000 },
-            Location.BattleArea | Location.TopCard);
-        var attackerCharacterId = puzzleHandler.CreateCharacterOnField(turnPlayer, attackerCardId, Location.BattleArea);
+        var (attackerCharacterId, _) = puzzleHandler.AddCharacterOnField(turnPlayer, new Card { SetId = "ATTACKER", CardType = CardTypes.Digimon, CharacterColour = Colour.Red, Level = 3, CardName = 150, PlayCost = 3, Dp = 5000 }, Location.BattleArea);
 
         // The opponent's only security card is Final Xros Blade.
         var securityCardId = puzzleHandler.AddCardToLocation(

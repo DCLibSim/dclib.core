@@ -39,8 +39,7 @@ public class PassTurnShould
             PlayCost = 3,
             Dp = 2000,
         };
-        var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);
+        var (characterId, cardId) = puzzleHandler.AddCharacterOnField(new Player(0), card, Location.BattleArea);
 
         var abilityId = abilityService.CreateAbility(cardId);
         abilityService.SetEvent(abilityId, TriggerEvent.TurnEnd);
@@ -109,8 +108,7 @@ public class PassTurnShould
             PlayCost = 3,
             Dp = 2000,
         };
-        var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);
+        var (characterId, cardId) = puzzleHandler.AddCharacterOnField(new Player(0), card, Location.BattleArea);
         var abilityId = abilityService.CreateAbility(cardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Continuous);
         abilityService.SetLocation(abilityId, Location.BattleArea);
@@ -159,8 +157,7 @@ public class PassTurnShould
             PlayCost = 3,
             Dp = 2000,
         };
-        var cardId = puzzleHandler.AddCardToLocation(new Player(0), card, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), cardId, Location.BattleArea);
+        var (characterId, cardId) = puzzleHandler.AddCharacterOnField(new Player(0), card, Location.BattleArea);
 
         var abilityId = abilityService.CreateAbility(cardId);
         abilityService.SetEvent(abilityId, TriggerEvent.TurnEnd);

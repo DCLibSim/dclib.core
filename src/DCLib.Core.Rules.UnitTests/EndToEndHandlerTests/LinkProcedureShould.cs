@@ -446,11 +446,8 @@ public sealed class LinkProcedureShould
         int dp,
         Colour colour = Colour.Red)
     {
-        var cardId = setup.PuzzleHandler.AddCardToLocation(
-            player,
-            CreateDigimon(setId, dp, colour),
-            Location.BattleArea | Location.TopCard);
-        return (cardId, setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea));
+        var (characterId, cardId) = setup.PuzzleHandler.AddCharacterOnField(player, CreateDigimon(setId, dp, colour), Location.BattleArea);
+        return (cardId, characterId);
     }
 
     private static (GameCardId CardId, GameCharacterId CharacterId) CreateTamerCharacter(
@@ -458,9 +455,7 @@ public sealed class LinkProcedureShould
         Player player,
         string setId)
     {
-        var cardId = setup.PuzzleHandler.AddCardToLocation(
-            player,
-            new Card
+        var (characterId, cardId) = setup.PuzzleHandler.AddCharacterOnField(player, new Card
             {
                 SetId = setId,
                 CardType = CardTypes.Tamer,
@@ -468,9 +463,8 @@ public sealed class LinkProcedureShould
                 CardName = 1,
                 PlayCost = 0,
                 Dp = -1,
-            },
-            Location.BattleArea | Location.TopCard);
-        return (cardId, setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea));
+            }, Location.BattleArea);
+        return (cardId, characterId);
     }
 
     private static GameCardId AddCardToHand(

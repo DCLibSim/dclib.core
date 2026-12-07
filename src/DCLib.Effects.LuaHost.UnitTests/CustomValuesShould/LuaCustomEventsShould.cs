@@ -257,11 +257,7 @@ public sealed class LuaCustomEventsShould
 
     private static GameCardId AddDigimon(IPuzzleHandler puzzleHandler, Player player, string setId)
     {
-        var cardId = puzzleHandler.AddCardToLocation(
-            player,
-            new Card { SetId = setId, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000 },
-            Location.BattleArea | Location.TopCard);
-        puzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea);
+        var (_, cardId) = puzzleHandler.AddCharacterOnField(player, new Card { SetId = setId, CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000 }, Location.BattleArea);
         return cardId;
     }
 }

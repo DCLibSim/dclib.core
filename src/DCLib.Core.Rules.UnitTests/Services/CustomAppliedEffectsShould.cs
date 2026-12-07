@@ -122,11 +122,11 @@ public sealed class CustomAppliedEffectsShould
 
     private static (GameCardId CardId, GameCharacterId CharacterId) AddDigimon(PuzzleHandlerMockCreation setup, Player player)
     {
-        var cardId = setup.PuzzleHandler.AddCardToLocation(player, new Card
+        var (characterId, cardId) = setup.PuzzleHandler.AddCharacterOnField(player, new Card
         {
             SetId = "CA-DIGIMON", CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 1000,
-        }, Location.BattleArea | Location.TopCard);
-        return (cardId, setup.PuzzleHandler.CreateCharacterOnField(player, cardId, Location.BattleArea));
+        }, Location.BattleArea);
+        return (cardId, characterId);
     }
 
     /// <summary>A continuous ability with a custom effect, registered directly on the character. No target function, so no Field modifier.</summary>
