@@ -278,8 +278,7 @@ public class PlayingCharacterShould
     /// <summary>A character on the battle area with the given number of digivolution cards under its top card.</summary>
     private static GameCharacter CreateFieldCharacter(PuzzleHandlerMockCreation setup, int digivolutionCards)
     {
-        var topCardId = AddCard(setup, Location.BattleArea | Location.TopCard);
-        var characterId = setup.PuzzleHandler.CreateCharacterOnField(Player0, topCardId, Location.BattleArea);
+        var (characterId, _) = setup.PuzzleHandler.AddCharacterOnField(Player0, NewCard(), Location.BattleArea);
         for (var i = 0; i < digivolutionCards; i++)
         {
             setup.PuzzleHandler.AddCardToCharacter(NewCard(), characterId, Location.DigivolutionCard);

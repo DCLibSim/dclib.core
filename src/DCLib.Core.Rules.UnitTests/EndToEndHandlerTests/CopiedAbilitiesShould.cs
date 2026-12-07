@@ -320,7 +320,7 @@ public class CopiedAbilitiesShould
                 Dp = 1000,
             },
             Location.BattleArea | Location.TopCard);
-        var firstCardId = puzzleHandler.AddCardToLocation(player,
+        var (characterId, firstCardId) = puzzleHandler.AddCharacterOnField(player,
             new Card
             {
                 SetId = "COPY-NTH-FIRST",
@@ -330,7 +330,7 @@ public class CopiedAbilitiesShould
                 PlayCost = 2,
                 Dp = 1000,
             },
-            Location.Hand);
+            Location.BattleArea);
         var secondCardId = puzzleHandler.AddCardToLocation(player,
             new Card
             {
@@ -342,7 +342,6 @@ public class CopiedAbilitiesShould
                 Dp = 1000,
             },
             Location.Hand);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, firstCardId, Location.BattleArea);
         Assert.True(moveZoneService.DigivolveCharacter(
             characterRepository.Get(characterId)!,
             cardQueryService.GetCardById(secondCardId)));
@@ -468,7 +467,7 @@ public class CopiedAbilitiesShould
         gameStateRepository.SetMemory(player, 10);
 
         // 1. Set up the copier on top and a once-per-turn ability on the last digivolution card.
-        var copiedFromCardId = puzzleHandler.AddCardToLocation(
+        var (characterId, copiedFromCardId) = puzzleHandler.AddCharacterOnField(
             player,
             new Card
             {
@@ -479,7 +478,7 @@ public class CopiedAbilitiesShould
                 PlayCost = 2,
                 Dp = 2000,
             },
-            Location.BattleArea | Location.TopCard);
+            Location.BattleArea);
         var sourceTopCardId = puzzleHandler.AddCardToLocation(
             player,
             new Card
@@ -492,7 +491,6 @@ public class CopiedAbilitiesShould
                 Dp = 2000,
             },
             Location.Hand);
-        var characterId = puzzleHandler.CreateCharacterOnField(player, copiedFromCardId, Location.BattleArea);
         Assert.True(moveZoneService.DigivolveCharacter(
             characterRepository.Get(characterId)!,
             cardQueryService.GetCardById(sourceTopCardId)));

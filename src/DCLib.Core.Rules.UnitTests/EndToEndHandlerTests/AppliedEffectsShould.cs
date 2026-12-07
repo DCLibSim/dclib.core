@@ -414,8 +414,7 @@ public class AppliedEffectsShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var targetCardId = puzzleHandler.AddCardToLocation(player, targetCard, Location.BattleArea | Location.TopCard);
-        var targetCharacterId = puzzleHandler.CreateCharacterOnField(player, targetCardId, Location.BattleArea);
+        var (targetCharacterId, targetCardId) = puzzleHandler.AddCharacterOnField(player, targetCard, Location.BattleArea);
 
         var digivolutionCard = new Card
         {
@@ -500,14 +499,7 @@ public class AppliedEffectsShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var copiedSourceCardId = puzzleHandler.AddCardToLocation(
-            player,
-            copiedSourceCard,
-            Location.BattleArea | Location.TopCard);
-        var copySourceCharacterId = puzzleHandler.CreateCharacterOnField(
-            player,
-            copiedSourceCardId,
-            Location.BattleArea);
+        var (copySourceCharacterId, copiedSourceCardId) = puzzleHandler.AddCharacterOnField(player, copiedSourceCard, Location.BattleArea);
 
         var copySourceCard = new Card
         {
@@ -631,8 +623,7 @@ public class AppliedEffectsShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var targetCardId = puzzleHandler.AddCardToLocation(player, targetCard, Location.BattleArea | Location.TopCard);
-        var targetCharacterId = puzzleHandler.CreateCharacterOnField(player, targetCardId, Location.BattleArea);
+        var (targetCharacterId, targetCardId) = puzzleHandler.AddCharacterOnField(player, targetCard, Location.BattleArea);
 
         var grantedAbilityId = abilityService.CreateAbility(targetCardId);
         abilityService.SetAbilityType(grantedAbilityId, AbilityType.Continuous);
@@ -652,8 +643,7 @@ public class AppliedEffectsShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var grantSourceCardId = puzzleHandler.AddCardToLocation(player, grantSourceCard, Location.BattleArea | Location.TopCard);
-        var grantSourceCharacterId = puzzleHandler.CreateCharacterOnField(player, grantSourceCardId, Location.BattleArea);
+        var (grantSourceCharacterId, grantSourceCardId) = puzzleHandler.AddCharacterOnField(player, grantSourceCard, Location.BattleArea);
 
         var digivolutionCard = new Card
         {

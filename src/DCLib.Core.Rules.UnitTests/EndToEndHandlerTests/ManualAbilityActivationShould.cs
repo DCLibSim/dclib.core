@@ -25,7 +25,7 @@ public class ManualAbilityActivationShould
 
         // Initialize duel and create a character with a top card
         puzzleHandler.InitializeDuelPuzzle();
-        var topCard = puzzleHandler.AddCardToLocation(new Player(0), new Card
+        var (characterId, topCard) = puzzleHandler.AddCharacterOnField(new Player(0), new Card
         {
             SetId = "X",
             CardType = CardTypes.Digimon,
@@ -33,8 +33,7 @@ public class ManualAbilityActivationShould
             CardName = 1,
             PlayCost = 0,
             Dp = 1000,
-        }, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), topCard, Location.BattleArea);
+        }, Location.BattleArea);
 
         // Create activated ability registered to the character
         var activated = false;
@@ -83,7 +82,7 @@ public class ManualAbilityActivationShould
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
 
         puzzleHandler.InitializeDuelPuzzle();
-        var topCard = puzzleHandler.AddCardToLocation(new Player(0), new Card
+        var (characterId, _) = puzzleHandler.AddCharacterOnField(new Player(0), new Card
         {
             SetId = "T",
             CardType = CardTypes.Digimon,
@@ -91,7 +90,7 @@ public class ManualAbilityActivationShould
             CardName = 1,
             PlayCost = 0,
             Dp = 1000,
-        }, Location.BattleArea | Location.TopCard);
+        }, Location.BattleArea);
         var underCard = puzzleHandler.AddCardToLocation(new Player(0), new Card
         {
             SetId = "T-UNDER",
@@ -101,7 +100,6 @@ public class ManualAbilityActivationShould
             PlayCost = 0,
             Dp = 1000,
         }, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), topCard, Location.BattleArea);
 
         // Place the underCard as a digivolution card underneath the top card so Inherited modifier applies
         characterRepository.AddTopDigivolutionCard(characterId, underCard);
@@ -152,7 +150,7 @@ public class ManualAbilityActivationShould
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
 
         puzzleHandler.InitializeDuelPuzzle();
-        var topCard = puzzleHandler.AddCardToLocation(new Player(0), new Card
+        var (characterId, _) = puzzleHandler.AddCharacterOnField(new Player(0), new Card
         {
             SetId = "L1",
             CardType = CardTypes.Digimon,
@@ -160,7 +158,7 @@ public class ManualAbilityActivationShould
             CardName = 1,
             PlayCost = 0,
             Dp = 1000,
-        }, Location.BattleArea | Location.TopCard);
+        }, Location.BattleArea);
         var linkedCard = puzzleHandler.AddCardToLocation(new Player(0), new Card
         {
             SetId = "L2",
@@ -170,7 +168,6 @@ public class ManualAbilityActivationShould
             PlayCost = 0,
             Dp = 1000,
         }, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), topCard, Location.BattleArea);
 
         // Add linked card to the character so CharacterFromCard.Link will match
         characterRepository.AddLinkedCard(characterId, linkedCard);
@@ -219,7 +216,7 @@ public class ManualAbilityActivationShould
         setup.GetRequiredService<IGameStateRepository>();
 
         puzzleHandler.InitializeDuelPuzzle();
-        var topCard = puzzleHandler.AddCardToLocation(new Player(0), new Card
+        var (characterId, topCard) = puzzleHandler.AddCharacterOnField(new Player(0), new Card
         {
             SetId = "C1",
             CardType = CardTypes.Digimon,
@@ -227,8 +224,7 @@ public class ManualAbilityActivationShould
             CardName = 1,
             PlayCost = 0,
             Dp = 1000,
-        }, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), topCard, Location.BattleArea);
+        }, Location.BattleArea);
 
         var activated = false;
         var abilityId = abilityService.CreateAbility(topCard);
@@ -275,7 +271,7 @@ public class ManualAbilityActivationShould
         var manualAbilityService = setup.GetRequiredService<IManualAbilityService>();
 
         puzzleHandler.InitializeDuelPuzzle();
-        var topCard = puzzleHandler.AddCardToLocation(new Player(0), new Card
+        var (characterId, topCard) = puzzleHandler.AddCharacterOnField(new Player(0), new Card
         {
             SetId = "NA",
             CardType = CardTypes.Digimon,
@@ -283,8 +279,7 @@ public class ManualAbilityActivationShould
             CardName = 1,
             PlayCost = 0,
             Dp = 1000,
-        }, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), topCard, Location.BattleArea);
+        }, Location.BattleArea);
 
         var abilityId = abilityService.CreateAbility(topCard);
         abilityService.SetAbilityType(abilityId, AbilityType.Manual);
@@ -315,7 +310,7 @@ public class ManualAbilityActivationShould
         var gameStateRepository = setup.GetRequiredService<IGameStateRepository>();
 
         puzzleHandler.InitializeDuelPuzzle();
-        var topCard = puzzleHandler.AddCardToLocation(new Player(0), new Card
+        var (characterId, topCard) = puzzleHandler.AddCharacterOnField(new Player(0), new Card
         {
             SetId = "AF",
             CardType = CardTypes.Digimon,
@@ -323,8 +318,7 @@ public class ManualAbilityActivationShould
             CardName = 1,
             PlayCost = 0,
             Dp = 1000,
-        }, Location.BattleArea | Location.TopCard);
-        var characterId = puzzleHandler.CreateCharacterOnField(new Player(0), topCard, Location.BattleArea);
+        }, Location.BattleArea);
 
         var abilityId = abilityService.CreateAbility(topCard);
         abilityService.SetAbilityType(abilityId, AbilityType.Manual);

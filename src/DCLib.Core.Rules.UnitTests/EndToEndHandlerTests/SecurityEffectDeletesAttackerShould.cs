@@ -37,11 +37,7 @@ public sealed class SecurityEffectDeletesAttackerShould
                 cancellationToken: Arg.Any<CancellationToken>())
             .Returns(new AbilityId());
 
-        var attackerCardId = setup.PuzzleHandler.AddCardToLocation(
-            new Player(0),
-            new Card { SetId = "SE-ATTACKER", CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 2000 },
-            Location.BattleArea | Location.TopCard);
-        var attackerId = setup.PuzzleHandler.CreateCharacterOnField(new Player(0), attackerCardId, Location.BattleArea);
+        var (attackerId, _) = setup.PuzzleHandler.AddCharacterOnField(new Player(0), new Card { SetId = "SE-ATTACKER", CardType = CardTypes.Digimon, CharacterColour = Colour.Red, CardName = 1, PlayCost = 0, Dp = 2000 }, Location.BattleArea);
         var attacker = setup.GetRequiredService<IQueryCharacterService>().GetCharacter(attackerId);
 
         var securityCardId = setup.PuzzleHandler.AddCardToLocation(
