@@ -40,8 +40,13 @@ s.bonus = 1000
 | `Game.LoadScript(name)` | Run another Lua script, read through the host's `ILuaScriptSource`. Each name runs once; returns false if it was already loaded |
 | `Game.CreateCharacter(card, player, location)` | Create a new character from a card on the player's field, without the play trigger. Returns the character, or nil |
 | `Game.PerformProcedure({ player, handler, trigger, reason, cards, characters, skip_requirements, override_cost })` | Perform a Procedure of the card `handler` for `player`, found from the trigger event and exact reason modifier (not from an ability). If more than one is valid the player chooses. The Procedure pays its cost, runs its own operation with `cards` and `characters` (nil, an id or a group), and raises its event once it succeeds. `skip_requirements` (default false) skips its activation condition and target function; `override_cost` replaces its memory cost. Returns true if it succeeded |
+| `Game.GetTurnPlayer()` | The player whose turn it is, as a player number. `[Your Turn]` is `self:GetHandlerPlayer() == Game.GetTurnPlayer()` |
+| `Game.GetAttackingCharacter()` | The character making the attack in progress, or nil when there is none |
+| `Game.GainMemory(player, amount[, reason])` | `player` gains `amount` memory (from their own perspective); a negative amount is memory lost. Returns how much it changed. `reason` is accepted but not used yet |
+| `Game.PlayCards(cards, player[, location[, cost]])` | `player` plays a CardGroup (or one card) from wherever it is, through the normal play (interrupts, `[On Play]`). `cost` replaces the play cost: `0` plays it for free. Returns how many were played |
 | `Game.DNADigivolve({ player, handler, cards, characters, skip_requirements, override_cost })` | `Game.PerformProcedure` with the trigger fixed to `TRIGGER_DIGIVOLVED` and the reason to `REASON_DNA_DIGIVOLVE` |
 | `character:IsColour(colour)`, `character:IsLevel(level)`, `character:IsName(cardName)` | Query a character |
+| `character:IsDigimon()`, `character:IsTamer()` | Whether the character is a Digimon, or a Tamer |
 
 Cards, characters and abilities appear in Lua as ID objects. Methods are called on them with `:` (for example `target:IsColour(COLOUR_RED)`).
 

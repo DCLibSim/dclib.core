@@ -13,6 +13,18 @@ public partial interface IGameStateService
     public bool CanPayCost(Player player, int memoryCost);
 
     /// <summary>
+    /// Changes the player's memory by an amount, as an effect does ("gain 3 memory", "lose 2 memory").
+    /// </summary>
+    /// <remarks>
+    /// Memory is held from the player's own perspective and cannot go beyond -10 or 10, so the change can be smaller than requested.
+    /// Losing memory is a negative <paramref name="amount"/>. Paying a cost is a different action and is not done through this method.
+    /// </remarks>
+    /// <param name="player">The player whose memory changes.</param>
+    /// <param name="amount">How much memory the player gains. A negative number is memory lost.</param>
+    /// <returns>How much the player's memory actually changed, after it was kept between -10 and 10.</returns>
+    public int GainMemory(Player player, int amount);
+
+    /// <summary>
     /// Gets the player's memory. This is used for testing purposes only.
     /// </summary>
     /// <param name="player">The player we are getting the memory from's POV.</param>
@@ -33,7 +45,7 @@ public partial interface IGameStateService
     /// <param name="reduceBy">How much to reduce the paid cost by.</param>
     /// <returns>True if the cost was reduced, false if that window is not the one currently open.</returns>
     public bool ReducePaidCost(TriggerEvent trigger, int reduceBy);
-
+    
     /// <summary>
     /// Sets the player's memory to the given value. This is used for testing purposes only.
     /// </summary>

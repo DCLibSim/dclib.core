@@ -12,6 +12,7 @@ using AtomicActions.Move;
 using BaseQueryServices.Field;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
+using GameplayServices.Play;
 using GameplayServices.Procedure;
 using InterruptiveHandler;
 using Repositories.GameStateRepository;
@@ -25,6 +26,7 @@ internal sealed class GameStateService : IGameStateService
     private readonly IQueryCardService queryCardService;
     private readonly IQueryCharacterService queryCharacterService;
     private readonly IProcedureActionService procedureActionService;
+    private readonly PlayCardService playCardService;
     private readonly IQueryFieldService queryFieldService;
     private readonly IMemoryService memoryService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
@@ -37,6 +39,7 @@ internal sealed class GameStateService : IGameStateService
         IQueryCardService queryCardService,
         IQueryCharacterService queryCharacterService,
         IProcedureActionService procedureActionService,
+        PlayCardService playCardService,
         IQueryFieldService queryFieldService,
         IMemoryService memoryService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
@@ -48,6 +51,7 @@ internal sealed class GameStateService : IGameStateService
         this.queryCardService = queryCardService;
         this.queryCharacterService = queryCharacterService;
         this.procedureActionService = procedureActionService;
+        this.playCardService = playCardService;
         this.queryFieldService = queryFieldService;
         this.memoryService = memoryService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
@@ -239,15 +243,26 @@ internal sealed class GameStateService : IGameStateService
             .ToList()
             .AsReadOnly();
     }
+    
+    public int GainMemory(Player player, int amount) => memoryService.GainMemory(player, amount);
+    
+    public int GetMemory(Player player) => gameStateRepository.GetMemory(player);
+    
+    public Player GetTurnPlayer() => gameStateRepository.GetTurnPlayer();
 
-    public int GetMemory(Player player)
-    {
-        return gameStateRepository.GetMemory(player);
-    }
+    public GameCharacterId? GetAttackingCharacter() => gameStateRepository.GetAttackState()?.Attacker;
 
     public int GetReducedPaidCost(TriggerEvent trigger) => Math.Max(0, interruptiveHandler.GetInterruptiveReducePaidCost(trigger));
 
     public TurnPhase GetTurnPhase() => gameStateRepository.GetTurnPhase();
+
+    public Task<int> PlayCards(
+        IReadOnlyList<GameCardId> cards,
+        Player player,
+        Location? location = null,
+        int? overrideCost = null,
+        CancellationToken cancellationToken = default) =>
+        playCardService.PlayCards([.. cards.Select(queryCardService.GetCardById)], player, location, overrideCost, cancellationToken);
 
     public async Task RaiseEvent(EventProperties eventProperties, CancellationToken cancellationToken = default)
     {

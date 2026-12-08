@@ -19,6 +19,10 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<PreventDeletionFunction>();
         services.AddScoped<CanPayCostFunction>();
         services.AddScoped<GetMemoryFunction>();
+        services.AddScoped<GetTurnPlayerFunction>();
+        services.AddScoped<GetAttackingCharacterFunction>();
+        services.AddScoped<GainMemoryFunction>();
+        services.AddScoped<PlayCardsFunction>();
         services.AddScoped<GetReducedPaidCostFunction>();
         services.AddScoped<ReducePaidCostFunction>();
         services.AddScoped<SuspendFunction>();

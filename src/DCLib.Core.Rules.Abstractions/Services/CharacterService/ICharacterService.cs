@@ -40,6 +40,13 @@ public partial interface ICharacterService
     public Player GetController(GameCharacterId characterId);
 
     /// <summary>
+    /// Gets whether a character is a Digimon, as the rules see it: the card on top of its stack is a Digimon (or a Digi-Egg), or an effect makes it one.
+    /// </summary>
+    /// <param name="characterId">The character to check.</param>
+    /// <returns>If the character is a Digimon.</returns>
+    public bool IsDigimon(GameCharacterId characterId);
+
+    /// <summary>
     /// Checks whether a character is in the given location. <see cref="Location"/> is a flags enum, so a combined value can be passed.
     /// </summary>
     /// <remarks>A deleted character is kept in limbo until the next open game state, so it is no longer in the battle area.</remarks>
@@ -61,7 +68,7 @@ public partial interface ICharacterService
     /// <param name="characterId">The character to check.</param>
     /// <returns>If the character is a Tamer.</returns>
     public bool IsTamer(GameCharacterId characterId);
-
+    
     /// <summary>
     /// Gets the top card of a character.
     /// </summary>
