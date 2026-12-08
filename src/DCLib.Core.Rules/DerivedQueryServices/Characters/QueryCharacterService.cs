@@ -211,8 +211,23 @@ internal sealed class QueryCharacterService : IQueryCharacterService
             return null;
         }
 
-        // TODO: Check the applied effects on the character that increase or decrease the security attack.
-        return 1;
+        // A Digimon checks 1 security by default. Each applied effect adds to (or, when negative, subtracts from).
+        // Abilities that don't return a value (have a no value function, or return null) should be treated as returning 0.
+        var updateSecurityAttackEffects = appliedEffectService.GetAppliedEffectsForCharacter(attacker.CharacterIdentifier,
+            AppliedEffect.UpdateSecurityAttack);
+        var total = updateSecurityAttackEffects
+            .Select(a => appliedEffectService.GetAbilityValue(a,
+                null,
+                attacker.CharacterIdentifier,
+                null,
+                null,
+                Reason.None) ?? 0)
+            .DefaultIfEmpty(0)
+            .Sum();
+
+        // While a Digimon can't check fewer than 0 cards, that is not the same as a character not being able to have negative security attack.
+        // So we should allow negative security attack values.
+        return 1 + total;
     }
 
     public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true) =>

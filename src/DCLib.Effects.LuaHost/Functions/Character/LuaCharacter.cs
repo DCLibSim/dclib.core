@@ -24,6 +24,7 @@ internal static class LuaCharacter
             .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP")
             .CreateFunction<IsSuspendedFunction, IsSuspendedFunction.Request>("IsSuspended")
             .CreateFunction<IsTamerFunction, IsTamerFunction.Request>("IsTamer")
+            .CreateFunction<IsDigimonFunction, IsDigimonFunction.Request>("IsDigimon")
             .CreateFunction<DigivolveFunction, DigivolveFunction.Request>("Digivolve")
             .CreateAsyncFunction<MergeFunction, MergeFunction.Request>("Merge")
             .RegisterHandlerFunctions();

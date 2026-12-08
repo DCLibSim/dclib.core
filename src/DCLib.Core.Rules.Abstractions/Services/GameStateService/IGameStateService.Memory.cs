@@ -13,6 +13,18 @@ public partial interface IGameStateService
     public bool CanPayCost(Player player, int memoryCost);
 
     /// <summary>
+    /// Changes the player's memory by an amount, as an effect does ("gain 3 memory", "lose 2 memory").
+    /// </summary>
+    /// <remarks>
+    /// Memory is held from the player's own perspective and cannot go beyond -10 or 10, so the change can be smaller than requested.
+    /// Losing memory is a negative <paramref name="amount"/>. Paying a cost is a different action and is not done through this method.
+    /// </remarks>
+    /// <param name="player">The player whose memory changes.</param>
+    /// <param name="amount">How much memory the player gains. A negative number is memory lost.</param>
+    /// <returns>How much the player's memory actually changed, after it was kept between -10 and 10.</returns>
+    public int GainMemory(Player player, int amount);
+
+    /// <summary>
     /// Gets the player's memory. This is used for testing purposes only.
     /// </summary>
     /// <param name="player">The player we are getting the memory from's POV.</param>
@@ -25,6 +37,14 @@ public partial interface IGameStateService
     /// <param name="trigger">The interrupt window that is open: for example <see cref="TriggerEvent.Played"/> or <see cref="TriggerEvent.PlayInterrupt"/>.</param>
     /// <returns>The total reduction so far, or 0 when that window is not the one currently open.</returns>
     public int GetReducedPaidCost(TriggerEvent trigger);
+
+    /// <summary>
+    /// Loses memory from a player's total memory pool.
+    /// </summary>
+    /// <param name="player">The player whose memory is being modified</param>
+    /// <param name="amount">The amount of memory to lose (positive value)</param>
+    /// <returns>The actual amount of memory lost after clamping, or 0 if no change occurred</returns>
+    public int LoseMemory(Player player, int amount);
 
     /// <summary>
     /// Reduces the paid memory cost of the play or procedure that is being interrupted.

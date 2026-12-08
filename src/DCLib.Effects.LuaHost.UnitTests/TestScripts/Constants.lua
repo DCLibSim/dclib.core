@@ -40,6 +40,7 @@ ABILITY_MODIFIER_PRECHECK   = 0x100
 
 
 EFFECT_UPDATE_DP = 603
+EFFECT_UPDATE_SECURITY_ATTACK = 607
 
 -- The values of the Reason enum. Reasons are flags: the kinds of digivolution include REASON_DIGIVOLVE, so they combine with | and test with &.
 REASON_NONE             = 0

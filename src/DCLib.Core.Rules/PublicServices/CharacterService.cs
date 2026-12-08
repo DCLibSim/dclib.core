@@ -60,16 +60,6 @@ internal sealed class CharacterService : ICharacterService
 
     public GameCardId GetTopCard(GameCharacterId characterId) => queryCharacterService.GetCharacter(characterId).TopCard;
 
-    public bool IsLocation(GameCharacterId characterId, Location location)
-    {
-        var character = queryCharacterService.GetCharacter(characterId);
-        return queryCharacterService.IsLocation(character, location);
-    }
-
-    public bool IsSuspended(GameCharacterId characterId) => queryCharacterService.GetCharacter(characterId).Suspended is Position.Suspended;
-
-    public bool IsTamer(GameCharacterId characterId) => queryCharacterService.IsTamer(queryCharacterService.GetCharacter(characterId));
-
     public Colour GetColour(GameCharacterId characterId)
     {
         var character = queryCharacterService.GetCharacter(characterId);
@@ -93,4 +83,16 @@ internal sealed class CharacterService : ICharacterService
         var character = queryCharacterService.GetCharacter(characterId);
         return queryCharacterService.GetNames(character);
     }
+    
+    public bool IsDigimon(GameCharacterId characterId) => queryCharacterService.IsDigimon(queryCharacterService.GetCharacter(characterId));
+
+    public bool IsLocation(GameCharacterId characterId, Location location)
+    {
+        var character = queryCharacterService.GetCharacter(characterId);
+        return queryCharacterService.IsLocation(character, location);
+    }
+
+    public bool IsSuspended(GameCharacterId characterId) => queryCharacterService.GetCharacter(characterId).Suspended is Position.Suspended;
+
+    public bool IsTamer(GameCharacterId characterId) => queryCharacterService.IsTamer(queryCharacterService.GetCharacter(characterId));
 }

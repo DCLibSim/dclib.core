@@ -115,6 +115,11 @@ public enum AppliedEffect : uint
     /// Adds or reduces the number of links a character may have on the field.
     /// </summary>
     UpdateMaximumLinks = 606,
+    /// <summary>
+    /// An effect that adds to the number of security cards a Digimon checks when it attacks a player, which is &lt;Security Attack +N&gt;.
+    /// If its value provides a negative number it subtracts instead. A Digimon never checks fewer than 0.
+    /// </summary>
+    UpdateSecurityAttack = 607,
     #endregion
 
     #region Miscellaneous Other

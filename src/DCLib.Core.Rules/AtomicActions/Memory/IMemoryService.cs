@@ -16,6 +16,14 @@ internal interface IMemoryService
     public int GainMemory(Player player, int amount);
     
     /// <summary>
+    /// Loses memory from a player's total memory pool.
+    /// </summary>
+    /// <param name="player">The player whose memory is being modified</param>
+    /// <param name="amount">The amount of memory to lose (positive value)</param>
+    /// <returns>The actual amount of memory lost after clamping, or 0 if no change occurred</returns>
+    public int LoseMemory(Player player, int amount);
+    
+    /// <summary>
     /// Gets a player to pay a memory cost.
     /// </summary>
     /// <param name="player">The player paying the cost.</param>

@@ -19,6 +19,7 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<GetDpFunction>();
         services.AddScoped<IsSuspendedFunction>();
         services.AddScoped<IsTamerFunction>();
+        services.AddScoped<IsDigimonFunction>();
         services.AddScoped<DigivolveFunction>();
         services.AddScoped<MergeFunction>();
         return services;
