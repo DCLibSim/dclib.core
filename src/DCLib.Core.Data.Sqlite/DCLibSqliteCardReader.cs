@@ -236,14 +236,8 @@ public sealed class DcLibSqliteCardReader
             DcLibSqliteSchema.DcLibSqliteCardTraits.Trait,
             static (reader, ordinal) => new Trait(reader.ReadInteger<ushort>(ordinal)),
             filter);
-        var archetypes = DcLibSqliteCardCollectionReader.Read(
-            connection,
-            transaction,
-            cardSetIds,
-            DcLibSqliteSchema.DcLibSqliteCardArchetypes.Table,
-            DcLibSqliteSchema.DcLibSqliteCardArchetypes.Archetype,
-            static (reader, ordinal) => new Archetype(reader.ReadInteger<ushort>(ordinal)),
-            filter);
+        // Archetypes belong to names, so they are read by name id and matched to each card's name and aliases below.
+        var archetypesByName = DcLibSqliteNameArchetypeReader.Read(connection, transaction);
 
         var cards = new List<Card>(rows.Count);
         for (var index = 0; index < rows.Count; index++)
@@ -267,9 +261,10 @@ public sealed class DcLibSqliteCardReader
                 Traits = traits.TryGetValue(row.SetId, out var cardTraits)
                     ? cardTraits
                     : [],
-                Archetypes = archetypes.TryGetValue(row.SetId, out var cardArchetypes)
-                    ? cardArchetypes
-                    : []
+                Archetypes = DcLibSqliteNameArchetypeReader.ForCard(
+                    row.CardName,
+                    aliases.TryGetValue(row.SetId, out var aliasIds) ? aliasIds : null,
+                    archetypesByName)
             });
         }
 
@@ -326,15 +321,8 @@ public sealed class DcLibSqliteCardReader
             static (reader, ordinal) => new Trait(reader.ReadInteger<ushort>(ordinal)),
             filter,
             cancellationToken).ConfigureAwait(false);
-        var archetypes = await DcLibSqliteCardCollectionReader.ReadAsync(
-            connection,
-            transaction,
-            cardSetIds,
-            DcLibSqliteSchema.DcLibSqliteCardArchetypes.Table,
-            DcLibSqliteSchema.DcLibSqliteCardArchetypes.Archetype,
-            static (reader, ordinal) => new Archetype(reader.ReadInteger<ushort>(ordinal)),
-            filter,
-            cancellationToken).ConfigureAwait(false);
+        // Archetypes belong to names, so they are read by name id and matched to each card's name and aliases below.
+        var archetypesByName = await DcLibSqliteNameArchetypeReader.ReadAsync(connection, transaction, cancellationToken).ConfigureAwait(false);
 
         var cards = new List<Card>(rows.Count);
         foreach (var row in rows)
@@ -357,9 +345,10 @@ public sealed class DcLibSqliteCardReader
                 Traits = traits.TryGetValue(row.SetId, out var cardTraits)
                     ? cardTraits
                     : [],
-                Archetypes = archetypes.TryGetValue(row.SetId, out var cardArchetypes)
-                    ? cardArchetypes
-                    : []
+                Archetypes = DcLibSqliteNameArchetypeReader.ForCard(
+                    row.CardName,
+                    aliases.TryGetValue(row.SetId, out var aliasIds) ? aliasIds : null,
+                    archetypesByName)
             });
         }
 

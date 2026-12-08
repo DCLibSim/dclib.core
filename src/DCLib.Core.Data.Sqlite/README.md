@@ -17,7 +17,7 @@ The database session owns its connection; dispose it when the client is finished
 
 ## Database layout
 
-`Schema/Schema.sql` is the definition of the database and is shipped in the package under `contentFiles/any/any/`. A card is one row in `Cards`; its aliases, traits and archetypes are rows in `CardAliases`, `CardTraits` and `CardArchetypes`, linked by `SetId`.
+`Schema/Schema.sql` is the definition of the database and is shipped in the package under `contentFiles/any/any/`. A card is one row in `Cards`; its aliases and traits are rows in `CardAliases` and `CardTraits`, linked by `SetId`. Archetypes belong to names, not cards: `NameArchetypes` is keyed by name id (`CardName`, the same id as `Cards.CardName` and `CardAliases.AliasId`), and a card has the archetypes of its own name and of each alias.
 
 ### Cards with no value (NULL)
 

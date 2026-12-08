@@ -40,11 +40,14 @@ CREATE TABLE CardTraits (
     FOREIGN KEY (SetId) REFERENCES Cards (SetId) ON DELETE CASCADE
 );
 
-CREATE TABLE CardArchetypes (
-    SetId TEXT NOT NULL,
+-- Archetypes belong to card names, not to cards: every card printed under a name shares that name's archetypes. CardName is the
+-- same localization id as Cards.CardName and CardAliases.AliasId, and a card has the archetypes of its own name and of each alias.
+-- There is no foreign key because a name id is not unique in any one table (many cards share a name), so a row here can name an id
+-- that no card uses yet; the reader simply never matches it.
+CREATE TABLE NameArchetypes (
+    CardName INTEGER NOT NULL CHECK (CardName BETWEEN -2147483648 AND 2147483647),
     Archetype INTEGER NOT NULL CHECK (Archetype BETWEEN 0 AND 65535),
-    PRIMARY KEY (SetId, Archetype),
-    FOREIGN KEY (SetId) REFERENCES Cards (SetId) ON DELETE CASCADE
+    PRIMARY KEY (CardName, Archetype)
 );
 
 -- Artwork, and where it is used. This table is client metadata: the rules engine and the Lua interpreter never read it.
