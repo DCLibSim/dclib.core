@@ -48,11 +48,12 @@ internal static class DcLibSqliteSchema
     }
 
     /// <summary>
-    /// The <c>CardArchetypes</c> table: the archetypes of a card.
+    /// The <c>NameArchetypes</c> table: the archetypes of a card name. A card has the archetypes of its name and of its aliases.
     /// </summary>
-    public static class DcLibSqliteCardArchetypes
+    public static class DcLibSqliteNameArchetypes
     {
-        public const string Table = "CardArchetypes";
+        public const string Table = "NameArchetypes";
+        public const string CardName = "CardName";
         public const string Archetype = "Archetype";
     }
 

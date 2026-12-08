@@ -4,7 +4,7 @@ using Microsoft.Data.Sqlite;
 using Schema;
 
 /// <summary>
-/// Reads the tables that hold a set of values per card (aliases, traits and archetypes).
+/// Reads the tables that hold a set of values per card (aliases and traits).
 /// </summary>
 internal static class DcLibSqliteCardCollectionReader
 {
