@@ -211,7 +211,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
             return null;
         }
 
-        // A Digimon checks 1 security by default. Each applied effect adds to (or, when negative, subtracts from) that, and a Digimon never checks fewer than 0.
+        // A Digimon checks 1 security by default. Each applied effect adds to (or, when negative, subtracts from).
         // Abilities that don't return a value (have a no value function, or return null) should be treated as returning 0.
         var updateSecurityAttackEffects = appliedEffectService.GetAppliedEffectsForCharacter(attacker.CharacterIdentifier,
             AppliedEffect.UpdateSecurityAttack);
@@ -225,7 +225,9 @@ internal sealed class QueryCharacterService : IQueryCharacterService
             .DefaultIfEmpty(0)
             .Sum();
 
-        return Math.Max(0, 1 + total);
+        // While a Digimon can't check fewer than 0 cards, that is not the same as a character not being able to have negative security attack.
+        // So we should allow negative security attack values.
+        return 1 + total;
     }
 
     public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true) =>

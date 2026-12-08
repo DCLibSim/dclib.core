@@ -45,7 +45,7 @@ public partial interface IGameStateService
     /// <param name="reduceBy">How much to reduce the paid cost by.</param>
     /// <returns>True if the cost was reduced, false if that window is not the one currently open.</returns>
     public bool ReducePaidCost(TriggerEvent trigger, int reduceBy);
-    
+
     /// <summary>
     /// Sets the player's memory to the given value. This is used for testing purposes only.
     /// </summary>
