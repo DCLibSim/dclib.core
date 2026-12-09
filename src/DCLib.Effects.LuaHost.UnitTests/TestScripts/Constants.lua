@@ -64,6 +64,29 @@ FACING_FACE_DOWN = 2
 
 RESET_END_OF_TURN = 0x4
 
+-- The values of the AbilityCountResetType enum: when an activation count limit (count_limit.reset) starts over.
+COUNT_RESET_TURN                       = 0
+COUNT_RESET_GAME                       = 1
+COUNT_RESET_IMMEDIATE_TRIGGER_RESOLVED = 2
+COUNT_RESET_TRIGGER_RESOLVED           = 3
+
+-- The values of the EffectIcon enum (flags). Categorical only: the engine uses them for no rules.
+EFFECT_ICON_NONE           = 0x0
+EFFECT_ICON_ONCE_PER_TURN  = 0x1
+EFFECT_ICON_TWICE_PER_TURN = 0x2
+EFFECT_ICON_THRICE_PER_TURN = 0x4
+EFFECT_ICON_HAND           = 0x8
+EFFECT_ICON_TRASH          = 0x10
+EFFECT_ICON_BREEDING       = 0x20
+EFFECT_ICON_SECURITY       = 0x40
+
+-- The values of the AbilityProperty enum (flags).
+ABILITY_PROPERTY_NONE         = 0x0
+ABILITY_PROPERTY_EFFECT       = 0x1
+ABILITY_PROPERTY_ABILITY      = 0x2
+ABILITY_PROPERTY_RULE         = 0x4
+ABILITY_PROPERTY_SPECIAL_RULE = 0x8
+
 LOCATION_DECK           = 0x1
 LOCATION_EGGDECK        = 0x2
 LOCATION_HAND           = 0x4

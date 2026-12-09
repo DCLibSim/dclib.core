@@ -73,6 +73,32 @@ internal sealed class AbilityService : IAbilityService
         queryAbilityService.GetAbilitiesForHandlerWithKeywordAction(handler, keywordAction)
             .Select(ability => ability.AbilityIdentifier)
             .ToList();
+
+    public AbilityType GetAbilityType(AbilityId abilityId) => abilityRepository.GetAbilityType(abilityId);
+
+    public ActivationCountLimit? GetActivationLimit(AbilityId abilityId) => abilityRepository.GetActivationLimit(abilityId);
+
+    public StringIdentifier? GetDescription(AbilityId abilityId) => abilityRepository.GetDescription(abilityId);
+
+    public AppliedEffect GetEffect(AbilityId abilityId) => abilityRepository.GetEffect(abilityId);
+
+    public EffectIcon GetEffectIcon(AbilityId abilityId) => (EffectIcon) abilityRepository.GetCategoryEffectIcon(abilityId);
+
+    public TriggerEvent GetEvent(AbilityId abilityId) => abilityRepository.GetEvent(abilityId);
+
+    public int GetLabel(AbilityId abilityId) => abilityRepository.GetLabel(abilityId);
+
+    public Location GetLocation(AbilityId abilityId) => abilityRepository.GetLocation(abilityId);
+
+    public GameCardId GetOriginalSource(AbilityId abilityId) => abilityRepository.GetOriginalSource(abilityId);
+
+    public AbilityProperty GetProperties(AbilityId abilityId) => abilityRepository.GetProperties(abilityId);
+
+    public Reason GetReasonModifier(AbilityId abilityId) => abilityRepository.GetReasonModifier(abilityId);
+
+    public ResetInformation GetResetInformation(AbilityId abilityId) => abilityRepository.GetResetInformation(abilityId);
+
+    public AbilityHandler GetSource(AbilityId abilityId) => abilityRepository.GetSource(abilityId);
     
     public HashSet<Archetype> GetSourceArchetypes(AbilityId abilityId) => grantRegistrationService.GetSourceArchetypes(abilityId);
     
@@ -87,6 +113,10 @@ internal sealed class AbilityService : IAbilityService
     public HashSet<int> GetSourceNames(AbilityId abilityId) => grantRegistrationService.GetSourceNames(abilityId);
     
     public HashSet<Trait> GetSourceTraits(AbilityId abilityId) => grantRegistrationService.GetSourceTraits(abilityId);
+
+    public (Location Owner, Location Opponent) GetTargetLocation(AbilityId abilityId) =>
+        abilityRepository.GetTargetLocation(abilityId)
+        ?? throw new ArgumentOutOfRangeException(nameof(abilityId), $"Could not find ability '{abilityId}'.");
 
     public Timing GetTiming(AbilityId abilityId) => (Timing) abilityRepository.GetCategoryTiming(abilityId);
 
@@ -119,11 +149,19 @@ internal sealed class AbilityService : IAbilityService
 
     public void SetActivation(AbilityId abilityId, ConditionFunc func) => abilityRepository.SetActivation(abilityId, func);
 
+    public void SetActivationLimit(AbilityId abilityId, ActivationCountLimit? activationLimit) => abilityRepository.SetActivationLimit(abilityId, activationLimit);
+
     public void SetCondition(AbilityId abilityId, ConditionFunc func) => abilityRepository.SetCondition(abilityId, func);
 
     public void SetEffect(AbilityId abilityId, AppliedEffect appliedEffect) => abilityRepository.SetEffect(abilityId, appliedEffect);
 
     public void SetEvent(AbilityId abilityId, TriggerEvent triggerEvent) => abilityRepository.SetEvent(abilityId, triggerEvent);
+
+    public void SetDescription(AbilityId abilityId, StringIdentifier? description) => abilityRepository.SetDescription(abilityId, description);
+
+    public void SetEffectIcon(AbilityId abilityId, EffectIcon effectIcon) => abilityRepository.SetCategoryEffectIcon(abilityId, (uint) effectIcon);
+
+    public void SetLabel(AbilityId abilityId, int label) => abilityRepository.SetLabel(abilityId, label);
 
     public void SetLocation(AbilityId abilityId, Location location) => abilityRepository.SetLocation(abilityId, location);
     
@@ -138,6 +176,8 @@ internal sealed class AbilityService : IAbilityService
                 await func(a, b, c, d, e, f, g);
                 return 1;
             });
+
+    public void SetProperties(AbilityId abilityId, AbilityProperty properties) => abilityRepository.SetProperties(abilityId, properties);
 
     public void SetReasonModifier(AbilityId abilityId, Reason reasonModifier) => abilityRepository.SetReasonModifier(abilityId, reasonModifier);
     

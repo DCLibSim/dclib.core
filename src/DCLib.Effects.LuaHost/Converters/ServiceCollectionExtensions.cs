@@ -3,6 +3,7 @@ namespace DCLib.Effects.LuaHost.Converters;
 using Core.Rules.Abstractions.Delegates;
 using Core.Rules.Abstractions.Models;
 using Core.Rules.Abstractions.Services.AbilityService.Models;
+using Core.Rules.Abstractions.Types;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NuLua;
@@ -52,6 +53,7 @@ internal static class ServiceCollectionExtensions
         services.TryAddScoped<ILuaConverter<ValueFunc>, LuaValueFuncConverter>();
         services.TryAddScoped<ILuaConverter<TargetFunc>, LuaTargetFuncConverter>();
         services.TryAddScoped<ILuaConverter<TargetRange>, LuaTargetRangeConverter>();
+        services.TryAddScoped<ILuaConverter<StringIdentifier>, LuaStringIdentifierConverter>();
         return services;
     }
     
