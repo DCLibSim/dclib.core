@@ -14,6 +14,10 @@ public enum AppliedEffect : uint
     /// <summary>
     /// Grants the ability set as its Label Object to a set of characters on the field.
     /// </summary>
+    /// <remarks>
+    /// The value is the number of copies of the ability granted to each targeted character, evaluated per character.
+    /// A value of 0 or less grants nothing, and an ability without a Value function grants 1 copy.
+    /// </remarks>
     GrantAbilities = 1,
     /// <summary>
     /// Creates a new instance of all a card's <see cref="AbilityTypeModifier.Character"/> abilities as either a inherited or link ability.

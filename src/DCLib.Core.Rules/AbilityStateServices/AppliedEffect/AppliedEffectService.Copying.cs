@@ -66,7 +66,8 @@ internal sealed partial class AppliedEffectService
         RegisteredAbility copier,
         AbilityTypeModifier? newModifier = null,
         AbilityHandler? handler = null,
-        List<CardFieldId>? associatedFieldIds = null)
+        List<CardFieldId>? associatedFieldIds = null,
+        int copyIndex = 0)
     {
         if (CharacterIsRemovedState(character))
         {
@@ -74,7 +75,7 @@ internal sealed partial class AppliedEffectService
             return;
         }
 
-        var key = new GrantedAbilityKey(character, copier.AbilityIdentifier, copiedAbility);
+        var key = new GrantedAbilityKey(character, copier.AbilityIdentifier, copiedAbility, copyIndex);
 
         // The ability is still granted when the character is immune to the effect granting it, but it is not registered (active).
         // This keeps the same ability instance for the key, whether or not the immunity applies. The immunity is checked against the character
@@ -162,6 +163,37 @@ internal sealed partial class AppliedEffectService
 
         return copiedAbilityFieldIds;
     }
+    
+    private GameCharacter[] GetHandlersToCopyTo(RegisteredAbility ability)
+    {
+        if (ability.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Field))
+        {
+            // Only Field modified effects can target multiple characters at once.
+            return
+            [
+                .. queryFieldService.GetMatchingCharacters(
+                    referencePlayer: service.GetHandlerPlayer(ability),
+                    locationSelf: ability.TargetLocation.Owner,
+                    locationOpponent: ability.TargetLocation.Opponent,
+                    filter: character => EvaluateTarget(ability, null, character.CharacterIdentifier, null, null))
+            ];
+        }
+
+        // Without the Field modifier an ability only grants to its own handler.
+        var handler = service.GetHandler(ability);
+        if (!handler.IsCharacter)
+        {
+            // For now, we don't want to enable or handle granting abilities to cards or players.
+            return [];
+        }
+
+        var character = gameCharacterRepository.Get(handler.AsCharacter)
+            ?? throw new InvalidGameStateException("Ability is registered to a non-existent character without being reset."); 
+        return
+        [
+            character
+        ];
+    }
 
     private List<(GameCard Card, RegisteredAbility Ability)> GetTargetsForDuplicationAbility(RegisteredAbility ability, GameCharacterId character)
     {
@@ -206,11 +238,12 @@ internal sealed partial class AppliedEffectService
 
     private void GrantAbilityToTargetedCharacters(RegisteredAbility ability)
     {
-        var characters = queryFieldService.GetMatchingCharacters(
-            referencePlayer: service.GetHandlerPlayer(ability),
-            locationSelf: ability.TargetLocation.Owner,
-            locationOpponent: ability.TargetLocation.Opponent,
-            filter: character => EvaluateTarget(ability, null, character.CharacterIdentifier, null, null));
+        var characters = GetHandlersToCopyTo(ability);
+        if (characters.Length is 0)
+        {
+            // There are no targets to register to, so we can just skip it.
+            return;
+        }
 
         var abilityToCopy = new AbilityId(ability.LabelObject);
         if (abilityRepository.GetAbilityById(abilityToCopy) == null)
@@ -221,7 +254,16 @@ internal sealed partial class AppliedEffectService
         var newTypeModifier = abilityRepository.GetAbilityTypeModifier(abilityToCopy) | AbilityTypeModifier.Granted;
         foreach (var character in characters)
         {
-            CopyAbilityToCharacter(character.CharacterIdentifier, abilityToCopy, ability, newTypeModifier);
+            // The value of the granting ability is the number of copies each character receives. An ability without a Value function grants one.
+            var copies = Math.Max(
+                GetAbilityValue(ability, null, character.CharacterIdentifier, null, abilityToCopy, Reason.None) ?? 1,
+                0);
+            for (var copyIndex = 0; copyIndex < copies; copyIndex++)
+            {
+                CopyAbilityToCharacter(character.CharacterIdentifier, abilityToCopy, ability, newTypeModifier, copyIndex: copyIndex);
+            }
+
+            UnregisterSurplusGrantedCopies(ability, character.CharacterIdentifier, copies);
         }
     }
 
@@ -269,6 +311,20 @@ internal sealed partial class AppliedEffectService
             {
                 UnregisterCopiedAbility(existingCopy);
             }
+        }
+    }
+
+    private void UnregisterSurplusGrantedCopies(RegisteredAbility ability, GameCharacterId character, int copies)
+    {
+        // Copies above the current value are de-activated rather than removed, so the same instances return if the value rises again.
+        var surplusCopies = grantedAbilityTracker.GetAllGrantedAbilityKeys()
+            .Where(key => key.CharacterRegisteredTo == character
+                          && key.CopyingAbility == ability.AbilityIdentifier
+                          && key.CopyIndex >= copies)
+            .ToList();
+        foreach (var surplusCopy in surplusCopies)
+        {
+            UnregisterCopiedAbility(surplusCopy);
         }
     }
 
