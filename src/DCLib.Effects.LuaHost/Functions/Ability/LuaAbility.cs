@@ -13,7 +13,8 @@ internal static class LuaAbility
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.CreateTable("Ability")
-            .CreateFunction<RegisterAbilityFunction, RegisterAbilityFunction.Request>("Register")
+            .CreateFunction<CreateAbilityFunction, CreateAbilityFunction.CreateAbilityTable>("Register")
+            .CreateFunction<RegisterAbilityFunction, RegisterAbilityFunction.RegisterAbilityTable>("Register")
             .CreateFunction<GetHandlerFunction, GetHandlerFunction.Request>("GetHandler")
             .CreateFunction<GetHandlerPlayerFunction, GetHandlerPlayerFunction.Request>("GetHandlerPlayer")
             .CreateFunction<GetSourceArchetypesFunction, GetSourceArchetypesFunction.Request>("GetSourceArchetypes")

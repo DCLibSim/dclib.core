@@ -9,6 +9,7 @@ internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddLuaAbilityFunctions(this IServiceCollection services)
     {
+        services.AddScoped<CreateAbilityFunction>();
         services.AddScoped<RegisterAbilityFunction>();
         services.AddScoped<GetHandlerFunction>();
         services.AddScoped<GetHandlerPlayerFunction>();

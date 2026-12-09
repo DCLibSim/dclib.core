@@ -14,5 +14,5 @@ internal interface ILuaFuncArgumentsReader
     /// <typeparam name="TRequest">The request record type.</typeparam>
     /// <param name="table">The Lua table containing the request fields.</param>
     /// <returns>The decoded request.</returns>
-    public TRequest ReadTable<TRequest>(LuaTable table);
+    public TRequest ReadTable<TRequest>(LuaTable table) where TRequest : new();
 }

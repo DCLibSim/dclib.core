@@ -57,47 +57,34 @@ internal sealed class LuaFuncArgumentsReader(IServiceProvider serviceProvider) :
         return (TRequest)constructor.Invoke(values);
     }
 
-    public TRequest ReadTable<TRequest>(LuaTable table)
+    public TRequest ReadTable<TRequest>(LuaTable table) where TRequest : new()
     {
         ArgumentNullException.ThrowIfNull(table);
-        var constructor = GetRequestConstructor<TRequest>();
-        var parameters = constructor.GetParameters();
-        var values = new object?[parameters.Length];
-        var keys = new HashSet<string>(StringComparer.Ordinal);
-
-        for (var index = 0; index < parameters.Length; index++)
+        var request = new TRequest();
+        foreach (var property in typeof(TRequest).GetProperties())
         {
-            var parameter = parameters[index];
-            var field = parameter.GetCustomAttribute<LuaTableFieldAttribute>()
-                ?? throw new InvalidLuaDataTypeException<TRequest>(
-                    $"Parameter '{parameter.Name}' on request type '{typeof(TRequest).FullName}' " +
-                    $"must declare {nameof(LuaTableFieldAttribute)}.");
-            if (string.IsNullOrWhiteSpace(field.Key) || !keys.Add(field.Key))
+            var field = property.GetCustomAttribute<LuaTableFieldAttribute>();
+            if (field is null)
             {
-                throw new InvalidLuaDataTypeException<TRequest>(
-                    $"Request type '{typeof(TRequest).FullName}' has an invalid or duplicate Lua table field '{field.Key}'.");
-            }
-
-            var source = table[field.Key];
-            var nullableType = Nullable.GetUnderlyingType(parameter.ParameterType);
-            if (source.Type is LuaValueType.Nil && !field.Required)
-            {
-                values[index] = nullableType is not null
-                    ? null
-                    : parameter.ParameterType.IsValueType
-                        ? Activator.CreateInstance(parameter.ParameterType)
-                        : null;
                 continue;
             }
 
-            values[index] = ConvertValue(
-                parameter.ParameterType,
+            var source = table[field.Key];
+            if (!field.Required && source.Type is LuaValueType.Nil)
+            {
+                continue;
+            }
+
+            var value = ConvertValue(
+                property.PropertyType,
                 field.ConverterType,
                 source,
-                $"request parameter '{parameter.Name}' from table field '{field.Key}'");
+                $"property '{property.Name}' from table field '{field.Key}'");
+
+            property.SetValue(request, value);
         }
 
-        return (TRequest)constructor.Invoke(values);
+        return request;
     }
 
     private static ConstructorInfo GetRequestConstructor<TRequest>()
