@@ -14,5 +14,5 @@ internal sealed class LuaTableFieldAttribute(
     public Type? ConverterType { get; } = converterType;
 
     /// <summary>Whether the table field must contain a non-nil value.</summary>
-    public bool Required { gch met; set; } = required;
+    public bool Required { get; set; } = required;
 }
