@@ -1,5 +1,6 @@
 namespace DCLib.Effects.LuaHost.Functions.Handler;
 
+using Abilities;
 using Flags;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,6 +10,7 @@ internal static class ServiceCollectionExtensions
     {
         services.AddScoped<GetFlag>();
         services.AddScoped<RegisterFlag>();
+        services.AddScoped<RegisterAbility>();
         return services;
     }
 }

@@ -1,5 +1,6 @@
 namespace DCLib.Effects.LuaHost.Functions.Handler;
 
+using Abilities;
 using DCLib.Effects.LuaHost.Builder;
 using Flags;
 using NuLua;
@@ -11,7 +12,8 @@ internal static class LuaHandler
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.CreateFunction<RegisterFlag, RegisterFlag.Request>("RegisterFlag")
-            .CreateFunction<GetFlag, GetFlag.Request>("GetFlag");
+            .CreateFunction<GetFlag, GetFlag.Request>("GetFlag")
+            .CreateFunction<RegisterAbility, RegisterAbility.Request>("RegisterAbility");
         return builder;
     }
 }
