@@ -70,6 +70,10 @@ internal sealed class LuaFuncArgumentsReader(IServiceProvider serviceProvider) :
             }
 
             var source = table[field.Key];
+            if (!field.Required && source.Type is LuaValueType.Nil)
+            {
+                continue;
+            }
 
             var value = ConvertValue(
                 property.PropertyType,
