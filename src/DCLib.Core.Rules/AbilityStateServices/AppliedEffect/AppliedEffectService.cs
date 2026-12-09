@@ -110,6 +110,11 @@ internal sealed partial class AppliedEffectService : IAppliedEffectService
         } while (changes > 0);
     }
 
+    private HashSet<AbilityId> GetRegisteredContinuousAbilityIds()
+    {
+        return abilityRepository.GetContinuousAbilities().Select(ability => ability.AbilityIdentifier).ToHashSet();
+    }
+
     private int UpdateAppliedEffectsSingle(EventProperties? eventProperties = null)
     {
         if (gameStateVersionCache >= gameStateChangeTracker.Version)
@@ -149,7 +154,15 @@ internal sealed partial class AppliedEffectService : IAppliedEffectService
         {
             if (IsCopyingAbility(ability))
             {
+                // A copying ability that stays active can still register or unregister copies, for example when its value changes.
+                // Those copies are not part of this pass's snapshot, so count it as a change to have the next pass apply them.
+                // Only the set of registered continuous abilities counts: copying can rewrite unchanged state on every pass, which must not loop.
+                var continuousBeforeCopying = GetRegisteredContinuousAbilityIds();
                 AddCopiedAbilitiesByAbility(ability);
+                if (!continuousBeforeCopying.SetEquals(GetRegisteredContinuousAbilityIds()))
+                {
+                    changes++;
+                }
             }
             else
             {
