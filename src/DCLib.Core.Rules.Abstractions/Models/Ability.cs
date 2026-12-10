@@ -178,9 +178,10 @@ public class Ability
     public int Label { get; set; }
 
     /// <summary>
-    /// A label used to keep track of another object related to the ability (possibly, a card, a character, or another ability).
+    /// A label used to keep track of another object related to the ability: any identifier in the rules engine (for example a card,
+    /// a character, or another ability), or <see cref="Models.LabelObject.None"/>.
     /// </summary>
-    public Guid LabelObject { get; set; }
+    public LabelObject LabelObject { get; set; }
 
     /// <summary>
     /// Separates the reset events individually from flags into explicit values.

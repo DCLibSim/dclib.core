@@ -13,6 +13,7 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<RegisterAbilityFunction>();
         services.AddScoped<GetHandlerFunction>();
         services.AddScoped<GetHandlerPlayerFunction>();
+        services.AddScoped<GetLabelObjectFunction>();
         services.AddScoped<GetSourceArchetypesFunction>();
         services.AddScoped<GetSourceCardTypesFunction>();
         services.AddScoped<GetSourceColourFunction>();
@@ -20,6 +21,7 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<GetSourceLevelFunction>();
         services.AddScoped<GetSourceNamesFunction>();
         services.AddScoped<GetSourceTraitsFunction>();
+        services.AddScoped<SetLabelObjectFunction>();
         services.AddScoped<IsKeywordFunction>();
         services.AddScoped<HasKeywordActionFunction>();
         services.AddScoped<HasTimingFunction>();

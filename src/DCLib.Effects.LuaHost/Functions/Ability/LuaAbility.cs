@@ -17,6 +17,7 @@ internal static class LuaAbility
             .CreateFunction<RegisterAbilityFunction, RegisterAbilityFunction.RegisterAbilityTable>("Register")
             .CreateFunction<GetHandlerFunction, GetHandlerFunction.Request>("GetHandler")
             .CreateFunction<GetHandlerPlayerFunction, GetHandlerPlayerFunction.Request>("GetHandlerPlayer")
+            .CreateFunction<GetLabelObjectFunction, GetLabelObjectFunction.Request>("GetLabelObject")
             .CreateFunction<GetSourceArchetypesFunction, GetSourceArchetypesFunction.Request>("GetSourceArchetypes")
             .CreateFunction<GetSourceCardTypesFunction, GetSourceCardTypesFunction.Request>("GetSourceCardTypes")
             .CreateFunction<GetSourceColourFunction, GetSourceColourFunction.Request>("GetSourceColour")
@@ -24,6 +25,7 @@ internal static class LuaAbility
             .CreateFunction<GetSourceLevelFunction, GetSourceLevelFunction.Request>("GetSourceLevel")
             .CreateFunction<GetSourceNamesFunction, GetSourceNamesFunction.Request>("GetSourceNames")
             .CreateFunction<GetSourceTraitsFunction, GetSourceTraitsFunction.Request>("GetSourceTraits")
+            .CreateFunction<SetLabelObjectFunction, SetLabelObjectFunction.Request>("SetLabelObject")
             .CreateFunction<IsKeywordFunction, IsKeywordFunction.Request>("IsKeyword")
             .CreateFunction<HasKeywordActionFunction, HasKeywordActionFunction.Request>("HasKeywordAction")
             .CreateFunction<HasTimingFunction, HasTimingFunction.Request>("HasTiming");

@@ -114,7 +114,7 @@ public class GrantedAbilityCopiesShould
             abilityService.SetCondition(grantId, (_, _, _, _, _, _, _) => gameStateRepository.GetTurnPlayer() == player);
             abilityService.SetValue(grantId, (_, _, _, _, _, _) =>
                 queryCharacterService.GetCharacter(characterId).DigivolutionCards.Count() / 2);
-            abilityRepository.SetLabelObject(grantId, securityAttackId.ToGuid());
+            abilityRepository.SetLabelObject(grantId, securityAttackId);
             abilityService.RegisterAbility(grantId, warGreymonCardId);
         }
 

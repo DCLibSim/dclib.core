@@ -278,11 +278,11 @@ internal partial class AbilityRepository
         ability.Label = value;
     }
 
-    public Guid GetLabelObject(AbilityId abilityId)
+    public LabelObject GetLabelObject(AbilityId abilityId)
         => ResolveAbility(abilityId)?.LabelObject
            ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
 
-    public void SetLabelObject(AbilityId abilityId, Guid value)
+    public void SetLabelObject(AbilityId abilityId, LabelObject value)
     {
         var ability = ResolveAbility(abilityId)
             ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");

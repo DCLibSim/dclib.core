@@ -154,8 +154,8 @@ internal interface IAbilityRepository
     /// Gets the related object label for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
-    /// <returns>The related object identifier.</returns>
-    public Guid GetLabelObject(AbilityId abilityId);
+    /// <returns>The related object: any identifier in the rules engine, or <see cref="LabelObject.None"/>.</returns>
+    public LabelObject GetLabelObject(AbilityId abilityId);
 
     /// <summary>
     /// Gets the condition function for the specified ability.
@@ -510,8 +510,8 @@ internal interface IAbilityRepository
     /// Sets the related object label for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
-    /// <param name="value">The related object identifier.</param>
-    public void SetLabelObject(AbilityId abilityId, Guid value);
+    /// <param name="value">The related object: any identifier in the rules engine, or <see cref="LabelObject.None"/> to clear it.</param>
+    public void SetLabelObject(AbilityId abilityId, LabelObject value);
 
     /// <summary>
     /// Sets the condition function for the specified ability.

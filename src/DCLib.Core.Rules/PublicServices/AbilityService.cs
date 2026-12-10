@@ -108,6 +108,8 @@ internal sealed class AbilityService : IAbilityService
     public Player GetHandlerPlayer(AbilityId abilityId) =>
         queryAbilityService.GetHandlerPlayer(queryAbilityService.GetRegisteredAbilityById(abilityId));
 
+    public LabelObject GetLabelObject(AbilityId abilityId) => abilityRepository.GetLabelObject(abilityId);
+
     public TargetFunc? GetTarget(AbilityId abilityId) => abilityRepository.GetTarget(abilityId);
 
     public void RegisterAbility(AbilityId abilityId, AbilityHandler handler) => grantRegistrationService.RegisterAbility(abilityId, handler);
@@ -124,6 +126,8 @@ internal sealed class AbilityService : IAbilityService
     public void SetEffect(AbilityId abilityId, AppliedEffect appliedEffect) => abilityRepository.SetEffect(abilityId, appliedEffect);
 
     public void SetEvent(AbilityId abilityId, TriggerEvent triggerEvent) => abilityRepository.SetEvent(abilityId, triggerEvent);
+
+    public void SetLabelObject(AbilityId abilityId, LabelObject labelObject) => abilityRepository.SetLabelObject(abilityId, labelObject);
 
     public void SetLocation(AbilityId abilityId, Location location) => abilityRepository.SetLocation(abilityId, location);
     

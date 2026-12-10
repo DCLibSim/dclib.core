@@ -72,6 +72,9 @@ internal sealed class CreateAbilityFunction : ILuaFunction<CreateAbilityFunction
 
         [LuaTableField("reason_modifier", typeof(ILuaConverter<int>), Required = false)]
         public Reason? ReasonModifier { get; init; }
+
+        [LuaTableField("label_object", Required = false)]
+        public LabelObject? LabelObject { get; init; }
     }
 
     public CreateAbilityFunction(
@@ -173,6 +176,11 @@ internal sealed class CreateAbilityFunction : ILuaFunction<CreateAbilityFunction
         if (request.ReasonModifier is { } reasonModifier)
         {
             abilityService.SetReasonModifier(abilityId, reasonModifier);
+        }
+
+        if (request.LabelObject is { } labelObject)
+        {
+            abilityService.SetLabelObject(abilityId, labelObject);
         }
         
         return abilityIdLuaConverter.ConvertToScript(abilityId);
