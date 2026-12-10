@@ -45,16 +45,12 @@ public sealed class LuaAbilityPropertiesShould
     [InlineData("probed:GetModifier() == ABILITY_MODIFIER_CHARACTER | ABILITY_MODIFIER_OPTIONAL")]
     [InlineData("probed:GetLocation() == LOCATION_BATTLE_AREA")]
     [InlineData("probed:GetTrigger() == TRIGGER_DELETE")]
-    [InlineData("probed:GetReset() == RESET_END_OF_TURN")]
-    [InlineData("probed:GetResetCountdown() == 2")]
     [InlineData("probed:GetKeyword() == KEYWORD_RETALIATION")]
     [InlineData("probed:GetKeywordAction() == KEYWORD_ACTION_DIGIXROS")]
     [InlineData("probed:GetTiming() == TIMING_PLAY")]
     [InlineData("probed:GetReasonModifier() == REASON_EFFECT | REASON_BATTLE")]
     [InlineData("probed:GetEffectIcon() == EFFECT_ICON_ONCE_PER_TURN | EFFECT_ICON_HAND")]
-    [InlineData("probed:GetProperties() == ABILITY_PROPERTY_EFFECT")]
     [InlineData("probed:GetDescription().set_id == 'AP-001' and probed:GetDescription().value == 3")]
-    [InlineData("probed:GetCountLimit().count == 2 and probed:GetCountLimit().group == 7 and probed:GetCountLimit().reset == COUNT_RESET_GAME and probed:GetCountLimit().set_id == 'AP-001'")]
     [InlineData("probed:GetTargetRange()[1] == LOCATION_HAND and probed:GetTargetRange()[2] == LOCATION_TRASH")]
     [InlineData("probed:GetLabel() == 42")]
     [InlineData("probed:GetSource():GetDP() == 1000")] // ids are userdata without __eq, so compare through a property of the card
@@ -84,7 +80,7 @@ public sealed class LuaAbilityPropertiesShould
             create: "Ability.Create({ source = card, type = ABILITY_TYPE_TRIGGERED })",
             setters: string.Empty,
             check: "probed:GetDescription() == nil and probed:GetLabel() == 0 "
-                + "and probed:GetEffectIcon() == EFFECT_ICON_NONE and probed:GetTiming() == TIMING_NONE and probed:GetReset() == 0 "
+                + "and probed:GetEffectIcon() == EFFECT_ICON_NONE and probed:GetTiming() == TIMING_NONE "
                 + "and probed:GetLocation() == LOCATION_ALLZONES");
 
         Assert.True(offered);

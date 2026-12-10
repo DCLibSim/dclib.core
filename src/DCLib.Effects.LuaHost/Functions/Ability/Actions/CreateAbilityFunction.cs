@@ -55,6 +55,7 @@ internal sealed class CreateAbilityFunction : ILuaFunction<CreateAbilityFunction
         [LuaTableField("operation", Required = false)]
         public OperationFunc? Operation  { get; init; }
 
+        [LuaTableField("targetRange", Required = false)]
         public TargetRange? TargetRange { get; init; }
 
         [LuaTableField("reset", typeof(ILuaConverter<int>), Required = false)]
@@ -159,11 +160,9 @@ internal sealed class CreateAbilityFunction : ILuaFunction<CreateAbilityFunction
             abilityService.SetOperation(abilityId, operation);
         }
 
-        if (request.PlayerTargetRange is not null || request.OpponentTargetRange is not null)
+        if (request.TargetRange is { } targetRange)
         {
-            abilityService.SetTargetLocation(abilityId,
-                request.PlayerTargetRange ?? Location.Unknown,
-                request.OpponentTargetRange ?? Location.Unknown);
+            abilityService.SetTargetLocation(abilityId, targetRange.Owner, targetRange.Opponent);
         }
 
         if (request.Reset is { } reset)
