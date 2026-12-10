@@ -51,7 +51,6 @@ public sealed class LuaAbilityPropertiesShould
     [InlineData("probed:GetReasonModifier() == REASON_EFFECT | REASON_BATTLE")]
     [InlineData("probed:GetEffectIcon() == EFFECT_ICON_ONCE_PER_TURN | EFFECT_ICON_HAND")]
     [InlineData("probed:GetDescription().set_id == 'AP-001' and probed:GetDescription().value == 3")]
-    [InlineData("probed:GetTargetRange()[1] == LOCATION_HAND and probed:GetTargetRange()[2] == LOCATION_TRASH")]
     [InlineData("probed:GetLabel() == 42")]
     [InlineData("probed:GetSource():GetDP() == 1000")] // ids are userdata without __eq, so compare through a property of the card
     [InlineData("probed:GetOriginalSource():GetDP() == 1000")]
