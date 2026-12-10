@@ -15,8 +15,8 @@ internal sealed class SetTargetRangeFunction : ILuaFunction<SetTargetRangeFuncti
 
     public record Request(
         [LuaFuncArgument(0)] AbilityId AbilityId,
-        [LuaFuncArgument(1, typeof(int))] Location playerRange,
-        [LuaFuncArgument(2, typeof(int))] Location opponentRange);
+        [LuaFuncArgument(1, typeof(int))] Location PlayerRange,
+        [LuaFuncArgument(2, typeof(int))] Location OpponentRange);
 
     public SetTargetRangeFunction(
         ILuaFuncArgumentsReader argumentsReader,
@@ -30,7 +30,7 @@ internal sealed class SetTargetRangeFunction : ILuaFunction<SetTargetRangeFuncti
 
     public LuaValue Handle(Request request)
     {
-        abilityService.SetTargetLocation(request.AbilityId, request.playerRange, request.opponentRange);
+        abilityService.SetTargetLocation(request.AbilityId, request.PlayerRange, request.OpponentRange);
         return LuaValue.Nil;
     }
 }

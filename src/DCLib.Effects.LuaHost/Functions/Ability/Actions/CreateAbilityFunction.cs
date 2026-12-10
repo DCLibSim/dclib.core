@@ -17,15 +17,6 @@ internal sealed class CreateAbilityFunction : ILuaFunction<CreateAbilityFunction
     private readonly ILuaConverter<AbilityId> abilityIdLuaConverter;
     private readonly IAbilityService abilityService;
 
-    public sealed record TargetRange
-    {
-        [LuaTableField("owner")]
-        public Location Owner { get; init; }
-
-        [LuaTableField("opponent")]
-        public Location Opponent { get; init; }
-    }
-    
     public record CreateAbilityTable
     {
         [LuaTableField("source")]
@@ -64,8 +55,7 @@ internal sealed class CreateAbilityFunction : ILuaFunction<CreateAbilityFunction
         [LuaTableField("operation", Required = false)]
         public OperationFunc? Operation  { get; init; }
 
-        [LuaTableField("targetRange", Required = false)]
-        public TargetRange? TargetRange  { get; init; }
+        public TargetRange? TargetRange { get; init; }
 
         [LuaTableField("reset", typeof(ILuaConverter<int>), Required = false)]
         public ResetEvent? Reset  { get; init; }
@@ -169,9 +159,11 @@ internal sealed class CreateAbilityFunction : ILuaFunction<CreateAbilityFunction
             abilityService.SetOperation(abilityId, operation);
         }
 
-        if (request.TargetRange is { } range)
+        if (request.PlayerTargetRange is not null || request.OpponentTargetRange is not null)
         {
-            abilityService.SetTargetLocation(abilityId, range.Owner, range.Opponent);
+            abilityService.SetTargetLocation(abilityId,
+                request.PlayerTargetRange ?? Location.Unknown,
+                request.OpponentTargetRange ?? Location.Unknown);
         }
 
         if (request.Reset is { } reset)

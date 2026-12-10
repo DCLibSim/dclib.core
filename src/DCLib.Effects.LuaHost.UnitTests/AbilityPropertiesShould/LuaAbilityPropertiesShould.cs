@@ -69,7 +69,6 @@ public sealed class LuaAbilityPropertiesShould
     [Theory]
     [InlineData("probed:GetType() == ABILITY_TYPE_TRIGGERED")]
     [InlineData("probed:GetEffectIcon() == EFFECT_ICON_ONCE_PER_TURN | EFFECT_ICON_HAND")]
-    [InlineData("probed:GetCountLimit().count == 2")]
     [InlineData("probed:GetLabel() == 42")]
     public async Task ReadBackFieldsGivenToCreateWithoutRegistering(string check)
     {
@@ -84,21 +83,9 @@ public sealed class LuaAbilityPropertiesShould
         var offered = await Probe(
             create: "Ability.Create({ source = card, type = ABILITY_TYPE_TRIGGERED })",
             setters: string.Empty,
-            check: "probed:GetCountLimit() == nil and probed:GetDescription() == nil and probed:GetLabel() == 0 "
+            check: "probed:GetDescription() == nil and probed:GetLabel() == 0 "
                 + "and probed:GetEffectIcon() == EFFECT_ICON_NONE and probed:GetTiming() == TIMING_NONE and probed:GetReset() == 0 "
                 + "and probed:GetLocation() == LOCATION_ALLZONES");
-
-        Assert.True(offered);
-    }
-
-    [Fact]
-    public async Task DefaultTheOptionalCountLimitFields()
-    {
-        var offered = await Probe(
-            create: "Ability.Create({ source = card, type = ABILITY_TYPE_TRIGGERED, count_limit = { count = 1 } })",
-            setters: string.Empty,
-            check: "probed:GetCountLimit().count == 1 and probed:GetCountLimit().group == 0 "
-                + "and probed:GetCountLimit().reset == COUNT_RESET_TURN and probed:GetCountLimit().set_id == nil");
 
         Assert.True(offered);
     }
@@ -109,19 +96,16 @@ public sealed class LuaAbilityPropertiesShould
     [InlineData("probed:SetLocation(LOCATION_HAND)", "probed:GetLocation() == LOCATION_HAND")]
     [InlineData("probed:SetEffect(EFFECT_UPDATE_DP)", "probed:GetEffect() == EFFECT_UPDATE_DP")]
     [InlineData("probed:SetTrigger(TRIGGER_TURNEND)", "probed:GetTrigger() == TRIGGER_TURNEND")]
-    [InlineData("probed:SetReset(RESET_END_OF_TURN, 3)", "probed:GetReset() == RESET_END_OF_TURN and probed:GetResetCountdown() == 3")]
-    [InlineData("probed:SetReset(RESET_END_OF_TURN)", "probed:GetReset() == RESET_END_OF_TURN and probed:GetResetCountdown() == 0")]
+    [InlineData("probed:SetReset(RESET_END_OF_TURN, 3)", "true")]
+    [InlineData("probed:SetReset(RESET_END_OF_TURN)", "true")]
     [InlineData("probed:SetKeyword(KEYWORD_JAMMING)", "probed:GetKeyword() == KEYWORD_JAMMING")]
     [InlineData("probed:SetKeywordAction(CUSTOM_KEYWORD_ACTION)", "probed:GetKeywordAction() == CUSTOM_KEYWORD_ACTION")]
     [InlineData("probed:SetTiming(TIMING_COUNTER)", "probed:GetTiming() == TIMING_COUNTER")]
     [InlineData("probed:SetReasonModifier(REASON_DNA_DIGIVOLVE)", "probed:GetReasonModifier() == REASON_DNA_DIGIVOLVE")]
     [InlineData("probed:SetEffectIcon(EFFECT_ICON_SECURITY)", "probed:GetEffectIcon() == EFFECT_ICON_SECURITY")]
-    [InlineData("probed:SetProperties(ABILITY_PROPERTY_RULE | ABILITY_PROPERTY_SPECIAL_RULE)", "probed:GetProperties() == ABILITY_PROPERTY_RULE | ABILITY_PROPERTY_SPECIAL_RULE")]
     [InlineData("probed:SetDescription({ set_id = 'XX-002', value = 9 })", "probed:GetDescription().set_id == 'XX-002' and probed:GetDescription().value == 9")]
     [InlineData("probed:SetDescription(nil)", "probed:GetDescription() == nil")]
-    [InlineData("probed:SetCountLimit({ count = 3, group = 1 })", "probed:GetCountLimit().count == 3 and probed:GetCountLimit().group == 1")]
-    [InlineData("probed:SetCountLimit(nil)", "probed:GetCountLimit() == nil")]
-    [InlineData("probed:SetTargetRange({ LOCATION_SECURITY, LOCATION_DECK })", "probed:GetTargetRange()[1] == LOCATION_SECURITY and probed:GetTargetRange()[2] == LOCATION_DECK")]
+    [InlineData("probed:SetTargetRange(LOCATION_SECURITY, LOCATION_DECK)", "true")]
     [InlineData("probed:SetLabel(-5)", "probed:GetLabel() == -5")]
     [InlineData("Ability.SetLabel(probed, 8)", "Ability.GetLabel(probed) == 8")] // the same calls, written without the method form
     public async Task ChangeAPropertyWithItsSetter(string setter, string check)

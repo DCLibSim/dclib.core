@@ -1,5 +1,6 @@
 namespace DCLib.Effects.LuaHost.Functions.Ability.Properties;
 
+using Converters.TypeConverters;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -15,7 +16,10 @@ internal sealed class SetCountLimitFunction : ILuaFunction<SetCountLimitFunction
 
     public record Request(
         [LuaFuncArgument(0)] AbilityId AbilityId,
-        [LuaFuncArgument(1, Required = false)] ActivationCountLimit? Limit);
+        [LuaFuncArgument(1, typeof(ILuaConverter<long>))] uint Count,
+        [LuaFuncArgument(2, typeof(ILuaConverter<long>))] uint Group,
+        [LuaFuncArgument(3, typeof(ILuaConverter<int>), Required = false)] AbilityCountResetType? ResetType,
+        [LuaFuncArgument(4, Required = false)] string? SetId);
 
     public SetCountLimitFunction(
         ILuaFuncArgumentsReader argumentsReader,
@@ -29,7 +33,7 @@ internal sealed class SetCountLimitFunction : ILuaFunction<SetCountLimitFunction
 
     public LuaValue Handle(Request request)
     {
-        abilityService.SetActivationLimit(request.AbilityId, request.Limit);
+        abilityService.SetActivationLimit(request.AbilityId, new ActivationCountLimit(request.Count, request.Group, request.ResetType ?? AbilityCountResetType.Turn, request.SetId));
         return LuaValue.Nil;
     }
 }

@@ -24,8 +24,6 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<GetModifierFunction>();
         services.AddScoped<GetOriginalSourceFunction>();
         services.AddScoped<GetReasonModifierFunction>();
-        services.AddScoped<GetResetFunction>();
-        services.AddScoped<GetResetCountdownFunction>();
         services.AddScoped<GetSourceFunction>();
         services.AddScoped<GetSourceArchetypesFunction>();
         services.AddScoped<GetSourceCardTypesFunction>();

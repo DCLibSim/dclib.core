@@ -24,6 +24,7 @@ internal static class ServiceCollectionExtensions
     {
         services.TryAddScoped<LuaIdFactory>();
         services.TryAddScoped<ILuaConverter<int>, LuaIntConverter>();
+        services.TryAddScoped<ILuaConverter<long>, LuaLongConverter>();
         services.TryAddScoped<ILuaConverter<string>, LuaStringConverter>();
         services.TryAddScoped<ILuaConverter<LuaFunction>, LuaFunctionConverter>();
         services.TryAddScoped<LuaGameCardIdConverter>();

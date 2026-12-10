@@ -28,7 +28,6 @@ internal static class LuaAbility
             .CreateFunction<GetModifierFunction, GetModifierFunction.Request>("GetModifier")
             .CreateFunction<GetOriginalSourceFunction, GetOriginalSourceFunction.Request>("GetOriginalSource")
             .CreateFunction<GetReasonModifierFunction, GetReasonModifierFunction.Request>("GetReasonModifier")
-            .CreateFunction<GetResetFunction, GetResetFunction.Request>("GetReset")
             .CreateFunction<GetSourceFunction, GetSourceFunction.Request>("GetSource")
             .CreateFunction<GetSourceArchetypesFunction, GetSourceArchetypesFunction.Request>("GetSourceArchetypes")
             .CreateFunction<GetSourceCardTypesFunction, GetSourceCardTypesFunction.Request>("GetSourceCardTypes")
