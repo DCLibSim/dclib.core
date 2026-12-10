@@ -37,6 +37,7 @@ public sealed class LuaAbilityPropertiesShould
         description = { set_id = "AP-001", value = 3 },
         count_limit = { count = 2, group = 7, reset = COUNT_RESET_GAME, set_id = "AP-001" },
         targetRange = { LOCATION_HAND, LOCATION_TRASH },
+        label_object = card,
         label = 42,
         """;
 
@@ -51,6 +52,7 @@ public sealed class LuaAbilityPropertiesShould
     [InlineData("probed:GetReasonModifier() == REASON_EFFECT | REASON_BATTLE")]
     [InlineData("probed:GetEffectIcon() == EFFECT_ICON_ONCE_PER_TURN | EFFECT_ICON_HAND")]
     [InlineData("probed:GetDescription().set_id == 'AP-001' and probed:GetDescription().value == 3")]
+    [InlineData("probed:GetLabelObject():GetDP() == 1000")]
     [InlineData("probed:GetLabel() == 42")]
     [InlineData("probed:GetSource():GetDP() == 1000")] // ids are userdata without __eq, so compare through a property of the card
     [InlineData("probed:GetOriginalSource():GetDP() == 1000")]
@@ -64,6 +66,7 @@ public sealed class LuaAbilityPropertiesShould
     [Theory]
     [InlineData("probed:GetType() == ABILITY_TYPE_TRIGGERED")]
     [InlineData("probed:GetEffectIcon() == EFFECT_ICON_ONCE_PER_TURN | EFFECT_ICON_HAND")]
+    [InlineData("probed:GetLabelObject():GetDP() == 1000")]
     [InlineData("probed:GetLabel() == 42")]
     public async Task ReadBackFieldsGivenToCreateWithoutRegistering(string check)
     {
