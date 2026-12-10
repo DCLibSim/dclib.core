@@ -266,6 +266,13 @@ internal interface IAbilityRepository
     public AbilityProperty GetProperties(AbilityId abilityId);
 
     /// <summary>
+    /// Gets the reason modifier for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The reason modifier attached to the effects the ability causes.</returns>
+    public Reason GetReasonModifier(AbilityId abilityId);
+
+    /// <summary>
     /// Gets the registered ability by ID.
     /// </summary>
     /// <param name="abilityId">The ID of the ability.</param>

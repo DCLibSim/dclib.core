@@ -357,6 +357,10 @@ internal partial class AbilityRepository
         ability.Event = value;
     }
 
+    public Reason GetReasonModifier(AbilityId abilityId)
+        => (Reason?)ResolveAbility(abilityId)?.ReasonModifier
+           ?? throw new ArgumentOutOfRangeException($"Could not find ability '{abilityId}'.");
+
     public void SetReasonModifier(AbilityId abilityId, Reason value)
     {
         var ability = ResolveAbility(abilityId)

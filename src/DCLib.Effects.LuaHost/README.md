@@ -38,6 +38,8 @@ s.bonus = 1000
 | `GetId()` | Returns the card's own helper table `s` and set number `id` |
 | `Ability.Register({...})` | Register an ability; returns its id |
 | `ability:GetLabelObject()` / `ability:SetLabelObject(obj)` | The object an ability keeps track of: an ability, card or character id, or nil (keep a player in the label instead). Also the `label_object` field of `Ability.Register` |
+| `Ability.Create({...})` | Create an ability without registering it (same fields as `Register`, without `handler`); returns its id |
+| `ability:GetX()` / `ability:SetX(value)` | Read or change one property of an ability (see below) |
 | `Game.LoadScript(name)` | Run another Lua script, read through the host's `ILuaScriptSource`. Each name runs once; returns false if it was already loaded |
 | `Game.CreateCharacter(card, player, location)` | Create a new character from a card on the player's field, without the play trigger. Returns the character, or nil |
 | `Game.PerformProcedure({ player, handler, trigger, reason, cards, characters, skip_requirements, override_cost })` | Perform a Procedure of the card `handler` for `player`, found from the trigger event and exact reason modifier (not from an ability). If more than one is valid the player chooses. The Procedure pays its cost, runs its own operation with `cards` and `characters` (nil, an id or a group), and raises its event once it succeeds. `skip_requirements` (default false) skips its activation condition and target function; `override_cost` replaces its memory cost. Returns true if it succeeded |
@@ -48,6 +50,33 @@ s.bonus = 1000
 | `Game.DNADigivolve({ player, handler, cards, characters, skip_requirements, override_cost })` | `Game.PerformProcedure` with the trigger fixed to `TRIGGER_DIGIVOLVED` and the reason to `REASON_DNA_DIGIVOLVE` |
 | `character:IsColour(colour)`, `character:IsLevel(level)`, `character:IsName(cardName)` | Query a character |
 | `character:IsDigimon()`, `character:IsTamer()` | Whether the character is a Digimon, or a Tamer |
+
+### Ability fields and properties
+
+Each `Ability.Create` / `Ability.Register` table field has a getter and a setter on the ability id. Delegates (Lua functions) can be set, but not read back.
+
+| Table field | Getter | Setter | Value |
+|---|---|---|---|
+| `source` | `GetSource()` | (at creation only) | Card, character or player |
+| (from the source) | `GetOriginalSource()` | (none) | Card |
+| `handler` | `GetHandler()` | (at registration only) | Card, character or player |
+| `type` | `GetType()` | `SetType(t)` | `ABILITY_TYPE_*` |
+| `modifier` | `GetModifier()` | `SetModifier(m)` | `ABILITY_MODIFIER_*` flags |
+| `location` | `GetLocation()` | `SetLocation(l)` | `LOCATION_*` flags |
+| `effect` | `GetEffect()` | `SetEffect(e)` | `EFFECT_*` |
+| `trigger` | `GetTrigger()` | `SetTrigger(t)` | `TRIGGER_*` |
+| `reset`, `reset_countdown` | `GetReset()`, `GetResetCountdown()` | `SetReset(r[, countdown])` | `RESET_*` flags; countdown defaults to 0 |
+| `keyword` | `GetKeyword()` | `SetKeyword(k)` | `KEYWORD_*` |
+| `keyword_action` | `GetKeywordAction()` | `SetKeywordAction(k)` | `KEYWORD_ACTION_*` flags |
+| `timing` | `GetTiming()` | `SetTiming(t)` | `TIMING_*` |
+| `reason_modifier` | `GetReasonModifier()` | `SetReasonModifier(r)` | `REASON_*` flags |
+| `effect_icon` | `GetEffectIcon()` | `SetEffectIcon(i)` | `EFFECT_ICON_*` flags |
+| `properties` | `GetProperties()` | `SetProperties(p)` | `ABILITY_PROPERTY_*` flags |
+| `description` | `GetDescription()` | `SetDescription(d)` | `{ set_id = "BT1-001", value = 1 }`, or nil |
+| `count_limit` | `GetCountLimit()` | `SetCountLimit(c)` | `{ count = 1, group = 0, reset = COUNT_RESET_TURN, set_id = nil }`, or nil. Only `count` is required; a `set_id` makes the count shared across the game |
+| `targetRange` | `GetTargetRange()` | `SetTargetRange(r)` | `{ ownLocation, opponentLocation }` |
+| `label` | `GetLabel()` | `SetLabel(n)` | A number the script keeps; the engine never reads it |
+| `value`, `target`, `activation`, `condition`, `mandatory_when`, `operation` | (none) | `SetValue(f)`, `SetTarget(f)`, `SetActivation(f)`, `SetCondition(f)`, `SetMandatoryWhen(f)`, `SetOperation(f)` | Lua functions |
 
 Cards, characters and abilities appear in Lua as ID objects. Methods are called on them with `:` (for example `target:IsColour(COLOUR_RED)`).
 
