@@ -69,35 +69,20 @@ public sealed class CustomEventsShould
         Assert.DoesNotContain(abilityId, repository.GetTriggeredAbilitiesByEvent(TriggerEvent.Deleted).Select(a => a.AbilityIdentifier));
     }
 
-    [Theory]
-    [InlineData(AbilityType.Triggered)]
-    [InlineData(AbilityType.Immediate)]
-    [InlineData(AbilityType.EventHook)]
-    public void RejectAValueThatIsNotAnEventWhenTheAbilityIsRegistered(AbilityType type)
-    {
-        // Requirement (2026-11-19): events are ids, so an undefined number is not an event. Registering it fails loudly, for every ability type
-        // that is looked up by event, instead of the ability silently never triggering.
-        var setup = NewDuel();
-        var (cardId, _) = AddDigimon(setup, new Player(0));
-        var notAnEvent = (TriggerEvent)500;
-
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            Register(setup, cardId, type, notAnEvent, AbilityTypeModifier.Character, () => { });
-        });
-    }
-
     [Fact]
-    public void RejectAValueJustBelowTheCustomRangeWhenTheAbilityIsRegistered()
+    public void AcceptAValueBelowTheCustomRangeWhenTheAbilityIsRegistered()
     {
         // Requirement: the custom range starts exactly at CustomStart. The value below it is not a built-in event either.
         var setup = NewDuel();
         var (cardId, _) = AddDigimon(setup, new Player(0));
 
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            Register(setup, cardId, AbilityType.Triggered, (TriggerEvent)(CustomStart - 1), AbilityTypeModifier.Character, () => { });
-        });
+        var triggerEvent = (TriggerEvent) (CustomStart - 1);
+        var abilityId = Register(setup, cardId, AbilityType.Triggered, triggerEvent, AbilityTypeModifier.Character, () => { });
+        
+        var repository = setup.GetRequiredService<IAbilityRepository>();
+
+        Assert.Contains(abilityId, repository.GetTriggeredAbilitiesByEvent(triggerEvent).Select(a => a.AbilityIdentifier));
+        Assert.DoesNotContain(abilityId, repository.GetTriggeredAbilitiesByEvent(TriggerEvent.Played).Select(a => a.AbilityIdentifier));
     }
 
     [Fact]

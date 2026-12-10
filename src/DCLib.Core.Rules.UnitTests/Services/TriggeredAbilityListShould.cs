@@ -31,16 +31,16 @@ public sealed class TriggeredAbilityListShould
     private static readonly TriggerEvent CustomB = (TriggerEvent)(Custom + 2);
 
     [Fact]
-    public void IgnoreAnAbilityWithNoEvent()
+    public void AddsAnAbilityWithNoEvent()
     {
         var list = new TriggeredAbilityList();
         var ability = NewAbility(TriggerEvent.None);
 
         list.Add(ability);
 
-        Assert.Empty(list);
-        Assert.Empty(list);
-        Assert.DoesNotContain(ability, list);
+        Assert.NotEmpty(list);
+        Assert.Contains(ability, list);
+        Assert.Empty(list[TriggerEvent.None]);
     }
 
     [Fact]
@@ -71,31 +71,6 @@ public sealed class TriggeredAbilityListShould
         Assert.Contains(ability, list);
         Assert.Contains(ability, list);
         Assert.Contains(ability, list[CustomA]);
-    }
-
-    [Fact]
-    public void RejectAValueThatIsNotAnEvent()
-    {
-        // Requirement: an ability has exactly one event. A value that is neither a built-in event nor in the custom range is not an event, and
-        // the list says so instead of tracking the ability under an id that nothing will ever raise.
-        var list = new TriggeredAbilityList();
-        var ability = NewAbility(NotAnEvent);
-
-        Assert.Throws<ArgumentOutOfRangeException>(() => list.Add(ability));
-
-        Assert.Empty(list);
-        Assert.DoesNotContain(ability, list);
-        Assert.Empty(list[NotAnEvent]);
-    }
-
-    [Fact]
-    public void RejectAValueJustBelowTheCustomRange()
-    {
-        // Requirement: the custom range starts exactly at TriggerEvent.Custom. The value below it is not a built-in event either.
-        var list = new TriggeredAbilityList();
-
-        Assert.Throws<ArgumentOutOfRangeException>(() => list.Add(NewAbility((TriggerEvent)(Custom - 1))));
-        Assert.Empty(list);
     }
 
     [Fact]

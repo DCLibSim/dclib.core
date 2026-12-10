@@ -39,6 +39,11 @@ internal sealed class AbilityService : IAbilityService
         this.effectFlagRepository = effectFlagRepository;
     }
 
+    public void SetProperties(AbilityId abilityId, AbilityProperty properties)
+    {
+        throw new NotImplementedException();
+    }
+
     public AbilityId CreateAbility(AbilityHandler sourceId)
     {
         return sourceId.Match(
@@ -73,7 +78,44 @@ internal sealed class AbilityService : IAbilityService
         queryAbilityService.GetAbilitiesForHandlerWithKeywordAction(handler, keywordAction)
             .Select(ability => ability.AbilityIdentifier)
             .ToList();
+
+    public AbilityType GetAbilityType(AbilityId abilityId) => abilityRepository.GetAbilityType(abilityId);
+
+    public ActivationCountLimit? GetActivationLimit(AbilityId abilityId) => abilityRepository.GetActivationLimit(abilityId);
+
+    public StringIdentifier? GetDescription(AbilityId abilityId) => abilityRepository.GetDescription(abilityId);
+
+    public AppliedEffect GetEffect(AbilityId abilityId) => abilityRepository.GetEffect(abilityId);
+
+    public EffectIcon GetEffectIcon(AbilityId abilityId) => (EffectIcon) abilityRepository.GetCategoryEffectIcon(abilityId);
+
+    public TriggerEvent GetEvent(AbilityId abilityId) => abilityRepository.GetEvent(abilityId);
+
+    public int GetLabel(AbilityId abilityId) => abilityRepository.GetLabel(abilityId);
+
+    public Location GetLocation(AbilityId abilityId) => abilityRepository.GetLocation(abilityId);
+
+    public GameCardId GetOriginalSource(AbilityId abilityId) => abilityRepository.GetOriginalSource(abilityId);
+
+    public AbilityProperty GetProperties(AbilityId abilityId) => abilityRepository.GetProperties(abilityId);
+
+    public Reason GetReasonModifier(AbilityId abilityId) => abilityRepository.GetReasonModifier(abilityId);
+
+    public ResetInformation GetResetInformation(AbilityId abilityId) => abilityRepository.GetResetInformation(abilityId);
+
+    public AbilityHandler GetSource(AbilityId abilityId) => abilityRepository.GetSource(abilityId);
     
+    public (Location Owner, Location Opponent) GetTargetLocation(AbilityId abilityId)
+    {
+        var targetRange = abilityRepository.GetTargetLocation(abilityId);
+        return (targetRange?.Owner ?? Location.Unknown, targetRange?.Opponent ?? Location.Unknown);
+    }
+
+    public void SetActivationLimit(AbilityId abilityId, ActivationCountLimit? activationLimit)
+    {
+        throw new NotImplementedException();
+    }
+
     public HashSet<Archetype> GetSourceArchetypes(AbilityId abilityId) => grantRegistrationService.GetSourceArchetypes(abilityId);
     
     public CardTypes GetSourceCardTypes(AbilityId abilityId) => grantRegistrationService.GetSourceCardTypes(abilityId);
@@ -108,6 +150,8 @@ internal sealed class AbilityService : IAbilityService
     public Player GetHandlerPlayer(AbilityId abilityId) =>
         queryAbilityService.GetHandlerPlayer(queryAbilityService.GetRegisteredAbilityById(abilityId));
 
+    public LabelObject GetLabelObject(AbilityId abilityId) => abilityRepository.GetLabelObject(abilityId);
+
     public TargetFunc? GetTarget(AbilityId abilityId) => abilityRepository.GetTarget(abilityId);
 
     public void RegisterAbility(AbilityId abilityId, AbilityHandler handler) => grantRegistrationService.RegisterAbility(abilityId, handler);
@@ -124,6 +168,14 @@ internal sealed class AbilityService : IAbilityService
     public void SetEffect(AbilityId abilityId, AppliedEffect appliedEffect) => abilityRepository.SetEffect(abilityId, appliedEffect);
 
     public void SetEvent(AbilityId abilityId, TriggerEvent triggerEvent) => abilityRepository.SetEvent(abilityId, triggerEvent);
+
+    public void SetDescription(AbilityId abilityId, StringIdentifier? description) => abilityRepository.SetDescription(abilityId, description);
+
+    public void SetEffectIcon(AbilityId abilityId, EffectIcon effectIcon) => abilityRepository.SetCategoryEffectIcon(abilityId, (uint) effectIcon);
+
+    public void SetLabel(AbilityId abilityId, int label) => abilityRepository.SetLabel(abilityId, label);
+
+    public void SetLabelObject(AbilityId abilityId, LabelObject labelObject) => abilityRepository.SetLabelObject(abilityId, labelObject);
 
     public void SetLocation(AbilityId abilityId, Location location) => abilityRepository.SetLocation(abilityId, location);
     

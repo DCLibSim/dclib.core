@@ -454,11 +454,11 @@ public sealed class SourcePropertyCheckerShould
 
         var firstTemplate = CreateGrantTemplate(
             abilityService, sourceCard, character, AbilityTypeModifier.Granted);
-        abilityRepository.SetLabelObject(firstTemplate, secondTemplate.ToGuid());
+        abilityRepository.SetLabelObject(firstTemplate, secondTemplate);
 
         var rootGrant = CreateGrantTemplate(
             abilityService, sourceCard, character, AbilityTypeModifier.Granted);
-        abilityRepository.SetLabelObject(rootGrant, firstTemplate.ToGuid());
+        abilityRepository.SetLabelObject(rootGrant, firstTemplate);
         abilityService.RegisterAbility(rootGrant, character);
 
         // The root creates the first continuous grant, which in turn creates the manual

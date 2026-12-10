@@ -245,7 +245,13 @@ internal sealed partial class AppliedEffectService
             return;
         }
 
-        var abilityToCopy = new AbilityId(ability.LabelObject);
+        if (!ability.LabelObject.TryGet<AbilityId>(out var abilityToCopy))
+        {
+            // If an ability was not assigned to the ability, it's an invalid operation.
+            // However, we can return normally here and not throw an exception.
+            return;
+        }
+
         if (abilityRepository.GetAbilityById(abilityToCopy) == null)
         {
             throw new InvalidGameStateException($"Ability '{abilityToCopy}' was not found.");

@@ -668,7 +668,7 @@ public class AppliedEffectsShould
         abilityService.SetCondition(grantAbilityId, (_, _, _, _, _, _, _) => true);
         abilityService.SetTarget(grantAbilityId, (_, _, character, _, _) => character == targetCharacterId);
         abilityService.SetValue(grantAbilityId, (_, _, _, _, _, _) => 1);
-        abilityRepository.SetLabelObject(grantAbilityId, grantedAbilityId.ToGuid());
+        abilityRepository.SetLabelObject(grantAbilityId, grantedAbilityId);
         abilityService.RegisterAbility(grantAbilityId, grantSourceCharacterId);
 
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);

@@ -1,5 +1,6 @@
 namespace DCLib.Effects.LuaHost.Converters.TypeConverters;
 
+using Builder;
 using Core.Rules.Abstractions.Types;
 using Exceptions;
 using NuLua;
@@ -7,8 +8,10 @@ using NuLua;
 /// <summary>Where an ability looks for targets: the handler's own side, then the opponent's side.</summary>
 internal readonly record struct TargetRange(Location Owner, Location Opponent);
 
-/// <summary>Reads <c>{ ownLocation, opponentLocation }</c> from Lua.</summary>
-internal sealed class LuaTargetRangeConverter(ILuaConverter<int> intLuaConverter) : ILuaConverter<TargetRange>
+/// <summary>Reads and writes <c>{ ownLocation, opponentLocation }</c>.</summary>
+internal sealed class LuaTargetRangeConverter(
+    LuaStateAccessor stateAccessor,
+    ILuaConverter<int> intLuaConverter) : ILuaConverter<TargetRange>
 {
     public TargetRange ConvertToEngine(LuaValue source)
     {
@@ -22,6 +25,13 @@ internal sealed class LuaTargetRangeConverter(ILuaConverter<int> intLuaConverter
             (Location)intLuaConverter.ConvertToEngine(table[2]));
     }
 
-    public LuaValue ConvertToScript(TargetRange target) =>
-        throw new NotSupportedException("A target range is only ever read from scripts.");
+    public LuaValue ConvertToScript(TargetRange target)
+    {
+        var state = stateAccessor.State
+            ?? throw new InvalidOperationException("The Lua state is not initialized.");
+        var table = state.CreateTable();
+        table[1] = intLuaConverter.ConvertToScript((int)target.Owner);
+        table[2] = intLuaConverter.ConvertToScript((int)target.Opponent);
+        return table;
+    }
 }

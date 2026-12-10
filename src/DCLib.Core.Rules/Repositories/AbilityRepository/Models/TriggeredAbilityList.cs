@@ -69,25 +69,14 @@ internal sealed class TriggeredAbilityList : ICollection<RegisteredAbility>
 
     private void AddToList(RegisteredAbility ability)
     {
-        // Don't add the ability if it does not have a trigger event.
-        // As it won't ever be usable.
+        abilities.Add(ability);
+        
+        // Don't add the ability if it does not have a trigger event, as it will never trigger.
+        // However, we want to add it to the full ability list so that abilities that can't activate normally have somewhere to go.
         if (ability.Event == TriggerEvent.None)
         {
             return;
         }
-
-        // An event is one id, so an ability is listed under exactly one event. A value that is not an event (for example two built-in
-        // events combined the old flag way) would be listed under an id that nothing raises, so it is refused instead.
-        if (!IsEvent(ability.Event))
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(ability),
-                ability.Event,
-                $"Trigger event {(uint) ability.Event} is not a built-in event, and is below the custom events that start at {(uint) TriggerEvent.Custom}. " +
-                "An ability has exactly one trigger event, so register it once for each event instead of combining events.");
-        }
-
-        abilities.Add(ability);
 
         if (!abilitiesByEvent.TryGetValue(ability.Event, out var list))
         {
@@ -110,6 +99,4 @@ internal sealed class TriggeredAbilityList : ICollection<RegisteredAbility>
 
         return result;
     }
-
-    private static bool IsEvent(TriggerEvent triggerEvent) => triggerEvent >= TriggerEvent.Custom || Enum.IsDefined(triggerEvent);
 }

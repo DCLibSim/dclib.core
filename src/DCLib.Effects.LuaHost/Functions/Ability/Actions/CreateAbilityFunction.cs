@@ -56,7 +56,7 @@ internal sealed class CreateAbilityFunction : ILuaFunction<CreateAbilityFunction
         public OperationFunc? Operation  { get; init; }
 
         [LuaTableField("targetRange", Required = false)]
-        public TargetRange? TargetRange  { get; init; }
+        public TargetRange? TargetRange { get; init; }
 
         [LuaTableField("reset", typeof(ILuaConverter<int>), Required = false)]
         public ResetEvent? Reset  { get; init; }
@@ -72,6 +72,21 @@ internal sealed class CreateAbilityFunction : ILuaFunction<CreateAbilityFunction
 
         [LuaTableField("reason_modifier", typeof(ILuaConverter<int>), Required = false)]
         public Reason? ReasonModifier { get; init; }
+
+        [LuaTableField("label_object", Required = false)]
+        public LabelObject? LabelObject { get; init; }
+
+        [LuaTableField("description", Required = false)]
+        public StringIdentifier? Description { get; init; }
+
+        [LuaTableField("effect_icon", typeof(ILuaConverter<int>), Required = false)]
+        public EffectIcon? EffectIcon { get; init; }
+
+        [LuaTableField("label", Required = false)]
+        public int? Label { get; init; }
+
+        [LuaTableField("reset_countdown", Required = false)]
+        public int? ResetCountdown { get; init; }
     }
 
     public CreateAbilityFunction(
@@ -145,14 +160,14 @@ internal sealed class CreateAbilityFunction : ILuaFunction<CreateAbilityFunction
             abilityService.SetOperation(abilityId, operation);
         }
 
-        if (request.TargetRange is { } range)
+        if (request.TargetRange is { } targetRange)
         {
-            abilityService.SetTargetLocation(abilityId, range.Owner, range.Opponent);
+            abilityService.SetTargetLocation(abilityId, targetRange.Owner, targetRange.Opponent);
         }
 
         if (request.Reset is { } reset)
         {
-            abilityService.SetResetInformation(abilityId, reset);
+            abilityService.SetResetInformation(abilityId, reset, request.ResetCountdown ?? 0);
         }
 
         if (request.Keyword is { } keyword)
@@ -173,6 +188,26 @@ internal sealed class CreateAbilityFunction : ILuaFunction<CreateAbilityFunction
         if (request.ReasonModifier is { } reasonModifier)
         {
             abilityService.SetReasonModifier(abilityId, reasonModifier);
+        }
+
+        if (request.Description is { } description)
+        {
+            abilityService.SetDescription(abilityId, description);
+        }
+
+        if (request.EffectIcon is { } effectIcon)
+        {
+            abilityService.SetEffectIcon(abilityId, effectIcon);
+        }
+
+        if (request.Label is { } label)
+        {
+            abilityService.SetLabel(abilityId, label);
+        }
+
+        if (request.LabelObject is { } labelObject)
+        {
+            abilityService.SetLabelObject(abilityId, labelObject);
         }
         
         return abilityIdLuaConverter.ConvertToScript(abilityId);

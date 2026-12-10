@@ -202,7 +202,7 @@ public class ConditionalGrantedOnDeletionShould
             gameFieldRepository.GetCardsInTrash(player).Count() >= TrashThreshold);
         abilityService.SetTarget(grantingAbilityId, (_, _, character, _, _) => character == characterId);
         abilityService.SetValue(grantingAbilityId, (_, _, _, _, _, _) => 1);
-        abilityRepository.SetLabelObject(grantingAbilityId, grantedTemplateId.ToGuid());
+        abilityRepository.SetLabelObject(grantingAbilityId, grantedTemplateId);
         abilityService.RegisterAbility(grantingAbilityId, xiaomonCardId);
 
         // Refresh continuous abilities, then find the granted copy (only present when the condition currently holds).

@@ -39,6 +39,13 @@ public partial interface IAbilityService
     public Player GetHandlerPlayer(AbilityId abilityId);
 
     /// <summary>
+    /// Gets the label object of an ability: the object the ability keeps track of.
+    /// </summary>
+    /// <param name="abilityId">The ability to read.</param>
+    /// <returns>Any identifier in the rules engine, or <see cref="LabelObject.None"/> if the ability has none.</returns>
+    public LabelObject GetLabelObject(AbilityId abilityId);
+
+    /// <summary>
     /// Gets the target function of an ability.
     /// </summary>
     /// <param name="abilityId">The ability to retrieve the target function for.</param>
@@ -95,6 +102,13 @@ public partial interface IAbilityService
     /// <param name="abilityId">The ability that needs to be updated.</param>
     /// <param name="triggerEvent">The event for that ability.</param>
     public void SetEvent(AbilityId abilityId, TriggerEvent triggerEvent);
+
+    /// <summary>
+    /// Sets the label object of an ability: the object the ability keeps track of.
+    /// </summary>
+    /// <param name="abilityId">The ability that needs to be updated.</param>
+    /// <param name="labelObject">Any identifier in the rules engine, or <see cref="LabelObject.None"/> to clear it.</param>
+    public void SetLabelObject(AbilityId abilityId, LabelObject labelObject);
 
     /// <summary>
     /// Sets the location the ability's handler must be in for the ability to be active.

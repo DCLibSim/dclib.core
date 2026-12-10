@@ -3,6 +3,7 @@ namespace DCLib.Effects.LuaHost.Converters;
 using Core.Rules.Abstractions.Delegates;
 using Core.Rules.Abstractions.Models;
 using Core.Rules.Abstractions.Services.AbilityService.Models;
+using Core.Rules.Abstractions.Types;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NuLua;
@@ -23,6 +24,7 @@ internal static class ServiceCollectionExtensions
     {
         services.TryAddScoped<LuaIdFactory>();
         services.TryAddScoped<ILuaConverter<int>, LuaIntConverter>();
+        services.TryAddScoped<ILuaConverter<long>, LuaLongConverter>();
         services.TryAddScoped<ILuaConverter<string>, LuaStringConverter>();
         services.TryAddScoped<ILuaConverter<LuaFunction>, LuaFunctionConverter>();
         services.TryAddScoped<LuaGameCardIdConverter>();
@@ -47,11 +49,13 @@ internal static class ServiceCollectionExtensions
         services.TryAddScoped<ILuaConverter<IReadOnlyList<GameCharacterId>>, LuaGroupConverter<GameCharacterId>>();
         services.TryAddScoped<ILuaConverter<IReadOnlyList<AbilityId>>, LuaAbilityListConverter>();
         services.TryAddScoped<ILuaConverter<AbilityHandler>, LuaAbilityHandlerConverter>();
+        services.TryAddScoped<ILuaConverter<LabelObject>, LuaLabelObjectConverter>();
         services.TryAddScoped<ILuaConverter<ConditionFunc>, LuaConditionFuncConverter>();
         services.TryAddScoped<ILuaConverter<OperationFunc>, LuaOperationFuncConverter>();
         services.TryAddScoped<ILuaConverter<ValueFunc>, LuaValueFuncConverter>();
         services.TryAddScoped<ILuaConverter<TargetFunc>, LuaTargetFuncConverter>();
         services.TryAddScoped<ILuaConverter<TargetRange>, LuaTargetRangeConverter>();
+        services.TryAddScoped<ILuaConverter<StringIdentifier>, LuaStringIdentifierConverter>();
         return services;
     }
     

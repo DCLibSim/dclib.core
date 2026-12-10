@@ -154,8 +154,8 @@ internal interface IAbilityRepository
     /// Gets the related object label for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
-    /// <returns>The related object identifier.</returns>
-    public Guid GetLabelObject(AbilityId abilityId);
+    /// <returns>The related object: any identifier in the rules engine, or <see cref="LabelObject.None"/>.</returns>
+    public LabelObject GetLabelObject(AbilityId abilityId);
 
     /// <summary>
     /// Gets the condition function for the specified ability.
@@ -264,6 +264,13 @@ internal interface IAbilityRepository
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <returns>The ability properties.</returns>
     public AbilityProperty GetProperties(AbilityId abilityId);
+
+    /// <summary>
+    /// Gets the reason modifier for the specified ability.
+    /// </summary>
+    /// <param name="abilityId">The unique identifier of the ability.</param>
+    /// <returns>The reason modifier attached to the effects the ability causes.</returns>
+    public Reason GetReasonModifier(AbilityId abilityId);
 
     /// <summary>
     /// Gets the registered ability by ID.
@@ -510,8 +517,8 @@ internal interface IAbilityRepository
     /// Sets the related object label for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
-    /// <param name="value">The related object identifier.</param>
-    public void SetLabelObject(AbilityId abilityId, Guid value);
+    /// <param name="value">The related object: any identifier in the rules engine, or <see cref="LabelObject.None"/> to clear it.</param>
+    public void SetLabelObject(AbilityId abilityId, LabelObject value);
 
     /// <summary>
     /// Sets the condition function for the specified ability.
@@ -565,15 +572,15 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The operation function to set, or null to remove.</param>
-    /// <remarks>As effects cannot analyse the operation for checking conditions, this is generally not mutating the game state.</remarks>
-    public void SetOperation(AbilityId abilityId, Abstractions.Delegates.OperationFunc? value);
+    /// <remarks>As effects do not run the operation when while checking continuous conditions, this is generally not mutating the game state.</remarks>
+    public void SetOperation(AbilityId abilityId, OperationFunc? value);
 
     /// <summary>
     /// Sets the operational override function for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The operational override function to set.</param>
-    /// <remarks>As effects cannot analyse the operation for checking conditions, this is generally not mutating the game state.</remarks>
+    /// <remarks>As effects do not execute mandatory when while checking continuous conditions, this is generally not mutating the game state.</remarks>
     public void SetMandatoryWhen(AbilityId abilityId, ConditionFunc value);
 
     /// <summary>

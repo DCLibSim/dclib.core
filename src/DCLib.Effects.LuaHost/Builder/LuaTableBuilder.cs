@@ -88,6 +88,36 @@ internal sealed class LuaTableBuilder<TLuaState> where TLuaState : ILuaState<TLu
 
         return this;
     }
+    
+    /// <summary>
+    /// Adds a function that returns multiple Lua values when called.
+    /// </summary>
+    /// <typeparam name="TFunction">The function implementation type.</typeparam>
+    /// <typeparam name="TRequest">The decoded request type.</typeparam>
+    /// <param name="name">The Lua function name.</param>
+    /// <returns>This table builder.</returns>
+    public LuaTableBuilder<TLuaState> CreateTupleFunction<TFunction, TRequest>(string name)
+        where TFunction : class, ILuaTupleFunction<TRequest>
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        functionRegistrations.Add((state, table) =>
+        {
+            var function = serviceProvider.GetRequiredService<TFunction>();
+            table[name] = state.CreateFunction((luaState, args) =>
+            {
+                var results = function.Handle(function.Decode(args));
+
+                foreach (var result in results)
+                {
+                    luaState.Push(result);
+                }
+
+                return results.Length;
+            });
+        });
+
+        return this;
+    }
 
     internal void Register(TLuaState state)
     {
