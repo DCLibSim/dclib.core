@@ -572,15 +572,15 @@ internal interface IAbilityRepository
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The operation function to set, or null to remove.</param>
-    /// <remarks>As effects cannot analyse the operation for checking conditions, this is generally not mutating the game state.</remarks>
-    public void SetOperation(AbilityId abilityId, Abstractions.Delegates.OperationFunc? value);
+    /// <remarks>As effects do not run the operation when while checking continuous conditions, this is generally not mutating the game state.</remarks>
+    public void SetOperation(AbilityId abilityId, OperationFunc? value);
 
     /// <summary>
     /// Sets the operational override function for the specified ability.
     /// </summary>
     /// <param name="abilityId">The unique identifier of the ability.</param>
     /// <param name="value">The operational override function to set.</param>
-    /// <remarks>As effects cannot analyse the operation for checking conditions, this is generally not mutating the game state.</remarks>
+    /// <remarks>As effects do not execute mandatory when while checking continuous conditions, this is generally not mutating the game state.</remarks>
     public void SetMandatoryWhen(AbilityId abilityId, ConditionFunc value);
 
     /// <summary>
