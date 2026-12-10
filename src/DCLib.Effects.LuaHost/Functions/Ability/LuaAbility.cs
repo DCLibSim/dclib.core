@@ -37,7 +37,7 @@ internal static class LuaAbility
             .CreateFunction<GetSourceLevelFunction, GetSourceLevelFunction.Request>("GetSourceLevel")
             .CreateFunction<GetSourceNamesFunction, GetSourceNamesFunction.Request>("GetSourceNames")
             .CreateFunction<GetSourceTraitsFunction, GetSourceTraitsFunction.Request>("GetSourceTraits")
-            .CreateFunction<GetTargetRangeFunction, GetTargetRangeFunction.Request>("GetTargetRange")
+            .CreateTupleFunction<GetTargetRangeFunction, GetTargetRangeFunction.Request>("GetTargetRange")
             .CreateFunction<GetTimingFunction, GetTimingFunction.Request>("GetTiming")
             .CreateFunction<GetTriggerFunction, GetTriggerFunction.Request>("GetTrigger")
             .CreateFunction<GetTypeFunction, GetTypeFunction.Request>("GetType")

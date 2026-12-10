@@ -1,10 +1,10 @@
 namespace DCLib.Effects.LuaHost.Functions.Ability.Properties;
 
+using Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Effects.LuaHost.Builder;
 using DCLib.Effects.LuaHost.Converters.ParameterConverters;
-using DCLib.Effects.LuaHost.Converters.TypeConverters;
 using NuLua;
 
 /// <summary><c>ability:SetTargetRange({ ownLocation, opponentLocation })</c>: sets where the ability looks for targets.</summary>
@@ -15,7 +15,8 @@ internal sealed class SetTargetRangeFunction : ILuaFunction<SetTargetRangeFuncti
 
     public record Request(
         [LuaFuncArgument(0)] AbilityId AbilityId,
-        [LuaFuncArgument(1)] TargetRange Range);
+        [LuaFuncArgument(1, typeof(int))] Location playerRange,
+        [LuaFuncArgument(2, typeof(int))] Location opponentRange);
 
     public SetTargetRangeFunction(
         ILuaFuncArgumentsReader argumentsReader,
@@ -29,7 +30,7 @@ internal sealed class SetTargetRangeFunction : ILuaFunction<SetTargetRangeFuncti
 
     public LuaValue Handle(Request request)
     {
-        abilityService.SetTargetLocation(request.AbilityId, request.Range.Owner, request.Range.Opponent);
+        abilityService.SetTargetLocation(request.AbilityId, request.playerRange, request.opponentRange);
         return LuaValue.Nil;
     }
 }

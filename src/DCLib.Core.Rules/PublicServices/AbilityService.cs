@@ -39,6 +39,11 @@ internal sealed class AbilityService : IAbilityService
         this.effectFlagRepository = effectFlagRepository;
     }
 
+    public void SetProperties(AbilityId abilityId, AbilityProperty properties)
+    {
+        throw new NotImplementedException();
+    }
+
     public AbilityId CreateAbility(AbilityHandler sourceId)
     {
         return sourceId.Match(
@@ -100,6 +105,17 @@ internal sealed class AbilityService : IAbilityService
 
     public AbilityHandler GetSource(AbilityId abilityId) => abilityRepository.GetSource(abilityId);
     
+    public (Location Owner, Location Opponent) GetTargetLocation(AbilityId abilityId)
+    {
+        var targetRange = abilityRepository.GetTargetLocation(abilityId);
+        return (targetRange?.Owner ?? Location.Unknown, targetRange?.Opponent ?? Location.Unknown);
+    }
+
+    public void SetActivationLimit(AbilityId abilityId, ActivationCountLimit? activationLimit)
+    {
+        throw new NotImplementedException();
+    }
+
     public HashSet<Archetype> GetSourceArchetypes(AbilityId abilityId) => grantRegistrationService.GetSourceArchetypes(abilityId);
     
     public CardTypes GetSourceCardTypes(AbilityId abilityId) => grantRegistrationService.GetSourceCardTypes(abilityId);

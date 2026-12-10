@@ -17,6 +17,15 @@ internal sealed class CreateAbilityFunction : ILuaFunction<CreateAbilityFunction
     private readonly ILuaConverter<AbilityId> abilityIdLuaConverter;
     private readonly IAbilityService abilityService;
 
+    public sealed record TargetRange
+    {
+        [LuaTableField("owner")]
+        public Location Owner { get; init; }
+
+        [LuaTableField("opponent")]
+        public Location Opponent { get; init; }
+    }
+    
     public record CreateAbilityTable
     {
         [LuaTableField("source")]
