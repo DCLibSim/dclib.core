@@ -21,6 +21,9 @@ internal static class LuaCard
             .CreateFunction<GetLevelFunction, GetLevelFunction.Request>("GetLevel")
             .CreateFunction<IsTraitFunction, IsTraitFunction.Request>("IsTrait")
             .CreateFunction<GetPlayCostFunction, GetPlayCostFunction.Request>("GetPlayCost")
+            .CreateFunction<GetOptionColourFunction, GetOptionColourFunction.Request>("GetOptionColour")
+            .CreateFunction<GetSetIdFunction, GetSetIdFunction.Request>("GetSetId")
+            .CreateFunction<GetUseCostFunction, GetUseCostFunction.Request>("GetUseCost")
             .RegisterHandlerFunctions();
         return builder;
     }

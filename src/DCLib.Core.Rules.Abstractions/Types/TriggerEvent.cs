@@ -91,6 +91,10 @@ public enum TriggerEvent : uint
     /// </summary>
     ToHand = 20,
     /// <summary>
+    /// An Option card was Used: its Use Procedure paid the cost and its Main effect was activated.
+    /// </summary>
+    OptionUsed = 21,
+    /// <summary>
     /// The first custom trigger event. Every value from here up is a custom event that a script defines and the engine treats as opaque.
     /// Everything below it, other than the named events, is not an event.
     /// </summary>

@@ -123,6 +123,7 @@ TRIGGER_LINKED            = 17
 TRIGGER_PLAYED            = 18
 TRIGGER_PLAYING_RULE      = 19
 TRIGGER_TOHAND            = 20
+TRIGGER_OPTION_USED       = 21
 
 -- Custom values. A trigger event is a plain id: one of the built-in TRIGGER_* values above, or CUSTOM_TRIGGER + n for a custom one. An applied effect
 -- at or above CUSTOM_EFFECT is a custom effect in the same way. The engine never interprets a custom value, and collisions between scripts are the

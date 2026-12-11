@@ -18,6 +18,7 @@ internal static class LuaGame
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.CreateTable("Game")
+            .CreateAsyncFunction<ActivateAbilityFunction, ActivateAbilityFunction.Request>("ActivateAbility")
             .CreateFunction<GetMatchingCharactersFunction, GetMatchingCharactersFunction.Request>("GetMatchingCharacters")
             .CreateFunction<GetMatchingCardsFunction, GetMatchingCardsFunction.Request>("GetMatchingCards")
             .CreateFunction<GetAbilitiesForHandlerWithKeywordFunction, GetAbilitiesForHandlerWithKeywordFunction.Request>("GetAbilitiesForHandlerWithKeyword")

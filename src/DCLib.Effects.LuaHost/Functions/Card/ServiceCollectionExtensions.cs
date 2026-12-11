@@ -18,6 +18,9 @@ internal static class ServiceCollectionExtensions
         services.TryAddScoped<GetLevelFunction>();
         services.TryAddScoped<IsTraitFunction>();
         services.TryAddScoped<GetPlayCostFunction>();
+        services.TryAddScoped<GetOptionColourFunction>();
+        services.TryAddScoped<GetSetIdFunction>();
+        services.TryAddScoped<GetUseCostFunction>();
         return services;
     }
 }
