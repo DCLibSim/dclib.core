@@ -2,6 +2,7 @@ namespace DCLib.Effects.LuaHost.Functions.Game;
 
 using Actions;
 using Conditions;
+using Handler.Abilities;
 using Properties;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,9 +12,9 @@ internal static class ServiceCollectionExtensions
     {
         services.AddScoped<GetMatchingCharactersFunction>();
         services.AddScoped<GetMatchingCardsFunction>();
-        services.AddScoped<GetAbilitiesForHandlerWithKeywordFunction>();
-        services.AddScoped<GetAbilitiesForHandlerWithKeywordActionFunction>();
-        services.AddScoped<GetAbilitiesForHandlerWithTimingFunction>();
+        services.AddScoped<GetAbilitiesWithKeywordFunction>();
+        services.AddScoped<GetAbilitiesWithKeywordActionFunction>();
+        services.AddScoped<GetAbilitiesWithTimingFunction>();
         services.AddScoped<IsHasAbilitiesWithKeywordActionFunction>();
         services.AddScoped<IsExistingMatchingCharacterFunction>();
         services.AddScoped<PreventDeletionFunction>();
@@ -29,6 +30,7 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<ReducePaidCostFunction>();
         services.AddScoped<SuspendFunction>();
         services.AddScoped<SelectMatchingCharacterFunction>();
+        services.AddScoped<SelectAbilityFunction>();
         services.AddScoped<SelectCardsFunction>();
         services.AddScoped<SelectMatchingCardFunction>();
         services.AddScoped<DeleteFunction>();

@@ -66,10 +66,10 @@ public sealed class LuaKeywordsShould
     }
 
     [Theory]
-    [InlineData("KEYWORD_BLOCKER", "#Game.GetAbilitiesForHandlerWithKeyword(Ability.GetHandler(self), KEYWORD_BLOCKER) == 1", true)]
-    [InlineData("KEYWORD_BLOCKER", "#Game.GetAbilitiesForHandlerWithKeyword(Ability.GetHandler(self), KEYWORD_RUSH) == 0", true)]
-    [InlineData("CUSTOM_KEYWORD + 3", "#Game.GetAbilitiesForHandlerWithKeyword(Ability.GetHandler(self), CUSTOM_KEYWORD + 3) == 1", true)]
-    [InlineData("CUSTOM_KEYWORD + 3", "#Game.GetAbilitiesForHandlerWithKeyword(Ability.GetHandler(self), CUSTOM_KEYWORD + 4) == 0", true)]
+    [InlineData("KEYWORD_BLOCKER", "#self:GetHandler():GetAbilitiesWithKeyword(KEYWORD_BLOCKER) == 1", true)]
+    [InlineData("KEYWORD_BLOCKER", "#self:GetHandler():GetAbilitiesWithKeyword(KEYWORD_RUSH) == 0", true)]
+    [InlineData("CUSTOM_KEYWORD + 3", "#self:GetHandler():GetAbilitiesWithKeyword(CUSTOM_KEYWORD + 3) == 1", true)]
+    [InlineData("CUSTOM_KEYWORD + 3", "#self:GetHandler():GetAbilitiesWithKeyword(CUSTOM_KEYWORD + 4) == 0", true)]
     public async Task ListTheCharactersAbilitiesThatAreAKeyword(string keyword, string check, bool expected)
     {
         // The character has one ability with the given keyword and one with no keyword, so a match is counted once.
@@ -79,9 +79,9 @@ public sealed class LuaKeywordsShould
     }
 
     [Theory]
-    [InlineData("KEYWORD_ACTION_RECOVER | CUSTOM_KEYWORD_ACTION", "#Game.GetAbilitiesForHandlerWithKeywordAction(Ability.GetHandler(self), KEYWORD_ACTION_RECOVER) == 1")]
-    [InlineData("KEYWORD_ACTION_RECOVER | CUSTOM_KEYWORD_ACTION", "#Game.GetAbilitiesForHandlerWithKeywordAction(Ability.GetHandler(self), CUSTOM_KEYWORD_ACTION) == 1")]
-    [InlineData("KEYWORD_ACTION_RECOVER | CUSTOM_KEYWORD_ACTION", "#Game.GetAbilitiesForHandlerWithKeywordAction(Ability.GetHandler(self), KEYWORD_ACTION_DRAW) == 0")]
+    [InlineData("KEYWORD_ACTION_RECOVER | CUSTOM_KEYWORD_ACTION", "#self:GetHandler():GetAbilitiesWithKeywordAction(KEYWORD_ACTION_RECOVER) == 1")]
+    [InlineData("KEYWORD_ACTION_RECOVER | CUSTOM_KEYWORD_ACTION", "#self:GetHandler():GetAbilitiesWithKeywordAction(CUSTOM_KEYWORD_ACTION) == 1")]
+    [InlineData("KEYWORD_ACTION_RECOVER | CUSTOM_KEYWORD_ACTION", "#self:GetHandler():GetAbilitiesWithKeywordAction(KEYWORD_ACTION_DRAW) == 0")]
     public async Task ListTheCharactersAbilitiesThatPerformAKeywordAction(string keywordAction, string check)
     {
         var offered = await Probe(keyworded: $"keyword_action = {keywordAction},", check: check);
@@ -96,7 +96,7 @@ public sealed class LuaKeywordsShould
         // its character), so asking the card finds the keyworded ability just as asking the character does.
         var offered = await Probe(
             keyworded: "keyword = KEYWORD_BLOCKER,",
-            check: "#Game.GetAbilitiesForHandlerWithKeyword(card, KEYWORD_BLOCKER) == 1 and #Game.GetAbilitiesForHandlerWithKeyword(Ability.GetHandler(self), KEYWORD_BLOCKER) == 1");
+            check: "#card:GetAbilitiesWithKeyword(KEYWORD_BLOCKER) == 1 and #self:GetHandler():GetAbilitiesWithKeyword(KEYWORD_BLOCKER) == 1");
 
         Assert.True(offered);
     }
@@ -110,7 +110,7 @@ public sealed class LuaKeywordsShould
             keyworded: "keyword = KEYWORD_BLOCKER,",
             check: """
                 (function()
-                    local list = Game.GetAbilitiesForHandlerWithKeyword(Ability.GetHandler(self), KEYWORD_BLOCKER)
+                    local list = self:GetHandler():GetAbilitiesWithKeyword(KEYWORD_BLOCKER)
                     local walked = 0
                     for _, found in ipairs(list) do
                         if not found:IsKeyword(KEYWORD_BLOCKER) then return false end
@@ -127,7 +127,7 @@ public sealed class LuaKeywordsShould
     public async Task NotMatchAnAbilityWithNoKeyword()
     {
         // An ability registered with no keyword is not any keyword, and the query for it returns nothing.
-        var offered = await Probe(keyworded: string.Empty, check: "not keyworded:IsKeyword(KEYWORD_BLOCKER) and #Game.GetAbilitiesForHandlerWithKeyword(Ability.GetHandler(self), KEYWORD_BLOCKER) == 0");
+        var offered = await Probe(keyworded: string.Empty, check: "not keyworded:IsKeyword(KEYWORD_BLOCKER) and #self:GetHandler():GetAbilitiesWithKeyword(KEYWORD_BLOCKER) == 0");
 
         Assert.True(offered);
     }

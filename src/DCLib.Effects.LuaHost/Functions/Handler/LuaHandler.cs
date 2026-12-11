@@ -13,7 +13,10 @@ internal static class LuaHandler
         ArgumentNullException.ThrowIfNull(builder);
         builder.CreateFunction<RegisterFlag, RegisterFlag.Request>("RegisterFlag")
             .CreateFunction<GetFlag, GetFlag.Request>("GetFlag")
-            .CreateFunction<RegisterAbility, RegisterAbility.Request>("RegisterAbility");
+            .CreateFunction<RegisterAbility, RegisterAbility.Request>("RegisterAbility")
+            .CreateFunction<GetAbilitiesWithKeywordFunction, GetAbilitiesWithKeywordFunction.Request>("GetAbilitiesWithKeyword")
+            .CreateFunction<GetAbilitiesWithKeywordActionFunction, GetAbilitiesWithKeywordActionFunction.Request>("GetAbilitiesWithKeywordAction")
+            .CreateFunction<GetAbilitiesWithTimingFunction, GetAbilitiesWithTimingFunction.Request>("GetAbilitiesWithTiming");
         return builder;
     }
 }

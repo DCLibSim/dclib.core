@@ -47,10 +47,10 @@ public sealed class LuaTimingsShould
     }
 
     [Theory]
-    [InlineData("TIMING_PLAY", "#Game.GetAbilitiesForHandlerWithTiming(Ability.GetHandler(self), TIMING_PLAY) == 1")]
-    [InlineData("TIMING_PLAY", "#Game.GetAbilitiesForHandlerWithTiming(Ability.GetHandler(self), TIMING_COUNTER) == 0")]
-    [InlineData("CUSTOM_TIMING + 3", "#Game.GetAbilitiesForHandlerWithTiming(Ability.GetHandler(self), CUSTOM_TIMING + 3) == 1")]
-    [InlineData("CUSTOM_TIMING + 3", "#Game.GetAbilitiesForHandlerWithTiming(Ability.GetHandler(self), CUSTOM_TIMING + 4) == 0")]
+    [InlineData("TIMING_PLAY", "#self:GetHandler():GetAbilitiesWithTiming(TIMING_PLAY) == 1")]
+    [InlineData("TIMING_PLAY", "#self:GetHandler():GetAbilitiesWithTiming(TIMING_COUNTER) == 0")]
+    [InlineData("CUSTOM_TIMING + 3", "#self:GetHandler():GetAbilitiesWithTiming(CUSTOM_TIMING + 3) == 1")]
+    [InlineData("CUSTOM_TIMING + 3", "#self:GetHandler():GetAbilitiesWithTiming(CUSTOM_TIMING + 4) == 0")]
     public async Task ListTheCharactersAbilitiesThatHaveATiming(string timing, string check)
     {
         // The character has one ability with the given timing and one with no timing, so a match is counted once.
@@ -65,7 +65,7 @@ public sealed class LuaTimingsShould
         // An ability registered with no timing has none of them, and the query for any timing returns nothing for it.
         var offered = await Probe(
             timed: string.Empty,
-            check: "not timed:HasTiming(TIMING_PLAY) and not timed:HasTiming(TIMING_NONE) and #Game.GetAbilitiesForHandlerWithTiming(Ability.GetHandler(self), TIMING_PLAY) == 0");
+            check: "not timed:HasTiming(TIMING_PLAY) and not timed:HasTiming(TIMING_NONE) and #self:GetHandler():GetAbilitiesWithTiming(TIMING_PLAY) == 0");
 
         Assert.True(offered);
     }

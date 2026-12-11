@@ -1,8 +1,8 @@
-namespace DCLib.Effects.LuaHost.Functions.Game.Properties;
+namespace DCLib.Effects.LuaHost.Functions.Handler.Abilities;
 
-using Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Effects.LuaHost.Builder;
 using DCLib.Effects.LuaHost.Converters.ParameterConverters;
@@ -13,7 +13,7 @@ using NuLua;
 /// <c>Game.GetAbilitiesForHandlerWithTiming(handler, timing)</c>: the handler's abilities (a character, or a card) that have the timing, including
 /// abilities from its other cards, as a plain Lua array of abilities. Not filtered by location.
 /// </summary>
-internal sealed class GetAbilitiesForHandlerWithTimingFunction : ILuaFunction<GetAbilitiesForHandlerWithTimingFunction.Request>
+internal sealed class GetAbilitiesWithTimingFunction : ILuaFunction<GetAbilitiesWithTimingFunction.Request>
 {
     private readonly ILuaFuncArgumentsReader argumentsReader;
     private readonly ILuaConverter<IReadOnlyList<AbilityId>> groupConverter;
@@ -23,7 +23,7 @@ internal sealed class GetAbilitiesForHandlerWithTimingFunction : ILuaFunction<Ge
         [LuaFuncArgument(0)] AbilityHandler Handler,
         [LuaFuncArgument(1, typeof(ILuaConverter<int>))] Timing Timing);
 
-    public GetAbilitiesForHandlerWithTimingFunction(
+    public GetAbilitiesWithTimingFunction(
         ILuaFuncArgumentsReader argumentsReader,
         ILuaConverter<IReadOnlyList<AbilityId>> groupConverter,
         IAbilityService abilityService)
