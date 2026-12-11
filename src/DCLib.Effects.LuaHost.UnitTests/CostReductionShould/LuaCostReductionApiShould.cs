@@ -226,7 +226,7 @@ public class LuaCostReductionApiShould
         var setup = await ArrangeAsync(reducerScript: DigiXrosKeywordScript());
 
         Run(setup, """
-            local ability = Game.GetAbilitiesForHandlerWithKeywordAction(HOLDER, KEYWORD_ACTION_DIGIXROS)[1]
+            local ability = Game.GetAbilitiesWithKeywordAction(HOLDER, KEYWORD_ACTION_DIGIXROS)[1]
             HANDLER_PLAYER = ability:GetHandlerPlayer()
             """);
 
