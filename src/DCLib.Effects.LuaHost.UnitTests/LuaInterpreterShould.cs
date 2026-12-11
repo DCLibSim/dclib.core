@@ -29,7 +29,7 @@ public sealed class LuaInterpreterShould
         var interpreter = game.ServiceProvider.GetRequiredService<ILuaInterpreter>();
         await interpreter.InitialiseAsync(await EmbeddedScripts.ReadAsync("Initialise.lua"), new Dictionary<string, string>());
 
-        var registered = await interpreter.RegisterCardAbilitiesAsync(default(GameCardId), "NO-SCRIPT-1");
+        var registered = await interpreter.RegisterCardAbilitiesAsync(default, "NO-SCRIPT-1");
 
         Assert.False(registered);
     }
