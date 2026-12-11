@@ -30,6 +30,7 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<ReducePaidCostFunction>();
         services.AddScoped<SuspendFunction>();
         services.AddScoped<SelectMatchingCharacterFunction>();
+        services.AddScoped<SelectAbilityFunction>();
         services.AddScoped<SelectCardsFunction>();
         services.AddScoped<SelectMatchingCardFunction>();
         services.AddScoped<DeleteFunction>();

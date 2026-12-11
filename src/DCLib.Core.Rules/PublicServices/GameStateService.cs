@@ -4,7 +4,6 @@ using AbilityStateServices.TriggeredAbilityStack;
 using Abstractions.Exceptions;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
-using Abstractions.Services.GameMessageService;
 using Abstractions.Services.GameStateService;
 using Abstractions.Types;
 using AtomicActions.Memory;
@@ -16,13 +15,13 @@ using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
 using GameplayServices.Play;
 using GameplayServices.Procedure;
+using GameplayServices.Selection;
 using InterruptiveHandler;
 using Repositories.GameStateRepository;
 
 internal sealed class GameStateService : IGameStateService
 {
     private readonly IAbilityActivateService abilityActivateService;
-    private readonly IGameMessageService gameMessageService;
     private readonly IGameStateRepository gameStateRepository;
     private readonly IInterruptiveHandler interruptiveHandler;
     private readonly MoveZoneService moveZoneService;
@@ -32,12 +31,12 @@ internal sealed class GameStateService : IGameStateService
     private readonly IProcedureActionService procedureActionService;
     private readonly PlayCardService playCardService;
     private readonly IQueryFieldService queryFieldService;
+    private readonly ISelectionService selectionService;
     private readonly IMemoryService memoryService;
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public GameStateService(
         IAbilityActivateService abilityActivateService,
-        IGameMessageService gameMessageService,
         IGameStateRepository gameStateRepository,
         IInterruptiveHandler interruptiveHandler,
         MoveZoneService moveZoneService,
@@ -47,11 +46,11 @@ internal sealed class GameStateService : IGameStateService
         IProcedureActionService procedureActionService,
         PlayCardService playCardService,
         IQueryFieldService queryFieldService,
+        ISelectionService selectionService,
         IMemoryService memoryService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.abilityActivateService = abilityActivateService;
-        this.gameMessageService = gameMessageService;
         this.gameStateRepository = gameStateRepository;
         this.interruptiveHandler = interruptiveHandler;
         this.moveZoneService = moveZoneService;
@@ -61,6 +60,7 @@ internal sealed class GameStateService : IGameStateService
         this.procedureActionService = procedureActionService;
         this.playCardService = playCardService;
         this.queryFieldService = queryFieldService;
+        this.selectionService = selectionService;
         this.memoryService = memoryService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
@@ -142,34 +142,7 @@ internal sealed class GameStateService : IGameStateService
             exclude)
             .Select(c => c.CharacterIdentifier)
             .ToList(); // Materialise once: the filter is a Lua callback and must not be re-run on every enumeration.
-        if (selectableCharacters.Count < min)
-        {
-            throw new InvalidOperationException($"Not enough characters to select. Minimum required: {min}, available: {selectableCharacters.Count}");
-        }
-        
-        if (selectableCharacters.Count == min)
-        {
-            return selectableCharacters.AsReadOnly();
-        }
-        
-        var selectedCharacters = new List<GameCharacterId>();
-        for (var i = 0; i < Math.Min(max, selectableCharacters.Count); i++)
-        {
-            var selectedCharacter = await gameMessageService.ChooseCharacter(
-                player,
-                selectableCharacters.Except(selectedCharacters).ToList(),
-                i >= min,
-                cancellationToken);
-
-            if (selectedCharacter is null)
-            {
-                break;
-            }
-            
-            selectedCharacters.Add(selectedCharacter.Value);
-        }
-        
-        return selectedCharacters.AsReadOnly();
+        return await selectionService.SelectCharacters(player, selectableCharacters, min, max, cancellationToken);
     }
 
     public async Task<IReadOnlyList<GameCardId>> SelectTargetCard(
@@ -183,34 +156,7 @@ internal sealed class GameStateService : IGameStateService
         CancellationToken cancellationToken = default)
     {
         var selectableCards = GetMatchingCards(player, filterFunc, playerLocation, opponentLocation, exclude).ToList();
-        if (selectableCards.Count < min)
-        {
-            throw new InvalidOperationException($"Not enough cards to select. Minimum required: {min}, available: {selectableCards.Count}");
-        }
-
-        if (selectableCards.Count == min)
-        {
-            return selectableCards.AsReadOnly();
-        }
-
-        var selectedCards = new List<GameCardId>();
-        for (var i = 0; i < Math.Min(max, selectableCards.Count); i++)
-        {
-            var selectedCard = await gameMessageService.ChooseCard(
-                player,
-                selectableCards.Except(selectedCards).ToList(),
-                i >= min,
-                cancellationToken);
-
-            if (selectedCard is null)
-            {
-                break;
-            }
-
-            selectedCards.Add(selectedCard.Value);
-        }
-
-        return selectedCards.AsReadOnly();
+        return await selectionService.SelectCards(player, selectableCards, min, max, cancellationToken);
     }
 
     public async Task<bool> ActivateAbility(AbilityId abilityId, EventProperties eventProperties, CancellationToken cancellationToken = default)
@@ -289,6 +235,14 @@ internal sealed class GameStateService : IGameStateService
     }
 
     public bool ReducePaidCost(TriggerEvent trigger, int reduceBy) => interruptiveHandler.ReducePaidCost(trigger, reduceBy);
+
+    public Task<IReadOnlyList<AbilityId>> SelectAbility(
+        Player player,
+        IReadOnlyList<AbilityId> abilities,
+        int min,
+        int max,
+        CancellationToken cancellationToken = default) =>
+        selectionService.SelectAbilities(player, abilities, min, max, cancellationToken);
 
     public bool SetMemory(Player player, int memory)
     {

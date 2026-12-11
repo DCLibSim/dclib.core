@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Play;
 using PlayerAction;
 using Procedure;
+using Selection;
 using SetUp;
 using Turn;
 
@@ -26,6 +27,7 @@ public static class ServiceCollectionExtensions
         serviceBuilder.TryAddScoped<PlayerActionService>();
         serviceBuilder.TryAddScoped<PlayCardService>();
         serviceBuilder.TryAddScoped<IProcedureActionService, ProcedureActionService>();
+        serviceBuilder.TryAddScoped<ISelectionService, SelectionService>();
         serviceBuilder.TryAddScoped<SetUpService>();
         serviceBuilder.TryAddScoped<ITurnService, TurnService>();
         return serviceBuilder;
