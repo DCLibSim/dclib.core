@@ -15,7 +15,7 @@ internal sealed class CardService : ICardService
         this.queryCardService = queryCardService;
     }
 
-    public Colour GetColour(GameCardId gameCardId) => queryCardService.GetCardById(gameCardId).CardData.CharacterColour;
+    public Colour GetColour(GameCardId gameCardId) => queryCardService.GetColour(queryCardService.GetCardById(gameCardId));
 
     public Player GetController(GameCardId gameCardId) => queryCardService.GetController(queryCardService.GetCardById(gameCardId));
 
@@ -34,7 +34,7 @@ internal sealed class CardService : ICardService
         return queryCardService.GetCardNames(card);
     }
 
-    public Colour GetOptionColour(GameCardId gameCardId) => queryCardService.GetCardById(gameCardId).CardData.OptionColour;
+    public Colour GetOptionColour(GameCardId gameCardId) => queryCardService.GetColour(queryCardService.GetCardById(gameCardId));
 
     public int? GetPlayCost(GameCardId gameCardId) => queryCardService.GetCardPlayCost(queryCardService.GetCardById(gameCardId));
 

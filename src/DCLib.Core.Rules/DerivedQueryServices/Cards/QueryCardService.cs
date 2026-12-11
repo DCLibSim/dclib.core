@@ -39,6 +39,12 @@ internal sealed class QueryCardService : IQueryCardService
         return playCost >= 0 ? playCost : null;
     }
 
+    public int? GetCardUseCost(GameCard gameCard)
+    {
+        var useCost = gameCard.CardData.UseCost;
+        return useCost >= 0 ? useCost : null;
+    }
+
     public Colour GetColour(GameCard gameCard)
     {
         var originalColour = gameCard.CardData.CharacterColour | gameCard.CardData.OptionColour;
