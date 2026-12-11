@@ -45,6 +45,13 @@ public partial interface ICardService
     public int[] GetNames(GameCardId gameCardId);
 
     /// <summary>
+    /// Gets the colour (or colours) an Option card needs the player to control to be Used, which is its Use Condition.
+    /// </summary>
+    /// <param name="gameCardId">The card to get the Option colour of.</param>
+    /// <returns>The colour flags of the Option, or none for a card that is not an Option.</returns>
+    public Colour GetOptionColour(GameCardId gameCardId);
+
+    /// <summary>
     /// Gets the memory cost to play the card.
     /// </summary>
     /// <param name="gameCardId">The card to get the cost for.</param>
@@ -52,9 +59,23 @@ public partial interface ICardService
     public int? GetPlayCost(GameCardId gameCardId);
 
     /// <summary>
+    /// Gets the set number the card is printed with, such as "ST1-03". Every physical copy of a card shares it, and a card script is found with it.
+    /// </summary>
+    /// <param name="gameCardId">The card to get the set number of.</param>
+    /// <returns>The set number of the card.</returns>
+    public string GetSetId(GameCardId gameCardId);
+
+    /// <summary>
     /// Gets the traits of the card. Scripting hosts decide for themselves what to ask of the list (such as whether it holds a trait).
     /// </summary>
     /// <param name="gameCardId">The card to get the traits of.</param>
     /// <returns>The traits of the card.</returns>
     public IReadOnlyList<Trait> GetTraits(GameCardId gameCardId);
+
+    /// <summary>
+    /// Gets the memory cost to Use the card, as an Option.
+    /// </summary>
+    /// <param name="gameCardId">The card to get the cost for.</param>
+    /// <returns>The Use cost, or null if the card has none (it is not an Option).</returns>
+    public int? GetUseCost(GameCardId gameCardId);
 }

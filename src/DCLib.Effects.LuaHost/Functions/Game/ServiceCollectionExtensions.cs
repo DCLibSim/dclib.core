@@ -18,6 +18,7 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<IsExistingMatchingCharacterFunction>();
         services.AddScoped<PreventDeletionFunction>();
         services.AddScoped<CanPayCostFunction>();
+        services.AddScoped<ActivateAbilityFunction>();
         services.AddScoped<GetMemoryFunction>();
         services.AddScoped<GetTurnPlayerFunction>();
         services.AddScoped<GetAttackingCharacterFunction>();

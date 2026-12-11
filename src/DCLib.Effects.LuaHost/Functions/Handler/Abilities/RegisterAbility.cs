@@ -29,6 +29,7 @@ internal sealed class RegisterAbility : ILuaFunction<RegisterAbility.Request>
 
     public LuaValue Handle(Request request)
     {
-        throw new NotImplementedException();
+        abilityService.RegisterAbility(request.AbilityId, request.Handler);
+        return LuaValue.Nil;
     }
 }

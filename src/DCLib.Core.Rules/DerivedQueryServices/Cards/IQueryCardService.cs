@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.DerivedQueryServices.Cards;
 
+using Data.Types;
 using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -48,6 +49,20 @@ internal interface IQueryCardService
     /// <param name="card">The card we need to retrieve the set identifier for.</param>
     /// <returns>The set identifier of the card.</returns>
     public string? GetCardSetId(GameCard card);
+
+    /// <summary>
+    /// Gets the card's Option Use Cost.
+    /// </summary>
+    /// <param name="gameCard">The card to get the use cost.</param>
+    /// <returns>The use cost of the card.</returns>
+    public int? GetCardUseCost(GameCard gameCard);
+    
+    /// <summary>
+    /// The colour(s) of the card.
+    /// </summary>
+    /// <param name="gameCard">The card to get the colours from.</param>
+    /// <returns>The colours of the card.</returns>
+    public Colour GetColour(GameCard gameCard);
     
     /// <summary>
     /// Gets the controller of the card currently.
@@ -55,5 +70,4 @@ internal interface IQueryCardService
     /// <param name="card">The card we need to retrieve the controller for.</param>
     /// <returns>The player that controls the card.</returns>
     public Player GetController(GameCard card);
-
 }
