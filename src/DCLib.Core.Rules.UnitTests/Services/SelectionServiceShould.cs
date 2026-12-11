@@ -207,7 +207,7 @@ public sealed class SelectionServiceTests
                 cancellableValues.Add(cancellable);
 
                 return cancellable
-                    ? (GameCardId?)null
+                    ? null
                     : candidates[0];
             });
 
