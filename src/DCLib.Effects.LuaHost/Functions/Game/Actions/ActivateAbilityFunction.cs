@@ -5,7 +5,6 @@ using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameStateService;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Effects.LuaHost.Builder;
-using DCLib.Effects.LuaHost.Converters.ParameterConverters;
 using DCLib.Effects.LuaHost.Converters.TypeConverters;
 using NuLua;
 
