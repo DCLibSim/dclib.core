@@ -20,42 +20,32 @@ internal interface ISelectionService
 {
     /// <summary>Asks the player to choose between <paramref name="min"/> and <paramref name="max"/> of the abilities.</summary>
     /// <param name="player">The player who chooses.</param>
-    /// <param name="abilities">The abilities to choose from.</param>
+    /// <param name="from">The abilities to choose from.</param>
     /// <param name="min">The minimum number that must be chosen.</param>
     /// <param name="max">The maximum number that can be chosen.</param>
     /// <param name="cancellationToken">A cancellation token to observe.</param>
     /// <returns>The chosen abilities, in the order they were chosen.</returns>
-    Task<IReadOnlyList<AbilityId>> SelectAbilities(
-        Player player,
-        IReadOnlyList<AbilityId> abilities,
-        int min,
-        int max,
-        CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AbilityId>> SelectAbilities(Player player, IReadOnlyList<AbilityId> from, int min, int max, CancellationToken cancellationToken = default);
 
     /// <summary>Asks the player to choose between <paramref name="min"/> and <paramref name="max"/> of the cards.</summary>
     /// <param name="player">The player who chooses.</param>
-    /// <param name="cards">The cards to choose from.</param>
+    /// <param name="from">The cards to choose from.</param>
     /// <param name="min">The minimum number that must be chosen.</param>
     /// <param name="max">The maximum number that can be chosen.</param>
     /// <param name="cancellationToken">A cancellation token to observe.</param>
     /// <returns>The chosen cards, in the order they were chosen.</returns>
-    Task<IReadOnlyList<GameCardId>> SelectCards(
-        Player player,
-        IReadOnlyList<GameCardId> cards,
-        int min,
-        int max,
-        CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<GameCardId>> SelectCards(Player player, IReadOnlyList<GameCardId> from, int min, int max, CancellationToken cancellationToken = default);
 
     /// <summary>Asks the player to choose between <paramref name="min"/> and <paramref name="max"/> of the characters.</summary>
     /// <param name="player">The player who chooses.</param>
-    /// <param name="characters">The characters to choose from.</param>
+    /// <param name="from">The characters to choose from.</param>
     /// <param name="min">The minimum number that must be chosen.</param>
     /// <param name="max">The maximum number that can be chosen.</param>
     /// <param name="cancellationToken">A cancellation token to observe.</param>
     /// <returns>The chosen characters, in the order they were chosen.</returns>
-    Task<IReadOnlyList<GameCharacterId>> SelectCharacters(
+    public Task<IReadOnlyList<GameCharacterId>> SelectCharacters(
         Player player,
-        IReadOnlyList<GameCharacterId> characters,
+        IReadOnlyList<GameCharacterId> from,
         int min,
         int max,
         CancellationToken cancellationToken = default);
