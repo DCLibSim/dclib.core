@@ -152,8 +152,8 @@ internal sealed class QueryAbilityService : IQueryAbilityService
             return Reason.Rule;
         }
 
-        var ruleVEffectReason = (reasonAbility.AbilityTypeModifier & AbilityTypeModifier.Rule) > 0 ? Reason.Rule : Reason.Effect;
-        return ruleVEffectReason | (Reason)reasonAbility.ReasonModifier;
+        var ruleEffectReason = (reasonAbility.AbilityTypeModifier & AbilityTypeModifier.Rule) > 0 ? Reason.Rule : Reason.Effect;
+        return ruleEffectReason | (Reason)reasonAbility.ReasonModifier;
     }
 
     public AbilityHandler GetHandler(RegisteredAbility ability)

@@ -109,7 +109,7 @@ internal sealed class PlayCardService
         var associatedCharacters = playableCards
             .ToDictionary(c => c.GlobalId, c => moveZoneService.CreatePlayingCharacter(c, playToField));
 
-        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetExecutingReasonProperties();
         var eventProperties = new EventProperties
         {
             TriggerEvents = [TriggerEvent.Played],

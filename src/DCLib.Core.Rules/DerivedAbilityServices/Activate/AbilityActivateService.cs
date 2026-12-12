@@ -230,7 +230,7 @@ internal sealed class AbilityActivateService : IAbilityActivateService
         return queryAbilityService.GetRegisteredAbilityById(currentAbility.Value);
     }
     
-    public (RegisteredAbility? reasonAbility, Player? reasonPlayer, Reason reason) GetCurrentlyActivatingReasonProperties()
+    public (RegisteredAbility? reasonAbility, Player? reasonPlayer, Reason reason) GetExecutingReasonProperties()
     {
         var currentAbility = GetCurrentlyActivatingAbility();
         if (currentAbility is null)
@@ -245,6 +245,27 @@ internal sealed class AbilityActivateService : IAbilityActivateService
     public bool IsActivating(AbilityId abilityId)
     {
         return abilityRepository.IsActivating(abilityId);
+    }
+
+    public void SetExecutingProcedure(AbilityId procedure)
+    {
+        var ability = abilityRepository.GetRegisteredAbilityById(procedure);
+        if (ability is null)
+        {
+            return;
+        }
+        
+        abilityRepository.SetActivating(ability, true);
+    }
+
+    public void SetExecutingProcedure(TriggerEvent triggerEvent, Player performingPlayer)
+    {
+        throw new NotImplementedException();
+    }
+
+    public void SetProcedureAsFinished()
+    {
+        throw new NotImplementedException();
     }
 
     private bool IsActivatableAbilityType(AbilityType abilityType)

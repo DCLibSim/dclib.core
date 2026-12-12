@@ -70,7 +70,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
         
         
         // Set up event properties.
-        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetExecutingReasonProperties();
         var additionalReasons = reasonAbility?.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Rule) switch
         {
             true => Reason.Rule | reason,
@@ -214,7 +214,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
         int? overrideCost = null,
         CancellationToken cancellationToken = default)
     {
-        var (ability, _, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        var (ability, _, reason) = abilityActivateService.GetExecutingReasonProperties();
         var eventProperties = new EventProperties
         {
             // Procedure lookup uses its exact subtype; event properties retain the enclosing reason for condition and event context.
