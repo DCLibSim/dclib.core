@@ -57,6 +57,8 @@ s.bonus = 1000
 | `card:GetOptionColour()`, `card:GetSetId()`, `card:GetUseCost()` | The colour flags an Option needs the player to control to be Used (0 if not an Option), the set number such as `"ST1-03"` (the key of the card's `CardScripts` table), and the Use cost (nil if none) |
 | `character:IsColour(colour)`, `character:IsLevel(level)`, `character:IsName(cardName)` | Query a character |
 | `character:IsDigimon()`, `character:IsTamer()` | Whether the character is a Digimon, or a Tamer |
+| `character:CanDeclareAttack()` | Whether the character can declare an attack at all, whatever the target |
+| `character:CanAttackPlayer()`, `character:CanAttackTarget(target)` | Whether it can declare an attack on the opposing player, or on `target`, under the normal attack rules and applied effects. An unsuspended `target` needs an effect that allows it |
 
 ### Ability fields and properties
 

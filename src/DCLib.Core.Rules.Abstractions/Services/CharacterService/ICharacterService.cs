@@ -123,4 +123,19 @@ public partial interface ICharacterService
     /// <param name="characterId">The character that would attack.</param>
     /// <returns>False while another attack is underway, or if the character cannot attack or cannot suspend to do so.</returns>
     public bool CanDeclareAttack(GameCharacterId characterId);
+
+    /// <summary>
+    /// Whether the character can declare an attack on the opposing player now.
+    /// </summary>
+    /// <param name="characterId">The character that would attack.</param>
+    /// <returns>False if it cannot declare an attack, or an effect stops it from attacking the player.</returns>
+    public bool CanAttackPlayer(GameCharacterId characterId);
+
+    /// <summary>
+    /// Whether the character can declare an attack on the target now, under the normal attack rules and applied effects.
+    /// </summary>
+    /// <param name="characterId">The character that would attack.</param>
+    /// <param name="targetId">The character that would be attacked.</param>
+    /// <returns>False if the attack is not allowed. An unsuspended target is only allowed when an effect permits it.</returns>
+    public bool CanAttackTarget(GameCharacterId characterId, GameCharacterId targetId);
 }

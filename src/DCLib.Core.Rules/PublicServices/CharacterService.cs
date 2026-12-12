@@ -55,6 +55,14 @@ internal sealed class CharacterService : ICharacterService
     public bool CanDeclareAttack(GameCharacterId characterId) =>
         attackService.CanAttackerDeclareAttack(queryCharacterService.GetCharacter(characterId));
 
+    public bool CanAttackPlayer(GameCharacterId characterId) =>
+        attackService.IsAbleToAttackPlayer(queryCharacterService.GetCharacter(characterId), checkAttackCost: true);
+
+    public bool CanAttackTarget(GameCharacterId characterId, GameCharacterId targetId) =>
+        attackService.IsAbleToAttackTarget(
+            queryCharacterService.GetCharacter(characterId),
+            queryCharacterService.GetCharacter(targetId));
+
     public bool Suspend(GameCharacterId characterId) => characterActionService.Suspend(queryCharacterService.GetCharacter(characterId));
 
     public Player GetController(GameCharacterId characterId)

@@ -19,6 +19,8 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<GetDpFunction>();
         services.AddScoped<IsSuspendedFunction>();
         services.AddScoped<CanDeclareAttackFunction>();
+        services.AddScoped<CanAttackPlayerFunction>();
+        services.AddScoped<CanAttackTargetFunction>();
         services.AddScoped<IsTamerFunction>();
         services.AddScoped<IsDigimonFunction>();
         services.AddScoped<DigivolveFunction>();
