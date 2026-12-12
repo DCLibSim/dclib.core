@@ -436,13 +436,38 @@ internal sealed class AttackService
         && queryCharacterService.IsLocation(attacker, Location.BattleArea)
         && queryCharacterService.IsAbleToAttack(attacker, checkAttackCost);
 
-    public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false) =>
-        CanAttackerDeclareAttack(attacker, checkAttackCost);
+    public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false)
+    {
+        if (!CanAttackerDeclareAttack(attacker, checkAttackCost))
+        {
+            return false;
+        }
 
-    public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true) =>
-        CanAttackerDeclareAttack(attacker, checkAttackCost)
-        && IsOpposingDigimon(attacker, target)
-        && target.Suspended is Position.Suspended;
+        // Make sure no effects stop the charater from attacking a player.
+        var attackedPlayer = Player.InvertPlayer(queryCharacterService.GetController(attacker.CharacterIdentifier));
+        return appliedEffectService.GetAppliedEffectsForCharacter(attacker.CharacterIdentifier, AppliedEffect.CannotAttackPlayer)
+            .All(ability => appliedEffectService.GetAbilityValue(ability, null, null, attackedPlayer, null, Reason.None) is null or 0);
+    }
+
+    public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true)
+    {
+        if (!CanAttackerDeclareAttack(attacker, checkAttackCost) || !IsOpposingDigimon(attacker, target))
+        {
+            // Check that the attacker can attack at all first, and that the attack target is an opposing Digimon as these are cheap checks.
+            return false;
+        }
+
+        if (target.Suspended is Position.Unsuspended && appliedEffectService.GetAppliedEffectsForCharacter(attacker.CharacterIdentifier, AppliedEffect.CanAttackUnsuspended)
+            .All(a => appliedEffectService.GetAbilityValue(a, null, target.CharacterIdentifier, null, null, Reason.None) is null or 0))
+        {
+            // If the Digimon is unsuspended, an effect needs to be applied that allows it to attack that unsuspended Digimon.
+            return false;
+        }
+        
+        // Make sure that no effects exist that stop it from attacking the Digimon.
+        return appliedEffectService.GetAppliedEffectsForCharacter(attacker.CharacterIdentifier)
+            .All(ability => appliedEffectService.GetAbilityValue(ability, null, target.CharacterIdentifier, null, null, Reason.None) is null or 0);
+    }
 
     private bool IsOpposingDigimon(GameCharacter attacker, GameCharacter target) =>
         queryCharacterService.IsDigimon(target)
