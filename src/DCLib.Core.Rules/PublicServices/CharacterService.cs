@@ -70,8 +70,6 @@ internal sealed class CharacterService : ICharacterService
             queryCharacterService.GetCharacter(characterId),
             queryCharacterService.GetCharacter(targetId));
 
-    public bool Suspend(GameCharacterId characterId) => characterActionService.Suspend(queryCharacterService.GetCharacter(characterId));
-
     public Player GetController(GameCharacterId characterId)
     {
         return queryCharacterService.GetController(characterId);
@@ -117,4 +115,6 @@ internal sealed class CharacterService : ICharacterService
     public bool IsSuspended(GameCharacterId characterId) => queryCharacterService.GetCharacter(characterId).Suspended is Position.Suspended;
 
     public bool IsTamer(GameCharacterId characterId) => queryCharacterService.IsTamer(queryCharacterService.GetCharacter(characterId));
+
+    public bool Suspend(GameCharacterId characterId) => characterActionService.Suspend(queryCharacterService.GetCharacter(characterId));
 }
