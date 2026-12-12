@@ -2,6 +2,7 @@ namespace DCLib.Core.Rules.UnitTests.EndToEndHandlerTests;
 
 using Abstractions.Services.AbilityService;
 using Abstractions.Services.GameMessageService.Types;
+using Abstractions.Services.GameStateService;
 using BaseQueryServices.Abilities;
 using DCLib.Core.Data;
 using DCLib.Core.Data.Types;
@@ -548,6 +549,63 @@ public sealed class AttackProcessShould
 
         await setup.PuzzleHandler.HandleAsync();
         Assert.Null(setup.GetRequiredService<AttackService>().GetAttackStep());
+    }
+
+    [Fact]
+    public async Task PerformSecurityCheckWhenPiercingIsEnabled()
+    {
+        // Requirement: an attack on a Digimon proceeds to security checks when piercing got enabled.
+        var setup = CreateAttackSetup();
+        var attacker = CreateCharacter(setup, new Player(0), 2000);
+        var target = CreateCharacter(setup, new Player(1), 1000);
+        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.CharacterIdentifier, Position.Suspended);
+        var securityCardId = setup.PuzzleHandler.AddCardToLocation(new Player(1), new Card
+        {
+            SetId = "SECURITY",
+            CardType = CardTypes.Tamer,
+            CharacterColour = Colour.Red,
+            CardName = 3,
+            PlayCost = 3
+        }, Location.Security);
+
+        var piercingEnabled = false;
+        var piercingAbilityId = CreateTriggeredAbility(setup, attacker, TriggerEvent.WinBattle,
+            () => piercingEnabled = setup.GetRequiredService<IGameStateService>().EnablePiercing());
+        setup.MockGameMessageService.ChooseAbility(
+                Arg.Any<Player>(),
+                Arg.Any<IEnumerable<AbilityId>>(),
+                cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<AbilityId?>(piercingAbilityId));
+
+        var attackService = setup.GetRequiredService<AttackService>();
+        Assert.True(await attackService.DeclareAttackOnCharacter(attacker, target));
+        await AssertAttackSteps(setup.PuzzleHandler, attackService, [
+            AttackStep.Counter,
+            AttackStep.Blocker,
+            AttackStep.Battle,
+            AttackStep.PiercingCheck
+        ]);
+
+        // Resolve the ability triggered by winning the battle.
+        await setup.PuzzleHandler.HandleAsync();
+        Assert.True(piercingEnabled);
+
+        await AssertAttackSteps(setup.PuzzleHandler, attackService, [
+            AttackStep.RevealSecurity,
+            AttackStep.SecurityChecksFinished
+        ]);
+        Assert.Equal(1, attackService.GetAttackSecurityCheckCount());
+        Assert.Contains(
+            securityCardId,
+            setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(new Player(1)));
+
+        await AssertAttackSteps(setup.PuzzleHandler, attackService, [
+            AttackStep.EndOfAttack,
+            AttackStep.AttackCleanup
+        ]);
+
+        await setup.PuzzleHandler.HandleAsync();
+        Assert.Null(attackService.GetAttackStep());
     }
 
     private static PuzzleHandlerMockCreation CreateAttackSetup()

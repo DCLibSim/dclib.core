@@ -124,7 +124,7 @@ internal sealed class AttackService
 
     public async Task<bool> DeclareAttackOnPlayer(GameCharacter attacker, Player targetPlayer, CancellationToken cancellationToken = default)
     {
-        if (!IsAbleToAttackPlayer(attacker, true) || !PayAttackCost(attacker))
+        if (GetAttackStep() is not null || !IsAbleToAttackPlayer(attacker, true) || !PayAttackCost(attacker))
         {
             return false;
         }
@@ -364,9 +364,12 @@ internal sealed class AttackService
         return securityCard.CardData.Dp; 
     }
 
-    public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false) => queryCharacterService.IsAbleToAttack(attacker, checkAttackCost);
+    public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false) =>
+        GetAttackStep() is null &&
+        queryCharacterService.IsAbleToAttack(attacker, checkAttackCost);
 
     public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true) =>
+        GetAttackStep() is null &&
         queryCharacterService.IsAbleToAttack(attacker, checkAttackCost)
         && queryCharacterService.IsDigimon(target)
         && target.Suspended is Position.Suspended;
