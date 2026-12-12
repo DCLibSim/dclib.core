@@ -29,6 +29,7 @@ internal static class LuaCharacter
             .CreateFunction<IsTamerFunction, IsTamerFunction.Request>("IsTamer")
             .CreateFunction<IsDigimonFunction, IsDigimonFunction.Request>("IsDigimon")
             .CreateFunction<DigivolveFunction, DigivolveFunction.Request>("Digivolve")
+            .CreateFunction<LinkFunction, LinkFunction.Request>("Link")
             .CreateAsyncFunction<MergeFunction, MergeFunction.Request>("Merge")
             .RegisterHandlerFunctions();
         return builder;

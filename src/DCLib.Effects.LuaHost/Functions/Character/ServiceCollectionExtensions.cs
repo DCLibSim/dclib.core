@@ -24,6 +24,7 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<IsTamerFunction>();
         services.AddScoped<IsDigimonFunction>();
         services.AddScoped<DigivolveFunction>();
+        services.AddScoped<LinkFunction>();
         services.AddScoped<MergeFunction>();
         return services;
     }

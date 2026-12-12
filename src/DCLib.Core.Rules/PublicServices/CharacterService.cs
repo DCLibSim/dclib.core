@@ -37,6 +37,13 @@ internal sealed class CharacterService : ICharacterService
             queryCharacterService.GetCharacter(characterId),
             queryCardService.GetCardById(cardId));
 
+    public bool AddAsLinkedCard(GameCharacterId characterId, GameCardId cardId)
+    {
+        var character = queryCharacterService.GetCharacter(characterId);
+        return queryCharacterService.GetMaximumLinks(character) > 0
+            && moveZoneService.LinkCardsToCharacter([queryCardService.GetCardById(cardId)], character) == 1;
+    }
+
     public bool AddToDigivolutionCard(GameCharacterId characterId, GameCardId cardId, int index = FieldIndex.Last) =>
         moveZoneService.AddCardToCharacterDigivolutionCard(
             queryCardService.GetCardById(cardId),

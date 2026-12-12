@@ -21,6 +21,19 @@ public partial interface ICharacterService
     public bool AddAsTopCard(GameCharacterId characterId, GameCardId cardId);
 
     /// <summary>
+    /// Links a card to a character: the card becomes one of the character's linked cards.
+    /// </summary>
+    /// <remarks>
+    /// This is only the move. It does not pay a cost or check the link requirement, and it does not raise <see cref="TriggerEvent.Linked"/>:
+    /// a Procedure ability that calls it from its operation has the engine raise its trigger event once the operation reports success.
+    /// Linked cards over the character's maximum are trashed by the next rules check.
+    /// </remarks>
+    /// <param name="characterId">The character that receives the link.</param>
+    /// <param name="cardId">The card to link.</param>
+    /// <returns>True if the card was linked. False if the character cannot have links, or the move was not allowed (for example, a token).</returns>
+    public bool AddAsLinkedCard(GameCharacterId characterId, GameCardId cardId);
+
+    /// <summary>
     /// Places a card among a character's digivolution cards, which is what a DNA Digivolution material that is not itself a character becomes.
     /// </summary>
     /// <remarks>
