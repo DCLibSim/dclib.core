@@ -81,7 +81,7 @@ internal sealed class PlayerActionService
     public async Task DeclareAttack(Player turnPlayer, GameCharacter attacker, GameCharacter? attackTarget, CancellationToken cancellationToken)
     {
         var result = attackTarget is not null
-            ? await attackService.DeclareAttackOnCharacter(attacker, attackTarget, cancellationToken)
+            ? await attackService.DeclareAttackOnCharacter(attacker, attackTarget, cancellationToken: cancellationToken)
             : await attackService.DeclareAttackOnPlayer(attacker, Player.InvertPlayer(turnPlayer), cancellationToken);
 
         // As no attack was declared we don't trigger anything.

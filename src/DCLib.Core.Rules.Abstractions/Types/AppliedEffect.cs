@@ -27,6 +27,10 @@ public enum AppliedEffect : uint
     /// A continuous effect that allows a specified character to block during an attack.
     /// </summary>
     Block = 3,
+    /// <summary>
+    /// A continuous effect that allows a specified character to attack unsuspended Digimon.
+    /// </summary>
+    CanAttackUnsuspended = 4,
     #endregion
     
     #region Prevention Effects
