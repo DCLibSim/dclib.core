@@ -8,20 +8,24 @@ using AtomicActions.Move;
 using Data.Types;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
+using GameplayServices.Attack;
 
 internal sealed class CharacterService : ICharacterService
 {
+    private readonly AttackService attackService;
     private readonly ICharacterActionService characterActionService;
     private readonly MoveZoneService moveZoneService;
     private readonly IQueryCardService queryCardService;
     private readonly IQueryCharacterService queryCharacterService;
 
     public CharacterService(
+        AttackService attackService,
         ICharacterActionService characterActionService,
         MoveZoneService moveZoneService,
         IQueryCardService queryCardService,
         IQueryCharacterService queryCharacterService)
     {
+        this.attackService = attackService;
         this.characterActionService = characterActionService;
         this.moveZoneService = moveZoneService;
         this.queryCardService = queryCardService;
@@ -47,6 +51,9 @@ internal sealed class CharacterService : ICharacterService
             queryCharacterService.GetCharacter(intoId),
             queryCharacterService.GetCharacter(otherId),
             cancellationToken);
+
+    public bool CanDeclareAttack(GameCharacterId characterId) =>
+        attackService.CanAttackerDeclareAttack(queryCharacterService.GetCharacter(characterId));
 
     public bool Suspend(GameCharacterId characterId) => characterActionService.Suspend(queryCharacterService.GetCharacter(characterId));
 

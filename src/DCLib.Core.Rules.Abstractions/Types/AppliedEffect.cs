@@ -30,6 +30,10 @@ public enum AppliedEffect : uint
     /// <summary>
     /// A continuous effect that allows a specified character to attack unsuspended Digimon.
     /// </summary>
+    /// <remarks>
+    /// The value is evaluated once for each unsuspended Digimon that could be attacked, which is passed as the target character.
+    /// A value above 0 allows that Digimon to be attacked. An ability without a Value function allows any of them.
+    /// </remarks>
     CanAttackUnsuspended = 4,
     #endregion
     

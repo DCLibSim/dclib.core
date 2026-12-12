@@ -2,6 +2,8 @@ namespace DCLib.Core.Rules.GameplayServices.Attack;
 
 using AbilityStateServices.QuickAbility;
 using Abstractions.Exceptions;
+using Abstractions.Services.GameMessageService;
+using Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
 using DCLib.Core.Rules.AbilityStateServices.Reset;
@@ -36,6 +38,7 @@ internal sealed class AttackService
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly IQueryFieldService queryFieldService;
     private readonly IResetService resetService;
+    private readonly IGameMessageService gameMessageService;
 
     public AttackService(
         IAppliedEffectService appliedEffectService,
@@ -49,7 +52,8 @@ internal sealed class AttackService
         IQueryFieldService queryFieldService,
         MoveZoneService moveZoneService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
-        IResetService resetService)
+        IResetService resetService,
+        IGameMessageService gameMessageService)
     {
         this.appliedEffectService = appliedEffectService;
         this.quickAbilityService = quickAbilityService;
@@ -63,6 +67,7 @@ internal sealed class AttackService
         this.triggeredAbilityStackService = triggeredAbilityStackService;
         this.queryFieldService = queryFieldService;
         this.resetService = resetService;
+        this.gameMessageService = gameMessageService;
     }
 
     public Task ActivateCounterEffect(Player defendingPlayer, GameCharacter? attacker,  Player attackingPlayer, CancellationToken cancellationToken = default)
@@ -102,9 +107,13 @@ internal sealed class AttackService
         }, cancellationToken);
     }
 
-    public async Task<bool> DeclareAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget, CancellationToken cancellationToken = default)
+    public async Task<bool> DeclareAttackOnCharacter(
+        GameCharacter attacker,
+        GameCharacter attackTarget,
+        bool canTargetUnsuspended = false,
+        CancellationToken cancellationToken = default)
     {
-        if (!IsAbleToAttackTarget(attacker, attackTarget, true) || !PayAttackCost(attacker))
+        if (!IsAbleToAttackTarget(attacker, attackTarget, true, canTargetUnsuspended) || !PayAttackCost(attacker))
         {
             return false;
         }
@@ -124,7 +133,7 @@ internal sealed class AttackService
 
     public async Task<bool> DeclareAttackOnPlayer(GameCharacter attacker, Player targetPlayer, CancellationToken cancellationToken = default)
     {
-        if (GetAttackStep() is not null || !IsAbleToAttackPlayer(attacker, true) || !PayAttackCost(attacker))
+        if (!IsAbleToAttackPlayer(attacker, true) || !PayAttackCost(attacker))
         {
             return false;
         }
@@ -138,6 +147,51 @@ internal sealed class AttackService
 
         await AddAttackTriggers(attacker, targetPlayer, cancellationToken);
         return true;
+    }
+
+    public async Task<bool> SelectAndDeclareAttack(
+        GameCharacter attacker,
+        Func<GameCharacterId, bool>? filter,
+        bool canTargetPlayer,
+        bool canTargetUnsuspended,
+        CancellationToken cancellationToken = default)
+    {
+        if (!CanAttackerDeclareAttack(attacker))
+        {
+            return false;
+        }
+
+        var attackingPlayer = queryCharacterService.GetController(attacker.CharacterIdentifier);
+        var defendingPlayer = Player.InvertPlayer(attackingPlayer);
+
+        // Materialised before the first await: the filter can be a script callback.
+        var options = gameFieldRepository.GetCharactersInBattleArea(defendingPlayer)
+            .Where(target => filter?.Invoke(target) ?? true)
+            .Select(queryCharacterService.GetCharacter)
+            .Where(target => IsAbleToAttackTarget(attacker, target, true, canTargetUnsuspended))
+            .Select(target => new AttackAction(attacker.CharacterIdentifier, target.CharacterIdentifier))
+            .ToList();
+        if (canTargetPlayer && IsAbleToAttackPlayer(attacker, true))
+        {
+            options.Add(new AttackAction(attacker.CharacterIdentifier, null));
+        }
+
+        if (options.Count == 0)
+        {
+            return false;
+        }
+
+        var chosen = options.Count == 1
+            ? options[0]
+            : await gameMessageService.ChooseOpenGameStateAction(attackingPlayer, options, cancellationToken) as AttackAction;
+        if (chosen is null || !options.Contains(chosen))
+        {
+            throw new InvalidGameOperationException("The chosen action is not one of the attacks that were offered.");
+        }
+
+        return chosen.AttackTargetId is { } targetId
+            ? await DeclareAttackOnCharacter(attacker, queryCharacterService.GetCharacter(targetId), canTargetUnsuspended, cancellationToken)
+            : await DeclareAttackOnPlayer(attacker, defendingPlayer, cancellationToken);
     }
 
     public IEnumerable<(GameCharacterId Attacker, GameCharacterId? Target)> GetAttackOptions(Player turnPlayer)
@@ -364,15 +418,29 @@ internal sealed class AttackService
         return securityCard.CardData.Dp; 
     }
 
-    public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false) =>
-        GetAttackStep() is null &&
-        queryCharacterService.IsAbleToAttack(attacker, checkAttackCost);
+    /// <summary>
+    /// Whether the character can declare an attack at all, whatever the target.
+    /// </summary>
+    /// <param name="attacker">The character that would attack.</param>
+    /// <param name="checkAttackCost">Whether the character must also be able to pay for the attack by suspending.</param>
+    /// <returns><c>false</c> while another attack is underway, or if this character cannot attack.</returns>
+    public bool CanAttackerDeclareAttack(GameCharacter attacker, bool checkAttackCost = true) =>
+        gameStateRepository.GetAttackState() is null
+        && queryCharacterService.IsLocation(attacker, Location.BattleArea)
+        && queryCharacterService.IsAbleToAttack(attacker, checkAttackCost);
 
-    public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true) =>
-        GetAttackStep() is null &&
-        queryCharacterService.IsAbleToAttack(attacker, checkAttackCost)
+    public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false) =>
+        CanAttackerDeclareAttack(attacker, checkAttackCost);
+
+    public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true, bool canTargetUnsuspended = false) =>
+        CanAttackerDeclareAttack(attacker, checkAttackCost)
         && queryCharacterService.IsDigimon(target)
-        && target.Suspended is Position.Suspended;
+        && queryCharacterService.IsLocation(target, Location.BattleArea)
+        && queryCharacterService.GetController(target.CharacterIdentifier) != queryCharacterService.GetController(attacker.CharacterIdentifier)
+        && (canTargetUnsuspended || target.Suspended is Position.Suspended || CanAttackUnsuspended(attacker));
+
+    private bool CanAttackUnsuspended(GameCharacter attacker) =>
+        appliedEffectService.GetAppliedEffectsForCharacter(attacker.CharacterIdentifier, AppliedEffect.CanAttackUnsuspended).Any();
 
     private bool PayAttackCost(GameCharacter character) => queryCharacterService.IsAbleToPayAttackCost(character) && characterActionService.Suspend(character);
 

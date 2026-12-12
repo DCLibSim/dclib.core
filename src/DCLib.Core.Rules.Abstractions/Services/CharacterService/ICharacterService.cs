@@ -116,4 +116,11 @@ public partial interface ICharacterService
     /// <param name="characterId">The character to suspend.</param>
     /// <returns>If the character was suspended; false if it already was or cannot be.</returns>
     public bool Suspend(GameCharacterId characterId);
+
+    /// <summary>
+    /// Whether the character can declare an attack at all, whatever the target.
+    /// </summary>
+    /// <param name="characterId">The character that would attack.</param>
+    /// <returns>False while another attack is underway, or if the character cannot attack or cannot suspend to do so.</returns>
+    public bool CanDeclareAttack(GameCharacterId characterId);
 }
