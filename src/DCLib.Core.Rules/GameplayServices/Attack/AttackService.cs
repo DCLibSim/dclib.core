@@ -20,6 +20,7 @@ using DCLib.Core.Rules.DerivedQueryServices.Characters;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DerivedAbilityServices.Activate;
+using Repositories.GameStateRepository.Models;
 
 /// <summary>
 /// Provides the functionality to check what attacks are legal and begin attacks.
@@ -257,6 +258,60 @@ internal sealed class AttackService
     }
 
     public bool EnablePiercingChecks() => gameStateRepository.SetAttackPiercingApplied();
+
+    /// <summary>
+    /// Changes the attack in progress to target a Digimon, as an effect does, so it does not have to be suspended.
+    /// </summary>
+    /// <param name="newTarget">A Digimon of the defending player in the battle area.</param>
+    /// <returns><c>false</c> if the target of the attack in progress cannot be changed to this character.</returns>
+    public bool ChangeAttackTarget(GameCharacter newTarget)
+    {
+        var attackState = gameStateRepository.GetAttackState();
+        if (attackState is null || attackState.Step >= AttackStep.Battle || attackState.Attacker is null)
+        {
+            // We cannot change the target if we've already reached the battle step.
+            return false;
+        }
+
+        var attacker = queryCharacterService.GetCharacter(attackState.Attacker.Value);
+        if (!IsOpposingDigimon(attacker, newTarget))
+        {
+            // The new target must be an opposing Digimon.
+            return false;
+        }
+        
+        // TODO: Check that the attacker does not have an effect that prevents its attack target from being changed.
+
+        // We do not need to check effects that prevent attacking, as those effects do not affect changing attack targets.
+        gameStateRepository.SetAttackTarget(newTarget.CharacterIdentifier);
+        return true;
+    }
+
+    /// <summary>
+    /// Changes the attack in progress to target the defending player.
+    /// </summary>
+    /// <param name="newTarget">The defending player.</param>
+    /// <returns><c>false</c> if the target of the attack in progress cannot be changed to this player.</returns>
+    public bool ChangeAttackTarget(Player newTarget)
+    {
+        var attackState = gameStateRepository.GetAttackState();
+        if (attackState is null || attackState.Step >= AttackStep.Battle || attackState.Attacker is null)
+        {
+            // We cannot change the target if we've already reached the battle step.
+            return false;
+        }
+
+        if (attackState.AttackingPlayer == newTarget)
+        {
+            // A check to avoid letting the Digimon attack its controller.
+            return false;
+        }
+        
+        // TODO: Check that the attacker doesn't have an effect that stops its attack target from changing.
+
+        gameStateRepository.SetAttackTarget(newTarget);
+        return true;
+    }
 
     public async Task RemoveSecurityCard(GameCard card, Player attackingPlayer, CancellationToken cancellationToken)
     {

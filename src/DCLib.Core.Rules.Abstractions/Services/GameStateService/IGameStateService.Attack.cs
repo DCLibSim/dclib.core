@@ -6,6 +6,23 @@ using Models;
 public partial interface IGameStateService
 {
     /// <summary>
+    /// Changes the target of the attack in progress to a character.
+    /// </summary>
+    /// <remarks>
+    /// The effect names the target, so it does not have to be suspended.
+    /// </remarks>
+    /// <param name="target">A Digimon of the defending player in the battle area.</param>
+    /// <returns><c>false</c> if there is no attack in progress, it is past its battle step, or this cannot become its target.</returns>
+    public bool ChangeAttackTarget(GameCharacterId target);
+
+    /// <summary>
+    /// Changes the target of the attack in progress to the defending player.
+    /// </summary>
+    /// <param name="target">The defending player.</param>
+    /// <returns><c>false</c> if there is no attack in progress, it is past its battle step, or this cannot become its target.</returns>
+    public bool ChangeAttackTarget(Player target);
+    
+    /// <summary>
     /// Declares an attack on a character, as an effect does.
     /// </summary>
     /// <remarks>
@@ -28,6 +45,15 @@ public partial interface IGameStateService
     public Task<bool> DeclareAttack(GameCharacterId attacker, Player target, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Applies &lt;Piercing&gt; to the attack in progress, so that it performs its security check before the attack ends.
+    /// </summary>
+    /// <remarks>
+    /// An attack has &lt;Piercing&gt; applied at most once, however many effects apply it.
+    /// </remarks>
+    /// <returns><c>true</c> if this call applied it; <c>false</c> if there is no attack in progress or it was already applied.</returns>
+    public bool EnablePiercing();
+
+    /// <summary>
     /// Asks the attacker's controller what to attack, then declares that attack.
     /// </summary>
     /// <remarks>
@@ -44,13 +70,4 @@ public partial interface IGameStateService
         Func<GameCharacterId, bool>? filter,
         bool canTargetPlayer,
         CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Applies &lt;Piercing&gt; to the attack in progress, so that it performs its security check before the attack ends.
-    /// </summary>
-    /// <remarks>
-    /// An attack has &lt;Piercing&gt; applied at most once, however many effects apply it.
-    /// </remarks>
-    /// <returns><c>true</c> if this call applied it; <c>false</c> if there is no attack in progress or it was already applied.</returns>
-    public bool EnablePiercing();
 }

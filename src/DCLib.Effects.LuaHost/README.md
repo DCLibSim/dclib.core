@@ -49,6 +49,7 @@ s.bonus = 1000
 | `Game.GetAttackingCharacter()` | The character making the attack in progress, or nil when there is none |
 | `Game.DeclareAttack(attacker, target)` | Declare an attack on `target`, a character or a player number. A character does not have to be suspended. False when the attack is not allowed |
 | `Game.SelectAndDeclareAttack(attacker, filter, canTargetPlayer[, ...])` | Ask the attacker's controller what to attack and declare it. `filter` limits the Digimon (nil allows any), and further arguments are passed to it. False when there is no legal target |
+| `Game.ChangeAttackTarget(target)` | Change the target of the attack in progress to `target`, a character (suspended or not) or a player number. False when there is no attack, it is past its battle step, or `target` cannot be attacked by it |
 | `Game.EnablePiercing()` | Applies <Piercing> to the attack in progress; false when there is none or it was already applied |
 | `Game.GainMemory(player, amount[, reason])` | `player` gains `amount` memory (from their own perspective); a negative amount is memory lost. Returns how much it changed. `reason` is accepted but not used yet |
 | `Game.PlayCards(cards, player[, location[, cost]])` | `player` plays a CardGroup (or one card) from wherever it is, through the normal play (interrupts, `[On Play]`). `cost` replaces the play cost: `0` plays it for free. Returns how many were played |

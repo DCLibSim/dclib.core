@@ -212,6 +212,10 @@ internal sealed class GameStateService : IGameStateService
     
     public bool EnablePiercing() => attackService.EnablePiercingChecks();
 
+    public bool ChangeAttackTarget(GameCharacterId target) => attackService.ChangeAttackTarget(queryCharacterService.GetCharacter(target));
+
+    public bool ChangeAttackTarget(Player target) => attackService.ChangeAttackTarget(target);
+
     public Task<bool> DeclareAttack(GameCharacterId attacker, GameCharacterId target, CancellationToken cancellationToken = default) =>
         attackService.DeclareEffectAttackOnCharacter(
             queryCharacterService.GetCharacter(attacker),
