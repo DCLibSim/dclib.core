@@ -195,6 +195,8 @@ internal sealed class AttackService
         return validBlockers.Select(blocker => blocker.CharacterIdentifier);
     }
 
+    public bool EnablePiercingChecks() => gameStateRepository.SetAttackPiercingApplied();
+
     public async Task RemoveSecurityCard(GameCard card, Player attackingPlayer, CancellationToken cancellationToken)
     {
         gameStateRepository.SetAttackSecurityCheck(card);
@@ -362,31 +364,32 @@ internal sealed class AttackService
         return securityCard.CardData.Dp; 
     }
 
-    public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false) =>
-        queryCharacterService.IsAbleToAttack(attacker, checkAttackCost);
+    public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false) => queryCharacterService.IsAbleToAttack(attacker, checkAttackCost);
 
     public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true) =>
         queryCharacterService.IsAbleToAttack(attacker, checkAttackCost)
         && queryCharacterService.IsDigimon(target)
         && target.Suspended is Position.Suspended;
 
-    private bool PayAttackCost(GameCharacter character) =>
-        queryCharacterService.IsAbleToPayAttackCost(character) && characterActionService.Suspend(character);
+    private bool PayAttackCost(GameCharacter character) => queryCharacterService.IsAbleToPayAttackCost(character) && characterActionService.Suspend(character);
 
     private async Task AddAttackTriggers(
         GameCharacter attacker,
         Player? targetPlayer,
         CancellationToken cancellationToken)
     {
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvents = [TriggerEvent.AttackDeclaration],
-            EventReason = Reason.Rule, // TODO: Add effect if we can determine that an effect declared the attack, this does not equate to the rest of the attack process.
-            ReasonAbility = null, // TODO: Grab the currently activating ability to set as the reason ability.
-            ReasonPlayer = gameFieldRepository.GetCharacterController(attacker.CharacterIdentifier),
             TargetCharacters = [attacker.CharacterIdentifier],
             TargetCards = [],
             TargetPlayer = targetPlayer,
+            // If there is no reason, it is because an attack was done via a game state action which is a rule.
+            // So we need to fill in the information using other known information.
+            EventReason = reason is Reason.None ? Reason.Rule : reason,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
+            ReasonPlayer = reasonPlayer ?? gameFieldRepository.GetCharacterController(attacker.CharacterIdentifier),
         }, cancellationToken);
     }
 
@@ -407,14 +410,11 @@ internal sealed class AttackService
         }, cancellationToken);
     }
 
-    public void ProceedToBlockerStep() =>
-        gameStateRepository.AdvanceToAttackStep(AttackStep.Blocker);
+    public void ProceedToBlockerStep() => gameStateRepository.AdvanceToAttackStep(AttackStep.Blocker);
 
-    public void ProceedToPiercingCheck() =>
-        gameStateRepository.AdvanceToAttackStep(AttackStep.PiercingCheck);
+    public void ProceedToPiercingCheck() => gameStateRepository.AdvanceToAttackStep(AttackStep.PiercingCheck);
 
-    public void ProceedToSecurityBattle() =>
-        gameStateRepository.AdvanceToAttackStep(AttackStep.SecurityBattle);
+    public void ProceedToSecurityBattle() => gameStateRepository.AdvanceToAttackStep(AttackStep.SecurityBattle);
 
     public async Task ProceedByResolvingAttackTarget(GameCharacterId? attacker, Player attackingPlayer)
     {
@@ -446,7 +446,7 @@ internal sealed class AttackService
 
     public async Task ProceedByResolvingPiercing(GameCharacterId? attackingCharacter, Player attackingPlayer)
     {
-        if (false)
+        if (gameStateRepository.GetAttackState()?.PiercingApplied is true)
         {
             // If piercing for this attack has been enabled, proceed to revealing security.
             gameStateRepository.AdvanceToAttackStep(AttackStep.RevealSecurity);

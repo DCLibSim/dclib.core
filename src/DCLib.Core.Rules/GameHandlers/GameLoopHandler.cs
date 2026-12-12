@@ -176,10 +176,9 @@ internal sealed class GameLoopHandler : IBaseGameHandler
             case AttackStep.PiercingCheck:
                 // A step only for checking whether we move to security or end of attack after all effects have resolved.
                 // Not a real step of the attack, and does not trigger effects.
-                // TODO: Check whether piercing has been applied to the attack state.
                 await attackService.ProceedByResolvingPiercing(attackerId, attackingPlayer);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
-                break;
+                return true;
             case AttackStep.RevealSecurity:
                 // Check the attacker's security attack value, perform a security check.
                 // Re-check the attacker's security attack value, and continue performing security checks

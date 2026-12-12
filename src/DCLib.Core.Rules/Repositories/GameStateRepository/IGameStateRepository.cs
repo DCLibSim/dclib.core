@@ -122,6 +122,13 @@ internal interface IGameStateRepository
     /// <param name="amount">The amount to set the memory to.</param>
     [MutatesGameState]
     public bool SetMemory(Player player, int amount);
+    
+    /// <summary>
+    /// Sets the attack state as piercing having been applied.
+    /// </summary>
+    /// <returns>If piercing was applied this time around.</returns>
+    /// <remarks>The game state doesn't actually affect continuous effects if piercing has succeeded. So we don't mutate game state.</remarks>
+    public bool SetAttackPiercingApplied();
 
     /// <summary>
     /// Sets the security check currently being performed in this battle.

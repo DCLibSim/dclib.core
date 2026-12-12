@@ -18,6 +18,7 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<IsHasAbilitiesWithKeywordActionFunction>();
         services.AddScoped<IsExistingMatchingCharacterFunction>();
         services.AddScoped<PreventDeletionFunction>();
+        services.AddScoped<EnablePiercingFunction>();
         services.AddScoped<CanPayCostFunction>();
         services.AddScoped<ActivateAbilityFunction>();
         services.AddScoped<GetMemoryFunction>();

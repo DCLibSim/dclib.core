@@ -47,6 +47,7 @@ s.bonus = 1000
 | `Game.SelectAbility(player, abilities, min, max)` | Ask `player` to choose between `min` and `max` of the abilities (a plain array, such as `Game.GetAbilitiesForHandlerWithTiming` returns), and return the chosen ones as a plain array. When exactly `min` can be chosen, they are all returned without asking. Further arguments are ignored |
 | `Game.GetTurnPlayer()` | The player whose turn it is, as a player number. `[Your Turn]` is `self:GetHandlerPlayer() == Game.GetTurnPlayer()` |
 | `Game.GetAttackingCharacter()` | The character making the attack in progress, or nil when there is none |
+| `Game.EnablePiercing()` | Applies <Piercing> to the attack in progress; false when there is none or it was already applied |
 | `Game.GainMemory(player, amount[, reason])` | `player` gains `amount` memory (from their own perspective); a negative amount is memory lost. Returns how much it changed. `reason` is accepted but not used yet |
 | `Game.PlayCards(cards, player[, location[, cost]])` | `player` plays a CardGroup (or one card) from wherever it is, through the normal play (interrupts, `[On Play]`). `cost` replaces the play cost: `0` plays it for free. Returns how many were played |
 | `Game.DNADigivolve({ player, handler, cards, characters, skip_requirements, override_cost })` | `Game.PerformProcedure` with the trigger fixed to `TRIGGER_DIGIVOLVED` and the reason to `REASON_DNA_DIGIVOLVE` |

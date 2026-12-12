@@ -24,6 +24,7 @@ internal static class LuaGame
             .CreateFunction<IsHasAbilitiesWithKeywordActionFunction, IsHasAbilitiesWithKeywordActionFunction.Request>("IsHasAbilitiesWithKeywordAction")
             .CreateFunction<IsExistingMatchingCharacterFunction, IsExistingMatchingCharacterFunction.Request>("IsExistingMatchingCharacter")
             .CreateFunction<PreventDeletionFunction, PreventDeletionFunction.Request>("PreventDeletion")
+            .CreateFunction<EnablePiercingFunction, EnablePiercingFunction.Request>("EnablePiercing")
             .CreateFunction<CanPayCostFunction, CanPayCostFunction.Request>("CanPayCost")
             .CreateFunction<GetMemoryFunction, GetMemoryFunction.Request>("GetMemory")
             .CreateFunction<GetTurnPlayerFunction, GetTurnPlayerFunction.Request>("GetTurnPlayer")
