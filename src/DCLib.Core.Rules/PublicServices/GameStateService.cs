@@ -213,10 +213,9 @@ internal sealed class GameStateService : IGameStateService
     public bool EnablePiercing() => attackService.EnablePiercingChecks();
 
     public Task<bool> DeclareAttack(GameCharacterId attacker, GameCharacterId target, CancellationToken cancellationToken = default) =>
-        attackService.DeclareAttackOnCharacter(
+        attackService.DeclareEffectAttackOnCharacter(
             queryCharacterService.GetCharacter(attacker),
             queryCharacterService.GetCharacter(target),
-            canTargetUnsuspended: true,
             cancellationToken);
 
     public Task<bool> DeclareAttack(GameCharacterId attacker, Player target, CancellationToken cancellationToken = default) =>
@@ -228,13 +227,11 @@ internal sealed class GameStateService : IGameStateService
         GameCharacterId attacker,
         Func<GameCharacterId, bool>? filter,
         bool canTargetPlayer,
-        bool canTargetUnsuspended = false,
         CancellationToken cancellationToken = default) =>
         attackService.SelectAndDeclareAttack(
             queryCharacterService.GetCharacter(attacker),
             filter,
             canTargetPlayer,
-            canTargetUnsuspended,
             cancellationToken);
 
     public GameCharacterId? GetAttackingCharacter() => gameStateRepository.GetAttackState()?.Attacker;

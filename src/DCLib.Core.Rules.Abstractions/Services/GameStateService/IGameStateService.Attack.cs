@@ -35,16 +35,14 @@ public partial interface IGameStateService
     /// When there is only one legal target it is attacked without asking.
     /// </remarks>
     /// <param name="attacker">The character that attacks. It must be a Digimon of the turn player, in the battle area, that can suspend.</param>
-    /// <param name="filter">Which opposing Digimon the effect allows as a target. <c>null</c> allows any.</param>
+    /// <param name="filter">Which opposing Digimon the effect allows as a target, out of those that can be attacked. <c>null</c> allows any.</param>
     /// <param name="canTargetPlayer">Whether the opposing player can be chosen.</param>
-    /// <param name="canTargetUnsuspended">Whether unsuspended Digimon can be chosen.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task representing if an attack was declared. It is not when there is no legal target or another attack is in progress.</returns>
     public Task<bool> SelectAndDeclareAttack(
         GameCharacterId attacker,
         Func<GameCharacterId, bool>? filter,
         bool canTargetPlayer,
-        bool canTargetUnsuspended = false,
         CancellationToken cancellationToken = default);
 
     /// <summary>

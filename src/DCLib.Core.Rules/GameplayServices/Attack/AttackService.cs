@@ -107,13 +107,21 @@ internal sealed class AttackService
         }, cancellationToken);
     }
 
-    public async Task<bool> DeclareAttackOnCharacter(
-        GameCharacter attacker,
-        GameCharacter attackTarget,
-        bool canTargetUnsuspended = false,
-        CancellationToken cancellationToken = default)
+    public async Task<bool> DeclareAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget, CancellationToken cancellationToken = default) =>
+        IsAbleToAttackTarget(attacker, attackTarget)
+        && await PayAndStartAttackOnCharacter(attacker, attackTarget, cancellationToken);
+
+    /// <summary>
+    /// Declares an attack on a Digimon that an effect names, which therefore does not have to be suspended.
+    /// </summary>
+    public async Task<bool> DeclareEffectAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget, CancellationToken cancellationToken = default) =>
+        CanAttackerDeclareAttack(attacker)
+        && IsOpposingDigimon(attacker, attackTarget)
+        && await PayAndStartAttackOnCharacter(attacker, attackTarget, cancellationToken);
+
+    private async Task<bool> PayAndStartAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget, CancellationToken cancellationToken)
     {
-        if (!IsAbleToAttackTarget(attacker, attackTarget, true, canTargetUnsuspended) || !PayAttackCost(attacker))
+        if (!PayAttackCost(attacker))
         {
             return false;
         }
@@ -153,7 +161,6 @@ internal sealed class AttackService
         GameCharacter attacker,
         Func<GameCharacterId, bool>? filter,
         bool canTargetPlayer,
-        bool canTargetUnsuspended,
         CancellationToken cancellationToken = default)
     {
         if (!CanAttackerDeclareAttack(attacker))
@@ -168,7 +175,7 @@ internal sealed class AttackService
         var options = gameFieldRepository.GetCharactersInBattleArea(defendingPlayer)
             .Where(target => filter?.Invoke(target) ?? true)
             .Select(queryCharacterService.GetCharacter)
-            .Where(target => IsAbleToAttackTarget(attacker, target, true, canTargetUnsuspended))
+            .Where(target => IsAbleToAttackTarget(attacker, target))
             .Select(target => new AttackAction(attacker.CharacterIdentifier, target.CharacterIdentifier))
             .ToList();
         if (canTargetPlayer && IsAbleToAttackPlayer(attacker, true))
@@ -190,7 +197,7 @@ internal sealed class AttackService
         }
 
         return chosen.AttackTargetId is { } targetId
-            ? await DeclareAttackOnCharacter(attacker, queryCharacterService.GetCharacter(targetId), canTargetUnsuspended, cancellationToken)
+            ? await DeclareAttackOnCharacter(attacker, queryCharacterService.GetCharacter(targetId), cancellationToken)
             : await DeclareAttackOnPlayer(attacker, defendingPlayer, cancellationToken);
     }
 
@@ -432,15 +439,15 @@ internal sealed class AttackService
     public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false) =>
         CanAttackerDeclareAttack(attacker, checkAttackCost);
 
-    public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true, bool canTargetUnsuspended = false) =>
+    public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true) =>
         CanAttackerDeclareAttack(attacker, checkAttackCost)
-        && queryCharacterService.IsDigimon(target)
-        && queryCharacterService.IsLocation(target, Location.BattleArea)
-        && queryCharacterService.GetController(target.CharacterIdentifier) != queryCharacterService.GetController(attacker.CharacterIdentifier)
-        && (canTargetUnsuspended || target.Suspended is Position.Suspended || CanAttackUnsuspended(attacker));
+        && IsOpposingDigimon(attacker, target)
+        && target.Suspended is Position.Suspended;
 
-    private bool CanAttackUnsuspended(GameCharacter attacker) =>
-        appliedEffectService.GetAppliedEffectsForCharacter(attacker.CharacterIdentifier, AppliedEffect.CanAttackUnsuspended).Any();
+    private bool IsOpposingDigimon(GameCharacter attacker, GameCharacter target) =>
+        queryCharacterService.IsDigimon(target)
+        && queryCharacterService.IsLocation(target, Location.BattleArea)
+        && queryCharacterService.GetController(target.CharacterIdentifier) != queryCharacterService.GetController(attacker.CharacterIdentifier);
 
     private bool PayAttackCost(GameCharacter character) => queryCharacterService.IsAbleToPayAttackCost(character) && characterActionService.Suspend(character);
 

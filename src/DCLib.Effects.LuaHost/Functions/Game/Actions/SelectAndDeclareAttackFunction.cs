@@ -7,9 +7,9 @@ using DCLib.Effects.LuaHost.Converters.TypeConverters;
 using NuLua;
 
 /// <summary>
-/// <c>Game.SelectAndDeclareAttack(attacker, filter, canTargetPlayer, canTargetUnsuspended, ...)</c>: asks the attacker's controller what
+/// <c>Game.SelectAndDeclareAttack(attacker, filter, canTargetPlayer, ...)</c>: asks the attacker's controller what
 /// to attack and declares it. <c>filter(character, ...)</c> limits the Digimon that can be chosen (a nil filter allows any), and any
-/// arguments after <c>canTargetUnsuspended</c> are passed on to it. Returns whether an attack was declared.
+/// arguments after <c>canTargetPlayer</c> are passed on to it. Returns whether an attack was declared.
 /// </summary>
 internal sealed class SelectAndDeclareAttackFunction : IAsyncLuaFunction<SelectAndDeclareAttackFunction.Request>
 {
@@ -20,7 +20,6 @@ internal sealed class SelectAndDeclareAttackFunction : IAsyncLuaFunction<SelectA
         GameCharacterId Attacker,
         LuaFunction? Filter,
         bool CanTargetPlayer,
-        bool CanTargetUnsuspended,
         LuaValue[] FilterArguments);
 
     public SelectAndDeclareAttackFunction(ILuaConverter<GameCharacterId> characterConverter, IGameStateService gameStateService)
@@ -36,8 +35,7 @@ internal sealed class SelectAndDeclareAttackFunction : IAsyncLuaFunction<SelectA
             characterConverter.ConvertToEngine(GameFunctionHelpers.Arg(args, 0)),
             filter.Type is LuaValueType.Nil ? null : filter.Read<LuaFunction>(),
             GameFunctionHelpers.IsTruthy(GameFunctionHelpers.Arg(args, 2)),
-            GameFunctionHelpers.IsTruthy(GameFunctionHelpers.Arg(args, 3)),
-            GameFunctionHelpers.ExtraArguments(args, 4));
+            GameFunctionHelpers.ExtraArguments(args, 3));
     }
 
     public async ValueTask<LuaValue> HandleAsync(Request request, CancellationToken cancellationToken)
@@ -49,7 +47,6 @@ internal sealed class SelectAndDeclareAttackFunction : IAsyncLuaFunction<SelectA
             request.Attacker,
             filter,
             request.CanTargetPlayer,
-            request.CanTargetUnsuspended,
             cancellationToken);
     }
 }
