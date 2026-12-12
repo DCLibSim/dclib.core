@@ -13,6 +13,7 @@ using BaseQueryServices.Field;
 using DerivedAbilityServices.Activate;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
+using GameplayServices.Attack;
 using GameplayServices.Play;
 using GameplayServices.Procedure;
 using GameplayServices.Selection;
@@ -22,6 +23,7 @@ using Repositories.GameStateRepository;
 internal sealed class GameStateService : IGameStateService
 {
     private readonly IAbilityActivateService abilityActivateService;
+    private readonly AttackService attackService;
     private readonly IGameStateRepository gameStateRepository;
     private readonly IInterruptiveHandler interruptiveHandler;
     private readonly MoveZoneService moveZoneService;
@@ -37,6 +39,7 @@ internal sealed class GameStateService : IGameStateService
 
     public GameStateService(
         IAbilityActivateService abilityActivateService,
+        AttackService attackService,
         IGameStateRepository gameStateRepository,
         IInterruptiveHandler interruptiveHandler,
         MoveZoneService moveZoneService,
@@ -51,6 +54,7 @@ internal sealed class GameStateService : IGameStateService
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
         this.abilityActivateService = abilityActivateService;
+        this.attackService = attackService;
         this.gameStateRepository = gameStateRepository;
         this.interruptiveHandler = interruptiveHandler;
         this.moveZoneService = moveZoneService;
@@ -206,6 +210,34 @@ internal sealed class GameStateService : IGameStateService
     
     public int GainMemory(Player player, int amount) => memoryService.GainMemory(player, amount);
     
+    public bool EnablePiercing() => attackService.EnablePiercingChecks();
+
+    public bool ChangeAttackTarget(GameCharacterId target) => attackService.ChangeAttackTarget(queryCharacterService.GetCharacter(target));
+
+    public bool ChangeAttackTarget(Player target) => attackService.ChangeAttackTarget(target);
+
+    public Task<bool> DeclareAttack(GameCharacterId attacker, GameCharacterId target, CancellationToken cancellationToken = default) =>
+        attackService.DeclareEffectAttackOnCharacter(
+            queryCharacterService.GetCharacter(attacker),
+            queryCharacterService.GetCharacter(target),
+            cancellationToken);
+
+    public Task<bool> DeclareAttack(GameCharacterId attacker, Player target, CancellationToken cancellationToken = default) =>
+        target == Player.InvertPlayer(queryCharacterService.GetController(attacker))
+            ? attackService.DeclareAttackOnPlayer(queryCharacterService.GetCharacter(attacker), target, cancellationToken)
+            : Task.FromResult(false);
+
+    public Task<bool> SelectAndDeclareAttack(
+        GameCharacterId attacker,
+        Func<GameCharacterId, bool>? filter,
+        bool canTargetPlayer,
+        CancellationToken cancellationToken = default) =>
+        attackService.SelectAndDeclareAttack(
+            queryCharacterService.GetCharacter(attacker),
+            filter,
+            canTargetPlayer,
+            cancellationToken);
+
     public GameCharacterId? GetAttackingCharacter() => gameStateRepository.GetAttackState()?.Attacker;
 
     public int GetMemory(Player player) => gameStateRepository.GetMemory(player);

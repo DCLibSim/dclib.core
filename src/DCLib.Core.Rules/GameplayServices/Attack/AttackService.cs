@@ -2,6 +2,8 @@ namespace DCLib.Core.Rules.GameplayServices.Attack;
 
 using AbilityStateServices.QuickAbility;
 using Abstractions.Exceptions;
+using Abstractions.Services.GameMessageService;
+using Abstractions.Services.GameMessageService.Types;
 using DCLib.Core.Data.Types;
 using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
 using DCLib.Core.Rules.AbilityStateServices.Reset;
@@ -18,6 +20,7 @@ using DCLib.Core.Rules.DerivedQueryServices.Characters;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DerivedAbilityServices.Activate;
+using Repositories.GameStateRepository.Models;
 
 /// <summary>
 /// Provides the functionality to check what attacks are legal and begin attacks.
@@ -36,6 +39,7 @@ internal sealed class AttackService
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
     private readonly IQueryFieldService queryFieldService;
     private readonly IResetService resetService;
+    private readonly IGameMessageService gameMessageService;
 
     public AttackService(
         IAppliedEffectService appliedEffectService,
@@ -49,7 +53,8 @@ internal sealed class AttackService
         IQueryFieldService queryFieldService,
         MoveZoneService moveZoneService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
-        IResetService resetService)
+        IResetService resetService,
+        IGameMessageService gameMessageService)
     {
         this.appliedEffectService = appliedEffectService;
         this.quickAbilityService = quickAbilityService;
@@ -63,6 +68,7 @@ internal sealed class AttackService
         this.triggeredAbilityStackService = triggeredAbilityStackService;
         this.queryFieldService = queryFieldService;
         this.resetService = resetService;
+        this.gameMessageService = gameMessageService;
     }
 
     public Task ActivateCounterEffect(Player defendingPlayer, GameCharacter? attacker,  Player attackingPlayer, CancellationToken cancellationToken = default)
@@ -102,9 +108,21 @@ internal sealed class AttackService
         }, cancellationToken);
     }
 
-    public async Task<bool> DeclareAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget, CancellationToken cancellationToken = default)
+    public async Task<bool> DeclareAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget, CancellationToken cancellationToken = default) =>
+        IsAbleToAttackTarget(attacker, attackTarget)
+        && await PayAndStartAttackOnCharacter(attacker, attackTarget, cancellationToken);
+
+    /// <summary>
+    /// Declares an attack on a Digimon that an effect names, which therefore does not have to be suspended.
+    /// </summary>
+    public async Task<bool> DeclareEffectAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget, CancellationToken cancellationToken = default) =>
+        CanAttackerDeclareAttack(attacker)
+        && IsOpposingDigimon(attacker, attackTarget)
+        && await PayAndStartAttackOnCharacter(attacker, attackTarget, cancellationToken);
+
+    private async Task<bool> PayAndStartAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget, CancellationToken cancellationToken)
     {
-        if (!IsAbleToAttackTarget(attacker, attackTarget, true) || !PayAttackCost(attacker))
+        if (!PayAttackCost(attacker))
         {
             return false;
         }
@@ -138,6 +156,50 @@ internal sealed class AttackService
 
         await AddAttackTriggers(attacker, targetPlayer, cancellationToken);
         return true;
+    }
+
+    public async Task<bool> SelectAndDeclareAttack(
+        GameCharacter attacker,
+        Func<GameCharacterId, bool>? filter,
+        bool canTargetPlayer,
+        CancellationToken cancellationToken = default)
+    {
+        if (!CanAttackerDeclareAttack(attacker))
+        {
+            return false;
+        }
+
+        var attackingPlayer = queryCharacterService.GetController(attacker.CharacterIdentifier);
+        var defendingPlayer = Player.InvertPlayer(attackingPlayer);
+
+        // Materialised before the first await: the filter can be a script callback.
+        var options = gameFieldRepository.GetCharactersInBattleArea(defendingPlayer)
+            .Where(target => filter?.Invoke(target) ?? true)
+            .Select(queryCharacterService.GetCharacter)
+            .Where(target => IsAbleToAttackTarget(attacker, target))
+            .Select(target => new AttackAction(attacker.CharacterIdentifier, target.CharacterIdentifier))
+            .ToList();
+        if (canTargetPlayer && IsAbleToAttackPlayer(attacker, true))
+        {
+            options.Add(new AttackAction(attacker.CharacterIdentifier, null));
+        }
+
+        if (options.Count == 0)
+        {
+            return false;
+        }
+
+        var chosen = options.Count == 1
+            ? options[0]
+            : await gameMessageService.ChooseOpenGameStateAction(attackingPlayer, options, cancellationToken) as AttackAction;
+        if (chosen is null || !options.Contains(chosen))
+        {
+            throw new InvalidGameOperationException("The chosen action is not one of the attacks that were offered.");
+        }
+
+        return chosen.AttackTargetId is { } targetId
+            ? await DeclareAttackOnCharacter(attacker, queryCharacterService.GetCharacter(targetId), cancellationToken)
+            : await DeclareAttackOnPlayer(attacker, defendingPlayer, cancellationToken);
     }
 
     public IEnumerable<(GameCharacterId Attacker, GameCharacterId? Target)> GetAttackOptions(Player turnPlayer)
@@ -193,6 +255,62 @@ internal sealed class AttackService
             .Where(queryCharacterService.IsCanBlock);
 
         return validBlockers.Select(blocker => blocker.CharacterIdentifier);
+    }
+
+    public bool EnablePiercingChecks() => gameStateRepository.SetAttackPiercingApplied();
+
+    /// <summary>
+    /// Changes the attack in progress to target a Digimon, as an effect does, so it does not have to be suspended.
+    /// </summary>
+    /// <param name="newTarget">A Digimon of the defending player in the battle area.</param>
+    /// <returns><c>false</c> if the target of the attack in progress cannot be changed to this character.</returns>
+    public bool ChangeAttackTarget(GameCharacter newTarget)
+    {
+        var attackState = gameStateRepository.GetAttackState();
+        if (attackState is null || attackState.Step >= AttackStep.Battle || attackState.Attacker is null)
+        {
+            // We cannot change the target if we've already reached the battle step.
+            return false;
+        }
+
+        var attacker = queryCharacterService.GetCharacter(attackState.Attacker.Value);
+        if (!IsOpposingDigimon(attacker, newTarget))
+        {
+            // The new target must be an opposing Digimon.
+            return false;
+        }
+        
+        // TODO: Check that the attacker does not have an effect that prevents its attack target from being changed.
+
+        // We do not need to check effects that prevent attacking, as those effects do not affect changing attack targets.
+        gameStateRepository.SetAttackTarget(newTarget.CharacterIdentifier);
+        return true;
+    }
+
+    /// <summary>
+    /// Changes the attack in progress to target the defending player.
+    /// </summary>
+    /// <param name="newTarget">The defending player.</param>
+    /// <returns><c>false</c> if the target of the attack in progress cannot be changed to this player.</returns>
+    public bool ChangeAttackTarget(Player newTarget)
+    {
+        var attackState = gameStateRepository.GetAttackState();
+        if (attackState is null || attackState.Step >= AttackStep.Battle || attackState.Attacker is null)
+        {
+            // We cannot change the target if we've already reached the battle step.
+            return false;
+        }
+
+        if (attackState.AttackingPlayer == newTarget)
+        {
+            // A check to avoid letting the Digimon attack its controller.
+            return false;
+        }
+        
+        // TODO: Check that the attacker doesn't have an effect that stops its attack target from changing.
+
+        gameStateRepository.SetAttackTarget(newTarget);
+        return true;
     }
 
     public async Task RemoveSecurityCard(GameCard card, Player attackingPlayer, CancellationToken cancellationToken)
@@ -362,31 +480,74 @@ internal sealed class AttackService
         return securityCard.CardData.Dp; 
     }
 
-    public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false) =>
-        queryCharacterService.IsAbleToAttack(attacker, checkAttackCost);
+    /// <summary>
+    /// Whether the character can declare an attack at all, whatever the target.
+    /// </summary>
+    /// <param name="attacker">The character that would attack.</param>
+    /// <param name="checkAttackCost">Whether the character must also be able to pay for the attack by suspending.</param>
+    /// <returns><c>false</c> while another attack is underway, or if this character cannot attack.</returns>
+    public bool CanAttackerDeclareAttack(GameCharacter attacker, bool checkAttackCost = true) =>
+        gameStateRepository.GetAttackState() is null
+        && queryCharacterService.IsLocation(attacker, Location.BattleArea)
+        && queryCharacterService.IsAbleToAttack(attacker, checkAttackCost);
 
-    public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true) =>
-        queryCharacterService.IsAbleToAttack(attacker, checkAttackCost)
-        && queryCharacterService.IsDigimon(target)
-        && target.Suspended is Position.Suspended;
+    public bool IsAbleToAttackPlayer(GameCharacter attacker, bool checkAttackCost = false)
+    {
+        if (!CanAttackerDeclareAttack(attacker, checkAttackCost))
+        {
+            return false;
+        }
 
-    private bool PayAttackCost(GameCharacter character) =>
-        queryCharacterService.IsAbleToPayAttackCost(character) && characterActionService.Suspend(character);
+        // Make sure no effects stop the charater from attacking a player.
+        var attackedPlayer = Player.InvertPlayer(queryCharacterService.GetController(attacker.CharacterIdentifier));
+        return appliedEffectService.GetAppliedEffectsForCharacter(attacker.CharacterIdentifier, AppliedEffect.CannotAttackPlayer)
+            .All(ability => appliedEffectService.GetAbilityValue(ability, null, null, attackedPlayer, null, Reason.None) is null or 0);
+    }
+
+    public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true)
+    {
+        if (!CanAttackerDeclareAttack(attacker, checkAttackCost) || !IsOpposingDigimon(attacker, target))
+        {
+            // Check that the attacker can attack at all first, and that the attack target is an opposing Digimon as these are cheap checks.
+            return false;
+        }
+
+        if (target.Suspended is Position.Unsuspended && appliedEffectService.GetAppliedEffectsForCharacter(attacker.CharacterIdentifier, AppliedEffect.CanAttackUnsuspended)
+            .All(a => appliedEffectService.GetAbilityValue(a, null, target.CharacterIdentifier, null, null, Reason.None) is null or 0))
+        {
+            // If the Digimon is unsuspended, an effect needs to be applied that allows it to attack that unsuspended Digimon.
+            return false;
+        }
+        
+        // Make sure that no effects exist that stop it from attacking the Digimon.
+        return appliedEffectService.GetAppliedEffectsForCharacter(attacker.CharacterIdentifier)
+            .All(ability => appliedEffectService.GetAbilityValue(ability, null, target.CharacterIdentifier, null, null, Reason.None) is null or 0);
+    }
+
+    private bool IsOpposingDigimon(GameCharacter attacker, GameCharacter target) =>
+        queryCharacterService.IsDigimon(target)
+        && queryCharacterService.IsLocation(target, Location.BattleArea)
+        && queryCharacterService.GetController(target.CharacterIdentifier) != queryCharacterService.GetController(attacker.CharacterIdentifier);
+
+    private bool PayAttackCost(GameCharacter character) => queryCharacterService.IsAbleToPayAttackCost(character) && characterActionService.Suspend(character);
 
     private async Task AddAttackTriggers(
         GameCharacter attacker,
         Player? targetPlayer,
         CancellationToken cancellationToken)
     {
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvents = [TriggerEvent.AttackDeclaration],
-            EventReason = Reason.Rule, // TODO: Add effect if we can determine that an effect declared the attack, this does not equate to the rest of the attack process.
-            ReasonAbility = null, // TODO: Grab the currently activating ability to set as the reason ability.
-            ReasonPlayer = gameFieldRepository.GetCharacterController(attacker.CharacterIdentifier),
             TargetCharacters = [attacker.CharacterIdentifier],
             TargetCards = [],
             TargetPlayer = targetPlayer,
+            // If there is no reason, it is because an attack was done via a game state action which is a rule.
+            // So we need to fill in the information using other known information.
+            EventReason = reason is Reason.None ? Reason.Rule : reason,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
+            ReasonPlayer = reasonPlayer ?? gameFieldRepository.GetCharacterController(attacker.CharacterIdentifier),
         }, cancellationToken);
     }
 
@@ -407,14 +568,11 @@ internal sealed class AttackService
         }, cancellationToken);
     }
 
-    public void ProceedToBlockerStep() =>
-        gameStateRepository.AdvanceToAttackStep(AttackStep.Blocker);
+    public void ProceedToBlockerStep() => gameStateRepository.AdvanceToAttackStep(AttackStep.Blocker);
 
-    public void ProceedToPiercingCheck() =>
-        gameStateRepository.AdvanceToAttackStep(AttackStep.PiercingCheck);
+    public void ProceedToPiercingCheck() => gameStateRepository.AdvanceToAttackStep(AttackStep.PiercingCheck);
 
-    public void ProceedToSecurityBattle() =>
-        gameStateRepository.AdvanceToAttackStep(AttackStep.SecurityBattle);
+    public void ProceedToSecurityBattle() => gameStateRepository.AdvanceToAttackStep(AttackStep.SecurityBattle);
 
     public async Task ProceedByResolvingAttackTarget(GameCharacterId? attacker, Player attackingPlayer)
     {
@@ -446,7 +604,7 @@ internal sealed class AttackService
 
     public async Task ProceedByResolvingPiercing(GameCharacterId? attackingCharacter, Player attackingPlayer)
     {
-        if (false)
+        if (gameStateRepository.GetAttackState()?.PiercingApplied is true)
         {
             // If piercing for this attack has been enabled, proceed to revealing security.
             gameStateRepository.AdvanceToAttackStep(AttackStep.RevealSecurity);

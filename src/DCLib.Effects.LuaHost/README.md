@@ -47,6 +47,10 @@ s.bonus = 1000
 | `Game.SelectAbility(player, abilities, min, max)` | Ask `player` to choose between `min` and `max` of the abilities (a plain array, such as `Game.GetAbilitiesForHandlerWithTiming` returns), and return the chosen ones as a plain array. When exactly `min` can be chosen, they are all returned without asking. Further arguments are ignored |
 | `Game.GetTurnPlayer()` | The player whose turn it is, as a player number. `[Your Turn]` is `self:GetHandlerPlayer() == Game.GetTurnPlayer()` |
 | `Game.GetAttackingCharacter()` | The character making the attack in progress, or nil when there is none |
+| `Game.DeclareAttack(attacker, target)` | Declare an attack on `target`, a character or a player number. A character does not have to be suspended. False when the attack is not allowed |
+| `Game.SelectAndDeclareAttack(attacker, filter, canTargetPlayer[, ...])` | Ask the attacker's controller what to attack and declare it. `filter` limits the Digimon (nil allows any), and further arguments are passed to it. False when there is no legal target |
+| `Game.ChangeAttackTarget(target)` | Change the target of the attack in progress to `target`, a character (suspended or not) or a player number. False when there is no attack, it is past its battle step, or `target` cannot be attacked by it |
+| `Game.EnablePiercing()` | Applies <Piercing> to the attack in progress; false when there is none or it was already applied |
 | `Game.GainMemory(player, amount[, reason])` | `player` gains `amount` memory (from their own perspective); a negative amount is memory lost. Returns how much it changed. `reason` is accepted but not used yet |
 | `Game.PlayCards(cards, player[, location[, cost]])` | `player` plays a CardGroup (or one card) from wherever it is, through the normal play (interrupts, `[On Play]`). `cost` replaces the play cost: `0` plays it for free. Returns how many were played |
 | `Game.DNADigivolve({ player, handler, cards, characters, skip_requirements, override_cost })` | `Game.PerformProcedure` with the trigger fixed to `TRIGGER_DIGIVOLVED` and the reason to `REASON_DNA_DIGIVOLVE` |
@@ -54,6 +58,9 @@ s.bonus = 1000
 | `card:GetOptionColour()`, `card:GetSetId()`, `card:GetUseCost()` | The colour flags an Option needs the player to control to be Used (0 if not an Option), the set number such as `"ST1-03"` (the key of the card's `CardScripts` table), and the Use cost (nil if none) |
 | `character:IsColour(colour)`, `character:IsLevel(level)`, `character:IsName(cardName)` | Query a character |
 | `character:IsDigimon()`, `character:IsTamer()` | Whether the character is a Digimon, or a Tamer |
+| `character:Link(card)` | Link `card` to the character, as a Link Procedure's operation does. Only moves the card. False if the character cannot have links or the move is refused |
+| `character:CanDeclareAttack()` | Whether the character can declare an attack at all, whatever the target |
+| `character:CanAttackPlayer()`, `character:CanAttackTarget(target)` | Whether it can declare an attack on the opposing player, or on `target`, under the normal attack rules and applied effects. An unsuspended `target` needs an effect that allows it |
 
 ### Ability fields and properties
 

@@ -12,6 +12,10 @@ permissions:
   contents: write
   packages: write
 
+concurrency:
+  group: publish-nuget-packages
+  cancel-in-progress: false
+
 jobs:
   publish:
     if: >-
@@ -84,3 +88,76 @@ jobs:
           path: artifacts-downloaded/*.nupkg
           if-no-files-found: error
           retention-days: 7
+
+      - name: Clean up old pre-release versions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_OWNER: ${{ github.repository_owner }}
+          VERSIONS_TO_KEEP: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          VERSION=$(cat artifacts-downloaded/version.txt)
+
+          echo "Starting pre-release package cleanup..."
+          echo "Retention: ${VERSIONS_TO_KEEP} versions per package."
+
+          # Identify the packages included in this publication.
+          while IFS= read -r PACKAGE_FILE; do
+            [[ -z "$PACKAGE_FILE" ]] && continue
+
+            FILE_NAME="$(basename "$PACKAGE_FILE")"
+            SUFFIX=".${VERSION}.nupkg"
+
+            if [[ "$FILE_NAME" != *"$SUFFIX" ]]; then
+              echo "Unexpected package filename: $FILE_NAME"
+              exit 1
+            fi
+
+            PACKAGE="${FILE_NAME%"$SUFFIX"}"
+            ENCODED_PACKAGE="$(jq -rn --arg value "$PACKAGE" '$value | @uri')"
+
+            echo ""
+            echo "Processing ${PACKAGE}..."
+
+            VERSIONS="$(gh api --paginate --slurp \
+              "/orgs/${GITHUB_OWNER}/packages/nuget/${ENCODED_PACKAGE}/versions?per_page=100" \
+              | jq -c 'add // []')"
+
+            # Select pre-release versions only, newest first.
+            CANDIDATES="$(echo "$VERSIONS" | jq -r \
+              --argjson keep "$VERSIONS_TO_KEEP" '
+                [
+                  .[]
+                  | select(
+                      (.name | split("+")[0] | contains("-"))
+                    )
+                ]
+                | sort_by(.created_at)
+                | reverse
+                | .[$keep:]
+                | .[]
+                | [.id, .name, .created_at]
+                | @tsv
+              ')"
+
+            if [[ -z "$CANDIDATES" ]]; then
+              echo "No old pre-release versions to remove."
+              continue
+            fi
+
+            while IFS=$'\t' read -r VERSION_ID OLD_VERSION CREATED_AT; do
+              echo "Deleting ${OLD_VERSION} (${CREATED_AT})..."
+
+              gh api --method DELETE \
+                "/orgs/${GITHUB_OWNER}/packages/nuget/${ENCODED_PACKAGE}/versions/${VERSION_ID}"
+
+              echo "Deleted ${OLD_VERSION}"
+
+            done <<< "$CANDIDATES"
+
+          done < <(find artifacts-downloaded -maxdepth 1 -type f -name '*.nupkg' | sort)
+
+          echo ""
+          echo "Pre-release cleanup completed."

@@ -55,6 +55,12 @@ internal sealed class AttackState(GameCharacterId? attacker, Player attackingPla
     /// </summary>
     public GameCardId? CurrentSecurityCheck { get; set; }
 
+    /// <summary>
+    /// If the current attack has had the Piercing keyword effect activated and applied.
+    /// Always false by default.
+    /// </summary>
+    public bool PiercingApplied { get; set; }
+
     public (GameCharacterId? Attacker, GameCharacterId? Target, Player? TargetPlayer, AttackStep Step, Player AttackingPlayer, Player DefendingPlayer) Deconstruct()
     {
         return (Attacker, Target, TargetPlayer, Step, AttackingPlayer, DefendingPlayer);

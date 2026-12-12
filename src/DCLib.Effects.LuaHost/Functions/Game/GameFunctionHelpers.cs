@@ -9,6 +9,10 @@ internal static class GameFunctionHelpers
     // LuaFuncArguments throws past its length, so a missing trailing argument reads as nil.
     public static LuaValue Arg(LuaFuncArguments args, int index) => index < args.Length ? args[index] : LuaValue.Nil;
 
+    // Lua truthiness: only nil and false are false.
+    public static bool IsTruthy(LuaValue value) =>
+        value.Type is not LuaValueType.Nil && (value.Type is not LuaValueType.Boolean || value.Read<bool>());
+
     // Everything from start on, which scripts pass through to their filter function.
     public static LuaValue[] ExtraArguments(LuaFuncArguments args, int start)
     {

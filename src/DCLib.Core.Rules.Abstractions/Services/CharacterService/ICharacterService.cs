@@ -21,6 +21,19 @@ public partial interface ICharacterService
     public bool AddAsTopCard(GameCharacterId characterId, GameCardId cardId);
 
     /// <summary>
+    /// Links a card to a character: the card becomes one of the character's linked cards.
+    /// </summary>
+    /// <remarks>
+    /// This is only the move. It does not pay a cost or check the link requirement, and it does not raise <see cref="TriggerEvent.Linked"/>:
+    /// a Procedure ability that calls it from its operation has the engine raise its trigger event once the operation reports success.
+    /// Linked cards over the character's maximum are trashed by the next rules check.
+    /// </remarks>
+    /// <param name="characterId">The character that receives the link.</param>
+    /// <param name="cardId">The card to link.</param>
+    /// <returns>True if the card was linked. False if the character cannot have links, or the move was not allowed (for example, a token).</returns>
+    public bool AddAsLinkedCard(GameCharacterId characterId, GameCardId cardId);
+
+    /// <summary>
     /// Places a card among a character's digivolution cards, which is what a DNA Digivolution material that is not itself a character becomes.
     /// </summary>
     /// <remarks>
@@ -31,6 +44,28 @@ public partial interface ICharacterService
     /// <param name="index">Where in the digivolution cards the card goes, as in <see cref="FieldIndex"/>. By default, the bottom.</param>
     /// <returns>True if the card was added. False if the move was not allowed (for example, either card is a token).</returns>
     public bool AddToDigivolutionCard(GameCharacterId characterId, GameCardId cardId, int index = FieldIndex.Last);
+
+    /// <summary>
+    /// Whether the character can declare an attack at all, whatever the target.
+    /// </summary>
+    /// <param name="characterId">The character that would attack.</param>
+    /// <returns>False while another attack is underway, or if the character cannot attack or cannot suspend to do so.</returns>
+    public bool CanDeclareAttack(GameCharacterId characterId);
+
+    /// <summary>
+    /// Whether the character can declare an attack on the opposing player now.
+    /// </summary>
+    /// <param name="characterId">The character that would attack.</param>
+    /// <returns>False if it cannot declare an attack, or an effect stops it from attacking the player.</returns>
+    public bool CanAttackPlayer(GameCharacterId characterId);
+
+    /// <summary>
+    /// Whether the character can declare an attack on the target now, under the normal attack rules and applied effects.
+    /// </summary>
+    /// <param name="characterId">The character that would attack.</param>
+    /// <param name="targetId">The character that would be attacked.</param>
+    /// <returns>False if the attack is not allowed. An unsuspended target is only allowed when an effect permits it.</returns>
+    public bool CanAttackTarget(GameCharacterId characterId, GameCharacterId targetId);
 
     /// <summary>
     /// Gets the controller of the player.

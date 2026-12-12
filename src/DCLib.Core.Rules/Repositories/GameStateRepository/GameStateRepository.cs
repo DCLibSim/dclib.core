@@ -177,6 +177,18 @@ internal sealed class GameStateRepository : IGameStateRepository
         return previousMemory != memory;
     }
 
+    public bool SetAttackPiercingApplied()
+    {
+        // As piercing cannot be unapplied, there is no need to have another method to set it back to false.
+        if (attackState?.PiercingApplied is not false)
+        {
+            return false;
+        }
+        
+        attackState.PiercingApplied = true;
+        return true;
+    }
+
     public int SetAttackSecurityCheck(GameCard card)
     {
         if (attackState is null)

@@ -27,6 +27,22 @@ public enum AppliedEffect : uint
     /// A continuous effect that allows a specified character to block during an attack.
     /// </summary>
     Block = 3,
+    /// <summary>
+    /// A continuous effect that allows a specified character to attack unsuspended Digimon.
+    /// </summary>
+    /// <remarks>
+    /// The value is evaluated once for each unsuspended Digimon that could be attacked, which is passed as the target character.
+    /// A value above 0 allows that Digimon to be attacked. An ability without a Value function allows any of them.
+    /// </remarks>
+    CanAttackUnsuspended = 4,
+    /// <summary>
+    /// A continuous effect that makes it so that Digimon cannot attack other specific Digimon.
+    /// </summary>
+    CannotAttackDigimon = 5,
+    /// <summary>
+    /// A continuous effect that makes it so that Digimon cannot attack the opposing player. 
+    /// </summary>
+    CannotAttackPlayer = 6,
     #endregion
     
     #region Prevention Effects

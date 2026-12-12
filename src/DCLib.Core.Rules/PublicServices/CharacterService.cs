@@ -8,20 +8,24 @@ using AtomicActions.Move;
 using Data.Types;
 using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
+using GameplayServices.Attack;
 
 internal sealed class CharacterService : ICharacterService
 {
+    private readonly AttackService attackService;
     private readonly ICharacterActionService characterActionService;
     private readonly MoveZoneService moveZoneService;
     private readonly IQueryCardService queryCardService;
     private readonly IQueryCharacterService queryCharacterService;
 
     public CharacterService(
+        AttackService attackService,
         ICharacterActionService characterActionService,
         MoveZoneService moveZoneService,
         IQueryCardService queryCardService,
         IQueryCharacterService queryCharacterService)
     {
+        this.attackService = attackService;
         this.characterActionService = characterActionService;
         this.moveZoneService = moveZoneService;
         this.queryCardService = queryCardService;
@@ -32,6 +36,13 @@ internal sealed class CharacterService : ICharacterService
         moveZoneService.DigivolveCharacter(
             queryCharacterService.GetCharacter(characterId),
             queryCardService.GetCardById(cardId));
+
+    public bool AddAsLinkedCard(GameCharacterId characterId, GameCardId cardId)
+    {
+        var character = queryCharacterService.GetCharacter(characterId);
+        return queryCharacterService.GetMaximumLinks(character) > 0
+            && moveZoneService.LinkCardsToCharacter([queryCardService.GetCardById(cardId)], character) == 1;
+    }
 
     public bool AddToDigivolutionCard(GameCharacterId characterId, GameCardId cardId, int index = FieldIndex.Last) =>
         moveZoneService.AddCardToCharacterDigivolutionCard(
@@ -48,7 +59,16 @@ internal sealed class CharacterService : ICharacterService
             queryCharacterService.GetCharacter(otherId),
             cancellationToken);
 
-    public bool Suspend(GameCharacterId characterId) => characterActionService.Suspend(queryCharacterService.GetCharacter(characterId));
+    public bool CanDeclareAttack(GameCharacterId characterId) =>
+        attackService.CanAttackerDeclareAttack(queryCharacterService.GetCharacter(characterId));
+
+    public bool CanAttackPlayer(GameCharacterId characterId) =>
+        attackService.IsAbleToAttackPlayer(queryCharacterService.GetCharacter(characterId), checkAttackCost: true);
+
+    public bool CanAttackTarget(GameCharacterId characterId, GameCharacterId targetId) =>
+        attackService.IsAbleToAttackTarget(
+            queryCharacterService.GetCharacter(characterId),
+            queryCharacterService.GetCharacter(targetId));
 
     public Player GetController(GameCharacterId characterId)
     {
@@ -95,4 +115,6 @@ internal sealed class CharacterService : ICharacterService
     public bool IsSuspended(GameCharacterId characterId) => queryCharacterService.GetCharacter(characterId).Suspended is Position.Suspended;
 
     public bool IsTamer(GameCharacterId characterId) => queryCharacterService.IsTamer(queryCharacterService.GetCharacter(characterId));
+
+    public bool Suspend(GameCharacterId characterId) => characterActionService.Suspend(queryCharacterService.GetCharacter(characterId));
 }

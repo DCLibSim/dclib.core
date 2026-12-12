@@ -23,9 +23,13 @@ internal static class LuaCharacter
             .CreateFunction<GetDigivolutionCardsFunction, GetDigivolutionCardsFunction.Request>("GetDigivolutionCards")
             .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP")
             .CreateFunction<IsSuspendedFunction, IsSuspendedFunction.Request>("IsSuspended")
+            .CreateFunction<CanDeclareAttackFunction, CanDeclareAttackFunction.Request>("CanDeclareAttack")
+            .CreateFunction<CanAttackPlayerFunction, CanAttackPlayerFunction.Request>("CanAttackPlayer")
+            .CreateFunction<CanAttackTargetFunction, CanAttackTargetFunction.Request>("CanAttackTarget")
             .CreateFunction<IsTamerFunction, IsTamerFunction.Request>("IsTamer")
             .CreateFunction<IsDigimonFunction, IsDigimonFunction.Request>("IsDigimon")
             .CreateFunction<DigivolveFunction, DigivolveFunction.Request>("Digivolve")
+            .CreateFunction<LinkFunction, LinkFunction.Request>("Link")
             .CreateAsyncFunction<MergeFunction, MergeFunction.Request>("Merge")
             .RegisterHandlerFunctions();
         return builder;

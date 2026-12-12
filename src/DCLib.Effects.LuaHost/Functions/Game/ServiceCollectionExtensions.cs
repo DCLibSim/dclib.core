@@ -18,6 +18,8 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<IsHasAbilitiesWithKeywordActionFunction>();
         services.AddScoped<IsExistingMatchingCharacterFunction>();
         services.AddScoped<PreventDeletionFunction>();
+        services.AddScoped<EnablePiercingFunction>();
+        services.AddScoped<ChangeAttackTargetFunction>();
         services.AddScoped<CanPayCostFunction>();
         services.AddScoped<ActivateAbilityFunction>();
         services.AddScoped<GetMemoryFunction>();
@@ -34,6 +36,8 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<SelectCardsFunction>();
         services.AddScoped<SelectMatchingCardFunction>();
         services.AddScoped<DeleteFunction>();
+        services.AddScoped<DeclareAttackFunction>();
+        services.AddScoped<SelectAndDeclareAttackFunction>();
         services.AddScoped<AddSecurityFunction>();
         services.AddScoped<LoadScriptFunction>();
         services.AddScoped<DrawCardsFunction>();
