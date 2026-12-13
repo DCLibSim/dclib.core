@@ -536,7 +536,7 @@ internal sealed class AttackService
         Player? targetPlayer,
         CancellationToken cancellationToken)
     {
-        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetExecutingReasonProperties();
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvents = [TriggerEvent.AttackDeclaration],
