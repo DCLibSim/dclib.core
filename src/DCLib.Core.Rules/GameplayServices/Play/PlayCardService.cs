@@ -198,19 +198,29 @@ internal sealed class PlayCardService
     // Subtract each window's own reduction, not the carried total, because the carried total is only for abilities to read and would count the first window twice.
         var paidCost = memoryCost - interruptResult.ReducePaidCost - secondResult.ReducePaidCost;
 
-        // Pay the memory cost.
-        if (paidCost > 0 && !memoryService.PayCost(reasonPlayer ?? playToField, paidCost))
+        // Paying and entering the field are done by the rules, for the player the cards are played for, even if an effect told them to be played.
+        // The event below keeps the effect as its reason, as it records what caused the play.
+        abilityActivateService.SetExecutingProcedure(TriggerEvent.Played, playToField);
+        try
         {
-            // As the cost cannot be paid, the playing fails and the playing characters are discarded.
-            moveZoneService.DiscardPlayingCharacters(associatedCharacters.Values);
-            return 0;
-        }
+            // Pay the memory cost.
+            if (paidCost > 0 && !memoryService.PayCost(playToField, paidCost))
+            {
+                // As the cost cannot be paid, the playing fails and the playing characters are discarded.
+                moveZoneService.DiscardPlayingCharacters(associatedCharacters.Values);
+                return 0;
+            }
 
-        // Create new field characters.
-        foreach (var character in filteredAssociatedCharacters)
+            // Create new field characters.
+            foreach (var character in filteredAssociatedCharacters)
+            {
+                moveZoneService.MoveCharacterBetweenField(character.Value, location ?? Location.BattleArea);
+                successfulPlays++;
+            }
+        }
+        finally
         {
-            moveZoneService.MoveCharacterBetweenField(character.Value, location ?? Location.BattleArea);
-            successfulPlays++;
+            abilityActivateService.SetProcedureAsFinished();
         }
 
         // Trigger on play abilities.

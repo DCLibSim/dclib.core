@@ -529,7 +529,27 @@ internal sealed class AttackService
         && queryCharacterService.IsLocation(target, Location.BattleArea)
         && queryCharacterService.GetController(target.CharacterIdentifier) != queryCharacterService.GetController(attacker.CharacterIdentifier);
 
-    private bool PayAttackCost(GameCharacter character) => queryCharacterService.IsAbleToPayAttackCost(character) && characterActionService.Suspend(character);
+    private bool PayAttackCost(GameCharacter character)
+    {
+        if (!queryCharacterService.IsAbleToPayAttackCost(character))
+        {
+            return false;
+        }
+
+        // Suspending to attack is done by the rules for the attacking player, even if an effect declared the attack.
+        // The attack's own triggers are added later, and keep the effect as their reason.
+        var attackingPlayer = gameFieldRepository.GetCharacterController(character.CharacterIdentifier)
+            ?? throw new InvalidGameStateException("Could not find controller for character.");
+        abilityActivateService.SetExecutingProcedure(TriggerEvent.AttackDeclaration, attackingPlayer);
+        try
+        {
+            return characterActionService.Suspend(character);
+        }
+        finally
+        {
+            abilityActivateService.SetProcedureAsFinished();
+        }
+    }
 
     private async Task AddAttackTriggers(
         GameCharacter attacker,

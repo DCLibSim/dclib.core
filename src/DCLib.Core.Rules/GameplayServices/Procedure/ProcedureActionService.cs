@@ -183,7 +183,19 @@ internal sealed class ProcedureActionService : IProcedureActionService
             return false;
         }
 
-        var result = await ability.Operation(ability.AbilityIdentifier, handlerPlayer, targetCards, targetCharacters, handlerPlayer, null, null);
+        // Procedures happen rather than activate. While the operation runs, the actions it takes are the procedure's own, not those of the effect that forced it.
+        // The interrupt window above and the event below still use the outer reason, as the event records what caused the procedure.
+        int result;
+        abilityActivateService.SetExecutingProcedure(ability.AbilityIdentifier);
+        try
+        {
+            result = await ability.Operation(ability.AbilityIdentifier, handlerPlayer, targetCards, targetCharacters, handlerPlayer, null, null);
+        }
+        finally
+        {
+            abilityActivateService.SetProcedureAsFinished();
+        }
+
         if (result <= 0)
         {
             return false;
@@ -200,7 +212,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
     //     IEnumerable<GameCharacterId> targetCharacters,
     //     CancellationToken cancellationToken = default)
     // {
-    //     var activatingAbility = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+    //     var activatingAbility = abilityActivateService.GetExecutingReasonProperties();
     //     abilityStepService.AddStep();
     // }
 

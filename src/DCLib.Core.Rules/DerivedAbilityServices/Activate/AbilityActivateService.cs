@@ -232,6 +232,15 @@ internal sealed class AbilityActivateService : IAbilityActivateService
     
     public (RegisteredAbility? reasonAbility, Player? reasonPlayer, Reason reason) GetExecutingReasonProperties()
     {
+        // A procedure that is performing is the most recent context, as the actions it takes are the procedure's and not the effect that forced it.
+        if (abilityRepository.GetCurrentExecutingProcedure() is { } procedure)
+        {
+            var procedureAbility = procedure.Ability is { } procedureId
+                ? abilityRepository.GetRegisteredAbilityById(procedureId)
+                : null;
+            return (procedureAbility, procedure.Player, procedure.Reason);
+        }
+
         var currentAbility = GetCurrentlyActivatingAbility();
         if (currentAbility is null)
         {
@@ -249,23 +258,28 @@ internal sealed class AbilityActivateService : IAbilityActivateService
 
     public void SetExecutingProcedure(AbilityId procedure)
     {
-        var ability = abilityRepository.GetRegisteredAbilityById(procedure);
-        if (ability is null)
-        {
-            return;
-        }
-        
-        abilityRepository.SetActivating(ability, true);
+        var ability = abilityRepository.GetRegisteredAbilityById(procedure)
+            ?? throw new InvalidGameOperationException($"Procedure {procedure} is not registered, so it cannot be set as executing.");
+
+        // Whatever the procedure's own modifiers say, it is performed by the rules. The procedure's reason modifier says what kind it is.
+        abilityRepository.PushExecutingProcedure(
+            procedure,
+            queryAbilityService.GetHandlerPlayer(ability),
+            Reason.Rule | (Reason) ability.ReasonModifier,
+            ability.Event);
     }
 
     public void SetExecutingProcedure(TriggerEvent triggerEvent, Player performingPlayer)
     {
-        throw new NotImplementedException();
+        abilityRepository.PushExecutingProcedure(null, performingPlayer, Reason.Rule, triggerEvent);
     }
 
     public void SetProcedureAsFinished()
     {
-        throw new NotImplementedException();
+        if (!abilityRepository.PopExecutingProcedure())
+        {
+            throw new InvalidGameOperationException("No procedure is executing, so there is none to finish.");
+        }
     }
 
     private bool IsActivatableAbilityType(AbilityType abilityType)

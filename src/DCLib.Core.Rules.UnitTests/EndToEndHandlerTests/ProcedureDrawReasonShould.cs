@@ -90,8 +90,9 @@ public sealed class ProcedureReasonShould
 
         Assert.True(result);
         Assert.Equal(Location.Hand, setup.GetRequiredService<IGameFieldRepository>().GetCardLocation(drawnCard));
-        Assert.Equal(Reason.Rule, observedDrawReason);
-        Assert.NotEqual(Reason.Effect, observedDrawReason);
+        // The procedure is a rule, and its reason modifier says which kind of procedure it is.
+        Assert.Equal(Reason.Rule | Reason.NormalDigivolve, observedDrawReason);
+        Assert.False(observedDrawReason!.Value.HasFlag(Reason.Effect));
     }
 
     private static Card CreateDigimon(string setId) => new()
