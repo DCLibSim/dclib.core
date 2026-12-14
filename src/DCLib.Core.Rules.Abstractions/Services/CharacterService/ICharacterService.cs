@@ -144,4 +144,27 @@ public partial interface ICharacterService
     /// <param name="cancellationToken">Cancels the interrupt prompts.</param>
     /// <returns>True if merged. False, with nothing changed, if the characters are the same, either has a token, or the other character could not leave the field.</returns>
     public Task<bool> MergeCharacters(GameCharacterId intoId, GameCharacterId otherId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Links one character to another: the other character leaves the field, its digivolution cards and link cards are trashed, and its
+    /// top card becomes a link card. <see cref="AddAsLinkedCard"/> is the equivalent for a card that is not on the field.
+    /// </summary>
+    /// <param name="characterId">The character that receives the link.</param>
+    /// <param name="otherCharacterId">The character to link to it.</param>
+    /// <param name="cancellationToken">Cancels the interrupt prompts.</param>
+    /// <returns><c>true</c> if it was linked.</returns>
+    public Task<bool> LinkCharacterToCharacter(
+        GameCharacterId characterId,
+        GameCharacterId otherCharacterId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The cards linked to a character.
+    /// </summary>
+    public IReadOnlyList<GameCardId> GetLinkedCards(GameCharacterId characterId);
+
+    /// <summary>
+    /// How many cards can be linked to a character, including effects that change it. Zero for a character that is not a Digimon.
+    /// </summary>
+    public int GetMaximumLinks(GameCharacterId characterId);
 }

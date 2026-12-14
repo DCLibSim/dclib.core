@@ -2,6 +2,7 @@ namespace DCLib.Effects.LuaHost.Functions.Card;
 
 using DCLib.Effects.LuaHost.Builder;
 using NuLua;
+using DCLib.Effects.LuaHost.Converters.TypeConverters.LuaUserData;
 using DCLib.Effects.LuaHost.Functions.Card.Conditions;
 using DCLib.Effects.LuaHost.Functions.Card.Properties;
 using Handler;
@@ -24,6 +25,7 @@ internal static class LuaCard
             .CreateFunction<GetOptionColourFunction, GetOptionColourFunction.Request>("GetOptionColour")
             .CreateFunction<GetSetIdFunction, GetSetIdFunction.Request>("GetSetId")
             .CreateFunction<GetUseCostFunction, GetUseCostFunction.Request>("GetUseCost")
+            .CreateFunction("Is", args => LuaCharacter.IsKind(args, LuaIdKind.Card))
             .RegisterHandlerFunctions();
         return builder;
     }

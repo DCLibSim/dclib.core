@@ -133,6 +133,11 @@ internal sealed class GameStateService : IGameStateService
 
     public int UnrevealCards(IReadOnlyList<GameCardId> cards) => moveZoneService.UnrevealCards(cards);
 
+    public GameCharacterId? GetAttackTarget() => gameStateRepository.GetAttackState()?.Target;
+
+    public int TrashCards(IReadOnlyList<GameCardId> cards, Reason reason) =>
+        moveZoneService.TrashCards(cards.Select(queryCardService.GetCardById).ToList(), reason);
+
     public bool PreventDeletion(GameCharacterId character) => interruptiveHandler.CancelInterruptingEventForTarget(TriggerEvent.Deleted, character);
 
     public async Task<IReadOnlyList<GameCharacterId>> SelectTargetCharacter(

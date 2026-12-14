@@ -54,6 +54,11 @@ public partial interface IGameStateService
     public bool EnablePiercing();
 
     /// <summary>
+    /// The character the attack in progress targets. <c>null</c> when it targets a player, or when no attack is in progress.
+    /// </summary>
+    public GameCharacterId? GetAttackTarget();
+
+    /// <summary>
     /// Asks the attacker's controller what to attack, then declares that attack.
     /// </summary>
     /// <remarks>

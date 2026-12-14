@@ -386,6 +386,62 @@ internal partial class MoveZoneService
     }
 
     /// <summary>
+    /// Links one character to another. The other character leaves the field, its digivolution cards and link cards are trashed, and its
+    /// top card becomes a link card of the first.
+    /// </summary>
+    /// <remarks>
+    /// Like <see cref="MergeCharacters"/>, the other character leaving the field is treated like any other character leaving. This does not
+    /// pay a cost, check a requirement, or raise an event.
+    /// </remarks>
+    /// <param name="into">The character that receives the link.</param>
+    /// <param name="other">The character that leaves the field and becomes a link card.</param>
+    /// <param name="cancellationToken">Cancels the interrupt prompts.</param>
+    /// <returns>True if linked. False, with nothing changed, if the characters are the same, the other is a token, or it could not leave the field.</returns>
+    public async Task<bool> LinkCharacterToCharacter(GameCharacter into, GameCharacter other, CancellationToken cancellationToken = default)
+    {
+        var topCard = gameCardRepository.Get(other.TopCard);
+        if (into.CharacterIdentifier.Equals(other.CharacterIdentifier)
+            || topCard is null
+            || topCard.CardData.CardType.HasFlag(CardTypes.Token))
+        {
+            return false;
+        }
+
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        var leaveEvent = new EventProperties
+        {
+            EventReason = reason,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
+            ReasonPlayer = reasonPlayer,
+            TargetCards = [],
+            TargetCharacters = [other.CharacterIdentifier],
+            TargetPlayer = null,
+            TriggerEvents = [TriggerEvent.None],
+        };
+
+        if (!CanBeAffectedByAction(other, leaveEvent, AppliedEffect.CannotLeaveField))
+        {
+            return false;
+        }
+
+        var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(leaveEvent, cancellationToken);
+        if (interruptResult.CancelAction || interruptResult.CancelledOnCharacters.Contains(other.CharacterIdentifier))
+        {
+            return false;
+        }
+
+        var underneath = other.DigivolutionCards.Concat(other.LinkedCards).Select(id => gameCardRepository.Get(id)!).ToList();
+        TrashCards(underneath, Reason.Rule);
+
+        resetService.ResetEventForCharacters([other.CharacterIdentifier], ResetEvent.LeaveZone);
+        resetService.ResetEventForCharacters([other.CharacterIdentifier], ResetEvent.LeaveZoneStackResolved);
+        gameCharacterRepository.Remove(other.CharacterIdentifier);
+        gameFieldRepository.RemoveCharacter(other.CharacterIdentifier);
+
+        return LinkCardsToCharacter([topCard], into) == 1;
+    }
+
+    /// <summary>
     /// Moves a character between the battle area and breeding area, including its stack, and refreshes applied effects.
     /// </summary>
     /// <param name="gameCharacter">The character to move.</param>

@@ -53,7 +53,12 @@ internal sealed class DcLibScriptRuntime : ILuaInterpreter
         luaStateBuilder.RegisterGroupTables(serviceProvider);
         
         // TODO: Look to clean up the LuaIdFactory initialisation. May ned to be renamed to a more approriate name, or handled differently.
-        luaStateBuilder.AddInitializer(_ => serviceProvider.GetRequiredService<LuaIdFactory>().Initialize());
+        luaStateBuilder.AddInitializer(state =>
+        {
+            var idFactory = serviceProvider.GetRequiredService<LuaIdFactory>();
+            idFactory.Initialize();
+            idFactory.AddMetamethods(state);
+        });
         luaStateBuilder.AddScript(initialiseScript);
 
         // Load the individual card scripts, and register their initialisation functions with the registry.

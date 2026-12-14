@@ -57,6 +57,33 @@ internal sealed class LuaIdFactory(ILuaState state)
         metatables = CreateMetatables();
     }
 
+    /// <summary>
+    /// Gives IDs <c>==</c> and <c>tostring</c>. Every conversion makes a new userdata, so without them two IDs for the same thing never compare
+    /// equal and cannot be used as table keys (via <c>tostring</c>). Call after <see cref="Initialize"/>, with the state being built.
+    /// </summary>
+    /// <param name="luaState">The state to create the metamethods on.</param>
+    public void AddMetamethods<TState>(ILuaState<TState> luaState)
+        where TState : ILuaState<TState>
+    {
+        var idMetatables = metatables
+            ?? throw new MissingLuaFieldException("ID metatables must be initialized before metamethods are added.");
+        foreach (var metatable in idMetatables.Values)
+        {
+            metatable["__eq"] = luaState.CreateFunction((functionState, args) =>
+            {
+                functionState.Push(args[0].Type is LuaValueType.UserData && args[1].Type is LuaValueType.UserData
+                    && args[0].Read<LuaId>() == args[1].Read<LuaId>());
+                return 1;
+            });
+            metatable["__tostring"] = luaState.CreateFunction((functionState, args) =>
+            {
+                var id = args[0].Read<LuaId>();
+                functionState.Push($"{id.Kind}:{id.Value}");
+                return 1;
+            });
+        }
+    }
+
     private Dictionary<LuaIdKind, LuaTable> CreateMetatables()
     {
         var result = new Dictionary<LuaIdKind, LuaTable>();
