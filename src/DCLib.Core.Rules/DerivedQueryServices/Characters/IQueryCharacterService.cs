@@ -147,4 +147,11 @@ internal interface IQueryCharacterService
     /// <param name="character">The character to check.</param>
     /// <returns>If the character is valid.</returns>
     public bool IsValidCharacter(GameCharacter character);
+
+    /// <summary>
+    /// Whether a character has left the field, including one that has since been cleared away.
+    /// </summary>
+    /// <param name="characterId">The character to check has been removed.</param>
+    /// <returns>Whether a character still exists.</returns>
+    public bool IsRemoved(GameCharacterId characterId);
 }

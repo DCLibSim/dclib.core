@@ -33,6 +33,7 @@ internal static class LuaCharacter
             .CreateFunction<LinkFunction, LinkFunction.Request>("Link")
             .CreateAsyncFunction<LinkCharacterFunction, LinkCharacterFunction.Request>("LinkCharacter")
             .CreateFunction<IsCharacterTraitFunction, IsCharacterTraitFunction.Request>("IsTrait")
+            .CreateFunction<IsRemovedFunction, IsRemovedFunction.Request>("IsRemoved")
             .CreateFunction<GetLinkedCardsFunction, GetLinkedCardsFunction.Request>("GetLinks")
             .CreateFunction<GetMaximumLinksFunction, GetMaximumLinksFunction.Request>("GetMaximumLinks")
             .CreateFunction("Is", args => IsKind(args, LuaIdKind.Character))

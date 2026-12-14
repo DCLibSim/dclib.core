@@ -59,6 +59,8 @@ internal sealed class CharacterService : ICharacterService
     public int GetMaximumLinks(GameCharacterId characterId) =>
         queryCharacterService.GetMaximumLinks(queryCharacterService.GetCharacter(characterId));
 
+    public bool IsRemoved(GameCharacterId characterId) => queryCharacterService.IsRemoved(characterId);
+
     public bool AddToDigivolutionCard(GameCharacterId characterId, GameCardId cardId, int index = FieldIndex.Last) =>
         moveZoneService.AddCardToCharacterDigivolutionCard(
             queryCardService.GetCardById(cardId),

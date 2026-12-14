@@ -167,4 +167,9 @@ public partial interface ICharacterService
     /// How many cards can be linked to a character, including effects that change it. Zero for a character that is not a Digimon.
     /// </summary>
     public int GetMaximumLinks(GameCharacterId characterId);
+
+    /// <summary>
+    /// Whether a character has left the field.
+    /// </summary>
+    public bool IsRemoved(GameCharacterId characterId);
 }

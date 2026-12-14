@@ -27,6 +27,7 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<LinkFunction>();
         services.AddScoped<LinkCharacterFunction>();
         services.AddScoped<IsCharacterTraitFunction>();
+        services.AddScoped<IsRemovedFunction>();
         services.AddScoped<GetLinkedCardsFunction>();
         services.AddScoped<GetMaximumLinksFunction>();
         services.AddScoped<MergeFunction>();
