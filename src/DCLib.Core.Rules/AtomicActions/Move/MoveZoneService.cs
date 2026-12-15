@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.AtomicActions.Move;
 
+using Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.AbilityStateServices.AppliedEffect;
 using DCLib.Core.Rules.AbilityStateServices.Reset;
 using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
@@ -80,22 +81,82 @@ internal partial class MoveZoneService
         return AddCardToCharacterTopCard(gameCard, gameCharacter);
     }
     
-    public int DrawCards(Player player, int number)
+    public async Task<int> DrawCards(Player player, int number, CancellationToken cancellationToken = default)
     {
         // Enforce legality of drawing cards.
-
-        // Draw any number of cards from the top of the deck up to number.
-        var successfullyMovedCards = gameFieldRepository.GetCardsInDeck(player)
+        var cardsToDraw = gameFieldRepository.GetCardsInDeck(player)
             .Where(cardId => !gameFieldRepository.GetCardLocation(cardId).HasFlag(Location.Revealed))
             .Take(number)
+            .ToList();
+
+        // If there are no cards to draw, we just skip it.
+        if (cardsToDraw.Count == 0)
+        {
+            return 0;
+        }
+        
+        // As despite the drawing being treated as simultaneous, we draw one at a time meaning if one can't be drawn the next can't be drawn.
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetExecutingReasonProperties();
+        var firstToNotDraw = cardsToDraw.FindIndex(c => appliedEffectService.ExistsAppliedEffectForCard(
+                c,
+                [AppliedEffect.CannotToHand],
+                null,
+                null,
+                reasonPlayer,
+                reasonAbility?.AbilityIdentifier,
+                reason));
+
+        if (firstToNotDraw is 0)
+        {
+            return 0;
+        }
+        else if (firstToNotDraw is > 0)
+        {
+            // Remove all cards after the first card that cannot be drawn.
+            cardsToDraw.RemoveRange(firstToNotDraw, cardsToDraw.Count - firstToNotDraw);
+        }
+
+        // Trigger interruptive effects from drawing.
+        var eventProperties = new EventProperties
+        {
+            TriggerEvents = [TriggerEvent.ToHand, TriggerEvent.Draw],
+            TargetCards = cardsToDraw,
+            TargetCharacters = [],
+            TargetPlayer = player,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
+            ReasonPlayer = reasonPlayer,
+            EventReason = reason
+        };
+        
+        var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(eventProperties, cancellationToken);
+        if (interruptResult.CancelAction)
+        {
+            return 0;
+        }
+
+        // If drawing was interrupted on a specific card, we stop at that card don't draw any cards after that.
+        var interruptStopDrawAt = cardsToDraw.FindIndex(interruptResult.CancelledOnCards.Contains);
+        if (interruptStopDrawAt is 0)
+        {
+            return 0;
+        }
+        else if (interruptStopDrawAt is > 0)
+        {
+            // Remove all cards after the first card that cannot be drawn.
+            cardsToDraw.RemoveRange(interruptStopDrawAt, cardsToDraw.Count - interruptStopDrawAt);
+        }
+
+        // Draw any number of cards from the top of the deck up to number.
+        var successfullyMovedCards = cardsToDraw
             .Select(cardId => (GameCardId: cardId, Result: MoveCard(cardId, Location.Hand)))
             .Where(cr => cr.Result)
             .Select(cr => cr.GameCardId)
             .ToList();
         cardsMovedSinceLastStackResolved.AddRange(successfullyMovedCards);
+
+        var filteredEventProperties = eventProperties with { TargetCards = cardsToDraw };
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEventProperties, cancellationToken);
         return successfullyMovedCards.Count;
-        
-        // TODO: Trigger events fired from drawing cards.
     }
 
     /// <summary>

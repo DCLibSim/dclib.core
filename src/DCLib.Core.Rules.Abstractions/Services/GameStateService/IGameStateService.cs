@@ -4,7 +4,7 @@ namespace DCLib.Core.Rules.Abstractions.Services.GameStateService;
 /// The public API for getting information about the current game state.
 /// </summary>
 /// <remarks>
-/// Split into partials by topic: Events, Memory, Move, Procedure, Prompt and Turn.
+/// Split into partials by topic: Character, Events, Memory, Move, Procedure, Prompt and Turn.
 /// </remarks>
 public partial interface IGameStateService
 {

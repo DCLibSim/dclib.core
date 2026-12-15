@@ -183,12 +183,12 @@ public class ZombiePlutomonAssemblyShould
             abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field | AbilityTypeModifier.Optional | AbilityTypeModifier.PreCheck);
             abilityService.SetLocation(abilityId, Location.Hand | Location.Playing);
             abilityService.SetEvent(abilityId, TriggerEvent.PlayInterrupt);
-            abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => AssemblyReduction() > 0);
+            abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => AssemblyReduction() > 0);
             abilityService.SetValue(abilityId, (_, _, _, _, _, _) => AssemblyReduction());
-            abilityService.SetMandatoryWhen(abilityId, (_, _, _, _, _, _, _) =>
+            abilityService.SetMandatoryWhen(abilityId, (_, _, _, _, _, _, _, _) =>
                 // Mandatory only when the card could not be paid for without Assembly.
                 !setup.GetRequiredService<IGameStateRepository>().CanPayCost(Player0, BaseCost));
-            abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+            abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
             {
                 var amount = AssemblyReduction();
                 Log.Add($"Assembly:{amount}");

@@ -196,8 +196,8 @@ public class PlacingCharactersUnderCharactersShould
         abilityService.SetAbilityType(abilityId, AbilityType.Immediate);
         abilityService.SetEvent(abilityId, TriggerEvent.Played);
         abilityService.SetLocation(abilityId, Location.Playing);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, async (_, _, _, targets, _, _, _) =>
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, async (_, _, _, targets, _, _, _, _) =>
         {
             var character = characterRepository.Get(targets.Single())
                 ?? throw new InvalidOperationException("The playing character was not found.");

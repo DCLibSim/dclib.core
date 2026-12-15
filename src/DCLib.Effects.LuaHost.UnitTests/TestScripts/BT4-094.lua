@@ -34,7 +34,7 @@ function s.is_opponents_digimon(character, player)
     return character:GetController() ~= player
 end
 
-function s.opponent_digimon_deleted(self, player, tgcd, tgch, tgplayer, trigger, reasonAbility, reasonPlayer)
+function s.opponent_digimon_deleted(self, player, tgcd, tgch, tgplayer, reasonAbility, reason, reasonPlayer)
     -- Dropping to 0 DP is a rules deletion, so no ability caused it.
     if reasonAbility then
         return false
@@ -43,7 +43,7 @@ function s.opponent_digimon_deleted(self, player, tgcd, tgch, tgplayer, trigger,
     return tgch:IsExists(s.is_opponents_digimon, 1, nil, player)
 end
 
-function s.gainmemory_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reasonPlayer)
+function s.gainmemory_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reason, reasonPlayer)
     -- TODO: Suspend this Tamer as the cost.
     Game.GainMemory(player, 1, REASON_EFFECT)
 end

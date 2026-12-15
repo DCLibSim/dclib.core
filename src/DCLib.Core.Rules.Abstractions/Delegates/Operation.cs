@@ -13,6 +13,7 @@ using Types;
 /// <param name="targetCharacters">The target characters affected by the event that triggered this ability.</param>
 /// <param name="targetPlayer">The player targeted by the event that triggered this ability.</param>
 /// <param name="reasonAbility">The ability that triggered this ability.</param>
+/// <param name="reason">Why the event happened. <see cref="Reason.None"/> when there is no event.</param>
 /// <param name="reasonPlayer">The player that owned the ability that triggered this ability.</param>
 /// <returns>A task containing an integer value that may be used by the rules engine for checking continuation of specific rules actions.</returns>
 public delegate Task<int> OperationFunc(
@@ -22,6 +23,7 @@ public delegate Task<int> OperationFunc(
     IEnumerable<GameCharacterId> targetCharacters,
     Player? targetPlayer,
     AbilityId? reasonAbility,
+    Reason reason,
     Player? reasonPlayer);
     
 /// <summary>
@@ -34,6 +36,7 @@ public delegate Task<int> OperationFunc(
 /// <param name="targetCharacters">The target characters affected by the event that triggered this ability.</param>
 /// <param name="targetPlayer">The player targeted by the event that triggered this ability.</param>
 /// <param name="reasonAbility">The ability that triggered this ability.</param>
+/// <param name="reason">Why the event happened. <see cref="Reason.None"/> when there is no event.</param>
 /// <param name="reasonPlayer">The player that owned the ability that triggered this ability.</param>
 public delegate Task OperationAction(
     AbilityId ability,
@@ -42,4 +45,5 @@ public delegate Task OperationAction(
     IEnumerable<GameCharacterId> targetCharacters,
     Player? targetPlayer,
     AbilityId? reasonAbility,
+    Reason reason,
     Player? reasonPlayer);

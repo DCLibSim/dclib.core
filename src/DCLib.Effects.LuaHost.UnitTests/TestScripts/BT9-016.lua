@@ -55,7 +55,7 @@ function s.is_wargreymon(card)
     return card:IsName(NAME_WARGREYMON)
 end
 
-function s.gainmemory_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reasonPlayer)
+function s.gainmemory_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reason, reasonPlayer)
     Game.GainMemory(player, 1, REASON_EFFECT)
 end
 
@@ -63,7 +63,7 @@ function s.is_wargreymon_orxantibody(card)
     return card:IsName(NAME_WARGREYMON) or card:IsName(NAME_X_ANTIBODY)
 end
 
-function s.activation_condition(self, player, tgcd, tgch, tgplayer, reasonAbility, reasonPlayer)
+function s.activation_condition(self, player, tgcd, tgch, tgplayer, reasonAbility, reason, reasonPlayer)
     local handler=self:GetHandler()
     local digivolutioncards = handler:GetDigivolutionCards()
     return digivolutioncards:IsExists(s.is_wargreymon_orxantibody, 1, nil)
@@ -73,7 +73,7 @@ function s.less_than_dp(character, dp)
     return character:GetDP() <= dp
 end
 
-function s.deletedigimon_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reasonPlayer)
+function s.deletedigimon_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reason, reasonPlayer)
     local handler=self:GetHandler()
     local handlerDP = handler:GetDP()
     local target = Game.SelectMatchingCharacter(player, s.less_than_dp, player, LOCATION_BATTLE_AREA, LOCATION_BATTLE_AREA, 1, 1, nil, handlerDP)

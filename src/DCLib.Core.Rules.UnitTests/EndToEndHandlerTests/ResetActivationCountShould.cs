@@ -61,10 +61,10 @@ public class ActivationCountResetShould
         var abilityId = abilityRepository.CreateAbility(baseCardId);
         abilityRepository.SetAbilityType(abilityId, AbilityType.Manual);
         abilityRepository.SetEffect(abilityId, AppliedEffect.None);
-        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityRepository.SetActivation(abilityId, (_, _, _, _, _, _, _) => true);
+        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityRepository.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityRepository.SetTarget(abilityId, (_, _, _, _, _) => true);
-        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.FromResult(0));
+        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _, _) => Task.FromResult(0));
         abilityRepository.SetActivationLimit(
             abilityId,
             new ActivationCountLimit(Count: 1, Group: 1, ResetType: AbilityCountResetType.Turn, SetId: null));
@@ -202,8 +202,8 @@ public class ActivationCountResetShould
         var deletedAbilityId = abilityRepository.CreateAbility(cardId);
         abilityRepository.SetAbilityType(deletedAbilityId, AbilityType.Triggered);
         abilityRepository.SetEvent(deletedAbilityId, TriggerEvent.Deleted);
-        abilityRepository.SetCondition(deletedAbilityId, (_, _, _, _, _, _, _) => true);
-        abilityRepository.SetOperation(deletedAbilityId, (_, _, _, _, _, _, _) =>
+        abilityRepository.SetCondition(deletedAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityRepository.SetOperation(deletedAbilityId, (_, _, _, _, _, _, _, _) =>
         {
             operationRuns.Value += 1;
             return Task.FromResult(0);
@@ -293,10 +293,10 @@ public class ActivationCountResetShould
         abilityRepository.SetAbilityType(abilityId, AbilityType.Manual);
         abilityRepository.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Character);
         abilityRepository.SetEffect(abilityId, AppliedEffect.None);
-        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityRepository.SetActivation(abilityId, (_, _, _, _, _, _, _) => true);
+        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityRepository.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityRepository.SetTarget(abilityId, (_, _, _, _, _) => true);
-        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.FromResult(0));
+        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _, _) => Task.FromResult(0));
         abilityRepository.SetActivationLimit(
             abilityId,
             new ActivationCountLimit(Count: 1, Group: 1, ResetType: AbilityCountResetType.Turn, SetId: null));

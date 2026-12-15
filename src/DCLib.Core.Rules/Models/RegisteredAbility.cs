@@ -2,6 +2,7 @@ namespace DCLib.Core.Rules.Models;
 
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
+using DerivedAbilityServices.GrantedRegistration.Models;
 
 /// <summary>
 /// Represents an ability that has been registered and assigned to a handler.

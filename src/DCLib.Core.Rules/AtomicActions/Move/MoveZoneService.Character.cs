@@ -221,7 +221,7 @@ internal partial class MoveZoneService
     public async Task<int> DeleteCharacters(IEnumerable<GameCharacter> gameCharacters, Reason eventReason, CancellationToken cancellationToken = default)
     {
         // Build event properties from activating ability
-        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetExecutingReasonProperties();
         var compiledReason = (eventReason > Reason.None ? eventReason : reason) | Reason.Deleted;
         var initialEvent = new EventProperties
         {
@@ -330,7 +330,7 @@ internal partial class MoveZoneService
             }
         }
 
-        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetExecutingReasonProperties();
         var leaveEvent = new EventProperties
         {
             EventReason = reason,

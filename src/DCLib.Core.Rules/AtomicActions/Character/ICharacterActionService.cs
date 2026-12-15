@@ -11,15 +11,21 @@ internal interface ICharacterActionService
     /// Suspends a single character.
     /// </summary>
     /// <param name="character">The character to suspend.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>If the character was successfully suspended.</returns>
-    public bool Suspend(GameCharacter character);
+    public Task<bool> Suspend(GameCharacter character, CancellationToken cancellationToken = default);
     
     /// <summary>
-    /// Suspends multiple characters at once.
+    /// Suspends multiple characters at once, then raises <see cref="DCLib.Core.Rules.Abstractions.Types.TriggerEvent.Suspended"/> once for the characters that were suspended.
     /// </summary>
+    /// <remarks>
+    /// The event takes its reason from what is executing at the time: the activating ability, or the procedure being performed.
+    /// If nothing is executing, it is a rule. No interrupt window is opened, so effects cannot replace the suspension.
+    /// </remarks>
     /// <param name="characters">The character(s) to suspend.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The number of characters that were suspended.</returns>
-    public int Suspend(HashSet<GameCharacter> characters);
+    public Task<int> Suspend(HashSet<GameCharacter> characters, CancellationToken cancellationToken = default);
     
     /// <summary>
     /// Unsuspends a single character.

@@ -114,7 +114,7 @@ public class DigivolutionPlayerActionShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var (baseCharacterId, baseCardId) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
+        var (_, _) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
 
         // Create digivolution card (but don't register digivolution ability - this card can't digivolve)
         var digivolutionCard = new Card
@@ -169,7 +169,7 @@ public class DigivolutionPlayerActionShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var (baseCharacterId, baseCardId) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
+        var (baseCharacterId, _) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
 
         // Create digivolution card
         var digivolutionCard = new Card
@@ -319,7 +319,7 @@ public class DigivolutionPlayerActionShould
             PlayCost = 2,
             Dp = 2000,
         };
-        var (baseCharacterId1, baseCardId1) = puzzleHandler.AddCharacterOnField(player, baseCard1, Location.BattleArea);
+        var (baseCharacterId1, _) = puzzleHandler.AddCharacterOnField(player, baseCard1, Location.BattleArea);
 
         var baseCard2 = new Card
         {
@@ -432,7 +432,7 @@ public class DigivolutionPlayerActionShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var (baseCharacterId, baseCardId) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
+        var (baseCharacterId, _) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
 
         // Create digivolution card that costs memory to digivolve
         var digivolutionCard = new Card
@@ -533,24 +533,24 @@ public class DigivolutionPlayerActionShould
         abilityService.SetAbilityType(whenDigivolvingAbility, AbilityType.Triggered);
         abilityService.SetEvent(whenDigivolvingAbility, TriggerEvent.Digivolved);
         abilityService.SetAbilityTypeModifier(whenDigivolvingAbility, AbilityTypeModifier.Character);
-        abilityService.SetCondition(whenDigivolvingAbility, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(whenDigivolvingAbility, (_, _, _, _, _, _, _) => Task.CompletedTask);
+        abilityService.SetCondition(whenDigivolvingAbility, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(whenDigivolvingAbility, (_, _, _, _, _, _, _, _) => Task.CompletedTask);
         abilityService.RegisterAbility(whenDigivolvingAbility, digivolutionCardId);
 
         var inheritedWhenDigivolvingAbility = abilityService.CreateAbility(digivolutionCardId);
         abilityService.SetAbilityType(inheritedWhenDigivolvingAbility, AbilityType.Triggered);
         abilityService.SetEvent(inheritedWhenDigivolvingAbility, TriggerEvent.Digivolved);
         abilityService.SetAbilityTypeModifier(inheritedWhenDigivolvingAbility, AbilityTypeModifier.Inherited);
-        abilityService.SetCondition(inheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(inheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _) => Task.CompletedTask);
+        abilityService.SetCondition(inheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(inheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _, _) => Task.CompletedTask);
         abilityService.RegisterAbility(inheritedWhenDigivolvingAbility, baseCardId);
 
         var untriggeredInheritedWhenDigivolvingAbility = abilityService.CreateAbility(digivolutionCardId);
         abilityService.SetAbilityType(untriggeredInheritedWhenDigivolvingAbility, AbilityType.Triggered);
         abilityService.SetEvent(untriggeredInheritedWhenDigivolvingAbility, TriggerEvent.Digivolved);
         abilityService.SetAbilityTypeModifier(untriggeredInheritedWhenDigivolvingAbility, AbilityTypeModifier.Inherited);
-        abilityService.SetCondition(untriggeredInheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(untriggeredInheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _) => Task.CompletedTask);
+        abilityService.SetCondition(untriggeredInheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(untriggeredInheritedWhenDigivolvingAbility, (_, _, _, _, _, _, _, _) => Task.CompletedTask);
         abilityService.RegisterAbility(untriggeredInheritedWhenDigivolvingAbility, digivolutionCardId);
 
         // Mock GameMessageService to return first DigivolveCardAction and first digivolution condition
@@ -619,7 +619,7 @@ public class DigivolutionPlayerActionShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var (baseCharacterId, baseCardId) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
+        var (baseCharacterId, _) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
 
         var card = new Card
         {
@@ -666,7 +666,7 @@ public class DigivolutionPlayerActionShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var (baseCharacterId, baseCardId) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
+        var (baseCharacterId, _) = puzzleHandler.AddCharacterOnField(player, baseCard, Location.BattleArea);
 
         // Create digivolution card with digivolution ability
         var digivolutionCard = new Card

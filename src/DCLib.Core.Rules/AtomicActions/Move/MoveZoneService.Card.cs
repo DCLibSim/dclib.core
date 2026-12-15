@@ -100,7 +100,7 @@ internal partial class MoveZoneService
 
     public async Task<int> AddToHand(IEnumerable<GameCard> cardsToReturn, Reason eventReason = Reason.None, CancellationToken cancellationToken = default)
     {
-        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetExecutingReasonProperties();
         var compiledReason = (eventReason > Reason.None ? eventReason : reason) | Reason.Deleted;
         var initialEvent = new EventProperties
         {
@@ -177,7 +177,7 @@ internal partial class MoveZoneService
         CardFacing facing = CardFacing.Default,
         CancellationToken cancellationToken = default)
     {
-        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetExecutingReasonProperties();
         var compiledReason = eventReason > Reason.None ? eventReason : reason;
         var cards = cardsToAdd.ToList();
         var initialEvent = new EventProperties

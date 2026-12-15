@@ -68,16 +68,6 @@ internal sealed class ProcedureActionService : IProcedureActionService
             return false;
         }
         
-        
-        // Set up event properties.
-        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
-        var additionalReasons = reasonAbility?.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Rule) switch
-        {
-            true => Reason.Rule | reason,
-            false => Reason.Effect | reason,
-            null => reason
-        };
-        
         // Get the handler and the player.
         var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
         var handler = queryAbilityService.GetHandler(ability);
@@ -97,9 +87,6 @@ internal sealed class ProcedureActionService : IProcedureActionService
                 handler,
                 targetCards,
                 targetCharacters,
-                reasonAbility,
-                reasonPlayer,
-                additionalReasons,
                 overrideCost,
                 cancellationToken);
         }
@@ -115,16 +102,16 @@ internal sealed class ProcedureActionService : IProcedureActionService
         AbilityHandler handler,
         IEnumerable<GameCardId> targetCards,
         IEnumerable<GameCharacterId> targetCharacters,
-        RegisteredAbility? reasonAbility,
-        Player? reasonPlayer,
-        Reason additionalReasons,
         int? overrideCost,
         CancellationToken cancellationToken)
     {
+        // Set up event properties.
+        // The executing reason already says whether a rule or an effect is performing the procedure, so it is used as it is.
+        var (reasonAbility, reasonPlayer, executingReason) = abilityActivateService.GetExecutingReasonProperties();
         var eventProperties = new EventProperties
         {
             TriggerEvents = [ability.Event],
-            EventReason = (Reason) ability.ReasonModifier | additionalReasons,
+            EventReason = (Reason) ability.ReasonModifier | executingReason,
             TargetCards = targetCards,
             TargetCharacters = targetCharacters,
             TargetPlayer = handlerPlayer,
@@ -165,7 +152,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
             targetCharacters.Count() == 1 ? targetCharacters.Single() : null,
             null,
             null,
-            additionalReasons);
+            executingReason);
         var paidCost = cost - interruptResult.ReducePaidCost;
         if (paidCost > 0 && !gameStateRepository.CanPayCost(handlerPlayer, paidCost))
         {
@@ -173,6 +160,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
             return false;
         }
 
+        abilityActivateService.SetExecutingProcedure(ability.AbilityIdentifier);
         if (paidCost > 0)
         {
             memoryService.PayCost(handlerPlayer, paidCost);
@@ -180,10 +168,31 @@ internal sealed class ProcedureActionService : IProcedureActionService
 
         if (ability.Operation is null)
         {
+            abilityActivateService.SetProcedureAsFinished();
             return false;
         }
 
-        var result = await ability.Operation(ability.AbilityIdentifier, handlerPlayer, targetCards, targetCharacters, handlerPlayer, null, null);
+        // Procedures happen rather than activate. While the operation runs, the actions it takes are the procedure's own, not those of the effect that forced it.
+        // The interrupt window above and the event below still use the outer reason, as the event records what caused the procedure.
+        int result;
+        try
+        {
+            // The operation is told the procedure's own reason, the same one its actions run under, and not the reason of the effect that forced it.
+            result = await ability.Operation(
+                ability.AbilityIdentifier,
+                handlerPlayer,
+                targetCards,
+                targetCharacters,
+                handlerPlayer,
+                eventProperties.ReasonAbility,
+                eventProperties.EventReason,
+                eventProperties.ReasonPlayer);
+        }
+        finally
+        {
+            abilityActivateService.SetProcedureAsFinished();
+        }
+
         if (result <= 0)
         {
             return false;
@@ -193,16 +202,6 @@ internal sealed class ProcedureActionService : IProcedureActionService
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEventProperties, cancellationToken);
         return true;
     }
-
-    // public async Task<bool> PerformProcedureStep(
-    //     RegisteredAbility ability,
-    //     IEnumerable<GameCardId> targetCards,
-    //     IEnumerable<GameCharacterId> targetCharacters,
-    //     CancellationToken cancellationToken = default)
-    // {
-    //     var activatingAbility = abilityActivateService.GetCurrentlyActivatingReasonProperties();
-    //     abilityStepService.AddStep();
-    // }
 
     public async Task<bool> SelectAndPerformProcedure(Player performingPlayer,
         GameCardId handler,
@@ -214,7 +213,7 @@ internal sealed class ProcedureActionService : IProcedureActionService
         int? overrideCost = null,
         CancellationToken cancellationToken = default)
     {
-        var (ability, _, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        var (ability, _, reason) = abilityActivateService.GetExecutingReasonProperties();
         var eventProperties = new EventProperties
         {
             // Procedure lookup uses its exact subtype; event properties retain the enclosing reason for condition and event context.

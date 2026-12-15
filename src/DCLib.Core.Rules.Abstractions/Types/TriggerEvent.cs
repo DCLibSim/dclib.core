@@ -91,9 +91,17 @@ public enum TriggerEvent : uint
     /// </summary>
     ToHand = 20,
     /// <summary>
+    /// A cards is added to hand by drawing.
+    /// </summary>
+    Draw = 21,
+    /// <summary>
     /// An Option card was Used: its Use Procedure paid the cost and its Main effect was activated.
     /// </summary>
     OptionUsed = 40,
+    /// <summary>
+    /// When a Digimon or Tamer gets suspended.
+    /// </summary>
+    Suspended = 41,
     /// <summary>
     /// The first custom trigger event. Every value from here up is a custom event that a script defines and the engine treats as opaque.
     /// Everything below it, other than the named events, is not an event.

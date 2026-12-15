@@ -272,8 +272,8 @@ public class DeleteCharactersInterruptionScenarios
         var abilityId = abilityRepository.CreateAbility(scenario.CardIds[index]);
         abilityRepository.SetAbilityType(abilityId, AbilityType.Immediate);
         abilityRepository.SetEvent(abilityId, TriggerEvent.Deleted);
-        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _) => condition?.Invoke() ?? true);
-        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => condition?.Invoke() ?? true);
+        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
         {
             operation();
             return Task.FromResult(0);
@@ -292,7 +292,7 @@ public class DeleteCharactersInterruptionScenarios
         var abilityId = abilityRepository.CreateAbility(scenario.CardIds[index]);
         abilityRepository.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityRepository.SetEvent(abilityId, TriggerEvent.Deleted);
-        abilityRepository.SetCondition(abilityId, (_, _, _, targets, _, _, _) =>
+        abilityRepository.SetCondition(abilityId, (_, _, _, targets, _, _, _, _) =>
         {
             if (targets.Contains(characterId))
             {
@@ -301,7 +301,7 @@ public class DeleteCharactersInterruptionScenarios
 
             return true;
         });
-        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.FromResult(0));
+        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _, _) => Task.FromResult(0));
         abilityRepository.RegisterAbility(abilityId, characterId);
     }
 
@@ -313,7 +313,7 @@ public class DeleteCharactersInterruptionScenarios
         abilityRepository.SetAbilityType(abilityId, AbilityType.Continuous);
         abilityRepository.SetLocation(abilityId, Location.BattleArea);
         abilityRepository.SetEffect(abilityId, AppliedEffect.CannotDelete);
-        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
+        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityRepository.SetValue(abilityId, (_, _, _, _, _, _) => 1);
         abilityRepository.RegisterAbility(abilityId, scenario.CharacterIds[index]);
     }

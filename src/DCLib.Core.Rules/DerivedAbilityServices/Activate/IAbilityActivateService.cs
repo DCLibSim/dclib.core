@@ -90,7 +90,7 @@ internal interface IAbilityActivateService
     /// Gets the reason properties for an Event Property based on the currently activating ability.
     /// </summary>
     /// <returns>The ability that is activating, the player that activated it, and the whether it's a rule or effect.</returns>
-    public (RegisteredAbility? reasonAbility, Player? reasonPlayer, Reason reason) GetCurrentlyActivatingReasonProperties();
+    public (RegisteredAbility? reasonAbility, Player? reasonPlayer, Reason reason) GetExecutingReasonProperties();
     
     /// <summary>
     /// Checks if a specific ability is being activated at any point in the interruptive queue.
@@ -98,4 +98,23 @@ internal interface IAbilityActivateService
     /// <param name="abilityId">The ability that we want to check is being activated.</param>
     /// <returns>If the ability is being activated.</returns>
     public bool IsActivating(AbilityId abilityId);
+
+    /// <summary>
+    /// Sets a procedure as being performed within an ability's operation.
+    /// </summary>
+    /// <param name="procedure">The unique identifier of the procedure ability.</param>
+    public void SetExecutingProcedure(AbilityId procedure);
+
+    /// <summary>
+    /// Sets a procedure that is not registered to an ability (such as attacking, or playing).
+    /// All procedures set this way are considered rules.
+    /// </summary>
+    /// <param name="triggerEvent">The trigger event that a procedure would trigger, only used for classifying it.</param>
+    /// <param name="performingPlayer">The player that performed this procedure.</param>
+    public void SetExecutingProcedure(TriggerEvent triggerEvent, Player performingPlayer);
+
+    /// <summary>
+    /// Sets the last procedure that was set as executing as finished.
+    /// </summary>
+    public void SetProcedureAsFinished();
 }

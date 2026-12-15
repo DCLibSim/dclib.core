@@ -1,7 +1,6 @@
 namespace DCLib.Core.Rules.Abstractions.Services.GameStateService;
 
 using AbilityService.Models;
-using Abstractions.Types;
 using Models;
 
 public partial interface IGameStateService

@@ -2,6 +2,7 @@ namespace DCLib.Core.Rules.Repositories.AbilityRepository;
 
 using Abstractions.Models;
 using Abstractions.Types;
+using DerivedAbilityServices.Activate.Models;
 using EffectFlagRepository;
 using EffectFlagRepository.Models;
 using Models;
@@ -19,6 +20,12 @@ internal partial class AbilityRepository
     /// It is not automatically maintained.
     /// </summary>
     private readonly List<AbilityId> currentlyActivatingAbilities = [];
+
+    /// <summary>
+    /// The procedures that are currently being performed, innermost last. Procedures do not activate, so they are not in
+    /// <see cref="currentlyActivatingAbilities"/>. It is not automatically maintained.
+    /// </summary>
+    private readonly List<ExecutingProcedure> executingProcedures = [];
     
     /// <summary>
     /// A list of registered continuous abilities to track.

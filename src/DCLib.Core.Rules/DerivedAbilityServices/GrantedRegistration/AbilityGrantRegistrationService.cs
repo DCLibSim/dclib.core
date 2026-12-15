@@ -10,6 +10,7 @@ using DerivedQueryServices.Cards;
 using DerivedQueryServices.Characters;
 using Models;
 using Repositories.AbilityRepository;
+using Rules.Models;
 
 internal sealed class AbilityGrantRegistrationService : IAbilityGrantRegistrationService
 {

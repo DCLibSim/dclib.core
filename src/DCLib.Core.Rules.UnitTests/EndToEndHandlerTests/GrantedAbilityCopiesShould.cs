@@ -102,7 +102,7 @@ public class GrantedAbilityCopiesShould
             abilityService.SetAbilityType(securityAttackId, AbilityType.Continuous);
             abilityService.SetLocation(securityAttackId, Location.BattleArea);
             abilityService.SetEffect(securityAttackId, AppliedEffect.UpdateSecurityAttack);
-            abilityService.SetCondition(securityAttackId, (_, _, _, _, _, _, _) => true);
+            abilityService.SetCondition(securityAttackId, (_, _, _, _, _, _, _, _) => true);
             abilityService.SetValue(securityAttackId, (_, _, _, _, _, _) => 1);
 
             // WarGreymon grants to itself, so the ability does not have the Field modifier.
@@ -111,7 +111,7 @@ public class GrantedAbilityCopiesShould
             abilityService.SetAbilityTypeModifier(grantId, AbilityTypeModifier.Character);
             abilityService.SetLocation(grantId, Location.BattleArea);
             abilityService.SetEffect(grantId, AppliedEffect.GrantAbilities);
-            abilityService.SetCondition(grantId, (_, _, _, _, _, _, _) => gameStateRepository.GetTurnPlayer() == player);
+            abilityService.SetCondition(grantId, (_, _, _, _, _, _, _, _) => gameStateRepository.GetTurnPlayer() == player);
             abilityService.SetValue(grantId, (_, _, _, _, _, _) =>
                 queryCharacterService.GetCharacter(characterId).DigivolutionCards.Count() / 2);
             abilityRepository.SetLabelObject(grantId, securityAttackId);

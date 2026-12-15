@@ -57,8 +57,8 @@ public sealed class AttackProcessShould
         var securityEffectRuns = new Counter();
         var securityAbilityId = abilityService.CreateAbility(cardId);
         abilityService.SetAbilityType(securityAbilityId, AbilityType.Security);
-        abilityService.SetActivation(securityAbilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(securityAbilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetActivation(securityAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(securityAbilityId, (_, _, _, _, _, _, _, _) =>
         {
             securityEffectRuns.Value++;
             return Task.CompletedTask;
@@ -73,7 +73,7 @@ public sealed class AttackProcessShould
         abilityService.SetLocation(activatorAbilityId, Location.BattleArea);
         abilityService.SetOperation(
             activatorAbilityId,
-            (_, _, _, _, _, _, _) =>
+            (_, _, _, _, _, _, _, _) =>
             {
                 activatorEffectRuns.Value++;
 
@@ -194,7 +194,7 @@ public sealed class AttackProcessShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetEvent(abilityId, TriggerEvent.SecurityRemoved);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
         { 
             securityRemovedTriggered = true; 
             return Task.CompletedTask; 
@@ -230,7 +230,7 @@ public sealed class AttackProcessShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetEvent(abilityId, TriggerEvent.AttackDeclaration);
         abilityService.SetLocation(abilityId, Location.BattleArea);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.CompletedTask);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) => Task.CompletedTask);
         abilityRepository.SetResetInformation(abilityId, new ResetInformation(ResetEvent.AttackEnd, 0));
         abilityService.RegisterAbility(abilityId, attacker.CharacterIdentifier);
         setup.MockGameMessageService.ChooseAbility(
@@ -273,8 +273,8 @@ public sealed class AttackProcessShould
         var abilityId = abilityService.CreateAbility(counterCardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Counter);
         abilityService.SetLocation(abilityId, Location.Hand);
-        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
         {
             activated = true;
             return Task.CompletedTask;
@@ -314,8 +314,8 @@ public sealed class AttackProcessShould
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityId = abilityService.CreateAbility(securityCardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Security);
-        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
         {
             activated = true;
             return Task.CompletedTask;
@@ -727,7 +727,7 @@ public sealed class AttackProcessShould
 
     private static GameCharacter CreateCharacter(PuzzleHandlerMockCreation setup, Player player, int power)
     {
-        var (characterId, cardId) = setup.PuzzleHandler.AddCharacterOnField(
+        var (characterId, _) = setup.PuzzleHandler.AddCharacterOnField(
             player,
             new Card
             {
@@ -763,7 +763,7 @@ public sealed class AttackProcessShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetEvent(abilityId, triggerEvent);
         abilityService.SetLocation(abilityId, Location.BattleArea);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => 
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) => 
         {
             operation();
             return Task.CompletedTask;

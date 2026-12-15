@@ -144,11 +144,4 @@ public partial interface ICharacterService
     /// <param name="cancellationToken">Cancels the interrupt prompts.</param>
     /// <returns>True if merged. False, with nothing changed, if the characters are the same, either has a token, or the other character could not leave the field.</returns>
     public Task<bool> MergeCharacters(GameCharacterId intoId, GameCharacterId otherId, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Suspends the character.
-    /// </summary>
-    /// <param name="characterId">The character to suspend.</param>
-    /// <returns>If the character was suspended; false if it already was or cannot be.</returns>
-    public bool Suspend(GameCharacterId characterId);
 }

@@ -152,8 +152,8 @@ internal sealed class QueryAbilityService : IQueryAbilityService
             return Reason.Rule;
         }
 
-        var ruleVEffectReason = (reasonAbility.AbilityTypeModifier & AbilityTypeModifier.Rule) > 0 ? Reason.Rule : Reason.Effect;
-        return ruleVEffectReason | (Reason)reasonAbility.ReasonModifier;
+        var ruleEffectReason = (reasonAbility.AbilityTypeModifier & AbilityTypeModifier.Rule) > 0 ? Reason.Rule : Reason.Effect;
+        return ruleEffectReason | (Reason)reasonAbility.ReasonModifier;
     }
 
     public AbilityHandler GetHandler(RegisteredAbility ability)
@@ -331,6 +331,7 @@ internal sealed class QueryAbilityService : IQueryAbilityService
             eventProperties?.TargetCharacters ?? [],
             eventProperties?.TargetPlayer,
             eventProperties?.ReasonAbility,
+            eventProperties?.EventReason ?? Reason.None,
             eventProperties?.ReasonPlayer);
     }
     
@@ -349,6 +350,7 @@ internal sealed class QueryAbilityService : IQueryAbilityService
             properties?.TargetCharacters ?? [],
             properties?.TargetPlayer,
             properties?.ReasonAbility,
+            properties?.EventReason ?? Reason.None,
             properties is not null ? GetReasonPlayer(properties) : null);
     }
 
@@ -362,6 +364,7 @@ internal sealed class QueryAbilityService : IQueryAbilityService
             eventProperties?.TargetCharacters ?? [],
             eventProperties?.TargetPlayer,
             eventProperties?.ReasonAbility,
+            eventProperties?.EventReason ?? Reason.None,
             eventProperties?.ReasonPlayer);
     }
 }

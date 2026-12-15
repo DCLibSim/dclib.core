@@ -43,7 +43,7 @@ function s.is_red_digimon(character)
     return character:IsColour(COLOUR_RED)
 end
 
-function s.has_red_digimon(self, player, tgcd, tgch, tgplayer, trigger, reasonAbility, reasonPlayer)
+function s.has_red_digimon(self, player, tgcd, tgch, tgplayer, reasonAbility, reason, reasonPlayer)
     -- You must control a Red Digimon to use this Option.
     return Game.IsExistingMatchingCharacter(s.is_red_digimon, player, LOCATION_BATTLE_AREA, 0, 1, nil)
 end
@@ -56,7 +56,7 @@ function s.is_shoutmon(character)
     return character:IsName(NAME_SHOUTMON_X7)
 end
 
-function s.main_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reasonPlayer)
+function s.main_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reason, reasonPlayer)
     -- Delete 1 of your opponent's Digimon, chosen now.
     local target = Game.SelectMatchingCharacter(player, s.is_opponents_character, player, 0, LOCATION_BATTLE_AREA, 1, 1, nil)
     Game.Delete(target, REASON_EFFECT)
@@ -66,7 +66,7 @@ function s.main_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, rea
     -- TODO: Unsuspend the chosen Digimon and attack a player with it.
 end
 
-function s.security_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reasonPlayer)
+function s.security_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reason, reasonPlayer)
     local target = Game.SelectMatchingCharacter(player, nil, player, 0, LOCATION_BATTLE_AREA, 1, 1, nil)
     Game.Delete(target, REASON_EFFECT)
 end

@@ -205,9 +205,9 @@ public class PreCheckCostReductionShould
             | (preCheck ? AbilityTypeModifier.PreCheck : 0));
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetEvent(abilityId, triggerEvent);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => conditionMet);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => conditionMet);
         abilityService.SetValue(abilityId, (_, _, _, _, _, _) => reduction);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
         {
             if (operationRuns is not null)
             {

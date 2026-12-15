@@ -34,7 +34,7 @@ internal static class LuaGame
             .CreateFunction<LoseMemoryFunction, LoseMemoryFunction.Request>("LoseMemory")
             .CreateFunction<GetReducedPaidCostFunction, GetReducedPaidCostFunction.Request>("GetReducedPaidCost")
             .CreateFunction<ReducePaidCostFunction, ReducePaidCostFunction.Request>("ReducePaidCost")
-            .CreateFunction<SuspendFunction, SuspendFunction.Request>("Suspend")
+            .CreateAsyncFunction<SuspendFunction, SuspendFunction.Request>("Suspend")
             .CreateFunction<RevealCardsFunction, RevealCardsFunction.Request>("RevealCards")
             .CreateFunction<UnrevealCardsFunction, UnrevealCardsFunction.Request>("UnrevealCards")
             .CreateAsyncFunction<SelectMatchingCharacterFunction, SelectMatchingCharacterFunction.Request>("SelectMatchingCharacter")

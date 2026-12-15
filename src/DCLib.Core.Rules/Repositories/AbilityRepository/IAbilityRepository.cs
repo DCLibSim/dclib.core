@@ -4,6 +4,8 @@ using Abstractions.Delegates;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
+using DerivedAbilityServices.Activate.Models;
+using DerivedAbilityServices.GrantedRegistration.Models;
 using EffectFlagRepository.Models;
 using GameStateChangeTracker;
 using Rules.Models;
@@ -142,6 +144,30 @@ internal interface IAbilityRepository
     /// </summary>
     /// <returns>The ability identifier of the currently activating ability.</returns>
     public AbilityId? GetCurrentlyActivatingAbility();
+
+    /// <summary>
+    /// Gets the procedure that is currently being performed, if it is the most recent thing executing.
+    /// </summary>
+    /// <returns>
+    /// The innermost procedure being performed, or <c>null</c> if none is, or if an ability activated inside it is still activating,
+    /// as that ability is then the most recent context.
+    /// </returns>
+    public ExecutingProcedure? GetCurrentExecutingProcedure();
+
+    /// <summary>
+    /// Records that a procedure has started being performed. Every call must be paired with <see cref="PopExecutingProcedure"/>.
+    /// </summary>
+    /// <param name="ability">The procedure ability, or <c>null</c> for a procedure the rules perform that has no ability.</param>
+    /// <param name="player">The player performing the procedure.</param>
+    /// <param name="reason">The reason that actions taken while the procedure is performed are given.</param>
+    /// <param name="triggerEvent">The event the procedure produces.</param>
+    public void PushExecutingProcedure(AbilityId? ability, Player player, Reason reason, TriggerEvent triggerEvent);
+
+    /// <summary>
+    /// Records that the innermost procedure that was being performed has finished.
+    /// </summary>
+    /// <returns>If a procedure was being performed.</returns>
+    public bool PopExecutingProcedure();
 
     /// <summary>
     /// Gets the integer label for the specified ability.

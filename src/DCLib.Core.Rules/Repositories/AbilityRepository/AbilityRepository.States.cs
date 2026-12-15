@@ -2,6 +2,7 @@ namespace DCLib.Core.Rules.Repositories.AbilityRepository;
 
 using Abstractions.Models;
 using Abstractions.Types;
+using DerivedAbilityServices.Activate.Models;
 using Rules.Models;
 
 internal partial class AbilityRepository
@@ -14,6 +15,32 @@ internal partial class AbilityRepository
         }
         
         return currentlyActivatingAbilities.LastOrDefault();
+    }
+
+    public ExecutingProcedure? GetCurrentExecutingProcedure()
+    {
+        var procedure = executingProcedures.LastOrDefault();
+
+        // An ability activated inside the procedure is the more recent context until it finishes.
+        return procedure is not null && procedure.ActivationDepth >= currentlyActivatingAbilities.Count
+            ? procedure
+            : null;
+    }
+
+    public void PushExecutingProcedure(AbilityId? ability, Player player, Reason reason, TriggerEvent triggerEvent)
+    {
+        executingProcedures.Add(new ExecutingProcedure(ability, player, reason, triggerEvent, currentlyActivatingAbilities.Count));
+    }
+
+    public bool PopExecutingProcedure()
+    {
+        if (executingProcedures.Count == 0)
+        {
+            return false;
+        }
+
+        executingProcedures.RemoveAt(executingProcedures.Count - 1);
+        return true;
     }
 
     public IEnumerable<RegisteredAbility> GetEventHooksByEvent(TriggerEvent triggerEvent)

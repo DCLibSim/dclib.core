@@ -25,6 +25,48 @@ internal sealed partial class AppliedEffectService
 
     private readonly Dictionary<ValueCacheKey, int?> abilityValueCache = new();
 
+    public bool ExistsAppliedEffectForCard(GameCardId cardId,
+        AppliedEffect[] appliedEffects,
+        GameCardId? targetCard,
+        GameCharacterId? targetCharacter,
+        Player? targetPlayer,
+        AbilityId? targetAbility,
+        Reason targetReason)
+    {
+        return GetAppliedEffectsForCard(cardId, appliedEffects)
+            // For applied effects that would check whether an applied effect applies, they should always return 1 or something larger.
+            // Null or 0 means that the applied effect does not applied.
+            .Any(a => GetAbilityValue(a, targetCard, targetCharacter, targetPlayer, targetAbility, targetReason) is >= 1);
+    }
+    
+    public bool ExistsAppliedEffectForCharacter(GameCharacterId characterId,
+        AppliedEffect[] appliedEffects,
+        GameCardId? targetCard,
+        GameCharacterId? targetCharacter,
+        Player? targetPlayer,
+        AbilityId? targetAbility,
+        Reason targetReason)
+    {
+        return GetAppliedEffectsForCharacter(characterId, appliedEffects)
+            // For applied effects that would check whether an applied effect applies, they should always return 1 or something larger.
+            // Null or 0 means that the applied effect does not applied.
+            .Any(a => GetAbilityValue(a, targetCard, targetCharacter, targetPlayer, targetAbility, targetReason) is >= 1);
+    }
+    
+    public bool ExistsAppliedEffectForPlayer(Player player,
+        AppliedEffect[] appliedEffects,
+        GameCardId? targetCard,
+        GameCharacterId? targetCharacter,
+        Player? targetPlayer,
+        AbilityId? targetAbility,
+        Reason targetReason)
+    {
+        return GetAppliedEffectsForPlayer(player, appliedEffects)
+            // For applied effects that would check whether an applied effect applies, they should always return 1 or something larger.
+            // Null or 0 means that the applied effect does not applied.
+            .Any(a => GetAbilityValue(a, targetCard, targetCharacter, targetPlayer, targetAbility, targetReason) is >= 1);
+    }
+    
     public IEnumerable<RegisteredAbility> GetAppliedEffectsForCard(GameCardId card, params AppliedEffect[] appliedEffects)
     {
         UpdateAppliedEffects();
@@ -39,10 +81,10 @@ internal sealed partial class AppliedEffectService
             .Where(a => IsApplicableDespiteImmunity(a, character));
     }
 
-    public IEnumerable<RegisteredAbility> GetAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect)
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsForPlayer(Player player, params AppliedEffect[] appliedEffects)
     {
         UpdateAppliedEffects();
-        return FilterForRegisteredAppliedEffects(appliedEffectTracker.GetAppliedEffectsForPlayer(player), appliedEffect);
+        return FilterForRegisteredAppliedEffects(appliedEffectTracker.GetAppliedEffectsForPlayer(player), appliedEffects);
     }
 
     public RegisteredAbility? GetLastAppliedEffectsForCard(GameCardId card, AppliedEffect appliedEffect)
@@ -121,7 +163,7 @@ internal sealed partial class AppliedEffectService
     {
         // Implemented caching, if the caching is not efficient or causes issues we can swap to a straight run evaluation method.
         // For now the cache is implemented in case a value function calls Game Functions to retrieve other information.
-        var cacheKey = new ValueCacheKey(ability.AbilityIdentifier,  targetCard, targetCharacter, targetPlayer, targetAbility, targetReason);
+        var cacheKey = new ValueCacheKey(ability.AbilityIdentifier, targetCard, targetCharacter, targetPlayer, targetAbility, targetReason);
         if (abilityValueCache.TryGetValue(cacheKey, out var value))
         {
             return value;

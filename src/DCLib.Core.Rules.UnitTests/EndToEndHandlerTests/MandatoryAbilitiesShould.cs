@@ -283,9 +283,9 @@ public sealed class MandatoryAbilitiesShould
         abilityService.SetAbilityType(abilityId, type);
         abilityService.SetAbilityTypeModifier(abilityId, otherModifiers | (optional ? AbilityTypeModifier.Optional : AbilityTypeModifier.None));
 
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
         {
             operation();
             return Task.FromResult(0);
@@ -294,7 +294,7 @@ public sealed class MandatoryAbilitiesShould
         if (mode != Override.None)
         {
             // ASSUMED NAME: SetMandatoryWhen, with the same 8-argument shape as Condition (see IsMandatory).
-            abilityService.SetMandatoryWhen(abilityId, (_, _, _, _, _, _, _) =>
+            abilityService.SetMandatoryWhen(abilityId, (_, _, _, _, _, _, _, _) =>
             {
                 onMandatoryWhenCalled?.Invoke();
                 return mode == Override.ReturnsTrue;
