@@ -1,7 +1,7 @@
-namespace DCLib.Core.Rules.Models;
+namespace DCLib.Core.Rules.DerivedAbilityServices.Activate.Models;
 
-using Abstractions.Models;
-using Abstractions.Types;
+using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Types;
 
 /// <summary>
 /// A procedure that is being performed. Procedures happen rather than activate, so they are tracked apart from the abilities that are activating.

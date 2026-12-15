@@ -2,6 +2,7 @@ namespace DCLib.Core.Rules.Repositories.AbilityRepository;
 
 using Abstractions.Models;
 using Abstractions.Types;
+using DerivedAbilityServices.Activate.Models;
 using Rules.Models;
 
 internal partial class AbilityRepository

@@ -4,6 +4,7 @@ using Abstractions.Delegates;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
+using DerivedAbilityServices.Activate.Models;
 using EffectFlagRepository.Models;
 using GameStateChangeTracker;
 using Rules.Models;
