@@ -48,23 +48,14 @@ public sealed class ProcedureReasonShould
         Reason? reasonGivenToProcedureOperation = null;
 
         // The procedure: digivolve from the hand onto the character, drawing a card as its operation.
-        var procedureId = abilityService.CreateAbility(handler);
-        abilityService.SetAbilityType(procedureId, AbilityType.Procedure);
-        abilityService.SetEvent(procedureId, TriggerEvent.Digivolved);
-        abilityService.SetReasonModifier(procedureId, Reason.NormalDigivolve);
-        abilityService.SetLocation(procedureId, Location.Hand);
-        abilityService.SetTargetLocation(procedureId, Location.BattleArea, Location.Unknown);
-        abilityService.SetCondition(procedureId, (_, _, _, _, _, _, _, _) => true);
-        abilityService.SetTarget(procedureId, (_, _, targetCharacter, _, _) => targetCharacter == characterId);
-        abilityService.SetValue(procedureId, (_, _, _, _, _, _) => 0);
-        abilityService.SetOperation(procedureId, (_, user, _, _, _, _, operationReason, _) =>
-        {
-            var (_, _, executingReason) = abilityActivateService.GetExecutingReasonProperties();
-            executingReasonDuringProcedure = executingReason;
-            reasonGivenToProcedureOperation = operationReason;
-            moveZoneService.DrawCards(user, 1);
-            return Task.FromResult(1);
-        });
+        var procedureId = setup.CreateDigivolveAbility(
+            handler,
+            0,
+            (_, _, targetCharacter, _, _) => targetCharacter == characterId,
+            AbilityTypeModifier.Rule,
+            TriggerEvent.Digivolved,
+            Reason.NormalDigivolve,
+            null);
         abilityService.RegisterAbility(procedureId, handler);
 
         // The manual effect that makes the procedure happen.
