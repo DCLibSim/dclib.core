@@ -1,6 +1,5 @@
 namespace DCLib.Core.Rules.Abstractions.Models;
 
-using System;
 using System.Diagnostics.CodeAnalysis;
 
 /// <summary>

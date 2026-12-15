@@ -126,7 +126,7 @@ internal sealed class GameStateService : IGameStateService
     public Task<int> DrawCards(Player player, int count, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(moveZoneService.DrawCards(player, count));
+        return moveZoneService.DrawCards(player, count, cancellationToken);
     }
 
     public int RevealCards(IReadOnlyList<GameCardId> cards) => moveZoneService.RevealCards(cards).Count;

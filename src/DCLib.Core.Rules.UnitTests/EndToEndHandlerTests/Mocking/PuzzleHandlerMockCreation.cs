@@ -80,12 +80,12 @@ internal sealed class PuzzleHandlerMockCreation
         }));
         abilityService.SetValue(abilityId, (_, _, _, _, _, _) => memoryCost);
 
-        abilityService.SetOperation(abilityId, (_, user, _, targetCharacters, _, _, _, _) =>
+        abilityService.SetOperation(abilityId, async (_, user, _, targetCharacters, _, _, _, _) =>
         {
             var targetIds = targetCharacters.ToArray();
             if (targetIds.Length != 1)
             {
-                return Task.FromResult(0);
+                return 0;
             }
 
             var digivolutionCard = gameCardRepository.Get(digivolutionCardId)
@@ -95,16 +95,16 @@ internal sealed class PuzzleHandlerMockCreation
 
             if (appliedEffectService.GetAppliedEffectsForCharacter(targetCharacter.CharacterIdentifier, AppliedEffect.CannotDigivolve).Any())
             {
-                return Task.FromResult(0);
+                return 0;
             }
 
             if (!moveZoneService.DigivolveCharacter(targetCharacter, digivolutionCard))
             {
-                return Task.FromResult(0);
+                return 0;
             }
 
-            moveZoneService.DrawCards(user, 1);
-            return Task.FromResult(1);
+            await moveZoneService.DrawCards(user, 1);
+            return 1;
         });
 
         abilityService.RegisterAbility(abilityId, digivolutionCardId);

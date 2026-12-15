@@ -1,6 +1,5 @@
 namespace DCLib.Effects.LuaHost.UnitTests;
 
-using DCLib.Core.Rules.Abstractions.Models;
 using Helpers;
 using Microsoft.Extensions.DependencyInjection;
 

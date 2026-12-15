@@ -91,6 +91,10 @@ public enum TriggerEvent : uint
     /// </summary>
     ToHand = 20,
     /// <summary>
+    /// A cards is added to hand by drawing.
+    /// </summary>
+    Draw = 21,
+    /// <summary>
     /// An Option card was Used: its Use Procedure paid the cost and its Main effect was activated.
     /// </summary>
     OptionUsed = 40,

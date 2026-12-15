@@ -11,7 +11,7 @@ using Xunit;
 public sealed class DrawCardsShould
 {
     [Fact]
-    public void SkipARevealedCardAtTheTopOfTheDeck()
+    public async Task SkipARevealedCardAtTheTopOfTheDeck()
     {
         var setup = PuzzleHandlerMockCreation.Create();
         setup.PuzzleHandler.InitializeDuelPuzzle();
@@ -22,7 +22,7 @@ public sealed class DrawCardsShould
 
         Assert.True(gameFieldRepository.RevealCard(revealedCardId));
 
-        var drawn = setup.GetRequiredService<MoveZoneService>().DrawCards(player, 1);
+        var drawn = await setup.GetRequiredService<MoveZoneService>().DrawCards(player, 1);
 
         Assert.Equal(1, drawn);
         Assert.Equal(Location.Deck | Location.Revealed, gameFieldRepository.GetCardLocation(revealedCardId));

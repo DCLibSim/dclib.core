@@ -340,7 +340,7 @@ internal sealed class GameLoopHandler : IBaseGameHandler
                         turnService.IncrementPhaseStep();
                         break;
                     case 1:
-                        moveZoneService.DrawCards(turnPlayer, 1);
+                        await moveZoneService.DrawCards(turnPlayer, 1, cancellationToken);
                         await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                         turnService.IncrementPhaseStep();
                         break;
