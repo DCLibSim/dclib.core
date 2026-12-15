@@ -153,7 +153,8 @@ internal sealed class AttackService
         };
 
         var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(eventProperties, cancellationToken);
-        if (interruptResult.CancelAction || interruptResult.CancelledOnCharacters.Contains(attacker.CharacterIdentifier))
+        if (interruptResult.CancelAction || interruptResult.CancelledOnCharacters.Contains(attacker.CharacterIdentifier)
+            || (attackTarget is not null && interruptResult.CancelledOnCharacters.Contains(attackTarget.CharacterIdentifier)))
         {
             return false;
         }
