@@ -20,7 +20,7 @@ using DCLib.Core.Rules.DerivedQueryServices.Characters;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
 using DerivedAbilityServices.Activate;
-using Repositories.GameStateRepository.Models;
+using InterruptiveHandler;
 
 /// <summary>
 /// Provides the functionality to check what attacks are legal and begin attacks.
@@ -40,6 +40,7 @@ internal sealed class AttackService
     private readonly IQueryFieldService queryFieldService;
     private readonly IResetService resetService;
     private readonly IGameMessageService gameMessageService;
+    private readonly IInterruptiveHandler interruptiveHandler;
 
     public AttackService(
         IAppliedEffectService appliedEffectService,
@@ -54,7 +55,8 @@ internal sealed class AttackService
         MoveZoneService moveZoneService,
         ITriggeredAbilityStackService triggeredAbilityStackService,
         IResetService resetService,
-        IGameMessageService gameMessageService)
+        IGameMessageService gameMessageService,
+        IInterruptiveHandler interruptiveHandler)
     {
         this.appliedEffectService = appliedEffectService;
         this.quickAbilityService = quickAbilityService;
@@ -69,6 +71,7 @@ internal sealed class AttackService
         this.queryFieldService = queryFieldService;
         this.resetService = resetService;
         this.gameMessageService = gameMessageService;
+        this.interruptiveHandler = interruptiveHandler;
     }
 
     public Task ActivateCounterEffect(Player defendingPlayer, GameCharacter? attacker,  Player attackingPlayer, CancellationToken cancellationToken = default)
@@ -108,54 +111,96 @@ internal sealed class AttackService
         }, cancellationToken);
     }
 
-    public async Task<bool> DeclareAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget, CancellationToken cancellationToken = default) =>
-        IsAbleToAttackTarget(attacker, attackTarget)
-        && await PayAndStartAttackOnCharacter(attacker, attackTarget, cancellationToken);
-
     /// <summary>
-    /// Declares an attack on a Digimon that an effect names, which therefore does not have to be suspended.
+    /// Declares an attack on a Digimon, whether the rules or an effect is declaring it.
     /// </summary>
-    public async Task<bool> DeclareEffectAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget, CancellationToken cancellationToken = default) =>
-        CanAttackerDeclareAttack(attacker)
-        && IsOpposingDigimon(attacker, attackTarget)
-        && await PayAndStartAttackOnCharacter(attacker, attackTarget, cancellationToken);
+    /// <remarks>
+    /// An attack declared by an effect only needs an opposing Digimon as its target, so the target does not have to be suspended.
+    /// </remarks>
+    public Task<bool> DeclareAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget, CancellationToken cancellationToken = default) =>
+        DeclareAttack(attacker, attackTarget, null, cancellationToken);
 
-    private async Task<bool> PayAndStartAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget, CancellationToken cancellationToken)
+    public Task<bool> DeclareAttackOnPlayer(GameCharacter attacker, Player targetPlayer, CancellationToken cancellationToken = default) =>
+        DeclareAttack(attacker, null, targetPlayer, cancellationToken);
+
+    private async Task<bool> DeclareAttack(
+        GameCharacter attacker,
+        GameCharacter? attackTarget,
+        Player? targetPlayer,
+        CancellationToken cancellationToken)
     {
-        if (!await PayAttackCost(attacker, cancellationToken))
-        {
-            return false;
-        }
-
-        var attackingPlayer = gameFieldRepository.GetCharacterController(attacker.CharacterIdentifier) 
-            ?? throw new InvalidGameStateException("Could not find controller for character.");
-        var defendingPlayer = gameFieldRepository.GetCharacterController(attackTarget.CharacterIdentifier) 
-            ?? throw new InvalidGameStateException("Could not find controller for character.");
-        if (!gameStateRepository.StartAttack(attacker.CharacterIdentifier, attackingPlayer, attackTarget.CharacterIdentifier, defendingPlayer))
-        {
-            return false;
-        }
-
-        await AddAttackTriggers(attacker, null, cancellationToken);
-        return true;
-    }
-
-    public async Task<bool> DeclareAttackOnPlayer(GameCharacter attacker, Player targetPlayer, CancellationToken cancellationToken = default)
-    {
-        if (!IsAbleToAttackPlayer(attacker, true) || !await PayAttackCost(attacker, cancellationToken))
+        // The reason is read first, so that the interrupts and the attack's triggers record what caused the attack (an effect, or the rules).
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetExecutingReasonProperties();
+        if (!IsAbleToDeclareAttack(attacker, attackTarget, targetPlayer, reason))
         {
             return false;
         }
 
         var attackingPlayer = gameFieldRepository.GetCharacterController(attacker.CharacterIdentifier)
             ?? throw new InvalidGameStateException("Could not find controller for character.");
-        if (!gameStateRepository.StartAttack(attacker.CharacterIdentifier, attackingPlayer, targetPlayer))
+        var eventProperties = new EventProperties
+        {
+            TriggerEvents = [TriggerEvent.AttackDeclaration],
+            TargetCharacters = attackTarget is null
+                ? [attacker.CharacterIdentifier]
+                : [attacker.CharacterIdentifier, attackTarget.CharacterIdentifier],
+            TargetCards = [],
+            TargetPlayer = targetPlayer,
+            // If there is no reason, it is because an attack was done via a game state action which is a rule.
+            EventReason = reason is Reason.None ? Reason.Rule : reason,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
+            ReasonPlayer = reasonPlayer ?? attackingPlayer,
+        };
+
+        var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(eventProperties, cancellationToken);
+        if (interruptResult.CancelAction || interruptResult.CancelledOnCharacters.Contains(attacker.CharacterIdentifier))
         {
             return false;
         }
 
-        await AddAttackTriggers(attacker, targetPlayer, cancellationToken);
+        // Paying the attack cost and starting the attack are a procedure done by the rules for the attacking player, even if an effect declared the attack.
+        // The event above keeps the effect as its reason, as it records what caused the attack.
+        abilityActivateService.SetExecutingProcedure(TriggerEvent.AttackDeclaration, attackingPlayer);
+        try
+        {
+            if (!await characterActionService.Suspend(attacker, cancellationToken))
+            {
+                return false;
+            }
+
+            var started = attackTarget is not null
+                ? gameStateRepository.StartAttack(
+                    attacker.CharacterIdentifier,
+                    attackingPlayer,
+                    attackTarget.CharacterIdentifier,
+                    gameFieldRepository.GetCharacterController(attackTarget.CharacterIdentifier)
+                        ?? throw new InvalidGameStateException("Could not find controller for character."))
+                : gameStateRepository.StartAttack(attacker.CharacterIdentifier, attackingPlayer, targetPlayer!.Value);
+            if (!started)
+            {
+                return false;
+            }
+        }
+        finally
+        {
+            abilityActivateService.SetProcedureAsFinished();
+        }
+
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(eventProperties, cancellationToken);
         return true;
+    }
+
+    private bool IsAbleToDeclareAttack(GameCharacter attacker, GameCharacter? attackTarget, Player? targetPlayer, Reason reason)
+    {
+        if (attackTarget is null)
+        {
+            return targetPlayer is not null && IsAbleToAttackPlayer(attacker, true);
+        }
+
+        // An effect names its target, so it only needs the attacker to be able to attack, and the target to be an opposing Digimon.
+        return reason.HasFlag(Reason.Effect)
+            ? CanAttackerDeclareAttack(attacker) && IsOpposingDigimon(attacker, attackTarget)
+            : IsAbleToAttackTarget(attacker, attackTarget);
     }
 
     public async Task<bool> SelectAndDeclareAttack(
@@ -528,48 +573,6 @@ internal sealed class AttackService
         queryCharacterService.IsDigimon(target)
         && queryCharacterService.IsLocation(target, Location.BattleArea)
         && queryCharacterService.GetController(target.CharacterIdentifier) != queryCharacterService.GetController(attacker.CharacterIdentifier);
-
-    private async Task<bool> PayAttackCost(GameCharacter character, CancellationToken cancellationToken)
-    {
-        if (!queryCharacterService.IsAbleToPayAttackCost(character))
-        {
-            return false;
-        }
-
-        // Suspending to attack is done by the rules for the attacking player, even if an effect declared the attack.
-        // The attack's own triggers are added later, and keep the effect as their reason.
-        var attackingPlayer = gameFieldRepository.GetCharacterController(character.CharacterIdentifier)
-            ?? throw new InvalidGameStateException("Could not find controller for character.");
-        abilityActivateService.SetExecutingProcedure(TriggerEvent.AttackDeclaration, attackingPlayer);
-        try
-        {
-            return await characterActionService.Suspend(character, cancellationToken);
-        }
-        finally
-        {
-            abilityActivateService.SetProcedureAsFinished();
-        }
-    }
-
-    private async Task AddAttackTriggers(
-        GameCharacter attacker,
-        Player? targetPlayer,
-        CancellationToken cancellationToken)
-    {
-        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetExecutingReasonProperties();
-        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
-        {
-            TriggerEvents = [TriggerEvent.AttackDeclaration],
-            TargetCharacters = [attacker.CharacterIdentifier],
-            TargetCards = [],
-            TargetPlayer = targetPlayer,
-            // If there is no reason, it is because an attack was done via a game state action which is a rule.
-            // So we need to fill in the information using other known information.
-            EventReason = reason is Reason.None ? Reason.Rule : reason,
-            ReasonAbility = reasonAbility?.AbilityIdentifier,
-            ReasonPlayer = reasonPlayer ?? gameFieldRepository.GetCharacterController(attacker.CharacterIdentifier),
-        }, cancellationToken);
-    }
 
     public async Task ProceedToCounterStep(Player attackingPlayer, CancellationToken cancellationToken)
     {

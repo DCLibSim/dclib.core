@@ -224,7 +224,7 @@ internal sealed class GameStateService : IGameStateService
     public bool ChangeAttackTarget(Player target) => attackService.ChangeAttackTarget(target);
 
     public Task<bool> DeclareAttack(GameCharacterId attacker, GameCharacterId target, CancellationToken cancellationToken = default) =>
-        attackService.DeclareEffectAttackOnCharacter(
+        attackService.DeclareAttackOnCharacter(
             queryCharacterService.GetCharacter(attacker),
             queryCharacterService.GetCharacter(target),
             cancellationToken);
