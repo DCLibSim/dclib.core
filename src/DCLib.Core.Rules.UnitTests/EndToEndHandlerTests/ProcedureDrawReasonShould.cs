@@ -44,9 +44,6 @@ public sealed class ProcedureReasonShould
         setup.GetRequiredService<MoveZoneService>();
         var gameStateService = setup.GetRequiredService<IGameStateService>();
 
-        Reason? executingReasonDuringProcedure = null;
-        Reason? reasonGivenToProcedureOperation = null;
-
         // The procedure: digivolve from the hand onto the character, drawing a card as its operation.
         var procedureId = setup.CreateDigivolveAbility(
             handler,
@@ -70,6 +67,12 @@ public sealed class ProcedureReasonShould
                 TriggerEvent.Digivolved,
                 Reason.NormalDigivolve,
                 targetCharacters: [characterId]));
+        
+        // Triggers receive the event's reason when the event is raised and their condition is checked.
+        var digivolveEvents = new List<(AbilityId? ReasonAbility, Reason Reason)>();
+        var drawEvents = new List<(AbilityId? ReasonAbility, Reason Reason)>();
+        CreateTriggeredAbility(setup, handler, null, TriggerEvent.Digivolved, digivolveEvents);
+        CreateTriggeredAbility(setup, null, null, TriggerEvent.Draw, drawEvents);
 
         var offered = await ActivateFromOpenGameState(setup, effectId);
 
@@ -78,9 +81,17 @@ public sealed class ProcedureReasonShould
         Assert.Equal(Location.Hand, setup.GetRequiredService<IGameFieldRepository>().GetCardLocation(drawnCard));
 
         // The procedure is a rule, and its reason modifier says which kind of procedure it is.
-        Assert.Equal(Reason.Rule | Reason.NormalDigivolve, executingReasonDuringProcedure);
-        Assert.False(executingReasonDuringProcedure!.Value.HasFlag(Reason.Effect));
-        Assert.Equal(Reason.Rule | Reason.NormalDigivolve, reasonGivenToProcedureOperation);
+        Assert.All(digivolveEvents, raised =>
+        {
+            Assert.Equal(Reason.Rule | Reason.NormalDigivolve, raised.Reason);
+            Assert.Equal(effectId, raised.ReasonAbility);
+        });
+        
+        Assert.All(drawEvents, raised =>
+        {
+            Assert.Equal(Reason.Effect, raised.Reason);
+            Assert.Equal(effectId, raised.ReasonAbility);
+        });
     }
 
     [Fact]
