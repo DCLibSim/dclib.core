@@ -4,6 +4,7 @@ using Abstractions.Delegates;
 using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Types;
+using DerivedAbilityServices.GrantedRegistration.Models;
 using Rules.Models;
 
 /// <summary>

@@ -1,6 +1,6 @@
-namespace DCLib.Core.Rules.Models;
+namespace DCLib.Core.Rules.DerivedAbilityServices.GrantedRegistration.Models;
 
-using Data.Types;
+using DCLib.Core.Data.Types;
 
 /// <summary>
 /// The state of an ability's source card or character, as it was at the point in time of registration.
