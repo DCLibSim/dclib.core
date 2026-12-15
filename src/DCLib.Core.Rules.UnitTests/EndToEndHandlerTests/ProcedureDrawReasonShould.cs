@@ -54,8 +54,8 @@ public sealed class ProcedureReasonShould
         abilityService.SetAbilityType(initiatingEffectId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(initiatingEffectId, AbilityTypeModifier.None);
         abilityService.SetEvent(initiatingEffectId, TriggerEvent.None);
-        abilityService.SetCondition(initiatingEffectId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(initiatingEffectId, (_, _, _, _, _, _, _) => Task.FromResult(0));
+        abilityService.SetCondition(initiatingEffectId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(initiatingEffectId, (_, _, _, _, _, _, _, _) => Task.FromResult(0));
         abilityService.RegisterAbility(initiatingEffectId, digivolutionCard);
         var initiatingEffect = queryAbilityService.GetRegisteredAbilityById(initiatingEffectId);
         Assert.True(abilityRepository.SetActivating(initiatingEffect, true));
@@ -70,10 +70,10 @@ public sealed class ProcedureReasonShould
         abilityService.SetReasonModifier(procedureId, Reason.NormalDigivolve);
         abilityService.SetLocation(procedureId, Location.Hand);
         abilityService.SetTargetLocation(procedureId, Location.BattleArea, Location.Unknown);
-        abilityService.SetCondition(procedureId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(procedureId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(procedureId, (_, _, targetCharacter, _, _) => targetCharacter == character);
         abilityService.SetValue(procedureId, (_, _, _, _, _, _) => 0);
-        abilityService.SetOperation(procedureId, (_, user, _, _, _, _, _) =>
+        abilityService.SetOperation(procedureId, (_, user, _, _, _, _, _, _) =>
         {
             var (_, _, reason) = abilityActivateService.GetExecutingReasonProperties();
             observedDrawReason = reason;
@@ -128,16 +128,13 @@ public sealed class ProcedureReasonShould
         abilityService.SetAbilityType(attackTriggerId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(attackTriggerId, AbilityTypeModifier.Character);
         abilityService.SetEvent(attackTriggerId, TriggerEvent.AttackDeclaration);
-        abilityService.SetCondition(attackTriggerId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(attackTriggerId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetOperation(
             attackTriggerId,
-            (_, _, _, _, _, _, _) =>
+            (_, _, _, _, _, reasonAbility, reason, _) =>
             {
-                var (reasonAbility, _, reason) =
-                    abilityActivateService.GetExecutingReasonProperties();
-
                 attackReason = reason;
-                attackReasonAbility = reasonAbility?.AbilityIdentifier;
+                attackReasonAbility = reasonAbility;
                 return Task.FromResult(1);
             });
         abilityService.RegisterAbility(attackTriggerId, attacker.TopCard);
@@ -147,16 +144,13 @@ public sealed class ProcedureReasonShould
         abilityService.SetAbilityType(suspensionTriggerId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(suspensionTriggerId, AbilityTypeModifier.Character);
         abilityService.SetEvent(suspensionTriggerId, TriggerEvent.Suspended);
-        abilityService.SetCondition(suspensionTriggerId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(suspensionTriggerId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetOperation(
             suspensionTriggerId,
-            (_, _, _, _, _, _, _) =>
+            (_, _, _, _, _, reasonAbility, reason, _) =>
             {
-                var (reasonAbility, _, reason) =
-                    abilityActivateService.GetExecutingReasonProperties();
-
                 suspensionReason = reason;
-                suspensionReasonAbility = reasonAbility?.AbilityIdentifier;
+                suspensionReasonAbility = reasonAbility;
                 return Task.FromResult(1);
             });
         abilityService.RegisterAbility(suspensionTriggerId, attacker.TopCard);
@@ -204,10 +198,10 @@ public sealed class ProcedureReasonShould
         abilityService.SetAbilityType(effectId, AbilityType.Manual);
         abilityService.SetAbilityTypeModifier(effectId, AbilityTypeModifier.Character);
         abilityService.SetLocation(effectId, Location.BattleArea);
-        abilityService.SetActivation(effectId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetActivation(effectId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetOperation(
             effectId,
-            async (_, _, _, _, _, _, _) => await operation());
+            async (_, _, _, _, _, _, _, _) => await operation());
 
         abilityService.RegisterAbility(effectId, handler);
         return effectId;

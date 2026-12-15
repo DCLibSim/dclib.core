@@ -379,18 +379,18 @@ public sealed class LinkProcedureShould
         abilityService.SetAbilityTypeModifier(linkedCardAbility, AbilityTypeModifier.Link);
         abilityService.SetEvent(linkedCardAbility, TriggerEvent.Linked);
         abilityService.SetLocation(linkedCardAbility, Location.BattleArea);
-        abilityService.SetCondition(linkedCardAbility, (_, _, targetCards, _, _, _, _) =>
+        abilityService.SetCondition(linkedCardAbility, (_, _, targetCards, _, _, _, _, _) =>
             targetCards.Contains(linkedCard));
-        abilityService.SetOperation(linkedCardAbility, (_, _, _, _, _, _, _) => Task.FromResult(0));
+        abilityService.SetOperation(linkedCardAbility, (_, _, _, _, _, _, _, _) => Task.FromResult(0));
         abilityService.RegisterAbility(linkedCardAbility, linkedCard);
 
         var characterAbility = abilityService.CreateAbility(topCard);
         abilityService.SetAbilityType(characterAbility, AbilityType.Triggered);
         abilityService.SetEvent(characterAbility, TriggerEvent.Linked);
         abilityService.SetLocation(characterAbility, Location.BattleArea);
-        abilityService.SetCondition(characterAbility, (_, _, _, targetCharacters, _, _, _) =>
+        abilityService.SetCondition(characterAbility, (_, _, _, targetCharacters, _, _, _, _) =>
             targetCharacters.Contains(characterId));
-        abilityService.SetOperation(characterAbility, (_, _, _, _, _, _, _) => Task.FromResult(0));
+        abilityService.SetOperation(characterAbility, (_, _, _, _, _, _, _, _) => Task.FromResult(0));
         abilityService.RegisterAbility(characterAbility, characterId);
 
         var linkAbilityId = setup.CreateLinkAbility(linkedCard, memoryCost: 0);
@@ -524,7 +524,7 @@ public sealed class LinkProcedureShould
         abilityService.SetAbilityTypeModifier(abilityId, modifier);
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetEffect(abilityId, effect);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetValue(abilityId, (_, _, _, _, _, _) => value);
         abilityService.RegisterAbility(abilityId, sourceCard);
         return abilityId;
@@ -542,7 +542,7 @@ public sealed class LinkProcedureShould
         abilityService.SetAbilityType(abilityId, AbilityType.Continuous);
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetEffect(abilityId, effect);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetValue(abilityId, (_, _, _, _, _, _) => value);
         abilityService.RegisterAbility(abilityId, characterId);
         return abilityId;

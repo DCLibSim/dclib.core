@@ -314,8 +314,8 @@ public class RulesProcessingShould
         var effectAbilityId = abilityService.CreateAbility(effectCardId);
         abilityService.SetAbilityType(effectAbilityId, AbilityType.Manual);
         abilityService.SetLocation(effectAbilityId, Location.BattleArea);
-        abilityService.SetActivation(effectAbilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(effectAbilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetActivation(effectAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(effectAbilityId, (_, _, _, _, _, _, _, _) =>
         {
             // The activated effect applies -DP to one Digimon and performs Move (Deletion)
             // on a different Digimon as part of this same operation.
@@ -323,7 +323,7 @@ public class RulesProcessingShould
             abilityService.SetAbilityType(updateDpAbilityId, AbilityType.Continuous);
             abilityService.SetLocation(updateDpAbilityId, Location.BattleArea);
             abilityService.SetEffect(updateDpAbilityId, AppliedEffect.UpdateDp);
-            abilityService.SetCondition(updateDpAbilityId, (_, _, _, _, _, _, _) => true);
+            abilityService.SetCondition(updateDpAbilityId, (_, _, _, _, _, _, _, _) => true);
             abilityService.SetValue(updateDpAbilityId, (_, _, _, _, _, _) => -1000);
             abilityService.RegisterAbility(updateDpAbilityId, reducedDpCharacterId);
 
@@ -417,9 +417,9 @@ public class RulesProcessingShould
         var purgeShineAbilityId = abilityService.CreateAbility(purgeShineCardId);
         abilityService.SetAbilityType(purgeShineAbilityId, AbilityType.Procedure);
         abilityService.SetLocation(purgeShineAbilityId, Location.Hand);
-        abilityService.SetCondition(purgeShineAbilityId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(purgeShineAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetValue(purgeShineAbilityId, (_, _, _, _, _, _) => 2);
-        abilityService.SetOperation(purgeShineAbilityId, (_, user, _, _, _, _, _) =>
+        abilityService.SetOperation(purgeShineAbilityId, (_, user, _, _, _, _, _, _) =>
         {
             // Handled by the player, so it is created through the repository: the public CreateAbility(player)
             // needs a currently activating ability, and procedures do not mark themselves as activating.
@@ -429,7 +429,7 @@ public class RulesProcessingShould
             abilityService.SetLocation(effectId, Location.AllZones); // A player handler is only "in location" for AllZones/Unknown.
             abilityService.SetTargetLocation(effectId, Location.Unknown, Location.BattleArea); // Opponent's Battle Area only.
             abilityService.SetEffect(effectId, AppliedEffect.UpdateDp);
-            abilityService.SetCondition(effectId, (_, _, _, _, _, _, _) => true);
+            abilityService.SetCondition(effectId, (_, _, _, _, _, _, _, _) => true);
             abilityService.SetValue(effectId, (_, _, _, _, _, _) => -3000);
             abilityService.SetTarget(effectId, (_, _, character, _, _) => character.HasValue);
             abilityService.SetResetInformation(effectId, ResetEvent.TurnEnd);
@@ -445,13 +445,13 @@ public class RulesProcessingShould
         abilityService.SetAbilityType(taiAbilityId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(taiAbilityId, AbilityTypeModifier.Optional | AbilityTypeModifier.Field);
         abilityService.SetEvent(taiAbilityId, TriggerEvent.Deleted);
-        abilityService.SetCondition(taiAbilityId, (_, user, _, characters, _, reasonAbility, _) =>
+        abilityService.SetCondition(taiAbilityId, (_, user, _, characters, _, reasonAbility, _, _) =>
         {
             conditionReasonAbilities.Add(reasonAbility);
             return reasonAbility is null
                    && characters.Any(id => controllers.TryGetValue(id, out var controller) && !controller.Equals(user));
         });
-        abilityService.SetOperation(taiAbilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetOperation(taiAbilityId, (_, _, _, _, _, _, _, _) =>
         {
             taiOperationRuns++;
             return Task.FromResult(1);
@@ -574,7 +574,7 @@ public class RulesProcessingShould
             abilityService.SetLocation(dpReductionId, Location.BattleArea);
             abilityService.SetTargetLocation(dpReductionId, Location.Unknown, Location.BattleArea);
             abilityService.SetEffect(dpReductionId, AppliedEffect.UpdateDp);
-            abilityService.SetCondition(dpReductionId, (_, _, _, _, _, _, _) => true);
+            abilityService.SetCondition(dpReductionId, (_, _, _, _, _, _, _, _) => true);
             abilityService.SetValue(dpReductionId, (_, _, _, _, _, _) => -4000);
             abilityService.SetTarget(dpReductionId, (_, _, character, _, _) => character.HasValue);
             abilityService.RegisterAbility(dpReductionId, characterId);
@@ -584,9 +584,9 @@ public class RulesProcessingShould
             abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
             abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
             abilityService.SetEvent(abilityId, TriggerEvent.Deleted);
-            abilityService.SetCondition(abilityId, (_, user, _, characters, _, _, _) =>
+            abilityService.SetCondition(abilityId, (_, user, _, characters, _, _, _, _) =>
                 characters.Any(id => controllers.TryGetValue(id, out var controller) && !controller.Equals(user)));
-            abilityService.SetOperation(abilityId, (_, user, _, _, _, _, _) =>
+            abilityService.SetOperation(abilityId, (_, user, _, _, _, _, _, _) =>
             {
                 rapidmonOperationRuns++;
                 gameStateRepository.AddMemory(user, 2);
@@ -602,9 +602,9 @@ public class RulesProcessingShould
         abilityService.SetAbilityType(takatoAbilityId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(takatoAbilityId, AbilityTypeModifier.Field | AbilityTypeModifier.Character);
         abilityService.SetEvent(takatoAbilityId, TriggerEvent.TurnStart);
-        abilityService.SetCondition(takatoAbilityId, (_, user, _, _, _, _, reasonPlayer) =>
+        abilityService.SetCondition(takatoAbilityId, (_, user, _, _, _, _, _, reasonPlayer) =>
             Equals(reasonPlayer, user) && gameStateRepository.GetMemory(user) <= 2);
-        abilityService.SetOperation(takatoAbilityId, (_, user, _, _, _, _, _) =>
+        abilityService.SetOperation(takatoAbilityId, (_, user, _, _, _, _, _, _) =>
         {
             takatoOperationRuns++;
             gameStateRepository.SetMemory(user, 3);
@@ -620,7 +620,7 @@ public class RulesProcessingShould
         abilityService.SetLocation(immunityId, Location.AllZones); // A player handler is only "in location" for AllZones/Unknown.
         abilityService.SetTargetLocation(immunityId, Location.BattleArea, Location.Unknown); // Player 1's Battle Area only.
         abilityService.SetEffect(immunityId, AppliedEffect.ImmuneToEffect);
-        abilityService.SetCondition(immunityId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(immunityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetValue(immunityId, (_, _, _, _, _, _) => 1); // A value of 1 negates the effect.
         abilityService.SetTarget(immunityId, (_, _, character, _, _) => character.HasValue);
         abilityService.SetResetInformation(immunityId, ResetEvent.TurnEnd);
@@ -720,7 +720,7 @@ public class RulesProcessingShould
         abilityService.SetAbilityType(abilityId, AbilityType.Continuous);
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetEffect(abilityId, effect);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetValue(abilityId, (_, _, _, _, _, _) => value);
         abilityService.RegisterAbility(abilityId, scenario.CharacterId);
         return abilityId;
@@ -732,8 +732,8 @@ public class RulesProcessingShould
         var abilityId = abilityService.CreateAbility(scenario.CardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetEvent(abilityId, TriggerEvent.Deleted);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
         {
             operation();
             return Task.FromResult(0);
@@ -750,7 +750,7 @@ public class RulesProcessingShould
         var abilityId = abilityService.CreateAbility(character.CardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetEvent(abilityId, TriggerEvent.Deleted);
-        abilityService.SetCondition(abilityId, (id, _, _, targets, _, _, _) =>
+        abilityService.SetCondition(abilityId, (id, _, _, targets, _, _, _, _) =>
         {
             if (targets.Contains(character.CharacterId))
             {
@@ -759,7 +759,7 @@ public class RulesProcessingShould
 
             return true;
         });
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.FromResult(0));
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) => Task.FromResult(0));
         abilityService.RegisterAbility(abilityId, character.CharacterId);
         return abilityId;
     }

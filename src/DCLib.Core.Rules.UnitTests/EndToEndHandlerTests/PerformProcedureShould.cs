@@ -274,7 +274,7 @@ public sealed class PerformProcedureShould
         abilityService.SetReasonModifier(abilityId, reason);
         abilityService.SetLocation(abilityId, Location.Hand);
         abilityService.SetTargetLocation(abilityId, Location.BattleArea, Location.Unknown);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         if (target is not null)
         {
             abilityService.SetTarget(abilityId, target);
@@ -297,12 +297,12 @@ public sealed class PerformProcedureShould
         var abilityId = abilityRepository.CreateAbility(scenario.CharacterCard);
         abilityRepository.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityRepository.SetEvent(abilityId, TriggerEvent.Digivolved);
-        abilityRepository.SetCondition(abilityId, (_, _, cards, characters, _, _, _) =>
+        abilityRepository.SetCondition(abilityId, (_, _, cards, characters, _, _, _, _) =>
         {
             observed.Add(new RaisedEvent(cards.ToList(), characters.ToList()));
             return true;
         });
-        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.FromResult(0));
+        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _, _) => Task.FromResult(0));
         abilityRepository.RegisterAbility(abilityId, scenario.Character);
         return observed;
     }
@@ -314,8 +314,8 @@ public sealed class PerformProcedureShould
         var abilityId = abilityRepository.CreateAbility(scenario.CharacterCard);
         abilityRepository.SetAbilityType(abilityId, AbilityType.Immediate);
         abilityRepository.SetEvent(abilityId, TriggerEvent.Digivolved);
-        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
         {
             operation();
             return Task.FromResult(0);
@@ -358,6 +358,7 @@ public sealed class PerformProcedureShould
             IEnumerable<GameCharacterId> characters,
             Player? targetPlayer,
             AbilityId? reasonAbility,
+            Reason reason,
             Player? reasonPlayer)
         {
             _ = (ability, user, targetPlayer, reasonAbility, reasonPlayer);

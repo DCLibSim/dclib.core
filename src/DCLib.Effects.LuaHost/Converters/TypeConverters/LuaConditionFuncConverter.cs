@@ -22,7 +22,7 @@ internal sealed class LuaConditionFuncConverter(
         }
 
         var function = source.Read<LuaFunction>();
-        return (ability, player, cards, characters, targetPlayer, reasonAbility, reasonPlayer) =>
+        return (ability, player, cards, characters, targetPlayer, reasonAbility, eventReason, reasonPlayer) =>
         {
             var result = function.Invoke(
                 abilityIdConverter.ConvertToScript(ability),
@@ -31,6 +31,7 @@ internal sealed class LuaConditionFuncConverter(
                 characterIdGroupConverter.ConvertToScript(characters.ToList().AsReadOnly()),
                 OptionalPlayer(targetPlayer),
                 reasonAbility is { } reason ? abilityIdConverter.ConvertToScript(reason) : LuaValue.Nil,
+                intConverter.ConvertToScript(checked((int)(ulong)eventReason)),
                 OptionalPlayer(reasonPlayer));
 
             return result.Length > 0 && result[0].Type is not LuaValueType.Nil && result[0].Read<bool>();

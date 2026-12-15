@@ -104,7 +104,7 @@ public sealed class SourcePropertyCheckerShould
         var immunityAbility = abilityService.CreateAbility(protectedCard);
         abilityService.SetAbilityType(immunityAbility, AbilityType.Continuous);
         abilityService.SetEffect(immunityAbility, AppliedEffect.ImmuneToEffect);
-        abilityService.SetCondition(immunityAbility, (_, _, _, _, _, _, _) => immunityActive);
+        abilityService.SetCondition(immunityAbility, (_, _, _, _, _, _, _, _) => immunityActive);
         abilityService.SetValue(immunityAbility, (_, _, _, _, targetAbility, _) =>
             targetAbility.HasValue
             && abilityService.GetHandlerPlayer(targetAbility.Value) != opponent
@@ -220,7 +220,7 @@ public sealed class SourcePropertyCheckerShould
         abilityService.SetTargetLocation(copyAbility, Location.BattleArea, Location.Unknown);
         abilityService.SetEffect(copyAbility, AppliedEffect.DuplicateAsStackAbility);
         abilityService.SetValue(copyAbility, (_, _, _, _, _, _) => 1);
-        abilityService.SetCondition(copyAbility, (_, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(copyAbility, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(copyAbility, (_, card, _, _, _) => card == sourceCard);
         abilityService.RegisterAbility(copyAbility, character);
         appliedEffectService.GetActiveContinuousAbilities();
@@ -281,8 +281,8 @@ public sealed class SourcePropertyCheckerShould
         var creatingAbility = abilityService.CreateAbility(sourceCard);
         abilityService.SetAbilityType(creatingAbility, AbilityType.Manual);
         abilityService.SetLocation(creatingAbility, Location.BattleArea);
-        abilityService.SetActivation(creatingAbility, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(creatingAbility, (_, activatingPlayer, _, _, _, _, _) =>
+        abilityService.SetActivation(creatingAbility, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(creatingAbility, (_, activatingPlayer, _, _, _, _, _, _) =>
         {
             var created = abilityService.CreateAbility(activatingPlayer);
             abilityService.SetAbilityType(created, AbilityType.Manual);
@@ -370,8 +370,8 @@ public sealed class SourcePropertyCheckerShould
         var updateAbility = abilityService.CreateAbility(sourceCard);
         abilityService.SetAbilityType(updateAbility, AbilityType.Manual);
         abilityService.SetLocation(updateAbility, Location.BattleArea);
-        abilityService.SetActivation(updateAbility, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(updateAbility, (_, activatingPlayer, _, _, _, _, _) =>
+        abilityService.SetActivation(updateAbility, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(updateAbility, (_, activatingPlayer, _, _, _, _, _, _) =>
         {
             typeEffectActive = true;
             gameStateService.SetMemory(
@@ -519,7 +519,7 @@ public sealed class SourcePropertyCheckerShould
         abilityService.SetTargetLocation(copyAbility, Location.DigivolutionCard, Location.Unknown);
         abilityService.SetEffect(copyAbility, AppliedEffect.DuplicateAsStackAbility);
         abilityService.SetValue(copyAbility, (_, _, _, _, _, _) => (int)copyModifier);
-        abilityService.SetCondition(copyAbility, (_, _, _, _, _, _, _) => copyEffectActive);
+        abilityService.SetCondition(copyAbility, (_, _, _, _, _, _, _, _) => copyEffectActive);
         abilityService.SetTarget(copyAbility, (_, card, _, _, _) => card == sourceCard);
         abilityService.RegisterAbility(copyAbility, copierCard);
         appliedEffectService.GetActiveContinuousAbilities();
@@ -598,7 +598,7 @@ public sealed class SourcePropertyCheckerShould
         var abilityId = abilityService.CreateAbility(sourceCard);
         abilityService.SetAbilityType(abilityId, AbilityType.Continuous);
         abilityService.SetEffect(abilityId, AppliedEffect.AddCardTypes);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => isActive());
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => isActive());
         abilityService.SetValue(abilityId, (_, _, _, _, _, _) => (int)addedType);
         abilityService.RegisterAbility(abilityId, character);
         return abilityId;
@@ -616,7 +616,7 @@ public sealed class SourcePropertyCheckerShould
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetTargetLocation(abilityId, Location.BattleArea, Location.Unknown);
         abilityService.SetEffect(abilityId, AppliedEffect.GrantAbilities);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(abilityId, (_, _, character, _, _) => character == targetCharacter);
         abilityService.SetValue(abilityId, (_, _, _, _, _, _) => 1);
         return abilityId;
@@ -635,7 +635,7 @@ public sealed class SourcePropertyCheckerShould
         abilityService.SetLocation(abilityId, Location.Hand);
         abilityService.SetTargetLocation(abilityId, Location.Unknown, Location.BattleArea);
         abilityService.SetEffect(abilityId, AppliedEffect.AddCardTypes);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => isActive?.Invoke() ?? true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => isActive?.Invoke() ?? true);
         abilityService.SetValue(abilityId, (_, _, _, _, _, _) => (int)addedType);
         abilityService.SetTarget(abilityId, (_, _, character, _, _) => character == targetCharacter);
         abilityService.RegisterAbility(abilityId, sourceCard);

@@ -331,6 +331,7 @@ internal sealed class QueryAbilityService : IQueryAbilityService
             eventProperties?.TargetCharacters ?? [],
             eventProperties?.TargetPlayer,
             eventProperties?.ReasonAbility,
+            eventProperties?.EventReason ?? Reason.None,
             eventProperties?.ReasonPlayer);
     }
     
@@ -349,6 +350,7 @@ internal sealed class QueryAbilityService : IQueryAbilityService
             properties?.TargetCharacters ?? [],
             properties?.TargetPlayer,
             properties?.ReasonAbility,
+            properties?.EventReason ?? Reason.None,
             properties is not null ? GetReasonPlayer(properties) : null);
     }
 
@@ -362,6 +364,7 @@ internal sealed class QueryAbilityService : IQueryAbilityService
             eventProperties?.TargetCharacters ?? [],
             eventProperties?.TargetPlayer,
             eventProperties?.ReasonAbility,
+            eventProperties?.EventReason ?? Reason.None,
             eventProperties?.ReasonPlayer);
     }
 }

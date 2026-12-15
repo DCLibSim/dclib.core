@@ -66,7 +66,7 @@ internal sealed class PuzzleHandlerMockCreation
         abilityService.SetReasonModifier(abilityId, reasonModifier | Reason.Digivolve);
         abilityService.SetLocation(abilityId, Location.Hand);
         abilityService.SetTargetLocation(abilityId, Location.BattleArea | Location.BreedingArea, Location.Unknown);
-        abilityService.SetCondition(abilityId, condition ?? ((_, _, _, _, _, _, _) => true));
+        abilityService.SetCondition(abilityId, condition ?? ((_, _, _, _, _, _, _, _) => true));
         abilityService.SetTarget(abilityId, ((self, card, character, player, targetEffect) =>
         {
             if (!character.HasValue)
@@ -80,7 +80,7 @@ internal sealed class PuzzleHandlerMockCreation
         }));
         abilityService.SetValue(abilityId, (_, _, _, _, _, _) => memoryCost);
 
-        abilityService.SetOperation(abilityId, (_, user, _, targetCharacters, _, _, _) =>
+        abilityService.SetOperation(abilityId, (_, user, _, targetCharacters, _, _, _, _) =>
         {
             var targetIds = targetCharacters.ToArray();
             if (targetIds.Length != 1)
@@ -125,14 +125,14 @@ internal sealed class PuzzleHandlerMockCreation
         abilityService.SetReasonModifier(abilityId, Reason.None);
         abilityService.SetLocation(abilityId, Location.Hand);
         abilityService.SetTargetLocation(abilityId, Location.BattleArea, Location.Unknown);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetTarget(abilityId, (self, cardId, characterId, player, targetAbility) =>
             characterId.HasValue
             && gameCharacterRepository.Get(characterId.Value) is { } character
             && !queryCharacterService.IsTamer(character)
             && (target is null || target(self, cardId, characterId, player, targetAbility)));
         abilityService.SetValue(abilityId, (_, _, _, _, _, _) => memoryCost);
-        abilityService.SetOperation(abilityId, (_, _, _, targetCharacters, _, _, _) =>
+        abilityService.SetOperation(abilityId, (_, _, _, targetCharacters, _, _, _, _) =>
         {
             if (targetCharacters.Count() != 1)
             {

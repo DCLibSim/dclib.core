@@ -18,7 +18,7 @@ public class LuaOperationFuncConverterShould
         await setup.LuaScriptRuntime.InitialiseAsync(
             """
             operation_called = false
-            function test_operation(ability, player, cards, characters, targetPlayer, reasonAbility, reasonPlayer)
+            function test_operation(ability, player, cards, characters, targetPlayer, reasonAbility, reason, reasonPlayer)
                 operation_called = true
                 return 7
             end
@@ -28,7 +28,7 @@ public class LuaOperationFuncConverterShould
         var luaState = setup.ServiceProvider.GetRequiredService<ILuaState>();
         var converter = setup.ServiceProvider.GetRequiredService<ILuaConverter<OperationFunc>>();
         var operation = converter.ConvertToEngine(luaState["test_operation"]);
-        var result = await operation(new AbilityId(), new Player(0), [], [], null, null, null);
+        var result = await operation(new AbilityId(), new Player(0), [], [], null, null, Reason.None, null);
 
         Assert.Equal(7, result);
         Assert.True(luaState["operation_called"].Read<bool>());

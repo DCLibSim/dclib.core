@@ -68,7 +68,7 @@ public class StepExecutionShould
         var abilityId = abilityService.CreateAbility(handlerCard);
         abilityService.SetAbilityType(abilityId, AbilityType.Manual);
         abilityService.SetLocation(abilityId, Location.Hand);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
             operation(
                 playCardService,
                 stepExecutionService,

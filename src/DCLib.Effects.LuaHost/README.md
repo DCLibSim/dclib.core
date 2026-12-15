@@ -21,7 +21,7 @@ function s.initial_function(card)
         location = LOCATION_BATTLE_AREA,
         effect   = EFFECT_UPDATE_DP,
         value    = 1000,
-        operation = function(self, player, targetCards, targetCharacters, targetPlayer, reasonAbility, reasonPlayer)
+        operation = function(self, player, targetCards, targetCharacters, targetPlayer, reasonAbility, reason, reasonPlayer)
             -- Run the ability's operation.
         end,
     })

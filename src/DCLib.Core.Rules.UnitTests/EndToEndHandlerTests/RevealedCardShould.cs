@@ -81,8 +81,8 @@ public class RevealedCardShould
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityId = abilityService.CreateAbility(securityCardId);
         abilityService.SetAbilityType(abilityId, AbilityType.Security);
-        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
         {
             observations.Add(Observe(setup, securityCardId, Location.Security));
             return Task.FromResult(0);
@@ -134,8 +134,8 @@ public class RevealedCardShould
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityId = abilityService.CreateAbility(topSecurityId);
         abilityService.SetAbilityType(abilityId, AbilityType.Security);
-        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
         {
             revealed.Add(Observe(setup, topSecurityId, Location.Security));
             faceUp.Add(Observe(setup, faceUpSecurityId, Location.Security));
@@ -192,8 +192,8 @@ public class RevealedCardShould
 
         var securityAbilityId = abilityService.CreateAbility(securityCardId);
         abilityService.SetAbilityType(securityAbilityId, AbilityType.Security);
-        abilityService.SetActivation(securityAbilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(securityAbilityId, async (_, _, _, _, _, _, _) =>
+        abilityService.SetActivation(securityAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(securityAbilityId, async (_, _, _, _, _, _, _, _) =>
         {
             revealed.Add(Observe(setup, securityCardId, Location.Security));
             movedToHand = await moveZoneService.AddToHand([Get(setup, securityCardId)], Reason.Effect) == 1;
@@ -206,12 +206,12 @@ public class RevealedCardShould
         abilityService.SetAbilityType(toHandAbilityId, AbilityType.Triggered);
         abilityService.SetEvent(toHandAbilityId, TriggerEvent.ToHand);
         abilityService.SetLocation(toHandAbilityId, Location.Hand);
-        abilityService.SetCondition(toHandAbilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetCondition(toHandAbilityId, (_, _, _, _, _, _, _, _) =>
         {
             toHandEventSeen = true;
             return true;
         });
-        abilityService.SetOperation(toHandAbilityId, (_, _, _, _, _, _, _) => Task.FromResult(0));
+        abilityService.SetOperation(toHandAbilityId, (_, _, _, _, _, _, _, _) => Task.FromResult(0));
         abilityService.RegisterAbility(toHandAbilityId, securityCardId);
 
         var attackService = setup.GetRequiredService<AttackService>();
@@ -541,9 +541,9 @@ public class RevealedCardShould
         abilityService.SetReasonModifier(useAbilityId, Reason.None);
         abilityService.SetLocation(useAbilityId, Location.Hand);
         abilityService.SetTargetLocation(useAbilityId, Location.Unknown, Location.Unknown);
-        abilityService.SetCondition(useAbilityId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(useAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetValue(useAbilityId, (_, _, _, _, _, _) => 1);
-        abilityService.SetOperation(useAbilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetOperation(useAbilityId, (_, _, _, _, _, _, _, _) =>
             Task.FromResult(moveZoneService.TrashCards([Get(setup, optionCardId)])));
         abilityService.RegisterAbility(useAbilityId, optionCardId);
 
@@ -551,8 +551,8 @@ public class RevealedCardShould
         var probeId = abilityService.CreateAbility(optionCardId);
         abilityService.SetAbilityType(probeId, AbilityType.Immediate);
         abilityService.SetEvent(probeId, TriggerEvent.Custom);
-        abilityService.SetCondition(probeId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(probeId, (_, _, _, _, _, _, _) =>
+        abilityService.SetCondition(probeId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(probeId, (_, _, _, _, _, _, _, _) =>
         {
             observations.Add(Observe(setup, optionCardId, Location.Hand));
             return Task.FromResult(0);
@@ -622,8 +622,8 @@ public class RevealedCardShould
         var mainAbilityId = abilityService.CreateAbility(optionCardId);
         abilityService.SetAbilityType(mainAbilityId, AbilityType.Manual);
         abilityService.SetLocation(mainAbilityId, Location.Hand);
-        abilityService.SetActivation(mainAbilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(mainAbilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetActivation(mainAbilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(mainAbilityId, (_, _, _, _, _, _, _, _) =>
         {
             steps.Add("main");
             duringMain.Add(Observe(setup, optionCardId, Location.Hand));
@@ -637,9 +637,9 @@ public class RevealedCardShould
         abilityService.SetReasonModifier(useAbilityId, Reason.None);
         abilityService.SetLocation(useAbilityId, Location.Hand);
         abilityService.SetTargetLocation(useAbilityId, Location.Unknown, Location.Unknown);
-        abilityService.SetCondition(useAbilityId, (_, _, _, _, _, _, _) => true);
+        abilityService.SetCondition(useAbilityId, (_, _, _, _, _, _, _, _) => true);
         abilityService.SetValue(useAbilityId, (_, _, _, _, _, _) => 1);
-        abilityService.SetOperation(useAbilityId, async (_, _, _, _, _, _, _) =>
+        abilityService.SetOperation(useAbilityId, async (_, _, _, _, _, _, _, _) =>
         {
             // 1. Condition: a Digimon of the Option's colour is in the Battle Area or Breeding Area.
             var colour = Get(setup, optionCardId).CardData.CharacterColour;
@@ -762,8 +762,8 @@ public class RevealedCardShould
         abilityService.SetAbilityTypeModifier(onPlayId, AbilityTypeModifier.Character);
         abilityService.SetEvent(onPlayId, TriggerEvent.Played);
         abilityService.SetLocation(onPlayId, Location.BattleArea);
-        abilityService.SetCondition(onPlayId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(onPlayId, (_, _, _, _, _, _, _) => Task.FromResult(0));
+        abilityService.SetCondition(onPlayId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(onPlayId, (_, _, _, _, _, _, _, _) => Task.FromResult(0));
         abilityService.RegisterAbility(onPlayId, cardId);
 
         setup.MockGameMessageService
@@ -851,8 +851,8 @@ public class RevealedCardShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetEvent(abilityId, TriggerEvent.ToHand);
         abilityService.SetLocation(abilityId, Location.Hand);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.FromResult(0));
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) => Task.FromResult(0));
         abilityService.RegisterAbility(abilityId, cardId);
         return abilityId;
     }
@@ -873,8 +873,8 @@ public class RevealedCardShould
         abilityService.SetAbilityType(abilityId, AbilityType.Immediate);
         abilityService.SetEvent(abilityId, TriggerEvent.Played);
         abilityService.SetLocation(abilityId, Location.Playing);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
         {
             observations.Add(Observe(setup, cardId, startingZone));
             during?.Invoke();
@@ -900,8 +900,8 @@ public class RevealedCardShould
         var abilityId = abilityRepository.CreateAbility(targetTopCardId);
         abilityRepository.SetAbilityType(abilityId, AbilityType.Immediate);
         abilityRepository.SetEvent(abilityId, procedureEvent);
-        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
         {
             observations.Add(Observe(setup, revealedCardId, Location.Hand));
             during?.Invoke();

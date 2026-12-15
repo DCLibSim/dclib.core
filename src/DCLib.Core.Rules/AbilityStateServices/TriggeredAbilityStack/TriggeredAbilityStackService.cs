@@ -105,6 +105,7 @@ internal sealed class TriggeredAbilityStackService : ITriggeredAbilityStackServi
                 targetCharacters: properties.TargetCharacters,
                 targetPlayer: properties.TargetPlayer,
                 reasonAbility: properties.ReasonAbility,
+                reason: properties.EventReason,
                 reasonPlayer: properties.ReasonPlayer);
         }
     }

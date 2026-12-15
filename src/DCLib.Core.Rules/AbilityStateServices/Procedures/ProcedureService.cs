@@ -180,6 +180,7 @@ internal sealed class ProcedureService : IProcedureService
             properties?.TargetCharacters ?? [],
             properties?.TargetPlayer,
             properties?.ReasonAbility,
+            properties?.EventReason ?? Reason.None,
             properties is not null ? queryAbilityService.GetReasonPlayer(properties) : null);
     }
     

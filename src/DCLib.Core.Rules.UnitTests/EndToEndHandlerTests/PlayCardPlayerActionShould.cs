@@ -50,8 +50,8 @@ public class PlayCardPlayerActionShould
         abilityService.SetEvent(abilityId, TriggerEvent.Played);
         abilityService.SetLocation(abilityId, Location.BattleArea);
         // Set a condition that always returns true
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.CompletedTask);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) => Task.CompletedTask);
         // Register the ability with the card as the handler
         abilityService.RegisterAbility(abilityId, gameCardId);
 
@@ -106,8 +106,8 @@ public class PlayCardPlayerActionShould
         abilityService.SetEvent(abilityId, TriggerEvent.Played);
         abilityService.SetLocation(abilityId, Location.BattleArea);
         // Set a condition that always returns true
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) => Task.CompletedTask);
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) => Task.CompletedTask);
         // Register the ability with the card as the handler
         abilityService.RegisterAbility(abilityId, gameCardId);
 

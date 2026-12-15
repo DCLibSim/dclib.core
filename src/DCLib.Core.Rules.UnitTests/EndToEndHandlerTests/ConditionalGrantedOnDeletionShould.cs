@@ -184,8 +184,8 @@ public class ConditionalGrantedOnDeletionShould
         abilityService.SetAbilityType(grantedTemplateId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(grantedTemplateId, AbilityTypeModifier.Granted);
         abilityService.SetEvent(grantedTemplateId, TriggerEvent.Deleted);
-        abilityService.SetCondition(grantedTemplateId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(grantedTemplateId, (_, _, _, _, _, _, _) =>
+        abilityService.SetCondition(grantedTemplateId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(grantedTemplateId, (_, _, _, _, _, _, _, _) =>
         {
             operationRuns.Value++;
             return Task.FromResult(0);
@@ -198,7 +198,7 @@ public class ConditionalGrantedOnDeletionShould
         abilityService.SetLocation(grantingAbilityId, Location.BattleArea);
         abilityService.SetTargetLocation(grantingAbilityId, Location.BattleArea, Location.Unknown);
         abilityService.SetEffect(grantingAbilityId, AppliedEffect.GrantAbilities);
-        abilityService.SetCondition(grantingAbilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetCondition(grantingAbilityId, (_, _, _, _, _, _, _, _) =>
             gameFieldRepository.GetCardsInTrash(player).Count() >= TrashThreshold);
         abilityService.SetTarget(grantingAbilityId, (_, _, character, _, _) => character == characterId);
         abilityService.SetValue(grantingAbilityId, (_, _, _, _, _, _) => 1);

@@ -273,8 +273,8 @@ public class InterruptiveHandlerInformationShould
         var abilityId = abilityRepository.CreateAbility(scenario.CardA);
         abilityRepository.SetAbilityType(abilityId, AbilityType.Immediate);
         abilityRepository.SetEvent(abilityId, triggerEvent);
-        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityRepository.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityRepository.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
         {
             operation();
             return Task.FromResult(0);

@@ -156,9 +156,9 @@ public sealed class CustomEventFiringShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(abilityId, modifier);
         abilityService.SetEvent(abilityId, trigger);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => condition);
-        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => condition);
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
         {
             onRun();
             return Task.FromResult(0);

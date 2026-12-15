@@ -189,7 +189,16 @@ internal sealed class ProcedureActionService : IProcedureActionService
         abilityActivateService.SetExecutingProcedure(ability.AbilityIdentifier);
         try
         {
-            result = await ability.Operation(ability.AbilityIdentifier, handlerPlayer, targetCards, targetCharacters, handlerPlayer, null, null);
+            // The operation is told the procedure's own reason, the same one its actions run under, and not the reason of the effect that forced it.
+            result = await ability.Operation(
+                ability.AbilityIdentifier,
+                handlerPlayer,
+                targetCards,
+                targetCharacters,
+                handlerPlayer,
+                eventProperties.ReasonAbility,
+                eventProperties.EventReason,
+                eventProperties.ReasonPlayer);
         }
         finally
         {

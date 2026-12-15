@@ -12,6 +12,7 @@ using Types;
 /// <param name="targetCharacters">The characters that are affected by the event.</param>
 /// <param name="targetPlayer">The player that was affected by the event.</param>
 /// <param name="reasonAbility">The ability that triggered this ability, if it exists.</param>
+/// <param name="reason">Why the event happened. <see cref="Reason.None"/> when there is no event.</param>
 /// <param name="reasonPlayer">The player that owned the ability that triggered this ability.</param>
 /// <returns>If the ability is allowed to be triggered.</returns>
 public delegate bool ConditionFunc(
@@ -21,4 +22,5 @@ public delegate bool ConditionFunc(
     IEnumerable<GameCharacterId> targetCharacters,
     Player? targetPlayer,
     AbilityId? reasonAbility,
+    Reason reason,
     Player? reasonPlayer);

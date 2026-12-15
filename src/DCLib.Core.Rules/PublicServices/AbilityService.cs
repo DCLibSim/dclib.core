@@ -185,9 +185,9 @@ internal sealed class AbilityService : IAbilityService
 
     public void SetOperation(AbilityId abilityId, OperationAction func) =>
         abilityRepository.SetOperation(abilityId,
-            async (a, b, c, d, e, f, g) =>
+            async (a, b, c, d, e, f, g, h) =>
             {
-                await func(a, b, c, d, e, f, g);
+                await func(a, b, c, d, e, f, g, h);
                 return 1;
             });
 

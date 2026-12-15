@@ -170,9 +170,9 @@ public sealed class RaiseEventShould
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
         abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Character);
         abilityService.SetEvent(abilityId, trigger);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
         {
             onRun();
             return Task.FromResult(0);

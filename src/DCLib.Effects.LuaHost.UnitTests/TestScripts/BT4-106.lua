@@ -18,7 +18,7 @@ function s.initial_function(card)
     })
 end
 
-function s.main_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reasonPlayer)
+function s.main_operation(self, player, tgcd, tgch, tgplayer, reasonAbility, reason, reasonPlayer)
     -- A Field effect that lasts until the end of the turn, on every Digimon the opponent controls.
     Ability.Register({
         source = self:GetHandler(),

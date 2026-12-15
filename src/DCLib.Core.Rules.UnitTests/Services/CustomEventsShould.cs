@@ -233,9 +233,9 @@ public sealed class CustomEventsShould
         abilityService.SetAbilityType(abilityId, type);
         abilityService.SetAbilityTypeModifier(abilityId, modifier);
         abilityService.SetEvent(abilityId, trigger);
-        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _) => true);
-        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _) =>
+        abilityService.SetCondition(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetActivation(abilityId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) =>
         {
             onRun();
             return Task.FromResult(0);

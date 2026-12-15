@@ -67,6 +67,7 @@ internal sealed class AbilityActivateService : IAbilityActivateService
                 properties?.TargetCharacters ?? [],
                 properties?.TargetPlayer,
                 properties?.ReasonAbility,
+                properties?.EventReason ?? Reason.None,
                 properties is not null ? queryAbilityService.GetReasonPlayer(properties) : null);
         }
         finally
