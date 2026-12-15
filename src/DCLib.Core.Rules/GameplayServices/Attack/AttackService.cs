@@ -122,7 +122,7 @@ internal sealed class AttackService
 
     private async Task<bool> PayAndStartAttackOnCharacter(GameCharacter attacker, GameCharacter attackTarget, CancellationToken cancellationToken)
     {
-        if (!PayAttackCost(attacker))
+        if (!await PayAttackCost(attacker, cancellationToken))
         {
             return false;
         }
@@ -142,7 +142,7 @@ internal sealed class AttackService
 
     public async Task<bool> DeclareAttackOnPlayer(GameCharacter attacker, Player targetPlayer, CancellationToken cancellationToken = default)
     {
-        if (!IsAbleToAttackPlayer(attacker, true) || !PayAttackCost(attacker))
+        if (!IsAbleToAttackPlayer(attacker, true) || !await PayAttackCost(attacker, cancellationToken))
         {
             return false;
         }
@@ -529,7 +529,7 @@ internal sealed class AttackService
         && queryCharacterService.IsLocation(target, Location.BattleArea)
         && queryCharacterService.GetController(target.CharacterIdentifier) != queryCharacterService.GetController(attacker.CharacterIdentifier);
 
-    private bool PayAttackCost(GameCharacter character)
+    private async Task<bool> PayAttackCost(GameCharacter character, CancellationToken cancellationToken)
     {
         if (!queryCharacterService.IsAbleToPayAttackCost(character))
         {
@@ -543,7 +543,7 @@ internal sealed class AttackService
         abilityActivateService.SetExecutingProcedure(TriggerEvent.AttackDeclaration, attackingPlayer);
         try
         {
-            return characterActionService.Suspend(character);
+            return await characterActionService.Suspend(character, cancellationToken);
         }
         finally
         {

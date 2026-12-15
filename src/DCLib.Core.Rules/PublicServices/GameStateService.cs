@@ -6,6 +6,7 @@ using Abstractions.Models;
 using Abstractions.Services.AbilityService.Models;
 using Abstractions.Services.GameStateService;
 using Abstractions.Types;
+using AtomicActions.Character;
 using AtomicActions.Memory;
 using AtomicActions.Move;
 using BaseQueryServices.Abilities;
@@ -24,6 +25,7 @@ internal sealed class GameStateService : IGameStateService
 {
     private readonly IAbilityActivateService abilityActivateService;
     private readonly AttackService attackService;
+    private readonly ICharacterActionService characterActionService;
     private readonly IGameStateRepository gameStateRepository;
     private readonly IInterruptiveHandler interruptiveHandler;
     private readonly MoveZoneService moveZoneService;
@@ -40,6 +42,7 @@ internal sealed class GameStateService : IGameStateService
     public GameStateService(
         IAbilityActivateService abilityActivateService,
         AttackService attackService,
+        ICharacterActionService characterActionService,
         IGameStateRepository gameStateRepository,
         IInterruptiveHandler interruptiveHandler,
         MoveZoneService moveZoneService,
@@ -55,6 +58,7 @@ internal sealed class GameStateService : IGameStateService
     {
         this.abilityActivateService = abilityActivateService;
         this.attackService = attackService;
+        this.characterActionService = characterActionService;
         this.gameStateRepository = gameStateRepository;
         this.interruptiveHandler = interruptiveHandler;
         this.moveZoneService = moveZoneService;
@@ -68,6 +72,9 @@ internal sealed class GameStateService : IGameStateService
         this.memoryService = memoryService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
+
+    public Task<int> Suspend(IEnumerable<GameCharacterId> characters, CancellationToken cancellationToken = default) =>
+        characterActionService.Suspend([.. characters.Select(queryCharacterService.GetCharacter)], cancellationToken);
 
     public Task<bool> PerformProcedure(Player performingPlayer,
         GameCardId handler,

@@ -556,7 +556,7 @@ public class RulesProcessingShould
 
         foreach (var (_, characterId) in opponentDigimon)
         {
-            Assert.True(characterActionService.Suspend(characterService.GetCharacter(characterId)!));
+            Assert.True(await characterActionService.Suspend(characterService.GetCharacter(characterId)!));
         }
 
         // A deleted character can no longer be asked who controlled it, so record the controllers up front.

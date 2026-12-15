@@ -3,7 +3,6 @@ namespace DCLib.Core.Rules.PublicServices;
 using Abstractions.Models;
 using Abstractions.Services.CharacterService;
 using Abstractions.Types;
-using AtomicActions.Character;
 using AtomicActions.Move;
 using Data.Types;
 using DerivedQueryServices.Cards;
@@ -13,20 +12,17 @@ using GameplayServices.Attack;
 internal sealed class CharacterService : ICharacterService
 {
     private readonly AttackService attackService;
-    private readonly ICharacterActionService characterActionService;
     private readonly MoveZoneService moveZoneService;
     private readonly IQueryCardService queryCardService;
     private readonly IQueryCharacterService queryCharacterService;
 
     public CharacterService(
         AttackService attackService,
-        ICharacterActionService characterActionService,
         MoveZoneService moveZoneService,
         IQueryCardService queryCardService,
         IQueryCharacterService queryCharacterService)
     {
         this.attackService = attackService;
-        this.characterActionService = characterActionService;
         this.moveZoneService = moveZoneService;
         this.queryCardService = queryCardService;
         this.queryCharacterService = queryCharacterService;
@@ -115,6 +111,4 @@ internal sealed class CharacterService : ICharacterService
     public bool IsSuspended(GameCharacterId characterId) => queryCharacterService.GetCharacter(characterId).Suspended is Position.Suspended;
 
     public bool IsTamer(GameCharacterId characterId) => queryCharacterService.IsTamer(queryCharacterService.GetCharacter(characterId));
-
-    public bool Suspend(GameCharacterId characterId) => characterActionService.Suspend(queryCharacterService.GetCharacter(characterId));
 }
