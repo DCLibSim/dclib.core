@@ -5,11 +5,9 @@ using Abstractions.Services.AbilityService;
 using Abstractions.Services.GameMessageService.Types;
 using Abstractions.Services.GameStateService;
 using Abstractions.Types;
-using AtomicActions.Move;
 using Data;
 using Data.Types;
 using DCLib.Core.Rules.Repositories.GameStateRepository;
-using DCLib.Core.Rules.DerivedAbilityServices.Activate;
 using DCLib.Core.Rules.Repositories.GameFieldRepository;
 using DerivedQueryServices.Characters;
 using Mocking;
@@ -17,9 +15,9 @@ using NSubstitute;
 using Xunit;
 
 /// <summary>
-/// Regression coverage for a draw performed as part of a rules procedure.
-/// The draw must be attributed to the procedure's rules context, not to the
-/// effect which happened to initiate the procedure.
+/// Regression coverage for the reason of what a procedure does when a manual effect makes it happen.
+/// Every scenario starts the effect the way a player does: the turn player chooses it from the Open Game State
+/// in the Main Phase, and the game handler activates it.
 /// </summary>
 public sealed class ProcedureReasonShould
 {
@@ -39,21 +37,17 @@ public sealed class ProcedureReasonShould
         var drawnCard = setup.PuzzleHandler.AddCardToLocation(
             Player0, CreateDigimon("PROC-DRAW"), Location.Deck);
 
-        var abilityService = setup.GetRequiredService<IAbilityService>();
-        setup.GetRequiredService<IAbilityActivateService>();
-        setup.GetRequiredService<MoveZoneService>();
         var gameStateService = setup.GetRequiredService<IGameStateService>();
 
         // The procedure: digivolve from the hand onto the character, drawing a card as its operation.
+        // CreateDigivolveAbility registers the procedure on its handler card.
         var procedureId = setup.CreateDigivolveAbility(
             handler,
             0,
             (_, _, targetCharacter, _, _) => targetCharacter == characterId,
             AbilityTypeModifier.Rule,
             TriggerEvent.Digivolved,
-            Reason.NormalDigivolve,
-            null);
-        abilityService.RegisterAbility(procedureId, handler);
+            Reason.NormalDigivolve);
 
         // The manual effect that makes the procedure happen.
         var performed = false;
@@ -67,12 +61,9 @@ public sealed class ProcedureReasonShould
                 TriggerEvent.Digivolved,
                 Reason.NormalDigivolve,
                 targetCharacters: [characterId]));
-        
-        // Triggers receive the event's reason when the event is raised and their condition is checked.
-        var digivolveEvents = new List<(AbilityId? ReasonAbility, Reason Reason)>();
-        var drawEvents = new List<(AbilityId? ReasonAbility, Reason Reason)>();
-        CreateTriggeredAbility(setup, handler, null, TriggerEvent.Digivolved, digivolveEvents);
-        CreateTriggeredAbility(setup, null, null, TriggerEvent.Draw, drawEvents);
+
+        var digivolveEvents = ObserveEvent(setup, TriggerEvent.Digivolved);
+        var drawEvents = ObserveEvent(setup, TriggerEvent.Draw);
 
         var offered = await ActivateFromOpenGameState(setup, effectId);
 
@@ -80,18 +71,12 @@ public sealed class ProcedureReasonShould
         Assert.True(performed);
         Assert.Equal(Location.Hand, setup.GetRequiredService<IGameFieldRepository>().GetCardLocation(drawnCard));
 
-        // The procedure is a rule, and its reason modifier says which kind of procedure it is.
-        Assert.All(digivolveEvents, raised =>
-        {
-            Assert.Equal(Reason.Rule | Reason.NormalDigivolve, raised.Reason);
-            Assert.Equal(effectId, raised.ReasonAbility);
-        });
-        
-        Assert.All(drawEvents, raised =>
-        {
-            Assert.Equal(Reason.Effect | Reason.NormalDigivolve, raised.Reason);
-            Assert.Equal(effectId, raised.ReasonAbility);
-        });
+        // The digivolution records what caused it: the manual effect.
+        AssertRaised(digivolveEvents, Reason.Effect | Reason.NormalDigivolve | Reason.Digivolve, effectId);
+
+        // The draw is done by the procedure, a rule, whose reason modifier says which kind of procedure it is.
+        // The manual effect that forced the procedure is not the reason for it.
+        AssertRaised(drawEvents, Reason.Rule | Reason.NormalDigivolve | Reason.Digivolve, procedureId);
     }
 
     [Fact]
@@ -106,15 +91,11 @@ public sealed class ProcedureReasonShould
         var (targetId, _) = setup.PuzzleHandler.AddCharacterOnField(
             Player1, CreateDigimon("EFFECT-ATTACK-TARGET"), Location.BattleArea);
 
-        setup.GetRequiredService<IAbilityService>();
         var gameStateService = setup.GetRequiredService<IGameStateService>();
         var queryCharacterService = setup.GetRequiredService<IQueryCharacterService>();
 
-        // Triggers receive the event's reason when the event is raised and their condition is checked.
-        var attackEvents = new List<(AbilityId? ReasonAbility, Reason Reason)>();
-        var suspensionEvents = new List<(AbilityId? ReasonAbility, Reason Reason)>();
-        CreateTriggeredAbility(setup, attackerCard, attackerId, TriggerEvent.AttackDeclaration, attackEvents);
-        CreateTriggeredAbility(setup, attackerCard, attackerId, TriggerEvent.Suspended, suspensionEvents);
+        var attackEvents = ObserveEvent(setup, TriggerEvent.AttackDeclaration);
+        var suspensionEvents = ObserveEvent(setup, TriggerEvent.Suspended);
 
         var effectId = CreateManualEffect(
             setup,
@@ -129,20 +110,10 @@ public sealed class ProcedureReasonShould
         Assert.Equal(Position.Suspended, queryCharacterService.GetCharacter(attackerId).Suspended);
 
         // Something that triggers on the attack is given the effect as the reason.
-        Assert.NotEmpty(attackEvents);
-        Assert.All(attackEvents, raised =>
-        {
-            Assert.Equal(Reason.Effect, raised.Reason);
-            Assert.Equal(effectId, raised.ReasonAbility);
-        });
+        AssertRaised(attackEvents, Reason.Effect, effectId);
 
         // The suspension to pay for the attack is a rule, and no ability is its reason.
-        Assert.NotEmpty(suspensionEvents);
-        Assert.All(suspensionEvents, raised =>
-        {
-            Assert.Equal(Reason.Rule, raised.Reason);
-            Assert.Null(raised.ReasonAbility);
-        });
+        AssertRaised(suspensionEvents, Reason.Rule, null);
     }
 
     /// <summary>
@@ -202,30 +173,49 @@ public sealed class ProcedureReasonShould
         return effectId;
     }
 
-    private static void CreateTriggeredAbility(
-        PuzzleHandlerMockCreation setup,
-        GameCardId topCard,
-        GameCharacterId character,
-        TriggerEvent triggerEvent,
-        List<(AbilityId? ReasonAbility, Reason Reason)> raisedEvents)
+    /// <summary>
+    /// A reason and reason ability that an event was raised with, as a triggered ability is given them.
+    /// </summary>
+    private sealed record RaisedEvent(AbilityId? ReasonAbility, Reason Reason);
+
+    /// <summary>
+    /// Registers a triggered ability, that triggers for the event wherever it happens on the field, and records what each event was raised with.
+    /// </summary>
+    private static List<RaisedEvent> ObserveEvent(PuzzleHandlerMockCreation setup, TriggerEvent triggerEvent)
     {
+        var raisedEvents = new List<RaisedEvent>();
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var abilityId = abilityService.CreateAbility(topCard);
+        var abilityId = abilityService.CreateAbility(new GameCardId());
         abilityService.SetAbilityType(abilityId, AbilityType.Triggered);
+        abilityService.SetAbilityTypeModifier(abilityId, AbilityTypeModifier.Field);
         abilityService.SetEvent(abilityId, triggerEvent);
-        abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetCondition(abilityId, (_, _, _, _, _, reasonAbility, reason, _) =>
         {
             // A condition checked without an event is given no reason, which says nothing about the event.
             if (reason != Reason.None)
             {
-                raisedEvents.Add((reasonAbility, reason));
+                raisedEvents.Add(new RaisedEvent(reasonAbility, reason));
             }
 
             return true;
         });
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) => Task.CompletedTask);
-        abilityService.RegisterAbility(abilityId, character);
+        abilityService.RegisterAbility(abilityId, Player0);
+        return raisedEvents;
+    }
+
+    /// <summary>
+    /// Asserts the event was raised at least once, and that every time it was raised it had the expected reason and reason ability.
+    /// </summary>
+    private static void AssertRaised(IReadOnlyCollection<RaisedEvent> raisedEvents, Reason expectedReason, AbilityId? expectedReasonAbility)
+    {
+        // Assert.All passes for nothing at all, so make sure the event happened.
+        Assert.NotEmpty(raisedEvents);
+        Assert.All(raisedEvents, raised =>
+        {
+            Assert.Equal(expectedReason, raised.Reason);
+            Assert.Equal(expectedReasonAbility, raised.ReasonAbility);
+        });
     }
 
     private static Card CreateDigimon(string setId) => new()
