@@ -1,35 +1,92 @@
 namespace DCLib.Core.Rules.AtomicActions.Character;
 
+using AbilityStateServices.AppliedEffect;
+using DCLib.Core.Rules.AbilityStateServices.TriggeredAbilityStack;
 using DCLib.Core.Rules.Abstractions.Models;
+using DCLib.Core.Rules.Abstractions.Services.AbilityService.Models;
 using DCLib.Core.Rules.Abstractions.Types;
+using DCLib.Core.Rules.DerivedAbilityServices.Activate;
+using InterruptiveHandler;
 
 /// <summary>
 /// A service for handling atomic game state changes (suspending) that are used by other more complex game state actions (e.g. attacking).
 /// </summary>
 internal sealed class CharacterActionService : ICharacterActionService
 {
-    public bool Suspend(GameCharacter character)
+    private readonly IAbilityActivateService abilityActivateService;
+    private readonly IAppliedEffectService appliedEffectService;
+    private readonly IInterruptiveHandler interruptiveHandler;
+    private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
+
+    public CharacterActionService(
+        IAbilityActivateService abilityActivateService,
+        IAppliedEffectService appliedEffectService,
+        IInterruptiveHandler interruptiveHandler,
+        ITriggeredAbilityStackService triggeredAbilityStackService)
     {
-        return Suspend([character]) > 0;
+        this.abilityActivateService = abilityActivateService;
+        this.appliedEffectService = appliedEffectService;
+        this.interruptiveHandler = interruptiveHandler;
+        this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
-    public int Suspend(HashSet<GameCharacter> characters)
+    public async Task<bool> Suspend(GameCharacter character, CancellationToken cancellationToken = default)
     {
+        return await Suspend([character], cancellationToken) > 0;
+    }
+
+    public async Task<int> Suspend(HashSet<GameCharacter> characters, CancellationToken cancellationToken = default)
+    {
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetExecutingReasonProperties();
+        // Get all characters that aren't affected by a 'Cannot Suspend' effect.
+        var suspendableCharacters = characters
+            // A character that is already suspended cannot be suspended again. 
+            .Where(c => c.Suspended is not Position.Suspended)
+            // Make sure all the characters we are attempting to suspend are not affected by a 'Cannot Suspend' effect that affects the reason they are suspending.
+            .Where(c => !appliedEffectService.ExistsAppliedEffectForCharacter(
+                c.CharacterIdentifier,
+                [AppliedEffect.CannotSuspend],
+                null,
+                null,
+                null,
+                reasonAbility?.AbilityIdentifier,
+                reason))
+            .ToList();
+
+        var eventProperties = new EventProperties
+        {
+            TriggerEvents = [TriggerEvent.Suspended],
+            TargetCards = [],
+            TargetCharacters = [.. suspendableCharacters.Select(c => c.CharacterIdentifier)],
+            TargetPlayer = null,
+            EventReason = reason is Reason.None ? Reason.Rule : reason,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
+            ReasonPlayer = reasonPlayer,
+        };
+
+        var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(eventProperties, cancellationToken);
+        if (interruptResult.CancelAction)
+        {
+            return 0;
+        }
+        
+        suspendableCharacters = [.. suspendableCharacters.Where(c => !interruptResult.CancelledOnCharacters.Contains(c.CharacterIdentifier))];
+        if (suspendableCharacters.Count == 0)
+        {
+            return 0;
+        }
+        
         var suspendedCharacters = new List<GameCharacter>();
         foreach (var character in characters)
         {
-            if (character.Suspended is Position.Suspended)
-            {
-                continue;
-            }
-            
-            // TODO: Check that the character has no applied effect that prevents it from suspending.
-
             character.Suspended = Position.Suspended;
             suspendedCharacters.Add(character);
         }
-        
-        // TODO: Trigger events from suspending a Digimon or Tamer.
+
+        var filteredEventProperties = eventProperties with { TargetCharacters = [.. suspendedCharacters.Select(c => c.CharacterIdentifier)] };
+
+        // The event records what caused the suspension. If nothing is executing, it was done by the rules.
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEventProperties, cancellationToken);
         return suspendedCharacters.Count;
     }
     
