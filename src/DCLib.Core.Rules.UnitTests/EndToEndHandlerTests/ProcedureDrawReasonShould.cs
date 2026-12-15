@@ -89,7 +89,7 @@ public sealed class ProcedureReasonShould
         
         Assert.All(drawEvents, raised =>
         {
-            Assert.Equal(Reason.Effect, raised.Reason);
+            Assert.Equal(Reason.Effect | Reason.NormalDigivolve, raised.Reason);
             Assert.Equal(effectId, raised.ReasonAbility);
         });
     }
