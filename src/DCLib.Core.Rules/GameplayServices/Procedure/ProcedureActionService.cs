@@ -67,10 +67,6 @@ internal sealed class ProcedureActionService : IProcedureActionService
             // If the value is null we don't have a cost we can pay unless the cost is overridden.
             return false;
         }
-
-        // Set up event properties.
-        // The executing reason already says whether a rule or an effect is performing the procedure, so it is used as it is.
-        var (reasonAbility, reasonPlayer, executingReason) = abilityActivateService.GetExecutingReasonProperties();
         
         // Get the handler and the player.
         var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
@@ -91,9 +87,6 @@ internal sealed class ProcedureActionService : IProcedureActionService
                 handler,
                 targetCards,
                 targetCharacters,
-                reasonAbility,
-                reasonPlayer,
-                executingReason,
                 overrideCost,
                 cancellationToken);
         }
@@ -109,12 +102,12 @@ internal sealed class ProcedureActionService : IProcedureActionService
         AbilityHandler handler,
         IEnumerable<GameCardId> targetCards,
         IEnumerable<GameCharacterId> targetCharacters,
-        RegisteredAbility? reasonAbility,
-        Player? reasonPlayer,
-        Reason executingReason,
         int? overrideCost,
         CancellationToken cancellationToken)
     {
+        // Set up event properties.
+        // The executing reason already says whether a rule or an effect is performing the procedure, so it is used as it is.
+        var (reasonAbility, reasonPlayer, executingReason) = abilityActivateService.GetExecutingReasonProperties();
         var eventProperties = new EventProperties
         {
             TriggerEvents = [ability.Event],
