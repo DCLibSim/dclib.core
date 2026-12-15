@@ -76,8 +76,9 @@ internal sealed class CharacterActionService : ICharacterActionService
             return 0;
         }
         
+        // Only the characters that passed the applied effect check and were not cancelled by an interrupt are suspended.
         var suspendedCharacters = new List<GameCharacter>();
-        foreach (var character in characters)
+        foreach (var character in suspendableCharacters)
         {
             character.Suspended = Position.Suspended;
             suspendedCharacters.Add(character);

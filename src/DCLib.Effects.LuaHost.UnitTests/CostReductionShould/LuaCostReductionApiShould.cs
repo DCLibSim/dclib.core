@@ -43,7 +43,8 @@ public class LuaCostReductionApiShould
     {
         var setup = await ArrangeAsync();
 
-        Run(setup, """
+        // Game.Suspend is async, so the script has to be started the way the engine starts one.
+        await RunAsync(setup, """
             local tamer = Game.GetMatchingCharacters(function(c) return c:IsName(10) end, 0, LOCATION_BATTLE_AREA, 0)[1]
             BEFORE = tamer:IsSuspended()
             FIRST = Game.Suspend(tamer)
@@ -330,6 +331,9 @@ public class LuaCostReductionApiShould
 
     private static void Run(LuaPuzzleMockCreator setup, string script) =>
         setup.ServiceProvider.GetRequiredService<LuaStateAccessor>().State!.DoString(script);
+
+    private static async Task RunAsync(LuaPuzzleMockCreator setup, string script) =>
+        await LuaScriptRunner.RunAsync(setup.ServiceProvider.GetRequiredService<LuaStateAccessor>().State!, script, CancellationToken.None);
 
     private static bool GlobalIsTrue(LuaPuzzleMockCreator setup, string expression) =>
         setup.ServiceProvider.GetRequiredService<LuaStateAccessor>().State!
