@@ -1,5 +1,6 @@
 namespace DCLib.Effects.LuaHost.Functions.Card;
 
+using Character;
 using DCLib.Effects.LuaHost.Builder;
 using NuLua;
 using DCLib.Effects.LuaHost.Converters.TypeConverters.LuaUserData;

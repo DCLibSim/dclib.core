@@ -1,6 +1,5 @@
 namespace DCLib.Effects.LuaHost.Functions.Handler.Abilities;
 
-using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.AbilityService;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Effects.LuaHost.Converters.ParameterConverters;
