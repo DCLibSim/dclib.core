@@ -140,7 +140,7 @@ public class AppliedEffectsShould
             PlayCost = 2,
             Dp = 1000,
         };
-        var (characterIdB, cardIdB) = puzzleHandler.AddCharacterOnField(player, cardB, Location.BattleArea);
+        var (characterIdB, _) = puzzleHandler.AddCharacterOnField(player, cardB, Location.BattleArea);
 
         var digivolutionCardA = new Card
         {

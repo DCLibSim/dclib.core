@@ -40,8 +40,8 @@ public sealed class ProcedureReasonShould
             Player0, CreateDigimon("PROC-DRAW"), Location.Deck);
 
         var abilityService = setup.GetRequiredService<IAbilityService>();
-        var abilityActivateService = setup.GetRequiredService<IAbilityActivateService>();
-        var moveZoneService = setup.GetRequiredService<MoveZoneService>();
+        setup.GetRequiredService<IAbilityActivateService>();
+        setup.GetRequiredService<MoveZoneService>();
         var gameStateService = setup.GetRequiredService<IGameStateService>();
 
         Reason? executingReasonDuringProcedure = null;
@@ -95,7 +95,7 @@ public sealed class ProcedureReasonShould
         var (targetId, _) = setup.PuzzleHandler.AddCharacterOnField(
             Player1, CreateDigimon("EFFECT-ATTACK-TARGET"), Location.BattleArea);
 
-        var abilityService = setup.GetRequiredService<IAbilityService>();
+        setup.GetRequiredService<IAbilityService>();
         var gameStateService = setup.GetRequiredService<IGameStateService>();
         var queryCharacterService = setup.GetRequiredService<IQueryCharacterService>();
 

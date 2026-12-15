@@ -70,7 +70,7 @@ public class RevealedCardShould
                 cancellationToken: Arg.Any<CancellationToken>())
             .Returns(new AbilityId());
 
-        var (attackerId, attackerCardId) = setup.PuzzleHandler.AddCharacterOnField(Player0, NewCard(CardTypes.Digimon, dp: 2000), Location.BattleArea);
+        var (attackerId, _) = setup.PuzzleHandler.AddCharacterOnField(Player0, NewCard(CardTypes.Digimon, dp: 2000), Location.BattleArea);
         var attacker = setup.GetRequiredService<IQueryCharacterService>().GetCharacter(attackerId);
         var securityCardId = setup.PuzzleHandler.AddCardToLocation(Player1, NewCard(CardTypes.Option), Location.Security);
         setup.PuzzleHandler.AddCardToLocation(Player1, NewCard(CardTypes.Option), Location.Security); // A second card that stays unrevealed.
@@ -121,7 +121,7 @@ public class RevealedCardShould
                 cancellationToken: Arg.Any<CancellationToken>())
             .Returns(new AbilityId());
 
-        var (attackerId, attackerCardId) = setup.PuzzleHandler.AddCharacterOnField(Player0, NewCard(CardTypes.Digimon, dp: 2000), Location.BattleArea);
+        var (attackerId, _) = setup.PuzzleHandler.AddCharacterOnField(Player0, NewCard(CardTypes.Digimon, dp: 2000), Location.BattleArea);
         var attacker = setup.GetRequiredService<IQueryCharacterService>().GetCharacter(attackerId);
         var topSecurityId = setup.PuzzleHandler.AddCardToLocation(Player1, NewCard(CardTypes.Option), Location.Security);
         var faceUpSecurityId = setup.PuzzleHandler.AddCardToLocation(Player1, NewCard(CardTypes.Option), Location.Security);
@@ -180,7 +180,7 @@ public class RevealedCardShould
                 Arg.Any<CancellationToken>())
             .Returns(call => call.ArgAt<IEnumerable<AbilityId>>(1).First());
         
-        var (attackerId, attackerCardId) = setup.PuzzleHandler.AddCharacterOnField(Player0, NewCard(CardTypes.Digimon, dp: 2000), Location.BattleArea);
+        var (attackerId, _) = setup.PuzzleHandler.AddCharacterOnField(Player0, NewCard(CardTypes.Digimon, dp: 2000), Location.BattleArea);
         var attacker = setup.GetRequiredService<IQueryCharacterService>().GetCharacter(attackerId);
         var securityCardId = setup.PuzzleHandler.AddCardToLocation(Player1, NewCard(CardTypes.Option), Location.Security);
         SetFaceUp(setup, securityCardId, true); // Opposite of the hand default, so the change is visible.

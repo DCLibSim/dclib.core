@@ -727,7 +727,7 @@ public sealed class AttackProcessShould
 
     private static GameCharacter CreateCharacter(PuzzleHandlerMockCreation setup, Player player, int power)
     {
-        var (characterId, cardId) = setup.PuzzleHandler.AddCharacterOnField(
+        var (characterId, _) = setup.PuzzleHandler.AddCharacterOnField(
             player,
             new Card
             {

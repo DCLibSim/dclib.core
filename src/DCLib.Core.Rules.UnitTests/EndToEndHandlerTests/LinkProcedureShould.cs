@@ -31,7 +31,7 @@ public sealed class LinkProcedureShould
         setup.PuzzleHandler.InitializeDuelPuzzle();
         setup.GetRequiredService<IGameStateRepository>().SetMemory(player, 10);
 
-        var (originalTopCard, characterId) = CreateCharacter(
+        var (_, characterId) = CreateCharacter(
             setup,
             player,
             "LINK-INVALID-BASE",
