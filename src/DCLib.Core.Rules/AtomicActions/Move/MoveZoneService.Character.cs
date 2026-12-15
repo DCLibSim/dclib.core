@@ -407,7 +407,7 @@ internal partial class MoveZoneService
             return false;
         }
 
-        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetCurrentlyActivatingReasonProperties();
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetExecutingReasonProperties();
         var leaveEvent = new EventProperties
         {
             EventReason = reason,

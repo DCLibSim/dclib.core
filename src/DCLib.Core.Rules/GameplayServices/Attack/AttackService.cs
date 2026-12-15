@@ -546,8 +546,14 @@ internal sealed class AttackService
 
         // Make sure no effects stop the charater from attacking a player.
         var attackedPlayer = Player.InvertPlayer(queryCharacterService.GetController(attacker.CharacterIdentifier));
-        return appliedEffectService.GetAppliedEffectsForCharacter(attacker.CharacterIdentifier, AppliedEffect.CannotAttack)
-            .All(ability => appliedEffectService.GetAbilityValue(ability, null, null, attackedPlayer, null, Reason.None) is null or 0);
+        return !appliedEffectService.ExistsAppliedEffectForCharacter(
+                attacker.CharacterIdentifier,
+                [AppliedEffect.CannotAttack],
+                null,
+                null,
+                attackedPlayer,
+                null,
+                Reason.None);
     }
 
     public bool IsAbleToAttackTarget(GameCharacter attacker, GameCharacter target, bool checkAttackCost = true)
@@ -566,8 +572,14 @@ internal sealed class AttackService
         }
         
         // Make sure that no effects exist that stop it from attacking the Digimon.
-        return appliedEffectService.GetAppliedEffectsForCharacter(attacker.CharacterIdentifier, AppliedEffect.CannotAttack)
-            .All(ability => appliedEffectService.GetAbilityValue(ability, null, target.CharacterIdentifier, null, null, Reason.None) is null or 0);
+        return !appliedEffectService.ExistsAppliedEffectForCharacter(
+            attacker.CharacterIdentifier,
+            [AppliedEffect.CannotAttack],
+            null,
+            target.CharacterIdentifier,
+            null,
+            null,
+            Reason.None);
     }
 
     private bool IsOpposingDigimon(GameCharacter attacker, GameCharacter target) =>
