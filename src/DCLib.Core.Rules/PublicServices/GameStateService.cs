@@ -175,6 +175,24 @@ internal sealed class GameStateService : IGameStateService
         return await selectionService.SelectCards(player, selectableCards, min, max, cancellationToken);
     }
 
+    public Task<IReadOnlyList<GameCardId>> SelectCardGroup(
+        Player player,
+        IReadOnlyList<GameCardId> from,
+        Func<IReadOnlyList<GameCardId>, bool> groupCheck,
+        int min,
+        int max,
+        CancellationToken cancellationToken = default) =>
+        throw new NotImplementedException();
+
+    public Task<IReadOnlyList<GameCharacterId>> SelectCharacterGroup(
+        Player player,
+        IReadOnlyList<GameCharacterId> from,
+        Func<IReadOnlyList<GameCharacterId>, bool> groupCheck,
+        int min,
+        int max,
+        CancellationToken cancellationToken = default) =>
+        throw new NotImplementedException();
+
     public async Task<bool> ActivateAbility(AbilityId abilityId, EventProperties eventProperties, CancellationToken cancellationToken = default)
     {
         var ability = queryAbilityService.GetRegisteredAbilityById(abilityId);
