@@ -39,6 +39,24 @@ internal sealed class SelectionService : ISelectionService
             gameMessageService.ChooseCharacter(player, remaining, cancellable, cancellationToken));
     }
 
+    public Task<IReadOnlyList<GameCardId>> SelectCardGroup(
+        Player player,
+        IReadOnlyList<GameCardId> from,
+        Func<IReadOnlyList<GameCardId>, bool> groupCheck,
+        int min,
+        int max,
+        CancellationToken cancellationToken = default) =>
+        throw new NotImplementedException();
+
+    public Task<IReadOnlyList<GameCharacterId>> SelectCharacterGroup(
+        Player player,
+        IReadOnlyList<GameCharacterId> from,
+        Func<IReadOnlyList<GameCharacterId>, bool> groupCheck,
+        int min,
+        int max,
+        CancellationToken cancellationToken = default) =>
+        throw new NotImplementedException();
+
     private static async Task<IReadOnlyList<T>> Select<T>(IReadOnlyList<T> candidates, int min, int max, Func<IReadOnlyList<T>, bool, Task<T?>> choose)
         where T : struct
     {
