@@ -112,6 +112,14 @@ internal sealed class GameStateService : IGameStateService
         return moveZoneService.CharactersToHand(charactersList, reason, cancellationToken);
     }
 
+    public Task<int> MoveCardsToHand(IEnumerable<GameCardId> cards, Reason reason, CancellationToken cancellationToken = default)
+    {
+        var gameCards = cards
+            .Select(queryCardService.GetCardById)
+            .ToList();
+        return moveZoneService.AddToHand(gameCards, reason, cancellationToken);
+    }
+
     public async Task<int> AddSecurity(
         IReadOnlyList<GameCardId> cards,
         Player player,

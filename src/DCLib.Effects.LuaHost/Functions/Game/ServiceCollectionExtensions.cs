@@ -37,6 +37,7 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<SelectMatchingCardFunction>();
         services.AddScoped<DeleteFunction>();
         services.AddScoped<CharacterToHandFunction>();
+        services.AddScoped<MoveCardToHandFunction>();
         services.AddScoped<DeclareAttackFunction>();
         services.AddScoped<SelectAndDeclareAttackFunction>();
         services.AddScoped<AddSecurityFunction>();

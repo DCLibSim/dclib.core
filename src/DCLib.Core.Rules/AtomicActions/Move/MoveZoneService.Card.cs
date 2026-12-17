@@ -101,22 +101,24 @@ internal partial class MoveZoneService
     public async Task<int> AddToHand(IEnumerable<GameCard> cardsToReturn, Reason eventReason = Reason.None, CancellationToken cancellationToken = default)
     {
         var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetExecutingReasonProperties();
-        var compiledReason = (eventReason > Reason.None ? eventReason : reason) | Reason.Deleted;
+        var compiledReason = eventReason > Reason.None ? eventReason : reason;
+        var cards = cardsToReturn.ToList();
         var initialEvent = new EventProperties
         {
             EventReason = compiledReason,
             ReasonAbility = reasonAbility?.AbilityIdentifier,
             ReasonPlayer = reasonPlayer,
-            TargetCards = cardsToReturn.Select(c => c.GlobalId),
+            TargetCards = cards.Select(c => c.GlobalId),
             TargetCharacters = [],
             TargetPlayer = null,
             TriggerEvents = [TriggerEvent.ToHand],
         };
         
-        cardsToReturn = cardsToReturn
+        cards = cards
             .Where(CardCanBeRemoved)
-            .Where(c => CanCardBeAffectedByAction(c, initialEvent, AppliedEffect.CannotToHand));
-        var filteredEvent = initialEvent with { TargetCards = cardsToReturn.Select(c => c.GlobalId).ToList() };
+            .Where(c => CanCardBeAffectedByAction(c, initialEvent, AppliedEffect.CannotToHand))
+            .ToList();
+        var filteredEvent = initialEvent with { TargetCards = cards.Select(c => c.GlobalId).ToList() };
         
         // Trigger interruptive effects and resolve the result of the interruption.
         var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(filteredEvent, cancellationToken);
@@ -128,12 +130,12 @@ internal partial class MoveZoneService
         
         if (interruptResult.CancelledOnCards.Count > 0)
         {
-            // If some characters were cancelled, then we should only delete the remaining characters.
-            cardsToReturn = cardsToReturn.ExceptBy(interruptResult.CancelledOnCards, c => c.GlobalId);
-            filteredEvent = filteredEvent with { TargetCards = cardsToReturn.Select(c => c.GlobalId) };
+            // If some cards were cancelled, then we should only move the remaining cards.
+            cards = cards.ExceptBy(interruptResult.CancelledOnCards, c => c.GlobalId).ToList();
+            filteredEvent = filteredEvent with { TargetCards = cards.Select(c => c.GlobalId).ToList() };
         }
         
-        var movedCards = cardsToReturn
+        var movedCards = cards
             .Select(c => (GameCard: c, MovedResult: MoveCardBetweenZones(c, Location.Hand)))
             .Where(mr => mr.MovedResult is MovedStatus.Moved or MovedStatus.Token)
             .ToList();

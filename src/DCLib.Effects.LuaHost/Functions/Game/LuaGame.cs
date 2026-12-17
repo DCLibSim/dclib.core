@@ -43,6 +43,7 @@ internal static class LuaGame
             .CreateAsyncFunction<SelectMatchingCardFunction, SelectMatchingCardFunction.Request>("SelectMatchingCard")
             .CreateAsyncFunction<DeleteFunction, DeleteFunction.Request>("Delete")
             .CreateAsyncFunction<CharacterToHandFunction, CharacterToHandFunction.Request>("CharacterToHand")
+            .CreateAsyncFunction<MoveCardToHandFunction, MoveCardToHandFunction.Request>("MoveCardToHand")
             .CreateAsyncFunction<DeclareAttackFunction, DeclareAttackFunction.Request>("DeclareAttack")
             .CreateAsyncFunction<SelectAndDeclareAttackFunction, SelectAndDeclareAttackFunction.Request>("SelectAndDeclareAttack")
             .CreateAsyncFunction<AddSecurityFunction, AddSecurityFunction.Request>("AddSecurity")

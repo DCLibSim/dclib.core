@@ -24,6 +24,19 @@ public partial interface IGameStateService
     public Task<int> CharactersToHand(IEnumerable<GameCharacterId> characters, Reason reason, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Moves individual cards to the hand. Unlike <see cref="CharactersToHand"/>, only the cards given move and nothing is trashed.
+    /// </summary>
+    /// <remarks>
+    /// If a card is the top card of a character with digivolution cards beneath it, the next card becomes the character's top card
+    /// and the character stays on the field. A character's only card cannot be moved this way, and that card is not counted.
+    /// </remarks>
+    /// <param name="cards">The cards to move.</param>
+    /// <param name="reason">The reason for the move. If none is given, the reason of the currently activating ability is used.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task representing how many cards were moved.</returns>
+    public Task<int> MoveCardsToHand(IEnumerable<GameCardId> cards, Reason reason, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Places cards into a player's security stack, one after another.
     /// </summary>
     /// <remarks>
