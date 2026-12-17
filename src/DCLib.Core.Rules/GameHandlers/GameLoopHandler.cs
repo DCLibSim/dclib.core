@@ -465,8 +465,7 @@ internal sealed class GameLoopHandler : IBaseGameHandler
                 Location.BattleArea,
                 Location.BattleArea,
                 c => !queryCharacterService.IsValidCharacter(c));
-            changes += charactersToTrash.Select(moveZoneService.TrashCharacter)
-                .Count(r => r);
+            changes += await moveZoneService.TrashCharacters(charactersToTrash, cancellationToken);
 
             // Delete characters with 0 DP.
             var charactersToDelete = queryFieldService.GetMatchingCharacters(

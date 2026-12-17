@@ -261,12 +261,10 @@ internal partial class MoveZoneService
             return 0;
         }
         
-        var results = gameCharacters.Select(c => (GameCharacter: c, Result: TrashCharacter(c))) 
-            .Where(r => r.Result)
-            .ToList();
-        resetService.ResetEventForCharacters(results.Select(r => r.GameCharacter.CharacterIdentifier), ResetEvent.LeaveZone);
+        var results = await MoveCharactersOutOfField(gameCharacters, Location.Trash, cancellationToken);
+        resetService.ResetEventForCharacters(results.Select(c => c.CharacterIdentifier), ResetEvent.LeaveZone);
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent, cancellationToken);
-        return results.Count();
+        return results.Count;
     }
 
     /// <summary>
@@ -322,35 +320,21 @@ internal partial class MoveZoneService
             return 0;
         }
 
-        // Read the stacks before moving, because a card stops belonging to its character once it is trashed.
-        var cardsUnderTopCards = characters.SelectMany(c => c.AllCards.Where(card => card != c.TopCard)).ToList();
-        var results = characters
-            .Where(c => MoveCharacterOutOfField(c, Location.Hand) is MovedStatus.Moved or MovedStatus.Token)
-            .ToList();
+        var results = await MoveCharactersOutOfField(characters, Location.Hand, cancellationToken);
         resetService.ResetEventForCharacters(results.Select(c => c.CharacterIdentifier), ResetEvent.LeaveZone);
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent, cancellationToken);
-
-        // The rest of a stack is trashed by rule, whatever sent the top card to the hand. Tokens never reach the trash.
-        var trashedCards = cardsUnderTopCards
-            .Where(card => gameFieldRepository.GetCardLocation(card).HasFlag(Location.Trash))
-            .ToList();
-        if (trashedCards.Count > 0)
-        {
-            await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
-            {
-                EventReason = Reason.Rule,
-                TargetCards = trashedCards,
-                TargetCharacters = [],
-                TargetPlayer = null,
-                TriggerEvents = [TriggerEvent.Trashed],
-            }, cancellationToken);
-        }
-
         return results.Count;
     }
 
-    public bool TrashCharacter(GameCharacter character) =>
-        MoveCharacterOutOfField(character, Location.Trash) is MovedStatus.Moved or MovedStatus.Token;
+    /// <summary>
+    /// Trashes whole characters by rule, such as those that are no longer valid. No interrupt window is opened and
+    /// <see cref="TriggerEvent.Deleted"/> is not fired.
+    /// </summary>
+    /// <param name="characters">The characters to trash.</param>
+    /// <param name="cancellationToken">Cancels the triggering of abilities.</param>
+    /// <returns>The number of characters trashed.</returns>
+    public async Task<int> TrashCharacters(IEnumerable<GameCharacter> characters, CancellationToken cancellationToken = default) =>
+        (await MoveCharactersOutOfField(characters, Location.Trash, cancellationToken)).Count;
     
     private bool CanBeAffectedByAction(GameCharacter c, EventProperties eventProperties, params AppliedEffect[] additionalAppliedEffects)
     {
@@ -510,70 +494,83 @@ internal partial class MoveZoneService
     }
 
     /// <summary>
-    /// Moves a character out of the battle area or breeding area.
+    /// Moves characters out of the battle area or breeding area: each top card goes to <paramref name="newLocation"/> and the cards
+    /// under it are trashed by rule. Once all the characters have moved, the trashed cards fire a single
+    /// <see cref="TriggerEvent.Trashed"/>, because they leave at the same time.
     /// </summary>
-    /// <param name="gameCharacter">The game character to move out of the battle area.</param>
-    /// <param name="newLocation"></param>
-    /// <returns></returns>
-    private MovedStatus MoveCharacterOutOfField(GameCharacter gameCharacter, Location newLocation)
+    /// <param name="gameCharacters">The characters to move.</param>
+    /// <param name="newLocation">Where the top cards go.</param>
+    /// <param name="cancellationToken">Cancels the triggering of abilities.</param>
+    /// <returns>The characters whose top card was moved, or removed if it is a token.</returns>
+    private async Task<List<GameCharacter>> MoveCharactersOutOfField(
+        IEnumerable<GameCharacter> gameCharacters,
+        Location newLocation,
+        CancellationToken cancellationToken)
     {
-        // Move the top card to the designated zone first.
-        var topCard = gameCardRepository.Get(gameCharacter.TopCard)
-            ?? throw new NullReferenceException($"Top card with id {gameCharacter.TopCard} not found for character {gameCharacter.CharacterIdentifier}. Character was in an invalid state.");
-        
-        // If the top card is a token, then we should remove it from the game instead of moving it to the new location.
-        var isToken = topCard.CardData.CardType.HasFlag(CardTypes.Token);
-        var result = isToken
-            ? RemoveCardFromField(topCard.GlobalId)
-            : MoveCard(topCard.GlobalId, newLocation);
-
-        // If it wasn't removed or moved, then the character is still considered to not have moved, and the rest of the cards in the stack should not be moved either.
-        if (!result)
-        {
-            return MovedStatus.NotMoved;
-        }
-        
-        // Move the character to a limbo zone, so we can save the state of the character until we clean it up
-        // before reaching an open game state.
-        var newCharacterLocation = isToken ? Location.Removed : Location.Removed | newLocation;
-        gameFieldRepository.MoveCharacter(gameCharacter.CharacterIdentifier, newCharacterLocation);
-
-        // Move all other cards in the stack to the trash.
+        var movedCharacters = new List<GameCharacter>();
         var trashedCards = new List<GameCardId>();
-        var leftCards = new List<GameCardId>();
-        foreach (var card in gameCharacter.AllCards.ToArray())
+        foreach (var gameCharacter in gameCharacters.ToList())
         {
-            if (card == topCard.GlobalId)
+            // Move the top card to the designated zone first.
+            var topCard = gameCardRepository.Get(gameCharacter.TopCard)
+                ?? throw new NullReferenceException($"Top card with id {gameCharacter.TopCard} not found for character {gameCharacter.CharacterIdentifier}. Character was in an invalid state.");
+
+            // If the top card is a token, then we should remove it from the game instead of moving it to the new location.
+            var isToken = topCard.CardData.CardType.HasFlag(CardTypes.Token);
+            var topCardMoved = isToken
+                ? RemoveCardFromField(topCard.GlobalId)
+                : MoveCard(topCard.GlobalId, newLocation);
+
+            // If it wasn't removed or moved, then the character is still considered to not have moved, and the rest of the cards in the stack should not be moved either.
+            if (!topCardMoved)
             {
-                // Skip the top card, as it's already been moved.
                 continue;
             }
 
-            var gameCard = gameCardRepository.Get(card)
-                ?? throw new NullReferenceException($"Card with id {card} not found for character {gameCharacter.CharacterIdentifier}.");
-            var moved = MoveCardBetweenZones(gameCard, Location.Trash);
-            switch (moved)
+            // Move the character to a limbo zone, so we can save the state of the character until we clean it up
+            // before reaching an open game state.
+            var newCharacterLocation = isToken ? Location.Removed : Location.Removed | newLocation;
+            gameFieldRepository.MoveCharacter(gameCharacter.CharacterIdentifier, newCharacterLocation);
+
+            // Trash all other cards in the stack. The top card has already been moved.
+            foreach (var cardId in gameCharacter.AllCards.Where(id => id != topCard.GlobalId).ToArray())
             {
-                case MovedStatus.NotMoved:
-                    continue;
-                case MovedStatus.Moved:
-                    trashedCards.Add(card);
-                    leftCards.Add(card);
-                    break;
-                case MovedStatus.Token:
-                    leftCards.Add(card);
-                    break;
-                default:
-                    throw new NotSupportedException($"MovedStatus '{moved}' is not supported.");
+                var gameCard = gameCardRepository.Get(cardId)
+                    ?? throw new NullReferenceException($"Card with id {cardId} not found for character {gameCharacter.CharacterIdentifier}.");
+
+                // A token is removed from the game rather than reaching the trash, so it is not counted as trashed.
+                if (MoveCardBetweenZones(gameCard, Location.Trash) is MovedStatus.Moved)
+                {
+                    trashedCards.Add(cardId);
+                }
             }
+
+            movedCharacters.Add(gameCharacter);
         }
 
         if (trashedCards.Count > 0)
         {
-            // TODO: Trigger events from sending to trash, with a reason of rule.
+            // The rest of a stack is trashed by rule, whatever moved the top card, so no reason ability or player is passed on.
+            await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+            {
+                EventReason = Reason.Rule,
+                TargetCards = trashedCards,
+                TargetCharacters = [],
+                TargetPlayer = null,
+                TriggerEvents = [TriggerEvent.Trashed],
+            }, cancellationToken);
         }
 
-        // The top card is only cared about for the final result.
-        return isToken ? MovedStatus.Token : MovedStatus.Moved;
+        return movedCharacters;
     }
+
+    /// <summary>
+    /// Moves a single character out of the battle area or breeding area. See <see cref="MoveCharactersOutOfField"/>.
+    /// </summary>
+    /// <param name="gameCharacter">The character to move.</param>
+    /// <param name="newLocation">Where the top card goes.</param>
+    /// <param name="cancellationToken">Cancels the triggering of abilities.</param>
+    /// <returns>Whether the top card was moved, or removed if it is a token.</returns>
+    private async Task<bool> MoveCharacterOutOfField(GameCharacter gameCharacter, Location newLocation, CancellationToken cancellationToken) =>
+        (await MoveCharactersOutOfField([gameCharacter], newLocation, cancellationToken)).Count > 0;
 }
