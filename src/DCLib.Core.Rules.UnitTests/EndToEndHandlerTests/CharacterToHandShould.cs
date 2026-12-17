@@ -104,16 +104,16 @@ public class CharacterToHandShould
     public async Task TrashACardUnderTheTopCardByRuleWhenDeletedByEffect(Location under)
     {
         // Requirement: the same applies to deletion. The character is deleted by effect, and the cards under it are trashed by rule.
-        var scenario = NewScenario();
-        var cardUnder = scenario.Setup.PuzzleHandler.AddCardToCharacter(Digimon(2), scenario.CharacterId, under);
-        var deleted = Listen(scenario.Setup, scenario.CardId, scenario.CharacterId, TriggerEvent.Deleted, Location.AllZones);
-        var trashed = Listen(scenario.Setup, cardUnder, cardUnder, TriggerEvent.Trashed, Location.Trash);
+        var (setup, characterId, cardId) = NewScenario();
+        var cardUnder = setup.PuzzleHandler.AddCardToCharacter(Digimon(2), characterId, under);
+        var deleted = Listen(setup, cardId, characterId, TriggerEvent.Deleted, Location.AllZones);
+        var trashed = Listen(setup, cardUnder, cardUnder, TriggerEvent.Trashed, Location.Trash);
 
-        await scenario.Setup.GetRequiredService<IGameStateService>().DeleteCharacters([scenario.CharacterId], Reason.Effect);
+        await setup.GetRequiredService<IGameStateService>().DeleteCharacters([characterId], Reason.Effect);
 
         Assert.Equal(Reason.Effect | Reason.Deleted, Assert.Single(deleted).Reason);
         var trashEvent = Assert.Single(trashed);
-        Assert.Equivalent(new[] { scenario.CardId, cardUnder }, trashEvent.Cards);
+        Assert.Equivalent(new[] { cardId, cardUnder }, trashEvent.Cards);
         Assert.Equal(Reason.Rule, trashEvent.Reason);
         Assert.Null(trashEvent.ReasonAbility);
         Assert.Null(trashEvent.ReasonPlayer);
@@ -138,21 +138,21 @@ public class CharacterToHandShould
     public async Task KeepTheTrashedCardsOnTheRemovedCharacter(bool delete)
     {
         // Requirement: the character is marked as removed first, so trashing the cards under it does not take them out of its state.
-        var scenario = NewScenario();
-        var digivolution = scenario.Setup.PuzzleHandler.AddCardToCharacter(Digimon(2), scenario.CharacterId, Location.DigivolutionCard);
-        var link = scenario.Setup.PuzzleHandler.AddCardToCharacter(Digimon(3), scenario.CharacterId, Location.LinkedCard);
-        var service = scenario.Setup.GetRequiredService<IGameStateService>();
+        var (setup, characterId, cardId) = NewScenario();
+        var digivolution = setup.PuzzleHandler.AddCardToCharacter(Digimon(2), characterId, Location.DigivolutionCard);
+        var link = setup.PuzzleHandler.AddCardToCharacter(Digimon(3), characterId, Location.LinkedCard);
+        var service = setup.GetRequiredService<IGameStateService>();
 
         await (delete
-            ? service.DeleteCharacters([scenario.CharacterId], Reason.Effect)
-            : service.CharactersToHand([scenario.CharacterId], Reason.Effect));
+            ? service.DeleteCharacters([characterId], Reason.Effect)
+            : service.CharactersToHand([characterId], Reason.Effect));
 
-        var character = scenario.Setup.GetRequiredService<IGameCharacterRepository>().Get(scenario.CharacterId);
+        var character = setup.GetRequiredService<IGameCharacterRepository>().Get(characterId);
         Assert.NotNull(character);
-        Assert.Equal(scenario.CardId, character.TopCard);
+        Assert.Equal(cardId, character.TopCard);
         Assert.Equal([digivolution], character.DigivolutionCards);
         Assert.Equal([link], character.LinkedCards);
-        var trash = scenario.Setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(new Player(0)).ToList();
+        var trash = setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(new Player(0)).ToList();
         Assert.Contains(digivolution, trash);
         Assert.Contains(link, trash);
     }
@@ -163,51 +163,51 @@ public class CharacterToHandShould
     public async Task RaiseOneTrashedEventAfterEveryCharacterHasLeft(bool delete)
     {
         // Requirement: characters leaving together have their cards trashed at the same time, so there is one event.
-        var scenario = NewScenario();
-        var puzzle = scenario.Setup.PuzzleHandler;
+        var (setup, characterId, cardId) = NewScenario();
+        var puzzle = setup.PuzzleHandler;
         var (otherId, otherCardId) = puzzle.AddCharacterOnField(new Player(0), Digimon(2), Location.BattleArea);
-        var first = puzzle.AddCardToCharacter(Digimon(3), scenario.CharacterId, Location.DigivolutionCard);
+        var first = puzzle.AddCardToCharacter(Digimon(3), characterId, Location.DigivolutionCard);
         var second = puzzle.AddCardToCharacter(Digimon(4), otherId, Location.DigivolutionCard);
-        var field = scenario.Setup.GetRequiredService<IGameFieldRepository>();
+        var field = setup.GetRequiredService<IGameFieldRepository>();
         var heard = new List<(IReadOnlyList<GameCardId> Cards, bool AllHadLeft)>();
-        var abilities = scenario.Setup.GetRequiredService<IAbilityRepository>();
+        var abilities = setup.GetRequiredService<IAbilityRepository>();
         var abilityId = abilities.CreateAbility(first);
         abilities.SetAbilityType(abilityId, AbilityType.Triggered);
         abilities.SetEvent(abilityId, TriggerEvent.Trashed);
         abilities.SetLocation(abilityId, Location.Trash);
-        abilities.SetCondition(abilityId, (_, _, cards, _, _, _, _, _) =>
+        abilities.SetCondition(abilityId, (_, _, targetCards, _, _, _, _, _) =>
         {
-            var allHadLeft = new[] { scenario.CharacterId, otherId }.All(id => field.GetCharacterLocation(id).HasFlag(Location.Removed));
-            heard.Add((cards.ToList(), allHadLeft));
+            var allLeaveCharacters = new[] { characterId, otherId }.All(id => field.GetCharacterLocation(id).HasFlag(Location.Removed));
+            heard.Add((targetCards.ToList(), allLeaveCharacters));
             return true;
         });
         abilities.SetOperation(abilityId, (_, _, _, _, _, _, _, _) => Task.FromResult(0));
         abilities.RegisterAbility(abilityId, first);
 
-        var service = scenario.Setup.GetRequiredService<IGameStateService>();
-        GameCharacterId[] both = [scenario.CharacterId, otherId];
+        var service = setup.GetRequiredService<IGameStateService>();
+        GameCharacterId[] both = [characterId, otherId];
         await (delete ? service.DeleteCharacters(both, Reason.Effect) : service.CharactersToHand(both, Reason.Effect));
 
-        var trashEvent = Assert.Single(heard);
+        var (cards, allHadLeft) = Assert.Single(heard);
         // Deletion also sends the top cards to the trash.
-        GameCardId[] expected = delete ? [scenario.CardId, otherCardId, first, second] : [first, second];
-        Assert.Equivalent(expected, trashEvent.Cards);
-        Assert.True(trashEvent.AllHadLeft);
+        GameCardId[] expected = delete ? [cardId, otherCardId, first, second] : [first, second];
+        Assert.Equivalent(expected, cards);
+        Assert.True(allHadLeft);
     }
 
     [Fact]
     public async Task RaiseOneTrashedEventWhenTheRulesCheckTrashesSeveralCharacters()
     {
         // A Digimon without DP is not a valid character, so the rules check trashes it.
-        var scenario = NewScenario();
-        var puzzle = scenario.Setup.PuzzleHandler;
+        var (setup, _, _) = NewScenario();
+        var puzzle = setup.PuzzleHandler;
         var (firstInvalid, firstTop) = puzzle.AddCharacterOnField(new Player(0), Digimon(2, dp: -1), Location.BattleArea);
         var (secondInvalid, secondTop) = puzzle.AddCharacterOnField(new Player(0), Digimon(3, dp: -1), Location.BattleArea);
         var first = puzzle.AddCardToCharacter(Digimon(4), firstInvalid, Location.DigivolutionCard);
         var second = puzzle.AddCardToCharacter(Digimon(5), secondInvalid, Location.DigivolutionCard);
-        var trashed = Listen(scenario.Setup, first, first, TriggerEvent.Trashed, Location.Trash);
-        scenario.Setup.CaptureOpenGameStateActionsOnce(_ => { });
-        scenario.Setup.MockGameMessageService
+        var trashed = Listen(setup, first, first, TriggerEvent.Trashed, Location.Trash);
+        setup.CaptureOpenGameStateActionsOnce(_ => { });
+        setup.MockGameMessageService
             .ChooseAbility(Arg.Any<Player>(), Arg.Any<IEnumerable<AbilityId>>(), cancellationToken: Arg.Any<CancellationToken>())
             .Returns(callInfo => Task.FromResult<AbilityId?>(callInfo.ArgAt<IEnumerable<AbilityId>>(1).First()));
 
