@@ -92,6 +92,23 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
         return character;
     }
 
+    public GameCharacter CreateProvisional(GameCardId topCardId)
+    {
+        var character = new GameCharacter { TopCard = topCardId, Suspended = Position.Unsuspended };
+
+        characters.Add(character.CharacterIdentifier, character);
+        cardCharacterMap.TryAdd(topCardId, character.CharacterIdentifier);
+        return character;
+    }
+
+    public void ClaimTopCard(GameCharacterId characterId)
+    {
+        if (characters.TryGetValue(characterId, out var character))
+        {
+            cardCharacterMap[character.TopCard] = characterId;
+        }
+    }
+
     public GameCharacter? Get(GameCharacterId characterId)
     {
         return characters.GetValueOrDefault(characterId);
@@ -156,11 +173,13 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
             return false;
         }
 
-        // Remove cards from the character map.
-        cardCharacterMap.Remove(character.TopCard);
-        foreach (var cardId in character.DigivolutionCards.Concat(character.LinkedCards))
+        // Remove cards from the character map. A card this character once held may belong to another character by now.
+        foreach (var cardId in character.AllCards)
         {
-            cardCharacterMap.Remove(cardId);
+            if (cardCharacterMap.GetValueOrDefault(cardId) == characterId)
+            {
+                cardCharacterMap.Remove(cardId);
+            }
         }
         
         return characters.Remove(characterId);

@@ -302,10 +302,10 @@ internal sealed class QueryAbilityService : IQueryAbilityService
                 return false;
             }
 
-            var playingCharacter = characterRepository.GetCharacterFromCard(cardId);
-            return playingCharacter is not null
-                   && playingCharacter.TopCard == cardId
-                   && gameFieldRepository.GetCharacterLocation(playingCharacter.CharacterIdentifier).HasFlag(Location.Playing);
+            // Searched by top card, as a card played from under a character still belongs to that character until it enters the field.
+            return characterRepository.GetAll().Any(character =>
+                character.TopCard == cardId
+                && gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier).HasFlag(Location.Playing));
         }
     }
 

@@ -177,7 +177,7 @@ internal partial class MoveZoneService
             throw new InvalidGameStateException($"Card {gameCard.GlobalId} could not be revealed while being played.");
         }
 
-        var character = gameCharacterRepository.Create(gameCard.GlobalId);
+        var character = gameCharacterRepository.CreateProvisional(gameCard.GlobalId);
         gameFieldRepository.AddCharacter(toField, character.CharacterIdentifier, Location.Playing);
         return character;
     }
@@ -468,6 +468,11 @@ internal partial class MoveZoneService
             return result;
         }
 
+        if (wasPlaying)
+        {
+            TakePlayedCard(gameCharacter);
+        }
+
         // Update all cards as part of the Game Character's stack as well, as they are considered to be moving with the character.
         // Update the location of the top card.
         MoveCard(gameCharacter.TopCard, newLocation | Location.TopCard);
@@ -491,6 +496,34 @@ internal partial class MoveZoneService
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Makes the character that has just been played the holder of its top card. A card played from a character on the field is
+    /// taken out of that character's stack. A removed character keeps its record of the card.
+    /// </summary>
+    private void TakePlayedCard(GameCharacter character)
+    {
+        var owner = gameCharacterRepository.GetCharacterFromCard(character.TopCard);
+        if (owner is not null
+            && owner.CharacterIdentifier != character.CharacterIdentifier
+            && (gameFieldRepository.GetCharacterLocation(owner.CharacterIdentifier) & (Location.Field | Location.Playing)) != 0)
+        {
+            DetachCardFromOtherCharacter(character.TopCard, character.CharacterIdentifier);
+        }
+
+        gameCharacterRepository.ClaimTopCard(character.CharacterIdentifier);
+    }
+
+    /// <summary>
+    /// Whether the card is the top card of a character on the field. Such a card is already in play.
+    /// </summary>
+    /// <param name="cardId">The card to check.</param>
+    public bool IsTopCardOnField(GameCardId cardId)
+    {
+        var character = gameCharacterRepository.GetCharacterFromCard(cardId);
+        return character?.TopCard == cardId
+               && (gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier) & Location.Field) != 0;
     }
 
     /// <summary>

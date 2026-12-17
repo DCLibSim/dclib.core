@@ -183,4 +183,25 @@ internal interface IGameCharacterRepository
     /// <returns>If the character's suspended state has changed.</returns>
     [MutatesGameState]
     public bool SetSuspended(GameCharacterId characterId, Position suspended);
+
+    /// <summary>
+    /// Creates the character for a card that is being played. The card has not left where it is, so if a character already holds it,
+    /// that character keeps holding it until <see cref="ClaimTopCard"/> is called.
+    /// </summary>
+    /// <param name="topCardId">The card being played.</param>
+    /// <returns>The new character.</returns>
+    [MutatesGameState]
+    public GameCharacter CreateProvisional(GameCardId topCardId);
+
+    /// <summary>
+    /// Records a character as the holder of its top card. The card must already have been taken out of any other character's stack.
+    /// </summary>
+    /// <param name="characterId">The character that now holds its top card.</param>
+    [MutatesGameState]
+    public void ClaimTopCard(GameCharacterId characterId);
+
+    /// <summary>
+    /// Gets every character, including those being played and those removed but not yet cleared.
+    /// </summary>
+    public IEnumerable<GameCharacter> GetAll();
 }

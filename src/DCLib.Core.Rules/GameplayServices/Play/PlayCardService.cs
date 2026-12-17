@@ -97,7 +97,10 @@ internal sealed class PlayCardService
         CancellationToken cancellationToken = default)
     {
         var successfulPlays = 0;
-        var playableCards = gameCards.Where(queryCardService.CardIsPlayable).ToList();
+        var playableCards = gameCards
+            .Where(queryCardService.CardIsPlayable)
+            .Where(c => !moveZoneService.IsTopCardOnField(c.GlobalId))
+            .ToList();
         if (playableCards.Count == 0)
         {
             // If there are no playable cards, we return early as a guard clause to avoid doing any further work.
