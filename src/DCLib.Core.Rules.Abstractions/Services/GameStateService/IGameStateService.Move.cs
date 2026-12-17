@@ -15,6 +15,15 @@ public partial interface IGameStateService
     public Task<int> DeleteCharacters(IEnumerable<GameCharacterId> characters, Reason reason, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Returns the specified characters to the hand. Each top card moves to the hand and the rest of its stack and its links are trashed.
+    /// </summary>
+    /// <param name="characters">The characters to return.</param>
+    /// <param name="reason">The reason for the move. If none is given, the reason of the currently activating ability is used.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task representing how many characters were returned.</returns>
+    public Task<int> CharactersToHand(IEnumerable<GameCharacterId> characters, Reason reason, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Places cards into a player's security stack, one after another.
     /// </summary>
     /// <remarks>

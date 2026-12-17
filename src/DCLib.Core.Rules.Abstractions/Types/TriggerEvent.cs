@@ -95,6 +95,10 @@ public enum TriggerEvent : uint
     /// </summary>
     Draw = 21,
     /// <summary>
+    /// Cards were sent to the trash. The event's target cards are the trashed cards.
+    /// </summary>
+    Trashed = 22,
+    /// <summary>
     /// An Option card was Used: its Use Procedure paid the cost and its Main effect was activated.
     /// </summary>
     OptionUsed = 40,

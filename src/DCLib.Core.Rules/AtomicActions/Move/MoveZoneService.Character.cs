@@ -269,6 +269,86 @@ internal partial class MoveZoneService
         return results.Count();
     }
 
+    /// <summary>
+    /// Returns whole characters to the hand. Each top card moves to the hand, the rest of its stack and its links are trashed,
+    /// and the character leaves the field. This is different to <see cref="AddToHand"/>, which moves only the cards given.
+    /// Fires <see cref="TriggerEvent.ToHand"/> with the reason of the move, and <see cref="TriggerEvent.Trashed"/> by rule for the
+    /// trashed cards.
+    /// </summary>
+    /// <param name="gameCharacters">The characters to return.</param>
+    /// <param name="eventReason">The reason for the move. If none, the currently activating ability's reason is used.</param>
+    /// <param name="cancellationToken">Cancels the interrupt prompts.</param>
+    /// <returns>The number of characters returned. A token is removed from the game and is counted.</returns>
+    public async Task<int> CharactersToHand(IEnumerable<GameCharacter> gameCharacters, Reason eventReason = Reason.None, CancellationToken cancellationToken = default)
+    {
+        // Build event properties from activating ability
+        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetExecutingReasonProperties();
+        var compiledReason = eventReason > Reason.None ? eventReason : reason;
+        var characters = gameCharacters.ToList();
+        var initialEvent = new EventProperties
+        {
+            EventReason = compiledReason,
+            ReasonAbility = reasonAbility?.AbilityIdentifier,
+            ReasonPlayer = reasonPlayer,
+            TargetCards = [],
+            TargetCharacters = characters.Select(c => c.CharacterIdentifier).ToList(),
+            TargetPlayer = null,
+            TriggerEvents = [TriggerEvent.ToHand],
+        };
+
+        // Remove characters that cannot be returned, leave the field, or are immune to the effect.
+        characters = characters
+            .Where(c => CanBeAffectedByAction(c, initialEvent, AppliedEffect.CannotToHand, AppliedEffect.CannotLeaveField))
+            .ToList();
+        var filteredEvent = initialEvent with { TargetCharacters = characters.Select(c => c.CharacterIdentifier).ToList() };
+
+        // Trigger interruptive effects and resolve the result of the interruption.
+        var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(filteredEvent, cancellationToken);
+        if (interruptResult.CancelAction)
+        {
+            // As the entire action was cancelled, nothing happens.
+            return 0;
+        }
+
+        if (interruptResult.CancelledOnCharacters.Count > 0)
+        {
+            // If some characters were cancelled, then we should only return the remaining characters.
+            characters = characters.ExceptBy(interruptResult.CancelledOnCharacters, c => c.CharacterIdentifier).ToList();
+            filteredEvent = filteredEvent with { TargetCharacters = characters.Select(c => c.CharacterIdentifier).ToList() };
+        }
+
+        if (characters.Count == 0)
+        {
+            return 0;
+        }
+
+        // Read the stacks before moving, because a card stops belonging to its character once it is trashed.
+        var cardsUnderTopCards = characters.SelectMany(c => c.AllCards.Where(card => card != c.TopCard)).ToList();
+        var results = characters
+            .Where(c => MoveCharacterOutOfField(c, Location.Hand) is MovedStatus.Moved or MovedStatus.Token)
+            .ToList();
+        resetService.ResetEventForCharacters(results.Select(c => c.CharacterIdentifier), ResetEvent.LeaveZone);
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent, cancellationToken);
+
+        // The rest of a stack is trashed by rule, whatever sent the top card to the hand. Tokens never reach the trash.
+        var trashedCards = cardsUnderTopCards
+            .Where(card => gameFieldRepository.GetCardLocation(card).HasFlag(Location.Trash))
+            .ToList();
+        if (trashedCards.Count > 0)
+        {
+            await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+            {
+                EventReason = Reason.Rule,
+                TargetCards = trashedCards,
+                TargetCharacters = [],
+                TargetPlayer = null,
+                TriggerEvents = [TriggerEvent.Trashed],
+            }, cancellationToken);
+        }
+
+        return results.Count;
+    }
+
     public bool TrashCharacter(GameCharacter character) =>
         MoveCharacterOutOfField(character, Location.Trash) is MovedStatus.Moved or MovedStatus.Token;
     
