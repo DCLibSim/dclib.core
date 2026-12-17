@@ -495,8 +495,8 @@ internal partial class MoveZoneService
 
     /// <summary>
     /// Moves characters out of the battle area or breeding area: each top card goes to <paramref name="newLocation"/> and the cards
-    /// under it are trashed by rule. Once all the characters have moved, the trashed cards fire a single
-    /// <see cref="TriggerEvent.Trashed"/>, because they leave at the same time.
+    /// under it are trashed. Once all the characters have moved, every card that went to the trash, top cards included, fires a single
+    /// <see cref="TriggerEvent.Trashed"/> by rule, because they leave at the same time.
     /// </summary>
     /// <param name="gameCharacters">The characters to move.</param>
     /// <param name="newLocation">Where the top cards go.</param>
@@ -531,6 +531,10 @@ internal partial class MoveZoneService
             // before reaching an open game state.
             var newCharacterLocation = isToken ? Location.Removed : Location.Removed | newLocation;
             gameFieldRepository.MoveCharacter(gameCharacter.CharacterIdentifier, newCharacterLocation);
+            if (!isToken && newLocation == Location.Trash)
+            {
+                trashedCards.Add(topCard.GlobalId);
+            }
 
             // Trash all other cards in the stack. The top card has already been moved.
             foreach (var cardId in gameCharacter.AllCards.Where(id => id != topCard.GlobalId).ToArray())
@@ -550,7 +554,7 @@ internal partial class MoveZoneService
 
         if (trashedCards.Count > 0)
         {
-            // The rest of a stack is trashed by rule, whatever moved the top card, so no reason ability or player is passed on.
+            // Reaching the trash this way is by rule, whatever moved the character, so no reason ability or player is passed on.
             await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
             {
                 EventReason = Reason.Rule,

@@ -113,6 +113,7 @@ public class CharacterToHandShould
 
         Assert.Equal(Reason.Effect | Reason.Deleted, Assert.Single(deleted).Reason);
         var trashEvent = Assert.Single(trashed);
+        Assert.Equivalent(new[] { scenario.CardId, cardUnder }, trashEvent.Cards);
         Assert.Equal(Reason.Rule, trashEvent.Reason);
         Assert.Null(trashEvent.ReasonAbility);
         Assert.Null(trashEvent.ReasonPlayer);
@@ -164,7 +165,7 @@ public class CharacterToHandShould
         // Requirement: characters leaving together have their cards trashed at the same time, so there is one event.
         var scenario = NewScenario();
         var puzzle = scenario.Setup.PuzzleHandler;
-        var (otherId, _) = puzzle.AddCharacterOnField(new Player(0), Digimon(2), Location.BattleArea);
+        var (otherId, otherCardId) = puzzle.AddCharacterOnField(new Player(0), Digimon(2), Location.BattleArea);
         var first = puzzle.AddCardToCharacter(Digimon(3), scenario.CharacterId, Location.DigivolutionCard);
         var second = puzzle.AddCardToCharacter(Digimon(4), otherId, Location.DigivolutionCard);
         var field = scenario.Setup.GetRequiredService<IGameFieldRepository>();
@@ -188,7 +189,9 @@ public class CharacterToHandShould
         await (delete ? service.DeleteCharacters(both, Reason.Effect) : service.CharactersToHand(both, Reason.Effect));
 
         var trashEvent = Assert.Single(heard);
-        Assert.Equivalent(new[] { first, second }, trashEvent.Cards);
+        // Deletion also sends the top cards to the trash.
+        GameCardId[] expected = delete ? [scenario.CardId, otherCardId, first, second] : [first, second];
+        Assert.Equivalent(expected, trashEvent.Cards);
         Assert.True(trashEvent.AllHadLeft);
     }
 
@@ -198,8 +201,8 @@ public class CharacterToHandShould
         // A Digimon without DP is not a valid character, so the rules check trashes it.
         var scenario = NewScenario();
         var puzzle = scenario.Setup.PuzzleHandler;
-        var (firstInvalid, _) = puzzle.AddCharacterOnField(new Player(0), Digimon(2, dp: -1), Location.BattleArea);
-        var (secondInvalid, _) = puzzle.AddCharacterOnField(new Player(0), Digimon(3, dp: -1), Location.BattleArea);
+        var (firstInvalid, firstTop) = puzzle.AddCharacterOnField(new Player(0), Digimon(2, dp: -1), Location.BattleArea);
+        var (secondInvalid, secondTop) = puzzle.AddCharacterOnField(new Player(0), Digimon(3, dp: -1), Location.BattleArea);
         var first = puzzle.AddCardToCharacter(Digimon(4), firstInvalid, Location.DigivolutionCard);
         var second = puzzle.AddCardToCharacter(Digimon(5), secondInvalid, Location.DigivolutionCard);
         var trashed = Listen(scenario.Setup, first, first, TriggerEvent.Trashed, Location.Trash);
@@ -210,7 +213,9 @@ public class CharacterToHandShould
 
         await puzzle.HandleAsync();
 
-        Assert.Equivalent(new[] { first, second }, Assert.Single(trashed).Cards);
+        var trashEvent = Assert.Single(trashed);
+        Assert.Equal(Reason.Rule, trashEvent.Reason);
+        Assert.Equivalent(new[] { firstTop, secondTop, first, second }, trashEvent.Cards);
     }
 
     [Fact]
