@@ -76,6 +76,9 @@ internal sealed class GameStateService : IGameStateService
     public Task<int> Suspend(IEnumerable<GameCharacterId> characters, CancellationToken cancellationToken = default) =>
         characterActionService.Suspend([.. characters.Select(queryCharacterService.GetCharacter)], cancellationToken);
 
+    public int Unsuspend(IEnumerable<GameCharacterId> characters) =>
+        characterActionService.Unsuspend([.. characters.Select(queryCharacterService.GetCharacter)]);
+
     public Task<bool> PerformProcedure(Player performingPlayer,
         GameCardId handler,
         TriggerEvent procedureType,
