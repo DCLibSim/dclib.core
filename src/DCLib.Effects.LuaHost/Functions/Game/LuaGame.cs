@@ -30,6 +30,8 @@ internal static class LuaGame
             .CreateFunction<GetMemoryFunction, GetMemoryFunction.Request>("GetMemory")
             .CreateFunction<GetTurnPlayerFunction, GetTurnPlayerFunction.Request>("GetTurnPlayer")
             .CreateFunction<GetAttackingCharacterFunction, GetAttackingCharacterFunction.Request>("GetAttackingCharacter")
+            .CreateFunction<GetAttackTargetFunction, GetAttackTargetFunction.Request>("GetAttackTarget")
+            .CreateFunction<TrashFunction, TrashFunction.Request>("Trash")
             .CreateFunction<GainMemoryFunction, GainMemoryFunction.Request>("GainMemory")
             .CreateFunction<LoseMemoryFunction, LoseMemoryFunction.Request>("LoseMemory")
             .CreateFunction<GetReducedPaidCostFunction, GetReducedPaidCostFunction.Request>("GetReducedPaidCost")

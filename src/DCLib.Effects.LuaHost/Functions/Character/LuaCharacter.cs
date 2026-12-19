@@ -6,6 +6,7 @@ using DCLib.Effects.LuaHost.Functions.Character.Actions;
 using DCLib.Effects.LuaHost.Functions.Character.Conditions;
 using DCLib.Effects.LuaHost.Functions.Character.Properties;
 using Handler;
+using DCLib.Effects.LuaHost.Converters.TypeConverters.LuaUserData;
 
 internal static class LuaCharacter
 {
@@ -30,8 +31,17 @@ internal static class LuaCharacter
             .CreateFunction<IsDigimonFunction, IsDigimonFunction.Request>("IsDigimon")
             .CreateFunction<DigivolveFunction, DigivolveFunction.Request>("Digivolve")
             .CreateFunction<LinkFunction, LinkFunction.Request>("Link")
+            .CreateAsyncFunction<LinkCharacterFunction, LinkCharacterFunction.Request>("LinkCharacter")
+            .CreateFunction<IsCharacterTraitFunction, IsCharacterTraitFunction.Request>("IsTrait")
+            .CreateFunction<IsRemovedFunction, IsRemovedFunction.Request>("IsRemoved")
+            .CreateFunction<GetLinkedCardsFunction, GetLinkedCardsFunction.Request>("GetLinks")
+            .CreateFunction<GetMaximumLinksFunction, GetMaximumLinksFunction.Request>("GetMaximumLinks")
+            .CreateFunction("Is", args => IsKind(args, LuaIdKind.Character))
             .CreateAsyncFunction<MergeFunction, MergeFunction.Request>("Merge")
             .RegisterHandlerFunctions();
         return builder;
     }
+
+    internal static LuaValue IsKind(LuaFuncArguments args, LuaIdKind kind) =>
+        args.Length > 0 && args[0].Type is LuaValueType.UserData && args[0].Read<LuaId>().Kind == kind;
 }

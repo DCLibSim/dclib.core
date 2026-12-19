@@ -35,14 +35,6 @@ public enum AppliedEffect : uint
     /// A value above 0 allows that Digimon to be attacked. An ability without a Value function allows any of them.
     /// </remarks>
     CanAttackUnsuspended = 4,
-    /// <summary>
-    /// A continuous effect that makes it so that Digimon cannot attack other specific Digimon.
-    /// </summary>
-    CannotAttackDigimon = 5,
-    /// <summary>
-    /// A continuous effect that makes it so that Digimon cannot attack the opposing player. 
-    /// </summary>
-    CannotAttackPlayer = 6,
     #endregion
     
     #region Prevention Effects

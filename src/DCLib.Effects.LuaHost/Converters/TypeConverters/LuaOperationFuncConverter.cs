@@ -39,9 +39,13 @@ internal sealed class LuaOperationFuncConverter(
 
             var result = await function.InvokeAsync(arguments, CancellationToken.None);
 
-            return result.Length > 0 && result[0].Type is LuaValueType.Number
-                ? intConverter.ConvertToEngine(result[0])
-                : 1;
+            // A number is the result and false means nothing happened. Anything else, including no result, counts as performed.
+            return result.Length == 0 ? 1 : result[0].Type switch
+            {
+                LuaValueType.Number => intConverter.ConvertToEngine(result[0]),
+                LuaValueType.Boolean => result[0].Read<bool>() ? 1 : 0,
+                _ => 1,
+            };
         };
     }
 

@@ -14,6 +14,7 @@ internal static class LuaHandler
         builder.CreateFunction<RegisterFlag, RegisterFlag.Request>("RegisterFlag")
             .CreateFunction<GetFlag, GetFlag.Request>("GetFlag")
             .CreateFunction<RegisterAbility, RegisterAbility.Request>("RegisterAbility")
+            .CreateFunction<HasKeywordFunction, HasKeywordFunction.Request>("HasKeyword")
             .CreateFunction<GetAbilitiesWithKeywordFunction, GetAbilitiesWithKeywordFunction.Request>("GetAbilitiesWithKeyword")
             .CreateFunction<GetAbilitiesWithKeywordActionFunction, GetAbilitiesWithKeywordActionFunction.Request>("GetAbilitiesWithKeywordAction")
             .CreateFunction<GetAbilitiesWithTimingFunction, GetAbilitiesWithTimingFunction.Request>("GetAbilitiesWithTiming");

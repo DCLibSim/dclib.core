@@ -11,6 +11,7 @@ internal static class ServiceCollectionExtensions
     public static IServiceCollection AddLuaGroupFunctions(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.TryAddScoped<SelectFromGroupFunction>();
         services.TryAddScoped(serviceProvider => new LuaGroup<GameCardId>(
             serviceProvider.GetRequiredService<ILuaState>(),
             serviceProvider.GetRequiredService<ILuaConverter<GameCardId>>(),

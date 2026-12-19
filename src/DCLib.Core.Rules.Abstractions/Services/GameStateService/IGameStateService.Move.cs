@@ -69,6 +69,14 @@ public partial interface IGameStateService
     public bool PreventDeletion(GameCharacterId character);
 
     /// <summary>
+    /// Trashes cards, wherever they are.
+    /// </summary>
+    /// <param name="cards">The cards to trash.</param>
+    /// <param name="reason">Why they are trashed.</param>
+    /// <returns>How many cards were trashed.</returns>
+    public int TrashCards(IReadOnlyList<GameCardId> cards, Reason reason);
+
+    /// <summary>
     /// Draws cards from the top of a player's deck into their hand, one after another.
     /// </summary>
     /// <remarks>

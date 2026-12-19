@@ -25,6 +25,9 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<GetMemoryFunction>();
         services.AddScoped<GetTurnPlayerFunction>();
         services.AddScoped<GetAttackingCharacterFunction>();
+        services.AddScoped<GetAttackTargetFunction>();
+        services.AddScoped<TrashFunction>();
+        services.AddScoped<HasKeywordFunction>();
         services.AddScoped<GainMemoryFunction>();
         services.AddScoped<LoseMemoryFunction>();
         services.AddScoped<PlayCardsFunction>();

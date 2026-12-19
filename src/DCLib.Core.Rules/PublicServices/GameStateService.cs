@@ -152,6 +152,11 @@ internal sealed class GameStateService : IGameStateService
 
     public int UnrevealCards(IReadOnlyList<GameCardId> cards) => moveZoneService.UnrevealCards(cards);
 
+    public GameCharacterId? GetAttackTarget() => gameStateRepository.GetAttackState()?.Target;
+
+    public int TrashCards(IReadOnlyList<GameCardId> cards, Reason reason) =>
+        moveZoneService.TrashCards(cards.Select(queryCardService.GetCardById).ToList(), reason);
+
     public bool PreventDeletion(GameCharacterId character) => interruptiveHandler.CancelInterruptingEventForTarget(TriggerEvent.Deleted, character);
 
     public async Task<IReadOnlyList<GameCharacterId>> SelectTargetCharacter(
@@ -188,6 +193,24 @@ internal sealed class GameStateService : IGameStateService
         var selectableCards = GetMatchingCards(player, filterFunc, playerLocation, opponentLocation, exclude).ToList();
         return await selectionService.SelectCards(player, selectableCards, min, max, cancellationToken);
     }
+
+    public Task<IReadOnlyList<GameCardId>> SelectCardGroup(
+        Player player,
+        IReadOnlyList<GameCardId> from,
+        Func<IReadOnlyList<GameCardId>, bool> groupCheck,
+        int min,
+        int max,
+        CancellationToken cancellationToken = default) =>
+        selectionService.SelectCardGroup(player, from, groupCheck, min, max, cancellationToken);
+
+    public Task<IReadOnlyList<GameCharacterId>> SelectCharacterGroup(
+        Player player,
+        IReadOnlyList<GameCharacterId> from,
+        Func<IReadOnlyList<GameCharacterId>, bool> groupCheck,
+        int min,
+        int max,
+        CancellationToken cancellationToken = default) =>
+        selectionService.SelectCharacterGroup(player, from, groupCheck, min, max, cancellationToken);
 
     public async Task<bool> ActivateAbility(AbilityId abilityId, EventProperties eventProperties, CancellationToken cancellationToken = default)
     {
