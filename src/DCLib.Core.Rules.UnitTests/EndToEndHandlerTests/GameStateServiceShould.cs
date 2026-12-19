@@ -34,11 +34,26 @@ public class GameStateServiceShould
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) => Task.CompletedTask);
         // Register the ability with the player as handler
         abilityService.RegisterAbility(abilityId, new Player(0));
+        
+        
+        // Register an ability that triggers on TurnStart
+        var breedingPhaseId = abilityService.CreateAbility(new GameCardId()); // dummy source
+        abilityService.SetAbilityType(breedingPhaseId, AbilityType.Triggered);
+        abilityService.SetAbilityTypeModifier(breedingPhaseId, AbilityTypeModifier.Field);
+        abilityService.SetEvent(breedingPhaseId, TriggerEvent.BreedingStart);
+        // Set a condition that always returns true
+        abilityService.SetCondition(breedingPhaseId, (_, _, _, _, _, _, _, _) => true);
+        abilityService.SetOperation(breedingPhaseId, (_, _, _, _, _, _, _, _) => Task.CompletedTask);
+        // Register the ability with the player as handler
+        abilityService.RegisterAbility(breedingPhaseId, new Player(0));
 
         // Mock ability choice to return the abilityId
         mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Is<IEnumerable<AbilityId>>(ids => ids.Contains(abilityId)),
                 cancellationToken: Arg.Any<CancellationToken>())
             .Returns(x => Task.FromResult<AbilityId?>(abilityId));
+        mockGameMessageService.ChooseAbility(Arg.Any<Player>(), Arg.Is<IEnumerable<AbilityId>>(ids => ids.Contains(breedingPhaseId)),
+                cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(x => Task.FromResult<AbilityId?>(breedingPhaseId));
 
         // Mock player actions to return the first available action
         mockGameMessageService.ChooseOpenGameStateAction(Arg.Any<Player>(), Arg.Any<IEnumerable<IGameStateAction>>(), Arg.Any<CancellationToken>())

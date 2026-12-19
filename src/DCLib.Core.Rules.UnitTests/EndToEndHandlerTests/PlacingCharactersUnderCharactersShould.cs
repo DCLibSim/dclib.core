@@ -44,8 +44,8 @@ public class PlacingCharactersUnderCharactersShould
 
         Assert.True(merged);
         Assert.NotNull(into);
-        Assert.Single(setup.GetRequiredService<IGameCharacterRepository>().Get(into!.CharacterIdentifier)!.DigivolutionCards, placedTopCard);
-        Assert.Null(setup.GetRequiredService<IGameCharacterRepository>().Get(placed.CharacterIdentifier));
+        Assert.Single(setup.GetRequiredService<IGameCharacterRepository>().Get(into!.Id)!.DigivolutionCards, placedTopCard);
+        Assert.Null(setup.GetRequiredService<IGameCharacterRepository>().Get(placed.Id));
     }
 
     [Fact]
@@ -66,8 +66,8 @@ public class PlacingCharactersUnderCharactersShould
 
         Assert.False(moved);
         Assert.NotNull(into);
-        Assert.Empty(setup.GetRequiredService<IGameCharacterRepository>().Get(into!.CharacterIdentifier)!.DigivolutionCards);
-        Assert.NotNull(setup.GetRequiredService<IGameCharacterRepository>().Get(from.CharacterIdentifier));
+        Assert.Empty(setup.GetRequiredService<IGameCharacterRepository>().Get(into!.Id)!.DigivolutionCards);
+        Assert.NotNull(setup.GetRequiredService<IGameCharacterRepository>().Get(from.Id));
     }
 
     // ---------------------------------------------------------------- placing a whole character
@@ -79,7 +79,7 @@ public class PlacingCharactersUnderCharactersShould
         var placed = CreateFieldCharacter(setup, digivolutionCards: 2);
         var placedTop = placed.TopCard;
         var placedUnder = placed.DigivolutionCards.ToArray();
-        var linkId = setup.PuzzleHandler.AddCardToCharacter(NewCard(), placed.CharacterIdentifier, Location.LinkedCard);
+        var linkId = setup.PuzzleHandler.AddCardToCharacter(NewCard(), placed.Id, Location.LinkedCard);
         var materialId = AddCard(setup, Location.Hand);
         var merged = false;
         GameCharacter? into = null;
@@ -94,10 +94,10 @@ public class PlacingCharactersUnderCharactersShould
         Assert.True(merged);
         // Requirement: the character's own cards stay first, then the placed character's top card, then its stack.
         Assert.NotNull(into);
-        var mergedCharacter = setup.GetRequiredService<IGameCharacterRepository>().Get(into!.CharacterIdentifier)!;
+        var mergedCharacter = setup.GetRequiredService<IGameCharacterRepository>().Get(into!.Id)!;
         Assert.Equal(new[] { materialId }.Concat([placedTop]).Concat(placedUnder), mergedCharacter.DigivolutionCards);
         Assert.Contains(linkId, mergedCharacter.LinkedCards);
-        Assert.DoesNotContain(placed.CharacterIdentifier, setup.GetRequiredService<IGameFieldRepository>().GetCharactersInBattleArea(Player0));
+        Assert.DoesNotContain(placed.Id, setup.GetRequiredService<IGameFieldRepository>().GetCharactersInBattleArea(Player0));
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public class PlacingCharactersUnderCharactersShould
         });
 
         Assert.NotNull(into);
-        Assert.Equal(intoTop, setup.GetRequiredService<IGameCharacterRepository>().Get(into!.CharacterIdentifier)!.TopCard);
+        Assert.Equal(intoTop, setup.GetRequiredService<IGameCharacterRepository>().Get(into!.Id)!.TopCard);
     }
 
     // ---------------------------------------------------------------- moving a single card out of a stack
@@ -143,10 +143,10 @@ public class PlacingCharactersUnderCharactersShould
 
         Assert.True(moved);
         Assert.NotNull(into);
-        Assert.Single(setup.GetRequiredService<IGameCharacterRepository>().Get(into!.CharacterIdentifier)!.DigivolutionCards, movedTop);
+        Assert.Single(setup.GetRequiredService<IGameCharacterRepository>().Get(into!.Id)!.DigivolutionCards, movedTop);
         Assert.Equal(nextCard, from.TopCard);
         Assert.Equal(new[] { lastCard }, from.DigivolutionCards);
-        Assert.NotNull(setup.GetRequiredService<IGameCharacterRepository>().Get(from.CharacterIdentifier));
+        Assert.NotNull(setup.GetRequiredService<IGameCharacterRepository>().Get(from.Id));
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public class PlacingCharactersUnderCharactersShould
         Assert.NotNull(into);
         Assert.Equal(topCard, from.TopCard);
         Assert.Equal(new[] { keptCard }, from.DigivolutionCards);
-        Assert.Single(setup.GetRequiredService<IGameCharacterRepository>().Get(into!.CharacterIdentifier)!.DigivolutionCards, movedCard);
+        Assert.Single(setup.GetRequiredService<IGameCharacterRepository>().Get(into!.Id)!.DigivolutionCards, movedCard);
     }
 
     // ---------------------------------------------------------------- helpers

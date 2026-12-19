@@ -1,5 +1,6 @@
 namespace DCLib.Core.Rules.GameplayServices.Turn;
 
+using AbilityStateServices.AppliedEffect;
 using DCLib.Core.Rules.Abstractions.Types;
 using DCLib.Core.Rules.AtomicActions.Character;
 using DCLib.Core.Rules.BaseQueryServices.Field;
@@ -10,15 +11,18 @@ using DCLib.Core.Rules.Repositories.GameStateRepository;
 /// </summary>
 internal sealed class TurnService : ITurnService
 {
+    private readonly IAppliedEffectService appliedEffectService;
     private readonly ICharacterActionService characterActionService;
     private readonly IGameStateRepository gameStateRepository;
     private readonly IQueryFieldService queryFieldService;
 
     public TurnService(
+        IAppliedEffectService appliedEffectService,
         ICharacterActionService characterActionService,
         IGameStateRepository gameStateRepository,
         IQueryFieldService queryFieldService)
     {
+        this.appliedEffectService = appliedEffectService;
         this.characterActionService = characterActionService;
         this.queryFieldService = queryFieldService;
         this.gameStateRepository = gameStateRepository;
@@ -42,18 +46,17 @@ internal sealed class TurnService : ITurnService
         return gameStateRepository.GetMemory(player) <= turnEndMemory;
     }
 
-    public void StartOfTurnUnsuspendCharacters(Player player)
+    public async Task StartOfTurnUnsuspendCharacters(Player player, CancellationToken cancellationToken)
     {
-        // Unsuspend all characters for the player
-        // TODO: Unsuspend Digimon the opponent has affected by <Reboot>.
-        var allCharacters = queryFieldService.GetMatchingCharacters(
-            player,
-            Location.Field,
+        // Unsuspend all characters for the player, and all characters with <Reboot> for the opponent.
+        var turnPlayerCharacters = queryFieldService.GetMatchingCharacters(player, Location.Field, Location.Unknown, null, null);
+        var rebootCharacters = queryFieldService.GetMatchingCharacters(player,
             Location.Unknown,
-            null,
+            Location.Field,
+            c => appliedEffectService.ExistsAppliedEffectFor(c.Id, [AppliedEffect.Reboot], null, c.Id, null, null, Reason.None),
             null);
 
-        characterActionService.Unsuspend(allCharacters);
+        await characterActionService.Unsuspend([..turnPlayerCharacters, ..rebootCharacters], Reason.UnsuspendPhase, cancellationToken);
     }
 
     public int IncrementPhaseStep()

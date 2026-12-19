@@ -112,7 +112,7 @@ public sealed class AttackProcessShould
         var attacker = CreateCharacter(setup, new Player(0), 2000);
         var target = CreateCharacter(setup, new Player(1), 1000);
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
-        characterRepository.SetSuspended(target.CharacterIdentifier, Position.Suspended);
+        characterRepository.SetSuspended(target.Id, Position.Suspended);
 
         var attackService = setup.GetRequiredService<AttackService>();
         Assert.True(await attackService.DeclareAttackOnCharacter(attacker, target));
@@ -136,7 +136,7 @@ public sealed class AttackProcessShould
         var setup = CreateAttackSetup();
         var attacker = CreateCharacter(setup, new Player(0), 2000);
         var target = CreateCharacter(setup, new Player(1), 1000);
-        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.CharacterIdentifier, Position.Suspended);
+        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.Id, Position.Suspended);
 
         var declarationTriggered = false;
         var counterTriggered = false;
@@ -222,7 +222,7 @@ public sealed class AttackProcessShould
         var setup = CreateAttackSetup();
         var attacker = CreateCharacter(setup, new Player(0), 2000);
         var target = CreateCharacter(setup, new Player(1), 1000);
-        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.CharacterIdentifier, Position.Suspended);
+        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.Id, Position.Suspended);
 
         var abilityService = setup.GetRequiredService<IAbilityService>();
         var abilityRepository = setup.GetRequiredService<IAbilityRepository>();
@@ -232,7 +232,7 @@ public sealed class AttackProcessShould
         abilityService.SetLocation(abilityId, Location.BattleArea);
         abilityService.SetOperation(abilityId, (_, _, _, _, _, _, _, _) => Task.CompletedTask);
         abilityRepository.SetResetInformation(abilityId, new ResetInformation(ResetEvent.AttackEnd, 0));
-        abilityService.RegisterAbility(abilityId, attacker.CharacterIdentifier);
+        abilityService.RegisterAbility(abilityId, attacker.Id);
         setup.MockGameMessageService.ChooseAbility(
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<AbilityId>>(),
@@ -257,7 +257,7 @@ public sealed class AttackProcessShould
         var setup = CreateAttackSetup();
         var attacker = CreateCharacter(setup, new Player(0), 2000);
         var target = CreateCharacter(setup, new Player(1), 1000);
-        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.CharacterIdentifier, Position.Suspended);
+        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.Id, Position.Suspended);
         var counterCardId = setup.PuzzleHandler.AddCardToLocation(new Player(1),
             new Card
             {
@@ -343,7 +343,7 @@ public sealed class AttackProcessShould
         var attacker = CreateCharacter(setup, new Player(0), 2000);
         var target = CreateCharacter(setup, new Player(1), 3000);
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
-        characterRepository.SetSuspended(target.CharacterIdentifier, Position.Suspended);
+        characterRepository.SetSuspended(target.Id, Position.Suspended);
 
         var attackService = setup.GetRequiredService<AttackService>();
         Assert.True(await attackService.DeclareAttackOnCharacter(attacker, target));
@@ -358,7 +358,7 @@ public sealed class AttackProcessShould
         await setup.PuzzleHandler.HandleAsync();
         Assert.Equal(AttackStep.PiercingCheck, gameStateService.GetAttackStep());
         Assert.DoesNotContain(
-            attacker.CharacterIdentifier,
+            attacker.Id,
             setup.GetRequiredService<IGameFieldRepository>().GetCharactersInBattleArea(new Player(0)));
 
         await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
@@ -431,7 +431,7 @@ public sealed class AttackProcessShould
             AttackStep.SecurityBattle
         ]);
 
-        Assert.Equal(attacker.CharacterIdentifier, gameStateService.GetAttackState().Attacker);
+        Assert.Equal(attacker.Id, gameStateService.GetAttackState().Attacker);
 
         await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
             AttackStep.SecurityChecksFinished,
@@ -476,7 +476,7 @@ public sealed class AttackProcessShould
         await setup.PuzzleHandler.HandleAsync();
         Assert.Equal(AttackStep.SecurityChecksFinished, gameStateService.GetAttackStep());
         Assert.DoesNotContain(
-            attacker.CharacterIdentifier,
+            attacker.Id,
             setup.GetRequiredService<IGameFieldRepository>().GetCharactersInBattleArea(new Player(0)));
 
         await AssertAttackSteps(setup.PuzzleHandler, gameStateService, [
@@ -497,13 +497,13 @@ public sealed class AttackProcessShould
         var blocker = CreateCharacter(setup, new Player(1), 500);
         AddBlockerEffect(setup, blocker);
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
-        characterRepository.SetSuspended(target.CharacterIdentifier, Position.Suspended);
+        characterRepository.SetSuspended(target.Id, Position.Suspended);
         setup.MockGameMessageService.ChooseCharacter(
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<GameCharacterId>>(),
                 Arg.Any<bool>(),
                 Arg.Any<CancellationToken>())
-            .Returns(blocker.CharacterIdentifier);
+            .Returns(blocker.Id);
 
         var attackService = setup.GetRequiredService<AttackService>();
         Assert.True(await attackService.DeclareAttackOnCharacter(attacker, target));
@@ -536,7 +536,7 @@ public sealed class AttackProcessShould
                 Arg.Any<IEnumerable<GameCharacterId>>(),
                 Arg.Any<bool>(),
                 Arg.Any<CancellationToken>())
-            .Returns(blocker.CharacterIdentifier);
+            .Returns(blocker.Id);
 
         await AssertAttackSteps(setup.PuzzleHandler, setup.GetRequiredService<AttackService>(), [
             AttackStep.Counter,
@@ -558,7 +558,7 @@ public sealed class AttackProcessShould
         var setup = CreateAttackSetup();
         var attacker = CreateCharacter(setup, new Player(0), 2000);
         var target = CreateCharacter(setup, new Player(1), 1000);
-        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.CharacterIdentifier, Position.Suspended);
+        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.Id, Position.Suspended);
         var securityCardId = setup.PuzzleHandler.AddCardToLocation(new Player(1), new Card
         {
             SetId = "SECURITY",
@@ -615,7 +615,7 @@ public sealed class AttackProcessShould
         var setup = CreateAttackSetup();
         var attacker = CreateCharacter(setup, new Player(0), 2000);
         var target = CreateCharacter(setup, new Player(1), 1000);
-        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.CharacterIdentifier, Position.Suspended);
+        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.Id, Position.Suspended);
         var securityCardId = setup.PuzzleHandler.AddCardToLocation(new Player(1), new Card
         {
             SetId = "SECURITY",
@@ -651,7 +651,7 @@ public sealed class AttackProcessShould
         var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
         Assert.Equal(1, attackService.GetAttackSecurityCheckCount());
         Assert.Contains(securityCardId, gameFieldRepository.GetCardsInTrash(new Player(1)));
-        Assert.Contains(target.CharacterIdentifier, gameFieldRepository.GetCharactersInBattleArea(new Player(1)));
+        Assert.Contains(target.Id, gameFieldRepository.GetCharactersInBattleArea(new Player(1)));
 
         await AssertAttackSteps(setup.PuzzleHandler, attackService, [
             AttackStep.EndOfAttack,
@@ -680,7 +680,7 @@ public sealed class AttackProcessShould
 
         var targetChanged = false;
         var redirectAbilityId = CreateTriggeredAbility(setup, attacker, TriggerEvent.AttackDeclaration,
-            () => targetChanged = setup.GetRequiredService<IGameStateService>().ChangeAttackTarget(target.CharacterIdentifier));
+            () => targetChanged = setup.GetRequiredService<IGameStateService>().ChangeAttackTarget(target.Id));
         setup.MockGameMessageService.ChooseAbility(
                 Arg.Any<Player>(),
                 Arg.Any<IEnumerable<AbilityId>>(),
@@ -704,12 +704,199 @@ public sealed class AttackProcessShould
             AttackStep.AttackCleanup
         ]);
         var gameFieldRepository = setup.GetRequiredService<IGameFieldRepository>();
-        Assert.DoesNotContain(target.CharacterIdentifier, gameFieldRepository.GetCharactersInBattleArea(new Player(1)));
+        Assert.DoesNotContain(target.Id, gameFieldRepository.GetCharactersInBattleArea(new Player(1)));
         Assert.Equal(0, attackService.GetAttackSecurityCheckCount());
         Assert.DoesNotContain(securityCardId, gameFieldRepository.GetCardsInTrash(new Player(1)));
 
         await setup.PuzzleHandler.HandleAsync();
         Assert.Null(attackService.GetAttackStep());
+    }
+
+    [Fact]
+    public async Task SuspendBlockerWhenItBlocksAttackOnPlayer()
+    {
+        // Requirement: a character that blocks is suspended as it blocks.
+        // The blocker has more DP than the attacker, so it is still on the field to inspect after the attack.
+        var setup = CreateAttackSetup();
+        var attacker = CreateCharacter(setup, new Player(0), 2000);
+        var blocker = CreateCharacter(setup, new Player(1), 3000);
+        AddBlockerEffect(setup, blocker);
+        SetBlockerChoice(setup, blocker.Id);
+        var attackService = setup.GetRequiredService<AttackService>();
+        var queryCharacterService = setup.GetRequiredService<IQueryCharacterService>();
+        Assert.Equal(Position.Unsuspended, queryCharacterService.GetCharacter(blocker.Id).Suspended);
+
+        Assert.True(await attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
+        await AssertAttackSteps(setup.PuzzleHandler, attackService, [
+            AttackStep.Counter,
+            AttackStep.Blocker,
+            AttackStep.Battle
+        ]);
+
+        // The blocker became the attack target and is suspended now that it has blocked.
+        Assert.Equal(blocker.Id, attackService.GetAttackState().Target);
+        Assert.Equal(Position.Suspended, queryCharacterService.GetCharacter(blocker.Id).Suspended);
+
+        // The blocker stays suspended for the rest of the attack.
+        await RunAttackToCompletion(setup, attackService);
+        Assert.Contains(
+            blocker.Id,
+            setup.GetRequiredService<IGameFieldRepository>().GetCharactersInBattleArea(new Player(1)));
+        Assert.Equal(Position.Suspended, queryCharacterService.GetCharacter(blocker.Id).Suspended);
+    }
+
+    [Fact]
+    public async Task SuspendBlockerWhenItBlocksAttackOnCharacter()
+    {
+        // Requirement: a character that blocks is suspended as it blocks, also when the attack was declared on a Digimon.
+        var setup = CreateAttackSetup();
+        var attacker = CreateCharacter(setup, new Player(0), 2000);
+        var target = CreateCharacter(setup, new Player(1), 1000);
+        var blocker = CreateCharacter(setup, new Player(1), 3000);
+        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.Id, Position.Suspended);
+        AddBlockerEffect(setup, blocker);
+        SetBlockerChoice(setup, blocker.Id);
+        var attackService = setup.GetRequiredService<AttackService>();
+        var queryCharacterService = setup.GetRequiredService<IQueryCharacterService>();
+
+        Assert.True(await attackService.DeclareAttackOnCharacter(attacker, target));
+        await AssertAttackSteps(setup.PuzzleHandler, attackService, [
+            AttackStep.Counter,
+            AttackStep.Blocker,
+            AttackStep.Battle
+        ]);
+
+        Assert.Equal(blocker.Id, attackService.GetAttackState().Target);
+        Assert.Equal(Position.Suspended, queryCharacterService.GetCharacter(blocker.Id).Suspended);
+    }
+
+    [Fact]
+    public async Task OnlySuspendTheChosenBlockerWhenSeveralCharactersCanBlock()
+    {
+        // Requirement: only the character that actually blocks is suspended, not the other characters that could have blocked.
+        var setup = CreateAttackSetup();
+        var attacker = CreateCharacter(setup, new Player(0), 2000);
+        var chosenBlocker = CreateCharacter(setup, new Player(1), 3000);
+        var otherBlocker = CreateCharacter(setup, new Player(1), 4000);
+        AddBlockerEffect(setup, chosenBlocker);
+        AddBlockerEffect(setup, otherBlocker);
+        SetBlockerChoice(setup, chosenBlocker.Id);
+        var attackService = setup.GetRequiredService<AttackService>();
+        var queryCharacterService = setup.GetRequiredService<IQueryCharacterService>();
+
+        Assert.True(await attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
+        await AssertAttackSteps(setup.PuzzleHandler, attackService, [
+            AttackStep.Counter,
+            AttackStep.Blocker,
+            AttackStep.Battle
+        ]);
+
+        Assert.Equal(Position.Suspended, queryCharacterService.GetCharacter(chosenBlocker.Id).Suspended);
+        Assert.Equal(Position.Unsuspended, queryCharacterService.GetCharacter(otherBlocker.Id).Suspended);
+    }
+
+    [Fact]
+    public async Task NotSuspendBlockerWhenThePlayerChoosesNotToBlock()
+    {
+        // Requirement: a character with <Blocker> that is not used to block is not suspended, and the attack is not redirected to it.
+        var setup = CreateAttackSetup();
+        var attacker = CreateCharacter(setup, new Player(0), 2000);
+        var blocker = CreateCharacter(setup, new Player(1), 3000);
+        AddBlockerEffect(setup, blocker);
+        SetBlockerChoice(setup, null);
+        var attackService = setup.GetRequiredService<AttackService>();
+        var queryCharacterService = setup.GetRequiredService<IQueryCharacterService>();
+
+        Assert.True(await attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
+
+        // The blocker is chosen when the Blocker step is resolved, so the attack has to move past it (no security, so on to the Player step).
+        await AssertAttackSteps(setup.PuzzleHandler, attackService, [
+            AttackStep.Counter,
+            AttackStep.Blocker,
+            AttackStep.Player
+        ]);
+
+        // The blocker was offered, so declining is a real choice and not just nobody being able to block.
+        await setup.MockGameMessageService.Received(1).ChooseCharacter(
+            Arg.Any<Player>(),
+            Arg.Is<IEnumerable<GameCharacterId>>(characters => characters.Contains(blocker.Id)),
+            Arg.Any<bool>(),
+            Arg.Any<CancellationToken>());
+        Assert.Null(attackService.GetAttackState().Target);
+        Assert.Equal(Position.Unsuspended, queryCharacterService.GetCharacter(blocker.Id).Suspended);
+    }
+
+    [Fact]
+    public async Task NotMoveTheAttackBackToAnEarlierStep()
+    {
+        // Requirement: an attack can skip steps but never goes back to an earlier one (the only exception is
+        // returning to reveal another security, which is covered by the Security Attack tests).
+        var setup = CreateAttackSetup();
+        var attacker = CreateCharacter(setup, new Player(0), 2000);
+        var target = CreateCharacter(setup, new Player(1), 1000);
+        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.Id, Position.Suspended);
+        var attackService = setup.GetRequiredService<AttackService>();
+
+        Assert.True(await attackService.DeclareAttackOnCharacter(attacker, target));
+        await AssertAttackSteps(setup.PuzzleHandler, attackService, [
+            AttackStep.Counter,
+            AttackStep.Blocker,
+            AttackStep.Battle
+        ]);
+
+        attackService.ProceedToBlockerStep();
+        await attackService.ProceedToCounterStep(new Player(0), CancellationToken.None);
+
+        Assert.Equal(AttackStep.Battle, attackService.GetAttackStep());
+    }
+
+    [Theory]
+    [InlineData(-1, 0)]
+    [InlineData(0, 1)]
+    [InlineData(1, 2)]
+    [InlineData(2, 3)]
+    public async Task CheckAsManySecurityCardsAsTheSecurityAttackValue(int securityAttackBonus, int expectedSecurityChecks)
+    {
+        // Requirement: the attacker checks exactly as many security cards as its Security Attack value.
+        // A Digimon has Security Attack 1, plus the applied Security Attack effects. The opponent has more security than is needed.
+        var setup = CreateAttackSetup();
+        var attacker = CreateCharacter(setup, new Player(0), 2000);
+        if (securityAttackBonus != 0)
+        {
+            AddSecurityAttackEffect(setup, attacker, securityAttackBonus);
+        }
+
+        var securityCardIds = AddSecurityCards(setup, new Player(1), 4);
+        var attackService = setup.GetRequiredService<AttackService>();
+        Assert.Equal(expectedSecurityChecks, setup.GetRequiredService<IQueryCharacterService>().GetSecurityAttack(attacker));
+
+        Assert.True(await attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
+        var checkedSecurityCards = await RunAttackToCompletion(setup, attackService);
+
+        Assert.Equal(expectedSecurityChecks, checkedSecurityCards);
+        var trashedSecurityCards = setup.GetRequiredService<IGameFieldRepository>()
+            .GetCardsInTrash(new Player(1))
+            .Count(securityCardIds.Contains);
+        Assert.Equal(expectedSecurityChecks, trashedSecurityCards);
+    }
+
+    [Fact]
+    public async Task CheckAllRemainingSecurityWhenSecurityAttackIsHigherThanTheSecurityLeft()
+    {
+        // Requirement: the attacker cannot check more security cards than exist, so the attack ends once security runs out.
+        var setup = CreateAttackSetup();
+        var attacker = CreateCharacter(setup, new Player(0), 2000);
+        AddSecurityAttackEffect(setup, attacker, 2);
+        var securityCardIds = AddSecurityCards(setup, new Player(1), 1);
+        var attackService = setup.GetRequiredService<AttackService>();
+
+        Assert.True(await attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
+        var checkedSecurityCards = await RunAttackToCompletion(setup, attackService);
+
+        Assert.Equal(1, checkedSecurityCards);
+        Assert.Contains(
+            securityCardIds.Single(),
+            setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(new Player(1)));
     }
 
     private static PuzzleHandlerMockCreation CreateAttackSetup()
@@ -749,7 +936,65 @@ public sealed class AttackProcessShould
         abilityService.SetAbilityType(abilityId, AbilityType.Continuous);
         abilityService.SetEffect(abilityId, AppliedEffect.Block);
         abilityService.SetLocation(abilityId, Location.BattleArea);
-        abilityService.RegisterAbility(abilityId, blocker.CharacterIdentifier);
+
+        // Applied effects that check whether something applies only count with a value of 1 or more; no value means it does not apply.
+        abilityService.SetValue(abilityId, (_, _, _, _, _, _) => 1);
+        abilityService.RegisterAbility(abilityId, blocker.Id);
+    }
+
+    private static void AddSecurityAttackEffect(PuzzleHandlerMockCreation setup, GameCharacter attacker, int securityAttackChange)
+    {
+        var abilityService = setup.GetRequiredService<IAbilityService>();
+        var abilityId = abilityService.CreateAbility(attacker.TopCard);
+        abilityService.SetAbilityType(abilityId, AbilityType.Continuous);
+        abilityService.SetEffect(abilityId, AppliedEffect.UpdateSecurityAttack);
+        abilityService.SetLocation(abilityId, Location.BattleArea);
+        abilityService.SetValue(abilityId, (_, _, _, _, _, _) => securityAttackChange);
+        abilityService.RegisterAbility(abilityId, attacker.Id);
+    }
+
+    /// <summary>
+    /// Adds Tamer cards to the player's security, so that revealing them does not start a battle.
+    /// </summary>
+    private static List<GameCardId> AddSecurityCards(PuzzleHandlerMockCreation setup, Player player, int count)
+    {
+        return Enumerable.Range(0, count)
+            .Select(index => setup.PuzzleHandler.AddCardToLocation(player, new Card
+            {
+                SetId = $"SECURITY-{index}",
+                CardType = CardTypes.Tamer,
+                CharacterColour = Colour.Red,
+                CardName = 100 + index,
+                PlayCost = 3
+            }, Location.Security))
+            .ToList();
+    }
+
+    private static void SetBlockerChoice(PuzzleHandlerMockCreation setup, GameCharacterId? chosenBlocker)
+    {
+        setup.MockGameMessageService.ChooseCharacter(
+                Arg.Any<Player>(),
+                Arg.Any<IEnumerable<GameCharacterId>>(),
+                Arg.Any<bool>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(chosenBlocker));
+    }
+
+    /// <summary>
+    /// Drives the declared attack until it ends, and returns the highest number of security checks it reached.
+    /// </summary>
+    private static async Task<int> RunAttackToCompletion(PuzzleHandlerMockCreation setup, AttackService attackService)
+    {
+        var securityChecks = 0;
+        var iterations = 0;
+        while (attackService.GetAttackStep() is not null)
+        {
+            Assert.True(++iterations <= 60, $"The attack did not end, it is stuck at {attackService.GetAttackStep()}.");
+            await setup.PuzzleHandler.HandleAsync();
+            securityChecks = Math.Max(securityChecks, attackService.GetAttackSecurityCheckCount() ?? 0);
+        }
+
+        return securityChecks;
     }
 
     private static AbilityId CreateTriggeredAbility(
@@ -768,7 +1013,7 @@ public sealed class AttackProcessShould
             operation();
             return Task.CompletedTask;
         });
-        abilityService.RegisterAbility(abilityId, handler.CharacterIdentifier);
+        abilityService.RegisterAbility(abilityId, handler.Id);
         return abilityId;
     }
 

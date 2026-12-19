@@ -56,12 +56,6 @@ internal sealed class GameStateRepository : IGameStateRepository
             return false;
         }
 
-        // An attack can only move forward and skip steps but cannot go backwards.
-        if (attackState.Step >= attackStepToAdvanceTo)
-        {
-            return false;
-        }
-
         attackState.Step = attackStepToAdvanceTo;
         return true;
     }

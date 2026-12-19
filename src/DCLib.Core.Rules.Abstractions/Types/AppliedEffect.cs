@@ -35,6 +35,15 @@ public enum AppliedEffect : uint
     /// A value above 0 allows that Digimon to be attacked. An ability without a Value function allows any of them.
     /// </remarks>
     CanAttackUnsuspended = 4,
+    /// <summary>
+    /// Unsuspends during the opponent's unsuspend phase as part of a rule.
+    /// </summary>
+    /// <remarks>
+    /// It uses Reboot to denote the applied effect that unsuspends on the opponent's turn as a short-hand.
+    /// The ability still has to handle its own filter if it only affects Digimon or Tamers.
+    /// It does not denote whether the character has the <see cref="AbilityKeyword.Reboot"/> or ability.
+    /// </remarks>
+    Reboot = 5,
     #endregion
     
     #region Prevention Effects
@@ -90,6 +99,14 @@ public enum AppliedEffect : uint
     /// An applied effect that prevents handlers from activating abilities.
     /// </summary>
     CannotActivate = 213,
+    /// <summary>
+    /// An applied effect that prevents the attacker's attack from being redirected.
+    /// </summary>
+    CannotRedirect = 214,
+    /// <summary>
+    /// An applied effect that prevents the character from unsuspending.
+    /// </summary>
+    CannotUnsuspend = 215,
     #endregion
 
     #region Modify Properties

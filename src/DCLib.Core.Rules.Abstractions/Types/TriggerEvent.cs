@@ -95,6 +95,10 @@ public enum TriggerEvent : uint
     /// </summary>
     Draw = 21,
     /// <summary>
+    /// Cards were sent to the trash. The event's target cards are the trashed cards.
+    /// </summary>
+    Trashed = 22,
+    /// <summary>
     /// An Option card was Used: its Use Procedure paid the cost and its Main effect was activated.
     /// </summary>
     OptionUsed = 40,
@@ -102,6 +106,10 @@ public enum TriggerEvent : uint
     /// When a Digimon or Tamer gets suspended.
     /// </summary>
     Suspended = 41,
+    /// <summary>
+    /// When a Digimon is unsuspended.
+    /// </summary>
+    Unsuspend = 42,
     /// <summary>
     /// The first custom trigger event. Every value from here up is a custom event that a script defines and the engine treats as opaque.
     /// Everything below it, other than the named events, is not an event.

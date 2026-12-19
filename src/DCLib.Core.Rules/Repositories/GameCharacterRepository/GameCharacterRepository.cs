@@ -87,9 +87,26 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
     {
         var character = new GameCharacter { TopCard = topCardId, Suspended = Position.Unsuspended };
 
-        characters.Add(character.CharacterIdentifier, character);
-        cardCharacterMap.Add(topCardId, character.CharacterIdentifier);
+        characters.Add(character.Id, character);
+        cardCharacterMap.Add(topCardId, character.Id);
         return character;
+    }
+
+    public GameCharacter CreateProvisional(GameCardId topCardId)
+    {
+        var character = new GameCharacter { TopCard = topCardId, Suspended = Position.Unsuspended };
+
+        characters.Add(character.Id, character);
+        cardCharacterMap.TryAdd(topCardId, character.Id);
+        return character;
+    }
+
+    public void ClaimTopCard(GameCharacterId characterId)
+    {
+        if (characters.TryGetValue(characterId, out var character))
+        {
+            cardCharacterMap[character.TopCard] = characterId;
+        }
     }
 
     public GameCharacter? Get(GameCharacterId characterId)
@@ -156,11 +173,13 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
             return false;
         }
 
-        // Remove cards from the character map.
-        cardCharacterMap.Remove(character.TopCard);
-        foreach (var cardId in character.DigivolutionCards.Concat(character.LinkedCards))
+        // Remove cards from the character map. A card this character once held may belong to another character by now.
+        foreach (var cardId in character.AllCards)
         {
-            cardCharacterMap.Remove(cardId);
+            if (cardCharacterMap.GetValueOrDefault(cardId) == characterId)
+            {
+                cardCharacterMap.Remove(cardId);
+            }
         }
         
         return characters.Remove(characterId);

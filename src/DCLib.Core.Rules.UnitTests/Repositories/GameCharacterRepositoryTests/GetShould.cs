@@ -11,7 +11,7 @@ public sealed class GetShould
         var repo = new GameCharacterRepository();
         var character = repo.Create(new GameCardId());
 
-        Assert.Equal(character, repo.Get(character.CharacterIdentifier));
+        Assert.Equal(character, repo.Get(character.Id));
     }
 
     [Fact]

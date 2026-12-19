@@ -24,12 +24,13 @@ internal interface ITurnService
     /// </summary>
     /// <returns></returns>
     public bool IsTurnEndConditionMet();
-    
+
     /// <summary>
     /// Unsuspends the player's characters as part of the start of their turn.
     /// </summary>
     /// <param name="player">The player whose characters are unsuspended.</param>
-    public void StartOfTurnUnsuspendCharacters(Player player);
+    /// <param name="cancellationToken">A cancellation token to observe.</param>
+    public Task StartOfTurnUnsuspendCharacters(Player player, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Moves to the next step within the current phase.

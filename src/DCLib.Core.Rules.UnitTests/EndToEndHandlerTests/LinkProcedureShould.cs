@@ -352,7 +352,7 @@ public sealed class LinkProcedureShould
         Assert.Contains(characterDpAbility, activeAbilitiesAfterLink);
         Assert.Contains(newLinkDpAbility, activeAbilitiesAfterLink);
         var dpEffectsAfterLink = appliedEffectService
-            .GetAppliedEffectsForCharacter(characterId, AppliedEffect.UpdateDp)
+            .GetAppliedEffectsFor(characterId, AppliedEffect.UpdateDp)
             .ToArray();
         Assert.Contains(characterDpAbility, dpEffectsAfterLink.Select(ability => ability.AbilityIdentifier));
         Assert.Contains(newLinkDpAbility, dpEffectsAfterLink.Select(ability => ability.AbilityIdentifier));

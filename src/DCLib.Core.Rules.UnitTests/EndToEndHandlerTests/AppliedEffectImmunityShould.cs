@@ -47,7 +47,7 @@ public class AppliedEffectImmunityShould
 
         // Act
         var applicableAbilities = appliedEffectService
-            .GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
+            .GetAppliedEffectsFor(characterId, AppliedEffect.CannotDigivolve)
             .Select(ability => ability.AbilityIdentifier)
             .ToArray();
 
@@ -80,7 +80,7 @@ public class AppliedEffectImmunityShould
 
         // Act
         var applicableAbilities = appliedEffectService
-            .GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
+            .GetAppliedEffectsFor(characterId, AppliedEffect.CannotDigivolve)
             .Select(ability => ability.AbilityIdentifier)
             .ToArray();
 
@@ -121,7 +121,7 @@ public class AppliedEffectImmunityShould
 
         // Act
         var applicableAbilities = appliedEffectService
-            .GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
+            .GetAppliedEffectsFor(characterId, AppliedEffect.CannotDigivolve)
             .Select(ability => ability.AbilityIdentifier)
             .ToArray();
 
@@ -153,7 +153,7 @@ public class AppliedEffectImmunityShould
 
         // Act
         var applicableImmunities = appliedEffectService
-            .GetAppliedEffectsForCharacter(characterId, AppliedEffect.ImmuneToEffect)
+            .GetAppliedEffectsFor(characterId, AppliedEffect.ImmuneToEffect)
             .Select(ability => ability.AbilityIdentifier)
             .ToArray();
 
@@ -187,7 +187,7 @@ public class AppliedEffectImmunityShould
 
         // Act
         var applicableAbilities = appliedEffectService
-            .GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
+            .GetAppliedEffectsFor(characterId, AppliedEffect.CannotDigivolve)
             .Select(ability => ability.AbilityIdentifier)
             .ToArray();
 
@@ -219,7 +219,7 @@ public class AppliedEffectImmunityShould
 
         // Act
         var applicableAbilities = appliedEffectService
-            .GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDigivolve)
+            .GetAppliedEffectsFor(characterId, AppliedEffect.CannotDigivolve)
             .Select(ability => ability.AbilityIdentifier)
             .ToArray();
 

@@ -12,9 +12,9 @@ public sealed class GetLinkedCardsShould
         var character = repo.Create(new GameCardId());
         var linked = new GameCardId();
 
-        repo.AddLinkedCard(character.CharacterIdentifier, linked);
+        repo.AddLinkedCard(character.Id, linked);
 
-        Assert.Contains(linked, repo.GetLinkedCards(character.CharacterIdentifier)!);
+        Assert.Contains(linked, repo.GetLinkedCards(character.Id)!);
     }
 
     [Fact]

@@ -56,7 +56,7 @@ public sealed class AppliedEffectsOnRevealedCardsShould
         var queryFieldService = setup.GetRequiredService<IQueryFieldService>();
 
         Assert.Contains(abilityId, appliedEffects
-            .GetAppliedEffectsForCard(targetCardId, AppliedEffect.CannotDigivolve)
+            .GetAppliedEffectsFor(targetCardId, AppliedEffect.CannotDigivolve)
             .Select(ability => ability.AbilityIdentifier));
         Assert.DoesNotContain(targetCardId, queryFieldService
             .GetMatchingCards(player, Location.Hand, Location.Unknown)

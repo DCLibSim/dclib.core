@@ -96,7 +96,7 @@ internal sealed class PlayerActionService
         {
             TriggerEvents = [TriggerEvent.AttackDeclaration],
             EventReason = Reason.Rule, // If an effect declared the attack, we may need to add it here instead.
-            TargetCharacters = [attacker.CharacterIdentifier],
+            TargetCharacters = [attacker.Id],
             TargetPlayer = Player.InvertPlayer(turnPlayer),
             ReasonPlayer = turnPlayer,
         }, cancellationToken);

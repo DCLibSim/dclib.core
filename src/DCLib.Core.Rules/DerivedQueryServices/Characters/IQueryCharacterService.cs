@@ -104,18 +104,13 @@ internal interface IQueryCharacterService
     public bool IsAbleToPayAttackCost(GameCharacter character);
 
     /// <summary>
-    /// Checks if a character is able to block.
-    /// </summary>
-    /// <param name="character">The character that would block.</param>
-    /// <returns>If the character can block.</returns>
-    public bool IsCanBlock(GameCharacter character);
-
-    /// <summary>
     /// Checks if a character is able to be suspended.
     /// </summary>
     /// <param name="character">The character that would be suspended.</param>
+    /// <param name="reasonAbility">The reason the character would be suspending.</param>
+    /// <param name="reason">The reason the character is suspending.</param>
     /// <returns>If the character can suspend.</returns>
-    public bool IsCanSuspend(GameCharacter character);
+    public bool IsCanSuspend(GameCharacter character, AbilityId? reasonAbility = null, Reason reason = Reason.None);
 
     /// <summary>
     /// Checks if a character is currently a Digimon.

@@ -97,7 +97,7 @@ internal partial class MoveZoneService
         
         // As despite the drawing being treated as simultaneous, we draw one at a time meaning if one can't be drawn the next can't be drawn.
         var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetExecutingReasonProperties();
-        var firstToNotDraw = cardsToDraw.FindIndex(c => appliedEffectService.ExistsAppliedEffectForCard(
+        var firstToNotDraw = cardsToDraw.FindIndex(c => appliedEffectService.ExistsAppliedEffectFor(
                 c,
                 [AppliedEffect.CannotToHand],
                 null,

@@ -65,8 +65,8 @@ public class PlaceCharacterAsDigivolutionCardShould
             return Task.CompletedTask;
         });
 
-        Assert.Null(setup.GetRequiredService<IGameCharacterRepository>().Get(placed.CharacterIdentifier));
-        Assert.DoesNotContain(placed.CharacterIdentifier, setup.GetRequiredService<IGameFieldRepository>().GetCharactersInBattleArea(Player0));
+        Assert.Null(setup.GetRequiredService<IGameCharacterRepository>().Get(placed.Id));
+        Assert.DoesNotContain(placed.Id, setup.GetRequiredService<IGameFieldRepository>().GetCharactersInBattleArea(Player0));
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public class PlaceCharacterAsDigivolutionCardShould
         Assert.Contains(placedTop, setup.GetRequiredService<IGameCharacterRepository>()
             .GetCharacterFromCard(placedTop)!.DigivolutionCards);
         Assert.Empty(setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(Player0));
-        Assert.Null(setup.GetRequiredService<IGameCharacterRepository>().Get(placed.CharacterIdentifier));
+        Assert.Null(setup.GetRequiredService<IGameCharacterRepository>().Get(placed.Id));
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public class PlaceCharacterAsDigivolutionCardShould
 
         Assert.True(result);
         Assert.Single(setup.GetRequiredService<IGameCharacterRepository>()
-            .Get(into.CharacterIdentifier)!.DigivolutionCards, placedTop);
+            .Get(into.Id)!.DigivolutionCards, placedTop);
         Assert.True(CardLocation(setup, placedTop).HasFlag(Location.BattleArea | Location.DigivolutionCard));
         Assert.Contains(placedBottom, setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(Player0));
     }
@@ -136,11 +136,11 @@ public class PlaceCharacterAsDigivolutionCardShould
         Assert.True(result);
         Assert.NotNull(into);
         Assert.Single(setup.GetRequiredService<IGameCharacterRepository>()
-            .Get(into!.CharacterIdentifier)!.DigivolutionCards, placedCardId);
+            .Get(into!.Id)!.DigivolutionCards, placedCardId);
         // The play was not cancelled, so the played character has entered the battle area.
         Assert.True(CardLocation(setup, placedCardId).HasFlag(Location.BattleArea | Location.DigivolutionCard));
         Assert.Contains(materialId, setup.GetRequiredService<IGameFieldRepository>().GetCardsInTrash(Player0));
-        Assert.Null(setup.GetRequiredService<IGameCharacterRepository>().Get(placed.CharacterIdentifier));
+        Assert.Null(setup.GetRequiredService<IGameCharacterRepository>().Get(placed.Id));
     }
 
     [Fact]
@@ -190,7 +190,7 @@ public class PlaceCharacterAsDigivolutionCardShould
         var placed = CreateFieldCharacter(setup, digivolutionCards: 1);
         var placedTop = placed.TopCard;
         var materialId = placed.DigivolutionCards[0];
-        var linkId = setup.PuzzleHandler.AddCardToCharacter(NewCard(), placed.CharacterIdentifier, Location.LinkedCard);
+        var linkId = setup.PuzzleHandler.AddCardToCharacter(NewCard(), placed.Id, Location.LinkedCard);
         var result = false;
 
         await PlayDuringInterrupt(setup, AddCard(setup, Location.Hand), (into, moveZoneService) =>
@@ -208,7 +208,7 @@ public class PlaceCharacterAsDigivolutionCardShould
         Assert.True(CardLocation(setup, linkId).HasFlag(Location.Trash));
         Assert.Null(characterRepository.GetCharacterFromCard(linkId));
         Assert.Null(characterRepository.GetCharacterFromCard(materialId));
-        Assert.Null(characterRepository.Get(placed.CharacterIdentifier));
+        Assert.Null(characterRepository.Get(placed.Id));
         Assert.NotNull(characterRepository.GetCharacterFromCard(placedTop));
     }
 
@@ -220,7 +220,7 @@ public class PlaceCharacterAsDigivolutionCardShould
         var setup = Create();
         var placed = CreateFieldCharacter(setup, digivolutionCards: 0);
         var placedTop = placed.TopCard;
-        var linkId = setup.PuzzleHandler.AddCardToCharacter(NewCard(), placed.CharacterIdentifier, Location.LinkedCard);
+        var linkId = setup.PuzzleHandler.AddCardToCharacter(NewCard(), placed.Id, Location.LinkedCard);
         var playingCardId = AddCard(setup, Location.Hand);
 
         await PlayDuringInterrupt(setup, playingCardId, (into, moveZoneService) =>

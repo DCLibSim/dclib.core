@@ -6,15 +6,6 @@ using Models;
 public partial interface IGameStateService
 {
     /// <summary>
-    /// Deletes (DigiCa terminology) the specified characters.
-    /// </summary>
-    /// <param name="characters">The characters to delete.</param>
-    /// <param name="reason">The reason for deletion.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>A task representing how many characters were deleted.</returns>
-    public Task<int> DeleteCharacters(IEnumerable<GameCharacterId> characters, Reason reason, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Places cards into a player's security stack, one after another.
     /// </summary>
     /// <remarks>
@@ -37,22 +28,22 @@ public partial interface IGameStateService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Prevents a character's deletion while the deletion's interrupt window is open. Called from an interrupting ability's operation.
+    /// Returns the specified characters to the hand. Each top card moves to the hand and the rest of its stack and its links are trashed.
     /// </summary>
-    /// <remarks>
-    /// Synchronous: it only records the cancellation on the open window, and nothing can interrupt that.
-    /// </remarks>
-    /// <param name="character">The character that is about to be deleted.</param>
-    /// <returns>True if the deletion was prevented for the character; false if no deletion window is open for it, or it was already prevented.</returns>
-    public bool PreventDeletion(GameCharacterId character);
+    /// <param name="characters">The characters to return.</param>
+    /// <param name="reason">The reason for the move. If none is given, the reason of the currently activating ability is used.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task representing how many characters were returned.</returns>
+    public Task<int> CharactersToHand(IEnumerable<GameCharacterId> characters, Reason reason, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Trashes cards, wherever they are.
+    /// Deletes (DigiCa terminology) the specified characters.
     /// </summary>
-    /// <param name="cards">The cards to trash.</param>
-    /// <param name="reason">Why they are trashed.</param>
-    /// <returns>How many cards were trashed.</returns>
-    public int TrashCards(IReadOnlyList<GameCardId> cards, Reason reason);
+    /// <param name="characters">The characters to delete.</param>
+    /// <param name="reason">The reason for deletion.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task representing how many characters were deleted.</returns>
+    public Task<int> DeleteCharacters(IEnumerable<GameCharacterId> characters, Reason reason, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Draws cards from the top of a player's deck into their hand, one after another.
@@ -68,6 +59,29 @@ public partial interface IGameStateService
     public Task<int> DrawCards(Player player, int count, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Moves individual cards to the hand. Unlike <see cref="CharactersToHand"/>, only the cards given move and nothing is trashed.
+    /// </summary>
+    /// <remarks>
+    /// If a card is the top card of a character with digivolution cards beneath it, the next card becomes the character's top card
+    /// and the character stays on the field. A character's only card cannot be moved this way, and that card is not counted.
+    /// </remarks>
+    /// <param name="cards">The cards to move.</param>
+    /// <param name="reason">The reason for the move. If none is given, the reason of the currently activating ability is used.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task representing how many cards were moved.</returns>
+    public Task<int> MoveCardsToHand(IEnumerable<GameCardId> cards, Reason reason, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Prevents a character's deletion while the deletion's interrupt window is open. Called from an interrupting ability's operation.
+    /// </summary>
+    /// <remarks>
+    /// Synchronous: it only records the cancellation on the open window, and nothing can interrupt that.
+    /// </remarks>
+    /// <param name="character">The character that is about to be deleted.</param>
+    /// <returns>True if the deletion was prevented for the character; false if no deletion window is open for it, or it was already prevented.</returns>
+    public bool PreventDeletion(GameCharacterId character);
+
+    /// <summary>
     /// Reveals cards where they are, without moving them.
     /// </summary>
     /// <remarks>
@@ -79,6 +93,14 @@ public partial interface IGameStateService
     /// <param name="cards">The cards to reveal.</param>
     /// <returns>How many cards were newly revealed. A card that is already revealed, or does not exist, is not counted.</returns>
     public int RevealCards(IReadOnlyList<GameCardId> cards);
+
+    /// <summary>
+    /// Trashes cards, wherever they are.
+    /// </summary>
+    /// <param name="cards">The cards to trash.</param>
+    /// <param name="reason">Why they are trashed.</param>
+    /// <returns>How many cards were trashed.</returns>
+    public int TrashCards(IReadOnlyList<GameCardId> cards, Reason reason);
 
     /// <summary>
     /// Ends the reveal of cards without moving them. They become part of their zone's contents again, in the position they had.

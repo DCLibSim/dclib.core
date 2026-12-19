@@ -15,4 +15,16 @@ public partial interface IGameStateService
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task representing how many characters were suspended.</returns>
     public Task<int> Suspend(IEnumerable<GameCharacterId> characters, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Unsuspends the specified characters.
+    /// </summary>
+    /// <remarks>
+    /// Characters that are already unsuspended are skipped and not counted. No event is raised, and no effect can stop a character
+    /// from unsuspending yet.
+    /// </remarks>
+    /// <param name="characters">The characters to unsuspend.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>How many characters were unsuspended.</returns>
+    public Task<int> Unsuspend(IEnumerable<GameCharacterId> characters, CancellationToken cancellationToken = default);
 }

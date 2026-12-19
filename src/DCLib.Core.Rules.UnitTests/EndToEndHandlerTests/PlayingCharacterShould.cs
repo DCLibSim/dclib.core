@@ -62,7 +62,7 @@ public class PlayingCharacterShould
                 .GetMatchingCards(Player0, Location.Hand, Location.Unknown)
                 .Any(card => card.GlobalId == cardId);
             remainedLocatedInHandDuringPlay = CardLocation(setup, cardId).HasFlag(Location.Hand);
-            Assert.True(fieldRepository.GetCharacterLocation(character.CharacterIdentifier).HasFlag(Location.Playing));
+            Assert.True(fieldRepository.GetCharacterLocation(character.Id).HasFlag(Location.Playing));
             Assert.Equal(cardId, character.TopCard);
             return Task.CompletedTask;
         }, cancelPlay: true);
@@ -104,11 +104,11 @@ public class PlayingCharacterShould
         Assert.True(moveSucceeded);
         Assert.NotNull(playing);
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
-        var playedCharacter = characterRepository.Get(playing!.CharacterIdentifier)!;
+        var playedCharacter = characterRepository.Get(playing!.Id)!;
         // Moving a card moves only that card: the field character keeps its remaining cards and its next card becomes its top card.
         Assert.Equal(new[] { materialFromHand, movedTop }, playedCharacter.DigivolutionCards);
         Assert.Single(playedCharacter.LinkedCards, linkId);
-        var fieldCharacter = characterRepository.Get(field.CharacterIdentifier)!;
+        var fieldCharacter = characterRepository.Get(field.Id)!;
         Assert.Equal(nextTop, fieldCharacter.TopCard);
         Assert.Equal(new[] { lastMaterial }, fieldCharacter.DigivolutionCards);
         // The play went ahead, so everything moved onto the field with the played character.
@@ -116,8 +116,8 @@ public class PlayingCharacterShould
         Assert.True(CardLocation(setup, movedTop).HasFlag(Location.BattleArea | Location.DigivolutionCard));
         Assert.True(CardLocation(setup, linkId).HasFlag(Location.BattleArea | Location.LinkedCard));
         var battleArea = setup.GetRequiredService<IGameFieldRepository>().GetCharactersInBattleArea(Player0);
-        Assert.Contains(field.CharacterIdentifier, battleArea);
-        Assert.Contains(playedCharacter.CharacterIdentifier, battleArea);
+        Assert.Contains(field.Id, battleArea);
+        Assert.Contains(playedCharacter.Id, battleArea);
     }
 
     [Fact]
@@ -143,8 +143,8 @@ public class PlayingCharacterShould
         var characterRepository = setup.GetRequiredService<IGameCharacterRepository>();
         var character = characterRepository.GetCharacterFromCard(playingCardId);
         Assert.NotNull(character);
-        Assert.Contains(character.CharacterIdentifier, fieldRepository.GetCharactersInBattleArea(Player0));
-        Assert.False(fieldRepository.GetCharacterLocation(character.CharacterIdentifier).HasFlag(Location.Playing));
+        Assert.Contains(character.Id, fieldRepository.GetCharactersInBattleArea(Player0));
+        Assert.False(fieldRepository.GetCharacterLocation(character.Id).HasFlag(Location.Playing));
         Assert.True(CardLocation(setup, playingCardId).HasFlag(Location.BattleArea | Location.TopCard));
         Assert.True(CardLocation(setup, materialFromHand).HasFlag(Location.BattleArea | Location.DigivolutionCard));
         Assert.True(CardLocation(setup, materialFromField).HasFlag(Location.BattleArea | Location.DigivolutionCard));

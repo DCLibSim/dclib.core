@@ -14,11 +14,11 @@ public sealed class RemoveShould
         var linked = new GameCardId();
 
         var character = repo.Create(top);
-        repo.AddTopCard(character.CharacterIdentifier, digivolve);
-        repo.AddLinkedCard(character.CharacterIdentifier, linked);
+        repo.AddTopCard(character.Id, digivolve);
+        repo.AddLinkedCard(character.Id, linked);
 
-        Assert.True(repo.Remove(character.CharacterIdentifier));
-        Assert.Null(repo.Get(character.CharacterIdentifier));
+        Assert.True(repo.Remove(character.Id));
+        Assert.Null(repo.Get(character.Id));
         Assert.Null(repo.GetCharacterFromCard(top));
         Assert.Null(repo.GetCharacterFromCard(digivolve));
         Assert.Null(repo.GetCharacterFromCard(linked));

@@ -74,7 +74,10 @@ internal sealed class GameStateService : IGameStateService
     }
 
     public Task<int> Suspend(IEnumerable<GameCharacterId> characters, CancellationToken cancellationToken = default) =>
-        characterActionService.Suspend([.. characters.Select(queryCharacterService.GetCharacter)], cancellationToken);
+        characterActionService.Suspend([.. characters.Select(queryCharacterService.GetCharacter)], cancellationToken: cancellationToken);
+
+    public Task<int> Unsuspend(IEnumerable<GameCharacterId> characters, CancellationToken cancellationToken = default) =>
+        characterActionService.Unsuspend([.. characters.Select(queryCharacterService.GetCharacter)], cancellationToken: cancellationToken);
 
     public Task<bool> PerformProcedure(Player performingPlayer,
         GameCardId handler,
@@ -96,14 +99,6 @@ internal sealed class GameStateService : IGameStateService
             overrideCost,
             cancellationToken);
 
-    public Task<int> DeleteCharacters(IEnumerable<GameCharacterId> characters, Reason reason, CancellationToken cancellationToken = default)
-    {
-        var charactersList = characters
-            .Select(queryCharacterService.GetCharacter) 
-            .ToList();
-        return moveZoneService.DeleteCharacters(charactersList, reason, cancellationToken);
-    }
-
     public async Task<int> AddSecurity(
         IReadOnlyList<GameCardId> cards,
         Player player,
@@ -123,22 +118,46 @@ internal sealed class GameStateService : IGameStateService
         return await moveZoneService.AddToSecurity(allCards, reason, index, facing ?? CardFacing.Default, cancellationToken);
     }
 
+    public Task<int> CharactersToHand(IEnumerable<GameCharacterId> characters, Reason reason, CancellationToken cancellationToken = default)
+    {
+        var charactersList = characters
+            .Select(queryCharacterService.GetCharacter)
+            .ToList();
+        return moveZoneService.CharactersToHand(charactersList, reason, cancellationToken);
+    }
+
+    public Task<int> DeleteCharacters(IEnumerable<GameCharacterId> characters, Reason reason, CancellationToken cancellationToken = default)
+    {
+        var charactersList = characters
+            .Select(queryCharacterService.GetCharacter) 
+            .ToList();
+        return moveZoneService.DeleteCharacters(charactersList, reason, cancellationToken);
+    }
+
     public Task<int> DrawCards(Player player, int count, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         return moveZoneService.DrawCards(player, count, cancellationToken);
     }
 
+    public Task<int> MoveCardsToHand(IEnumerable<GameCardId> cards, Reason reason, CancellationToken cancellationToken = default)
+    {
+        var gameCards = cards
+            .Select(queryCardService.GetCardById)
+            .ToList();
+        return moveZoneService.AddToHand(gameCards, reason, cancellationToken);
+    }
+
+    public bool PreventDeletion(GameCharacterId character) => interruptiveHandler.CancelInterruptingEventForTarget(TriggerEvent.Deleted, character);
+
     public int RevealCards(IReadOnlyList<GameCardId> cards) => moveZoneService.RevealCards(cards).Count;
-
-    public int UnrevealCards(IReadOnlyList<GameCardId> cards) => moveZoneService.UnrevealCards(cards);
-
-    public GameCharacterId? GetAttackTarget() => gameStateRepository.GetAttackState()?.Target;
 
     public int TrashCards(IReadOnlyList<GameCardId> cards, Reason reason) =>
         moveZoneService.TrashCards(cards.Select(queryCardService.GetCardById).ToList(), reason);
 
-    public bool PreventDeletion(GameCharacterId character) => interruptiveHandler.CancelInterruptingEventForTarget(TriggerEvent.Deleted, character);
+    public int UnrevealCards(IReadOnlyList<GameCardId> cards) => moveZoneService.UnrevealCards(cards);
+
+    public GameCharacterId? GetAttackTarget() => gameStateRepository.GetAttackState()?.Target;
 
     public async Task<IReadOnlyList<GameCharacterId>> SelectTargetCharacter(
         Player player,
@@ -154,9 +173,9 @@ internal sealed class GameStateService : IGameStateService
             player,
             playerLocation,
             opponentLocation,
-            (character) => filterFunc(character.CharacterIdentifier),
+            (character) => filterFunc(character.Id),
             exclude)
-            .Select(c => c.CharacterIdentifier)
+            .Select(c => c.Id)
             .ToList(); // Materialise once: the filter is a Lua callback and must not be re-run on every enumeration.
         return await selectionService.SelectCharacters(player, selectableCharacters, min, max, cancellationToken);
     }
@@ -213,9 +232,9 @@ internal sealed class GameStateService : IGameStateService
                 player,
                 playerLocation,
                 opponentLocation,
-                character => filterFunc(character.CharacterIdentifier),
+                character => filterFunc(character.Id),
                 exclude)
-            .Select(c => c.CharacterIdentifier)
+            .Select(c => c.Id)
             .ToList()
             .AsReadOnly();
     }

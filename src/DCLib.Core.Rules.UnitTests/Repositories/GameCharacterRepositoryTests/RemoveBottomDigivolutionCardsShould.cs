@@ -12,9 +12,9 @@ public sealed class RemoveBottomDigivolutionCardsShould
         var character = repo.Create(new GameCardId());
 
         var d1 = new GameCardId();
-        repo.AddTopCard(character.CharacterIdentifier, d1);
+        repo.AddTopCard(character.Id, d1);
 
-        var removed = repo.RemoveBottomDigivolutionCards(character.CharacterIdentifier, 1)!;
+        var removed = repo.RemoveBottomDigivolutionCards(character.Id, 1)!;
 
         Assert.Single(removed);
         Assert.Null(repo.GetCharacterFromCard(removed[0]));

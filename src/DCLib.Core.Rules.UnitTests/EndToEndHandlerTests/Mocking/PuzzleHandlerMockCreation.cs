@@ -75,7 +75,7 @@ internal sealed class PuzzleHandlerMockCreation
             }
             
             // Make sure that the cannnot digivolve effect is not applied on the character.
-            return appliedEffectService.GetLastAppliedEffectsForCharacter(character.Value, AppliedEffect.CannotDigivolve) is null
+            return appliedEffectService.GetLastAppliedEffectsFor(character.Value, AppliedEffect.CannotDigivolve) is null
                 && (target is null || target(self, card, character, player, targetEffect));
         }));
         abilityService.SetValue(abilityId, (_, _, _, _, _, _) => memoryCost);
@@ -93,7 +93,7 @@ internal sealed class PuzzleHandlerMockCreation
             var targetCharacter = gameCharacterRepository.Get(targetIds[0])
                 ?? throw new InvalidGameStateException($"Target character {targetIds[0]} was not found.");
 
-            if (appliedEffectService.GetAppliedEffectsForCharacter(targetCharacter.CharacterIdentifier, AppliedEffect.CannotDigivolve).Any())
+            if (appliedEffectService.GetAppliedEffectsFor(targetCharacter.Id, AppliedEffect.CannotDigivolve).Any())
             {
                 return 0;
             }

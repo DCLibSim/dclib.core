@@ -35,6 +35,14 @@ public enum Reason : ulong
     /// </summary>
     Lose = 1 << 5,
     /// <summary>
+    /// An action performed by blocking during an attack.
+    /// </summary>
+    Block = 1 << 6,
+    /// <summary>
+    /// A character is unsuspended because of the unsuspend phase, rather than just during it.
+    /// </summary>
+    UnsuspendPhase = 1 << 7,
+    /// <summary>
     /// Something was caused by specifically battle.
     /// </summary>
     Battle = 1 << 10,

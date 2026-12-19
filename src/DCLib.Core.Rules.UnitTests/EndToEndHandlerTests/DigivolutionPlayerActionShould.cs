@@ -191,7 +191,7 @@ public class DigivolutionPlayerActionShould
         var registeredAbility = queryAbilityService.GetRegisteredAbilityById(digivolveAbilityId);
         Assert.True(procedureService.IsActive(registeredAbility));
         Assert.True(procedureService.CanPayMemoryCost(registeredAbility));
-        Assert.Empty(appliedEffectService.GetAppliedEffectsForCharacter(baseCharacterId, AppliedEffect.CannotDigivolve));
+        Assert.Empty(appliedEffectService.GetAppliedEffectsFor(baseCharacterId, AppliedEffect.CannotDigivolve));
         Assert.False(abilityService.GetTarget(registeredAbility.AbilityIdentifier)?.Invoke(
             digivolveAbilityId,
             targetCard: null,
@@ -272,7 +272,7 @@ public class DigivolutionPlayerActionShould
         var registeredAbility = queryAbilityService.GetRegisteredAbilityById(digivolveAbilityId);
         Assert.True(procedureService.IsActive(registeredAbility));
         Assert.True(procedureService.CanPayMemoryCost(registeredAbility));
-        Assert.NotEmpty(appliedEffectService.GetAppliedEffectsForCharacter(baseCharacterId, AppliedEffect.CannotDigivolve));
+        Assert.NotEmpty(appliedEffectService.GetAppliedEffectsFor(baseCharacterId, AppliedEffect.CannotDigivolve));
         Assert.False(abilityService.GetTarget(registeredAbility.AbilityIdentifier)?.Invoke(
             digivolveAbilityId,
             targetCard: null,
@@ -451,7 +451,7 @@ public class DigivolutionPlayerActionShould
         var registeredAbility = queryAbilityService.GetRegisteredAbilityById(digivolveAbilityId);
         Assert.True(procedureService.IsActive(registeredAbility));
         Assert.False(procedureService.CanPayMemoryCost(registeredAbility));
-        Assert.Empty(appliedEffectService.GetAppliedEffectsForCharacter(baseCharacterId, AppliedEffect.CannotDigivolve));
+        Assert.Empty(appliedEffectService.GetAppliedEffectsFor(baseCharacterId, AppliedEffect.CannotDigivolve));
         Assert.True(abilityService.GetTarget(registeredAbility.AbilityIdentifier)?.Invoke(
             digivolveAbilityId,
             targetCard: null,

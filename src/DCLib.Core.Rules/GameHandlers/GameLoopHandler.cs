@@ -165,7 +165,7 @@ internal sealed class GameLoopHandler : IBaseGameHandler
                 if (attacker is null || !queryCharacterService.IsLocation(attacker, Location.BattleArea)
                     || attackTarget is null || !queryCharacterService.IsLocation(attackTarget, Location.BattleArea))
                 {
-                    await attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
+                    await attackService.ProceedToEndOfAttack(attacker?.Id, attackingPlayer);
                     return true;
                 }
                 
@@ -234,7 +234,7 @@ internal sealed class GameLoopHandler : IBaseGameHandler
                 return true;
             case AttackStep.Player:
                 // TODO: The attacking player wins the game.
-                await attackService.ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
+                await attackService.ProceedToEndOfAttack(attacker?.Id, attackingPlayer);
                 await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                 return true;
             case AttackStep.EndOfAttack:
@@ -315,7 +315,7 @@ internal sealed class GameLoopHandler : IBaseGameHandler
                         turnService.IncrementPhaseStep();
                         break;
                     case 1:
-                        turnService.StartOfTurnUnsuspendCharacters(turnPlayer);
+                        await turnService.StartOfTurnUnsuspendCharacters(turnPlayer, cancellationToken);
                         await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                         turnService.IncrementPhaseStep();
                         break;
@@ -357,7 +357,7 @@ internal sealed class GameLoopHandler : IBaseGameHandler
                     case 0:
                         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
                         {
-                            TriggerEvents = [TriggerEvent.TurnStart],
+                            TriggerEvents = [TriggerEvent.BreedingStart],
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
                         }, cancellationToken);
@@ -465,8 +465,7 @@ internal sealed class GameLoopHandler : IBaseGameHandler
                 Location.BattleArea,
                 Location.BattleArea,
                 c => !queryCharacterService.IsValidCharacter(c));
-            changes += charactersToTrash.Select(moveZoneService.TrashCharacter)
-                .Count(r => r);
+            changes += await moveZoneService.TrashCharacters(charactersToTrash, cancellationToken);
 
             // Delete characters with 0 DP.
             var charactersToDelete = queryFieldService.GetMatchingCharacters(
@@ -507,7 +506,7 @@ internal sealed class GameLoopHandler : IBaseGameHandler
                         TriggerEvent.Linked,
                         Reason.None,
                         null,
-                        character.CharacterIdentifier));
+                        character.Id));
                 cardsToTrash.AddRange(trashByCondition);
 
                 // Trash cards from the character until the max link limit is reached.
@@ -515,7 +514,7 @@ internal sealed class GameLoopHandler : IBaseGameHandler
                 while (cardsToTrash.Count < numberOfLinksToTrash)
                 {
                     var cardToTrash = await gameMessageService.ChooseCard(
-                        queryCharacterService.GetController(character.CharacterIdentifier),
+                        queryCharacterService.GetController(character.Id),
                         character.LinkedCards.Except(cardsToTrash),
                         false,
                         cancellationToken);

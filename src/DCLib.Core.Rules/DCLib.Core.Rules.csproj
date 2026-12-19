@@ -19,8 +19,4 @@
     <InternalsVisibleTo Include="DCLib.Core.Rules.UnitTests" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Compile Remove="GameplayServices\Selection\DistinctValueAssignment.cs" />
-  </ItemGroup>
-
 </Project>

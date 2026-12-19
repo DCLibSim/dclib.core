@@ -46,7 +46,7 @@ public sealed class CustomAppliedEffectsShould
         var (cardId, characterId) = AddDigimon(setup, new Player(0));
         var abilityId = RegisterContinuous(setup, cardId, characterId, CustomA, value: 1);
 
-        var found = setup.GetRequiredService<IAppliedEffectService>().GetAppliedEffectsForCharacter(characterId, CustomA);
+        var found = setup.GetRequiredService<IAppliedEffectService>().GetAppliedEffectsFor(characterId, CustomA);
 
         Assert.Contains(abilityId, found.Select(a => a.AbilityIdentifier));
     }
@@ -61,7 +61,7 @@ public sealed class CustomAppliedEffectsShould
         RegisterContinuous(setup, cardId, characterId, CustomA, value: 7);
         var appliedEffects = setup.GetRequiredService<IAppliedEffectService>();
 
-        var effect = appliedEffects.GetLastAppliedEffectsForCharacter(characterId, CustomA);
+        var effect = appliedEffects.GetLastAppliedEffectsFor(characterId, CustomA);
 
         Assert.NotNull(effect);
         Assert.Equal(7, appliedEffects.GetAbilityValue(effect, null, characterId, null, null, Reason.Effect));
@@ -76,8 +76,8 @@ public sealed class CustomAppliedEffectsShould
         RegisterContinuous(setup, cardId, characterId, CustomA, value: 1);
         var appliedEffects = setup.GetRequiredService<IAppliedEffectService>();
 
-        Assert.Empty(appliedEffects.GetAppliedEffectsForCharacter(characterId, CustomB));
-        Assert.Empty(appliedEffects.GetAppliedEffectsForCharacter(characterId, AppliedEffect.CannotDelete));
+        Assert.Empty(appliedEffects.GetAppliedEffectsFor(characterId, CustomB));
+        Assert.Empty(appliedEffects.GetAppliedEffectsFor(characterId, AppliedEffect.CannotDelete));
     }
 
     [Fact]
@@ -108,8 +108,8 @@ public sealed class CustomAppliedEffectsShould
         abilityService.RegisterAbility(abilityId, new Player(0));
         var appliedEffects = setup.GetRequiredService<IAppliedEffectService>();
 
-        Assert.Contains(abilityId, appliedEffects.GetAppliedEffectsForPlayer(new Player(0), CustomA).Select(a => a.AbilityIdentifier));
-        Assert.Empty(appliedEffects.GetAppliedEffectsForPlayer(new Player(1), CustomA));
+        Assert.Contains(abilityId, appliedEffects.GetAppliedEffectsFor(new Player(0), CustomA).Select(a => a.AbilityIdentifier));
+        Assert.Empty(appliedEffects.GetAppliedEffectsFor(new Player(1), CustomA));
     }
 
     private static PuzzleHandlerMockCreation NewDuel()
