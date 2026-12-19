@@ -377,7 +377,16 @@ public sealed class SelectionServiceGroupShould
         var checkedGroups = new List<IReadOnlyList<GameCardId>>();
         PlayerPicksFirstOffered();
 
-        await sut.SelectCardGroup(player, cards, group => { checkedGroups.Add(group); return group.Count == 3; }, 2, 3);
+        await sut.SelectCardGroup(
+            player,
+            cards,
+            group =>
+            {
+                checkedGroups.Add(group);
+                return group.Count == 3;
+            },
+            2,
+            3);
 
         Assert.All(checkedGroups, group => Assert.InRange(group.Count, 2, 3));
         Assert.Equal(checkedGroups.Count, checkedGroups.Select(group => string.Join(',', group)).Distinct().Count());
