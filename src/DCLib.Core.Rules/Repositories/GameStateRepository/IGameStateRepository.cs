@@ -14,9 +14,13 @@ internal interface IGameStateRepository
     public bool IsTurnEnding { get; }
     
     /// <summary>
-    /// Advances the attack state to the next attack step based on the current step.
+    /// Sets the step of the attack in progress.
     /// </summary>
-    /// <param name="attackStepToAdvanceTo">The attack step to skip to.</param>
+    /// <remarks>
+    /// This does not check the order of the steps. Whether a step change is allowed (an attack normally only moves forward)
+    /// is decided by the attack service.
+    /// </remarks>
+    /// <param name="attackStepToAdvanceTo">The attack step to move to.</param>
     /// <returns>If the attack step was advanced to.</returns>
     [MutatesGameState]
     public bool AdvanceToAttackStep(AttackStep attackStepToAdvanceTo);

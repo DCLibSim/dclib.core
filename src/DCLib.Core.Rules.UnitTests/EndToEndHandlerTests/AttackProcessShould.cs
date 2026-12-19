@@ -826,6 +826,30 @@ public sealed class AttackProcessShould
         Assert.Equal(Position.Unsuspended, queryCharacterService.GetCharacter(blocker.Id).Suspended);
     }
 
+    [Fact]
+    public async Task NotMoveTheAttackBackToAnEarlierStep()
+    {
+        // Requirement: an attack can skip steps but never goes back to an earlier one (the only exception is
+        // returning to reveal another security, which is covered by the Security Attack tests).
+        var setup = CreateAttackSetup();
+        var attacker = CreateCharacter(setup, new Player(0), 2000);
+        var target = CreateCharacter(setup, new Player(1), 1000);
+        setup.GetRequiredService<IGameCharacterRepository>().SetSuspended(target.Id, Position.Suspended);
+        var attackService = setup.GetRequiredService<AttackService>();
+
+        Assert.True(await attackService.DeclareAttackOnCharacter(attacker, target));
+        await AssertAttackSteps(setup.PuzzleHandler, attackService, [
+            AttackStep.Counter,
+            AttackStep.Blocker,
+            AttackStep.Battle
+        ]);
+
+        attackService.ProceedToBlockerStep();
+        await attackService.ProceedToCounterStep(new Player(0), CancellationToken.None);
+
+        Assert.Equal(AttackStep.Battle, attackService.GetAttackStep());
+    }
+
     [Theory]
     [InlineData(-1, 0)]
     [InlineData(0, 1)]

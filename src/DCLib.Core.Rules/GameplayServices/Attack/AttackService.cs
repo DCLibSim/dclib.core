@@ -645,9 +645,30 @@ internal sealed class AttackService
         && queryCharacterService.IsLocation(target, Location.BattleArea)
         && queryCharacterService.GetController(target.Id) != queryCharacterService.GetController(attacker.Id);
 
+    /// <summary>
+    /// Moves the attack to a later step. An attack can skip steps but cannot go backwards, so a step that is the current
+    /// step or an earlier one is refused and the attack stays where it is.
+    /// </summary>
+    /// <remarks>
+    /// The one step change that is allowed to go backwards, returning to <see cref="AttackStep.RevealSecurity"/> for another
+    /// security check, does not use this method and calls the repository directly.
+    /// </remarks>
+    /// <param name="nextStep">The step to move to.</param>
+    /// <returns>If the attack moved to <paramref name="nextStep"/>.</returns>
+    private bool AdvanceForwardToAttackStep(AttackStep nextStep)
+    {
+        var attackState = gameStateRepository.GetAttackState();
+        if (attackState is null || attackState.Step >= nextStep)
+        {
+            return false;
+        }
+
+        return gameStateRepository.AdvanceToAttackStep(nextStep);
+    }
+
     public async Task ProceedToCounterStep(Player attackingPlayer, CancellationToken cancellationToken)
     {
-        gameStateRepository.AdvanceToAttackStep(AttackStep.Counter);
+        AdvanceForwardToAttackStep(AttackStep.Counter);
         var attacker = gameStateRepository.GetAttackState()?.Attacker;
         GameCharacterId[] targetCharacters = attacker is not null
             ? [attacker.Value]
@@ -662,11 +683,11 @@ internal sealed class AttackService
         }, cancellationToken);
     }
 
-    public void ProceedToBlockerStep() => gameStateRepository.AdvanceToAttackStep(AttackStep.Blocker);
+    public void ProceedToBlockerStep() => AdvanceForwardToAttackStep(AttackStep.Blocker);
 
-    public void ProceedToPiercingCheck() => gameStateRepository.AdvanceToAttackStep(AttackStep.PiercingCheck);
+    public void ProceedToPiercingCheck() => AdvanceForwardToAttackStep(AttackStep.PiercingCheck);
 
-    public void ProceedToSecurityBattle() => gameStateRepository.AdvanceToAttackStep(AttackStep.SecurityBattle);
+    public void ProceedToSecurityBattle() => AdvanceForwardToAttackStep(AttackStep.SecurityBattle);
 
     public async Task ProceedByResolvingAttackTarget(GameCharacterId? attacker, Player attackingPlayer)
     {
@@ -677,7 +698,7 @@ internal sealed class AttackService
         if (attackState?.Target is not null)
         {
             // Proceed to performing battle between attacker and target.
-            gameStateRepository.AdvanceToAttackStep(AttackStep.Battle);
+            AdvanceForwardToAttackStep(AttackStep.Battle);
         }
         else if (attackState?.TargetPlayer is not null)
         {
@@ -687,7 +708,7 @@ internal sealed class AttackService
             var nextAttackStep = HasSecurity(attackState.TargetPlayer.Value)
                 ? AttackStep.RevealSecurity
                 : AttackStep.Player;
-            gameStateRepository.AdvanceToAttackStep(nextAttackStep);
+            AdvanceForwardToAttackStep(nextAttackStep);
         }
         else
         {
@@ -701,7 +722,7 @@ internal sealed class AttackService
         if (gameStateRepository.GetAttackState()?.PiercingApplied is true)
         {
             // If piercing for this attack has been enabled, proceed to revealing security.
-            gameStateRepository.AdvanceToAttackStep(AttackStep.RevealSecurity);
+            AdvanceForwardToAttackStep(AttackStep.RevealSecurity);
             return;
         }
         
@@ -712,7 +733,7 @@ internal sealed class AttackService
     public async Task ProceedByCheckingSecurityAttack(GameCharacter? attacker, Player attackingPlayer, Player defendingPlayer)
     {
         // An attacker that has left the Battle Area (for example deleted by the [Security] effect it just revealed) can no longer check security,
-        // so the attack ends. Going back to reveal another security is not possible anyway: an attack never moves back to an earlier step.
+        // so the attack ends instead of returning to reveal another security.
         if (attacker is null || !queryCharacterService.IsLocation(attacker, Location.BattleArea))
         {
             await ProceedToEndOfAttack(attacker?.Id, attackingPlayer);
@@ -726,6 +747,7 @@ internal sealed class AttackService
         if (securityAttack > securityCheckCount && HasSecurity(defendingPlayer))
         {
             // Return back to revealing a new security.
+            // This is the only place an attack moves to an earlier step, so it bypasses the forward-only check on purpose.
             gameStateRepository.AdvanceToAttackStep(AttackStep.RevealSecurity);
             return;
         }
@@ -734,11 +756,11 @@ internal sealed class AttackService
     }
 
     public void ProceedToSecurityConcluded() =>
-        gameStateRepository.AdvanceToAttackStep(AttackStep.SecurityChecksFinished);
+        AdvanceForwardToAttackStep(AttackStep.SecurityChecksFinished);
 
     public async Task ProceedToEndOfAttack(GameCharacterId? attackingCharacter, Player attackingPlayer)
     {
-        gameStateRepository.AdvanceToAttackStep(AttackStep.EndOfAttack);
+        AdvanceForwardToAttackStep(AttackStep.EndOfAttack);
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvents = [TriggerEvent.EndOfAttack],
@@ -749,7 +771,7 @@ internal sealed class AttackService
     }
 
     public void ProceedToAttackCleanup() =>
-        gameStateRepository.AdvanceToAttackStep(AttackStep.AttackCleanup);
+        AdvanceForwardToAttackStep(AttackStep.AttackCleanup);
 
     public bool FinishAttack()
     {
