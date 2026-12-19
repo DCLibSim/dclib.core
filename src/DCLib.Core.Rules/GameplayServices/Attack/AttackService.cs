@@ -97,7 +97,7 @@ internal sealed class AttackService
     
     public async Task BlockWithTarget(GameCharacter blocker, CancellationToken cancellationToken)
     {
-        if (!CanBlockWithTarget(blocker))
+        if (!CanBlockWithTarget(blocker.Id))
         {
             // As the blocker is unable to block this attack, nothing will happen.
             return;
@@ -120,7 +120,7 @@ internal sealed class AttackService
         }
         
         abilityActivateService.SetExecutingProcedure(TriggerEvent.Block, blockingPlayer);
-        if (!(await characterActionService.Suspend(blocker, Reason.Rule | Reason.Block, cancellationToken: cancellationToken)))
+        if (!await characterActionService.Suspend(blocker, Reason.Rule | Reason.Block, cancellationToken: cancellationToken))
         {
             // Suspending failed, so the block cannot happen.
             return;
@@ -130,7 +130,7 @@ internal sealed class AttackService
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(eventProperties, cancellationToken);
     }
 
-    public bool CanBlockWithTarget(GameCharacter blocker)
+    public bool CanBlockWithTarget(GameCharacterId blocker)
     {
         var attackState = gameStateRepository.GetAttackState();
         if (attackState is null)
@@ -140,7 +140,7 @@ internal sealed class AttackService
         }
 
         var (attacker, target, _, step, _, defender) = attackState.Deconstruct();
-        if (queryCharacterService.GetController(blocker.Id) != defender || target == blocker.Id || step is not AttackStep.Blocker || attacker is null)
+        if (queryCharacterService.GetController(blocker) != defender || target == blocker || step is not AttackStep.Blocker || attacker is null)
         {
             // A blocker can only block for its own player.
             // A blocker cannot block if it is its own target.
@@ -149,13 +149,13 @@ internal sealed class AttackService
             return false;
         }
 
-        if (!appliedEffectService.ExistsAppliedEffectFor(blocker.Id, [AppliedEffect.Block], null, attacker, null, null, Reason.None))
+        if (!appliedEffectService.ExistsAppliedEffectFor(blocker, [AppliedEffect.Block], null, attacker, null, null, Reason.None))
         {
             // The character must have the blocker effect to enable it to block.
             return false;
         }
 
-        if (appliedEffectService.ExistsAppliedEffectFor(attacker.Value, [AppliedEffect.CannotRedirect], null, blocker.Id, defender, null, Reason.Rule | Reason.Block))
+        if (appliedEffectService.ExistsAppliedEffectFor(attacker.Value, [AppliedEffect.CannotRedirect], null, blocker, defender, null, Reason.Rule | Reason.Block))
         {
             // If the attacker has an effect that makes its own attack unable to redirected, nothing can block.
             return false;
@@ -163,7 +163,7 @@ internal sealed class AttackService
 
         // The blocker must be able to suspend and must not be affected by an effect preventing it from blocking.
         return !appliedEffectService.ExistsAppliedEffectFor(
-            blocker.Id,
+            blocker,
             [AppliedEffect.CannotBlock, AppliedEffect.CannotSuspend],
             null,
             attacker.Value,
@@ -357,11 +357,8 @@ internal sealed class AttackService
 
     public IEnumerable<GameCharacterId> GetBlockerOptions(Player targetPlayer)
     {
-        var validBlockers = gameFieldRepository.GetCharactersInBattleArea(targetPlayer)
-            .Select(queryCharacterService.GetCharacter)
-            .Where(queryCharacterService.IsCanBlock);
-
-        return validBlockers.Select(blocker => blocker.Id);
+        return gameFieldRepository.GetCharactersInBattleArea(targetPlayer)
+            .Where(CanBlockWithTarget);
     }
 
     public bool EnablePiercingChecks() => gameStateRepository.SetAttackPiercingApplied();
@@ -733,7 +730,7 @@ internal sealed class AttackService
             return;
         }
                 
-        await ProceedToEndOfAttack(attacker?.Id, attackingPlayer);
+        await ProceedToEndOfAttack(attacker.Id, attackingPlayer);
     }
 
     public void ProceedToSecurityConcluded() =>

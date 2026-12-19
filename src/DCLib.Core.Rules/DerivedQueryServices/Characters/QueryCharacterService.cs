@@ -241,19 +241,6 @@ internal sealed class QueryCharacterService : IQueryCharacterService
         return IsCanSuspend(character);
     }
 
-    public bool IsCanBlock(GameCharacter character)
-    {
-        if (!appliedEffectService.GetAppliedEffectsFor(character.Id,
-                AppliedEffect.Block).Any()
-            || appliedEffectService.GetAppliedEffectsFor(character.Id,
-                AppliedEffect.CannotBlock).Any())
-        {
-            return false;
-        }
-
-        return IsCanSuspend(character);
-    }
-
     public bool IsCanSuspend(GameCharacter character)
     {
         // Make sure character is either unsuspended and has no effects that prevent it from suspending.
