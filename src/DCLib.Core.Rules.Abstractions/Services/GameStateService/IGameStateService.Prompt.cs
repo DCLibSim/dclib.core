@@ -60,16 +60,16 @@ public partial interface IGameStateService
     /// <param name="player">The player who will be prompted to select the cards.</param>
     /// <param name="from">The cards that can be chosen. These are not filtered by location.</param>
     /// <param name="groupCheck">
-    /// Whether a set of cards is an acceptable selection. It is called for each combination of <paramref name="from"/> of a valid size before the
-    /// player is first prompted, so the caller can be a script that is still inside its call.
+    /// Whether a set of cards is an acceptable selection. It is called with combinations of <paramref name="from"/> of an allowed size as the
+    /// selection goes on, at most once for any combination.
     /// </param>
     /// <param name="min">The minimum number of cards that must be selected.</param>
     /// <param name="max">The maximum number of cards that can be selected.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-    /// <returns>The selected cards, which satisfy <paramref name="groupCheck"/> (or none, when <paramref name="min"/> is zero).</returns>
-    /// <exception cref="Exceptions.InvalidGameOperationException">
-    /// Too few cards, or no valid group among them.
-    /// </exception>
+    /// <returns>
+    /// The selected cards, which satisfy <paramref name="groupCheck"/>. Empty, without the player being asked, if no valid group can be made
+    /// from <paramref name="from"/>.
+    /// </returns>
     public Task<IReadOnlyList<GameCardId>> SelectCardGroup(
         Player player,
         IReadOnlyList<GameCardId> from,
@@ -88,8 +88,7 @@ public partial interface IGameStateService
     /// <param name="min">The minimum number of characters that must be selected.</param>
     /// <param name="max">The maximum number of characters that can be selected.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-    /// <returns>The selected characters, which satisfy <paramref name="groupCheck"/> (or none, when <paramref name="min"/> is zero).</returns>
-    /// <exception cref="Exceptions.InvalidGameOperationException">As for <see cref="SelectCardGroup"/>.</exception>
+    /// <returns>The selected characters, which satisfy <paramref name="groupCheck"/>, or none, as for <see cref="SelectCardGroup"/>.</returns>
     public Task<IReadOnlyList<GameCharacterId>> SelectCharacterGroup(
         Player player,
         IReadOnlyList<GameCharacterId> from,

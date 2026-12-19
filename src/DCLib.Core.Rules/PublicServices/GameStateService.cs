@@ -182,7 +182,7 @@ internal sealed class GameStateService : IGameStateService
         int min,
         int max,
         CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
+        selectionService.SelectCardGroup(player, from, groupCheck, min, max, cancellationToken);
 
     public Task<IReadOnlyList<GameCharacterId>> SelectCharacterGroup(
         Player player,
@@ -191,7 +191,7 @@ internal sealed class GameStateService : IGameStateService
         int min,
         int max,
         CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
+        selectionService.SelectCharacterGroup(player, from, groupCheck, min, max, cancellationToken);
 
     public async Task<bool> ActivateAbility(AbilityId abilityId, EventProperties eventProperties, CancellationToken cancellationToken = default)
     {

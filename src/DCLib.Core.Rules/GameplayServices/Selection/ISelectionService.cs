@@ -62,17 +62,18 @@ internal interface ISelectionService
     /// <param name="player">The player who chooses.</param>
     /// <param name="from">The cards to choose from.</param>
     /// <param name="groupCheck">
-    /// Whether a set of cards is an acceptable selection. It is called for every combination of the candidates, in the candidates' order, before the
-    /// player is first asked, and is never called with fewer than <paramref name="min"/> (or one) card, or more than <paramref name="max"/>.
+    /// Whether a set of cards is an acceptable selection. It is called with combinations of the candidates, in the candidates' order, as the
+    /// selection goes on, never with fewer than <paramref name="min"/> (or one) card or more than <paramref name="max"/>, and at most once for any
+    /// combination.
     /// </param>
     /// <param name="min">The minimum number that must be chosen.</param>
     /// <param name="max">The maximum number that can be chosen.</param>
     /// <param name="cancellationToken">A cancellation token to observe.</param>
-    /// <returns>The chosen cards, in the order they were chosen.</returns>
-    /// <exception cref="Abstractions.Exceptions.InvalidGameOperationException">
-    /// There are fewer candidates than <paramref name="min"/>, no combination satisfies <paramref name="groupCheck"/> (unless <paramref name="min"/>
-    /// is zero, which allows choosing nothing).
-    /// </exception>
+    /// <returns>
+    /// The chosen cards, in the order they were chosen, which satisfy <paramref name="groupCheck"/>. Empty, without the player being asked, if no
+    /// combination of the candidates can (or there are fewer than <paramref name="min"/>), and if the player declines everything when
+    /// <paramref name="min"/> is zero.
+    /// </returns>
     public Task<IReadOnlyList<GameCardId>> SelectCardGroup(
         Player player,
         IReadOnlyList<GameCardId> from,
@@ -91,8 +92,7 @@ internal interface ISelectionService
     /// <param name="min">The minimum number that must be chosen.</param>
     /// <param name="max">The maximum number that can be chosen.</param>
     /// <param name="cancellationToken">A cancellation token to observe.</param>
-    /// <returns>The chosen characters, in the order they were chosen.</returns>
-    /// <exception cref="Abstractions.Exceptions.InvalidGameOperationException">As for <see cref="SelectCardGroup"/>.</exception>
+    /// <returns>The chosen characters, in the order they were chosen, or none, as for <see cref="SelectCardGroup"/>.</returns>
     public Task<IReadOnlyList<GameCharacterId>> SelectCharacterGroup(
         Player player,
         IReadOnlyList<GameCharacterId> from,

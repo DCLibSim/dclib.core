@@ -1,7 +1,6 @@
 namespace DCLib.Core.Rules.UnitTests.Services;
 
 using DCLib.Core.Data.Types;
-using DCLib.Core.Rules.Abstractions.Exceptions;
 using DCLib.Core.Rules.Abstractions.Models;
 using DCLib.Core.Rules.Abstractions.Services.GameMessageService;
 using DCLib.Core.Rules.Abstractions.Types;
@@ -176,11 +175,14 @@ public sealed class SelectionServiceGroupShould
     }
 
     [Fact]
-    public async Task Group_WhenNoGroupIsValid_Throws()
+    public async Task Group_WhenNoGroupIsValid_ReturnsNothingWithoutAsking()
     {
         var cards = Cards(3);
 
-        await Assert.ThrowsAsync<InvalidGameOperationException>(() => sut.SelectCardGroup(player, cards, _ => false, 1, 2));
+        var selected = await sut.SelectCardGroup(player, cards, _ => false, 1, 2);
+
+        Assert.Empty(selected);
+        await gameMessageService.DidNotReceiveWithAnyArgs().ChooseCard(default, default!, default, default);
     }
 
     [Fact]
@@ -194,29 +196,25 @@ public sealed class SelectionServiceGroupShould
     }
 
     [Fact]
-    public async Task Group_WhenThereAreFewerCandidatesThanTheMinimum_Throws()
+    public async Task Group_WhenThereAreFewerCandidatesThanTheMinimum_ReturnsNothingWithoutAsking()
     {
-        await Assert.ThrowsAsync<InvalidGameOperationException>(() => sut.SelectCardGroup(player, Cards(1), _ => true, 2, 2));
+        var selected = await sut.SelectCardGroup(player, Cards(1), _ => true, 2, 2);
+
+        Assert.Empty(selected);
+        await gameMessageService.DidNotReceiveWithAnyArgs().ChooseCard(default, default!, default, default);
     }
 
     [Fact]
-    public async Task Group_IsCheckedOncePerCombinationOfEachAllowedSize_BeforeThePlayerIsAsked()
+    public async Task Group_IsOnlyCheckedForAllowedSizes_AndNeverForTheSameGroupTwice()
     {
         var cards = Cards(5);
-        var checkedSizes = new List<int>();
-        var askedBeforeChecksFinished = false;
-        gameMessageService.ChooseCard(player, Arg.Any<IReadOnlyList<GameCardId>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                askedBeforeChecksFinished = checkedSizes.Count != 10 + 10;
-                return Task.FromResult<GameCardId?>(((IReadOnlyList<GameCardId>) call[1])[0]);
-            });
+        var checkedGroups = new List<IReadOnlyList<GameCardId>>();
+        PlayerPicksFirstOffered();
 
-        await sut.SelectCardGroup(player, cards, group => { checkedSizes.Add(group.Count); return true; }, 2, 3);
+        await sut.SelectCardGroup(player, cards, group => { checkedGroups.Add(group); return group.Count == 3; }, 2, 3);
 
-        Assert.Equal(10, checkedSizes.Count(size => size == 2)); // C(5, 2)
-        Assert.Equal(10, checkedSizes.Count(size => size == 3)); // C(5, 3)
-        Assert.False(askedBeforeChecksFinished);
+        Assert.All(checkedGroups, group => Assert.InRange(group.Count, 2, 3));
+        Assert.Equal(checkedGroups.Count, checkedGroups.Select(group => string.Join(',', group)).Distinct().Count());
     }
 
     [Fact]
