@@ -301,6 +301,13 @@ internal sealed class QueryCharacterService : IQueryCharacterService
         return (gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier) & location) > 0;
     }
 
+    public bool IsRemoved(GameCharacterId characterId)
+    {
+        // A removed character is only kept until the next open game state.
+        var character = characterRepository.Get(characterId);
+        return character is null || IsLocation(character, Location.Removed);
+    }
+
     public bool IsTamer(GameCharacter character)
     {
         var topCard = cardRepository.Get(character.TopCard)

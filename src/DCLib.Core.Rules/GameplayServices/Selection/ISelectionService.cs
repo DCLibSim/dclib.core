@@ -15,6 +15,11 @@ using DCLib.Core.Rules.Abstractions.Types;
 /// If exactly <c>min</c> candidates are given, they are all returned without asking. Otherwise the player is asked once for each choice up to
 /// <c>max</c> (or the number of candidates), and the choices past <c>min</c> can be declined, which ends the selection.
 /// </para>
+/// <para>
+/// The group methods (<see cref="SelectCardGroup"/>, <see cref="SelectCharacterGroup"/>) choose a set that has to satisfy a requirement as a
+/// whole, such as "all different names". They follow the same rules, except that the player is only offered a candidate if some valid group still
+/// contains it together with the earlier choices, and can only decline once the choices so far are a valid group.
+/// </para>
 /// </remarks>
 internal interface ISelectionService
 {
@@ -27,6 +32,33 @@ internal interface ISelectionService
     /// <returns>The chosen abilities, in the order they were chosen.</returns>
     public Task<IReadOnlyList<AbilityId>> SelectAbilities(Player player, IReadOnlyList<AbilityId> from, int min, int max, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Asks the player to choose between <paramref name="min"/> and <paramref name="max"/> of the cards, such that the chosen cards together
+    /// satisfy <paramref name="groupCheck"/>.
+    /// </summary>
+    /// <param name="player">The player who chooses.</param>
+    /// <param name="from">The cards to choose from.</param>
+    /// <param name="groupCheck">
+    /// Whether a set of cards is an acceptable selection. It is called with combinations of the candidates, in the candidates' order, as the
+    /// selection goes on, never with fewer than <paramref name="min"/> (or one) card or more than <paramref name="max"/>, and at most once for any
+    /// combination.
+    /// </param>
+    /// <param name="min">The minimum number that must be chosen.</param>
+    /// <param name="max">The maximum number that can be chosen.</param>
+    /// <param name="cancellationToken">A cancellation token to observe.</param>
+    /// <returns>
+    /// The chosen cards, in the order they were chosen, which satisfy <paramref name="groupCheck"/>. Empty, without the player being asked, if no
+    /// combination of the candidates can (or there are fewer than <paramref name="min"/>), and if the player declines everything when
+    /// <paramref name="min"/> is zero.
+    /// </returns>
+    public Task<IReadOnlyList<GameCardId>> SelectCardGroup(
+        Player player,
+        IReadOnlyList<GameCardId> from,
+        Func<IReadOnlyList<GameCardId>, bool> groupCheck,
+        int min,
+        int max,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Asks the player to choose between <paramref name="min"/> and <paramref name="max"/> of the cards.</summary>
     /// <param name="player">The player who chooses.</param>
     /// <param name="from">The cards to choose from.</param>
@@ -35,6 +67,25 @@ internal interface ISelectionService
     /// <param name="cancellationToken">A cancellation token to observe.</param>
     /// <returns>The chosen cards, in the order they were chosen.</returns>
     public Task<IReadOnlyList<GameCardId>> SelectCards(Player player, IReadOnlyList<GameCardId> from, int min, int max, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Asks the player to choose between <paramref name="min"/> and <paramref name="max"/> of the characters, such that the chosen characters
+    /// together satisfy <paramref name="groupCheck"/>.
+    /// </summary>
+    /// <param name="player">The player who chooses.</param>
+    /// <param name="from">The characters to choose from.</param>
+    /// <param name="groupCheck">Whether a set of characters is an acceptable selection, as for <see cref="SelectCardGroup"/>.</param>
+    /// <param name="min">The minimum number that must be chosen.</param>
+    /// <param name="max">The maximum number that can be chosen.</param>
+    /// <param name="cancellationToken">A cancellation token to observe.</param>
+    /// <returns>The chosen characters, in the order they were chosen, or none, as for <see cref="SelectCardGroup"/>.</returns>
+    public Task<IReadOnlyList<GameCharacterId>> SelectCharacterGroup(
+        Player player,
+        IReadOnlyList<GameCharacterId> from,
+        Func<IReadOnlyList<GameCharacterId>, bool> groupCheck,
+        int min,
+        int max,
+        CancellationToken cancellationToken = default);
 
     /// <summary>Asks the player to choose between <paramref name="min"/> and <paramref name="max"/> of the characters.</summary>
     /// <param name="player">The player who chooses.</param>

@@ -40,6 +40,27 @@ internal sealed class CharacterService : ICharacterService
             && moveZoneService.LinkCardsToCharacter([queryCardService.GetCardById(cardId)], character) == 1;
     }
 
+    public async Task<bool> LinkCharacterToCharacter(
+        GameCharacterId characterId,
+        GameCharacterId otherCharacterId,
+        CancellationToken cancellationToken = default)
+    {
+        var character = queryCharacterService.GetCharacter(characterId);
+        return queryCharacterService.GetMaximumLinks(character) > 0
+            && await moveZoneService.LinkCharacterToCharacter(
+                character,
+                queryCharacterService.GetCharacter(otherCharacterId),
+                cancellationToken);
+    }
+
+    public IReadOnlyList<GameCardId> GetLinkedCards(GameCharacterId characterId) =>
+        queryCharacterService.GetCharacter(characterId).LinkedCards.ToList();
+
+    public int GetMaximumLinks(GameCharacterId characterId) =>
+        queryCharacterService.GetMaximumLinks(queryCharacterService.GetCharacter(characterId));
+
+    public bool IsRemoved(GameCharacterId characterId) => queryCharacterService.IsRemoved(characterId);
+
     public bool AddToDigivolutionCard(GameCharacterId characterId, GameCardId cardId, int index = FieldIndex.Last) =>
         moveZoneService.AddCardToCharacterDigivolutionCard(
             queryCardService.GetCardById(cardId),
