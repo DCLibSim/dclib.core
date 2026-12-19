@@ -141,6 +141,172 @@ public sealed class SelectionServiceGroupShould
         Assert.Equal([cards[0], cards[2]], prompts[0].Offered);
     }
 
+    // --- When the requirement can't be met, nothing is chosen and the player is not asked.
+
+    [Fact]
+    public async Task DifferentLevels_WhenTheCardsAllShareALevel_ReturnsNothingWithoutAsking()
+    {
+        var cards = Cards(3);
+        var level = cards.ToDictionary(card => card, _ => 4);
+        PlayerPicksFirstOffered();
+
+        var selected = await sut.SelectCardGroup(player, cards, group => AllDifferent(group, card => level[card]), 2, 3);
+
+        Assert.Empty(selected);
+        Assert.Empty(prompts);
+    }
+
+    [Fact]
+    public async Task DifferentSetIds_WhenThereAreTooFewSetIds_ReturnsNothingWithoutAsking()
+    {
+        // Requirement: 3 cards with different set IDs, but the cards only have two between them.
+        var cards = Cards(4);
+        var setId = new Dictionary<GameCardId, string> { [cards[0]] = "ST1-03", [cards[1]] = "ST1-03", [cards[2]] = "ST1-04", [cards[3]] = "ST1-04" };
+        PlayerPicksFirstOffered();
+
+        var selected = await sut.SelectCardGroup(player, cards, group => AllDifferent(group, card => setId[card]), 3, 3);
+
+        Assert.Empty(selected);
+        Assert.Empty(prompts);
+    }
+
+    [Fact]
+    public async Task DifferentColours_WhenMultiColouredCardsCompeteForTooFewColours_ReturnsNothingWithoutAsking()
+    {
+        // Requirement: 3 cards of different colours. Every card is Red/Blue, so only two colours are available however they are counted.
+        var cards = Cards(3);
+        var colour = cards.ToDictionary(card => card, _ => Colour.Red | Colour.Blue);
+        PlayerPicksFirstOffered();
+
+        var selected = await sut.SelectCardGroup(player, cards, group => CanAllCountAsDifferent(group, card => ColoursOf(colour[card])), 3, 3);
+
+        Assert.Empty(selected);
+        Assert.Empty(prompts);
+    }
+
+    [Fact]
+    public async Task DifferentNames_WhenCardsCanOnlyCountAsTheSameName_ReturnsNothingWithoutAsking()
+    {
+        // Requirement: 2 cards with different names. One card is named 1 and the other is named 1 as well, so neither can count as another name.
+        var cards = Cards(2);
+        var names = new Dictionary<GameCardId, int[]> { [cards[0]] = [1], [cards[1]] = [1] };
+        PlayerPicksFirstOffered();
+
+        var selected = await sut.SelectCardGroup(player, cards, group => CanAllCountAsDifferent(group, card => names[card]), 2, 2);
+
+        Assert.Empty(selected);
+        Assert.Empty(prompts);
+    }
+
+    [Fact]
+    public async Task DifferentNames_WhenCardsWithSeveralNamesShareAllOfThem_ReturnsNothingWithoutAsking()
+    {
+        // Requirement: 3 cards with different names. Three cards named 1 and 2 only have two names between them.
+        var cards = Cards(3);
+        var names = cards.ToDictionary(card => card, _ => new[] { 1, 2 });
+        PlayerPicksFirstOffered();
+
+        var selected = await sut.SelectCardGroup(player, cards, group => CanAllCountAsDifferent(group, card => names[card]), 3, 3);
+
+        Assert.Empty(selected);
+        Assert.Empty(prompts);
+    }
+
+    [Fact]
+    public async Task Group_WhenThePlayerDeclinesBeforeTheChoicesAreAValidGroup_ReturnsNothing()
+    {
+        // The player can't decline here, but if the answer is none anyway, a part of a group is not returned as if it were a group.
+        var cards = Cards(3);
+        gameMessageService.ChooseCard(player, Arg.Any<IReadOnlyList<GameCardId>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                prompts.Add(((IReadOnlyList<GameCardId>) call[1], (bool) call[2]));
+                return Task.FromResult<GameCardId?>(prompts.Count == 1 ? cards[0] : null);
+            });
+
+        var selected = await sut.SelectCardGroup(player, cards, group => group.Count == 2, 2, 2);
+
+        Assert.Empty(selected);
+        Assert.False(prompts[^1].CanDecline);
+    }
+
+    [Fact]
+    public async Task Group_WhenThePlayerChoosesACardThatWasNotOffered_ReturnsNothing()
+    {
+        // Requirement: 2 cards of different levels. The player answers with the card of the same level as their first choice.
+        var cards = Cards(4);
+        var level = new Dictionary<GameCardId, int> { [cards[0]] = 3, [cards[1]] = 3, [cards[2]] = 4, [cards[3]] = 4 };
+        gameMessageService.ChooseCard(player, Arg.Any<IReadOnlyList<GameCardId>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                prompts.Add(((IReadOnlyList<GameCardId>) call[1], (bool) call[2]));
+                return Task.FromResult<GameCardId?>(prompts.Count == 1 ? cards[0] : cards[1]);
+            });
+
+        var selected = await sut.SelectCardGroup(player, cards, group => AllDifferent(group, card => level[card]), 2, 2);
+
+        Assert.Empty(selected);
+        Assert.Equal([cards[2], cards[3]], prompts[1].Offered); // The second answer was not one of these.
+    }
+
+    // --- Different colours, different levels and different names, all at once, with cards that have several colours or names.
+
+    [Fact]
+    public async Task AllDifferent_CardsWithSeveralColoursAndNamesAreAllChosenWhenEachCanCountAsSomethingDifferent()
+    {
+        // Requirement: 3 cards with different levels, different colours and different names.
+        // The first card is Red/Blue and named 1 or 2, the second is Red and named 1, and the third is Blue/Green and named 2 or 3.
+        // The only way is Blue, Red and Green, and names 2, 1 and 3, and it is the only group, so nothing is asked.
+        var (cards, data) = Describe(
+            new TestCard(3, Colour.Red | Colour.Blue, [1, 2]),
+            new TestCard(4, Colour.Red, [1]),
+            new TestCard(5, Colour.Blue | Colour.Green, [2, 3]));
+        PlayerPicksFirstOffered();
+
+        var selected = await sut.SelectCardGroup(player, cards, group => AreAllDifferent(group, data), 3, 3);
+
+        Assert.Equal(cards, selected);
+        Assert.Empty(prompts);
+    }
+
+    [Fact]
+    public async Task AllDifferent_PlayerIsOnlyOfferedCardsThatCanStillFormAGroup()
+    {
+        // Requirement: 3 cards with different levels, colours and names.
+        // The second and third cards are in every group. The first and fourth are both level 3, so the player chooses one of them.
+        var (cards, data) = Describe(
+            new TestCard(3, Colour.Red | Colour.Blue, [1, 2]),
+            new TestCard(4, Colour.Red, [1]),
+            new TestCard(5, Colour.Blue | Colour.Green, [2, 3]),
+            new TestCard(3, Colour.Green, [4]));
+        PlayerPicksFirstOffered();
+
+        var selected = await sut.SelectCardGroup(player, cards, group => AreAllDifferent(group, data), 3, 3);
+
+        Assert.Equivalent(new[] { cards[0], cards[1], cards[2] }, selected);
+        Assert.Single(prompts);
+        Assert.Equal([cards[0], cards[3]], prompts[0].Offered);
+    }
+
+    [Theory]
+    [InlineData("level")]
+    [InlineData("colour")]
+    [InlineData("name")]
+    public async Task AllDifferent_WhenOnlyOneOfTheThreeRequirementsFails_ReturnsNothingWithoutAsking(string failing)
+    {
+        // Requirement: 2 cards with different levels, colours and names. The cards clash in the one named, and are different in the other two,
+        // even though they have several colours and names to count as.
+        var (cards, data) = Describe(
+            new TestCard(failing == "level" ? 3 : 4, failing == "colour" ? Colour.Red : Colour.Red | Colour.Blue, failing == "name" ? [1] : [1, 2]),
+            new TestCard(failing == "level" ? 3 : 5, failing == "colour" ? Colour.Red : Colour.Blue | Colour.Green, failing == "name" ? [1] : [2, 3]));
+        PlayerPicksFirstOffered();
+
+        var selected = await sut.SelectCardGroup(player, cards, group => AreAllDifferent(group, data), 2, 2);
+
+        Assert.Empty(selected);
+        Assert.Empty(prompts);
+    }
+
     // --- The selection itself.
 
     [Fact]
@@ -245,6 +411,12 @@ public sealed class SelectionServiceGroupShould
     private static bool AllDifferent<T, TValue>(IReadOnlyList<T> group, Func<T, TValue> valueOf) =>
         group.Select(valueOf).Distinct().Count() == group.Count;
 
+    /// <summary>The requirement all three at once: different levels, and each card able to count as a different colour and as a different name.</summary>
+    private static bool AreAllDifferent(IReadOnlyList<GameCardId> group, Dictionary<GameCardId, TestCard> data) =>
+        AllDifferent(group, card => data[card].Level)
+        && CanAllCountAsDifferent(group, card => ColoursOf(data[card].Colours))
+        && CanAllCountAsDifferent(group, card => data[card].Names);
+
     /// <summary>A requirement where a card counts as any one of several values, such as colours or names: each card has to be able to count as a different one.</summary>
     private static bool CanAllCountAsDifferent<T, TValue>(IReadOnlyList<T> group, Func<T, IEnumerable<TValue>> valuesOf)
         where TValue : notnull
@@ -262,6 +434,12 @@ public sealed class SelectionServiceGroupShould
     private static IEnumerable<Colour> ColoursOf(Colour colours) =>
         Enum.GetValues<Colour>().Where(colour => colour != Colour.None && colours.HasFlag(colour));
 
+    private static (GameCardId[] Cards, Dictionary<GameCardId, TestCard> Data) Describe(params TestCard[] described)
+    {
+        var cards = Cards(described.Length);
+        return (cards, cards.Zip(described).ToDictionary(pair => pair.First, pair => pair.Second));
+    }
+
     private void PlayerPicksFirstOffered() =>
         gameMessageService.ChooseCard(player, Arg.Any<IReadOnlyList<GameCardId>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(call =>
@@ -270,4 +448,7 @@ public sealed class SelectionServiceGroupShould
                 prompts.Add((offered, (bool) call[2]));
                 return Task.FromResult<GameCardId?>(offered[0]);
             });
+
+    /// <summary>What a card is, as far as the group requirements go.</summary>
+    private sealed record TestCard(int Level, Colour Colours, int[] Names);
 }

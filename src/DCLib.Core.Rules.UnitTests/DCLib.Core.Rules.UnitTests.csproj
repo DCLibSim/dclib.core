@@ -29,9 +29,4 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Compile Remove="Services\DistinctValueAssignmentShould.cs" />
-    <Compile Remove="Services\SelectionServiceGroupShould.cs" />
-  </ItemGroup>
-
 </Project>
