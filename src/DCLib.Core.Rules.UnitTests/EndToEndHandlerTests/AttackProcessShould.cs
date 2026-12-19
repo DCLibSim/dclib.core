@@ -808,11 +808,20 @@ public sealed class AttackProcessShould
         var queryCharacterService = setup.GetRequiredService<IQueryCharacterService>();
 
         Assert.True(await attackService.DeclareAttackOnPlayer(attacker, new Player(1)));
+
+        // The blocker is chosen when the Blocker step is resolved, so the attack has to move past it (no security, so on to the Player step).
         await AssertAttackSteps(setup.PuzzleHandler, attackService, [
             AttackStep.Counter,
-            AttackStep.Blocker
+            AttackStep.Blocker,
+            AttackStep.Player
         ]);
 
+        // The blocker was offered, so declining is a real choice and not just nobody being able to block.
+        await setup.MockGameMessageService.Received(1).ChooseCharacter(
+            Arg.Any<Player>(),
+            Arg.Is<IEnumerable<GameCharacterId>>(characters => characters.Contains(blocker.Id)),
+            Arg.Any<bool>(),
+            Arg.Any<CancellationToken>());
         Assert.Null(attackService.GetAttackState().Target);
         Assert.Equal(Position.Unsuspended, queryCharacterService.GetCharacter(blocker.Id).Suspended);
     }
@@ -903,6 +912,9 @@ public sealed class AttackProcessShould
         abilityService.SetAbilityType(abilityId, AbilityType.Continuous);
         abilityService.SetEffect(abilityId, AppliedEffect.Block);
         abilityService.SetLocation(abilityId, Location.BattleArea);
+
+        // Applied effects that check whether something applies only count with a value of 1 or more; no value means it does not apply.
+        abilityService.SetValue(abilityId, (_, _, _, _, _, _) => 1);
         abilityService.RegisterAbility(abilityId, blocker.Id);
     }
 
