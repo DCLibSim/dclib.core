@@ -531,7 +531,7 @@ internal sealed class AttackService
         {
             return null;
         }
-
+        
         moveZoneService.RevealCards([topSecurityCard.GlobalId]);
         await RemoveSecurityCard(topSecurityCard, attackingPlayer, cancellationToken);
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
@@ -723,7 +723,7 @@ internal sealed class AttackService
         var securityCheckCount = gameStateRepository.GetAttackState()?.SecurityCheckCount
             ?? throw new InvalidGameStateException("Attack state is not set up.");
 
-        if (securityAttack < securityCheckCount && HasSecurity(defendingPlayer))
+        if (securityAttack > securityCheckCount && HasSecurity(defendingPlayer))
         {
             // Return back to revealing a new security.
             gameStateRepository.AdvanceToAttackStep(AttackStep.RevealSecurity);
