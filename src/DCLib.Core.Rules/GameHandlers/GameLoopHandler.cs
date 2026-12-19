@@ -315,7 +315,7 @@ internal sealed class GameLoopHandler : IBaseGameHandler
                         turnService.IncrementPhaseStep();
                         break;
                     case 1:
-                        turnService.StartOfTurnUnsuspendCharacters(turnPlayer);
+                        await turnService.StartOfTurnUnsuspendCharacters(turnPlayer, cancellationToken);
                         await PerformRulesCheckBeforeConcludingCluster(cancellationToken);
                         turnService.IncrementPhaseStep();
                         break;
@@ -357,7 +357,7 @@ internal sealed class GameLoopHandler : IBaseGameHandler
                     case 0:
                         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
                         {
-                            TriggerEvents = [TriggerEvent.TurnStart],
+                            TriggerEvents = [TriggerEvent.BreedingStart],
                             ReasonPlayer = turnPlayer,
                             EventReason = Reason.Rule,
                         }, cancellationToken);

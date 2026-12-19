@@ -107,6 +107,10 @@ public enum TriggerEvent : uint
     /// </summary>
     Suspended = 41,
     /// <summary>
+    /// When a Digimon is unsuspended.
+    /// </summary>
+    Unsuspend = 42,
+    /// <summary>
     /// The first custom trigger event. Every value from here up is a custom event that a script defines and the engine treats as opaque.
     /// Everything below it, other than the named events, is not an event.
     /// </summary>

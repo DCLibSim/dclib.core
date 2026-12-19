@@ -10,7 +10,7 @@ using NuLua;
 /// <c>Game.Unsuspend(characters)</c>: unsuspends a character or a CharacterGroup. Characters that are already unsuspended are left as they
 /// are. Returns whether any character was unsuspended.
 /// </summary>
-internal sealed class UnsuspendFunction : ILuaFunction<UnsuspendFunction.Request>
+internal sealed class UnsuspendFunction : IAsyncLuaFunction<UnsuspendFunction.Request>
 {
     private readonly ILuaConverter<GameCharacterId> characterConverter;
     private readonly ILuaConverter<IReadOnlyList<GameCharacterId>> characterGroupConverter;
@@ -38,6 +38,6 @@ internal sealed class UnsuspendFunction : ILuaFunction<UnsuspendFunction.Request
                 : characterGroupConverter.ConvertToEngine(characters));
     }
 
-    public LuaValue Handle(Request request) =>
-        gameStateService.Unsuspend(request.Characters) > 0;
+    public async ValueTask<LuaValue> HandleAsync(Request request, CancellationToken cancellationToken) =>
+        await gameStateService.Unsuspend(request.Characters, cancellationToken);
 }

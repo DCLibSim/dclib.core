@@ -29,18 +29,22 @@ internal interface ICharacterActionService
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The number of characters that were suspended.</returns>
     public Task<int> Suspend(HashSet<GameCharacter> characters, Reason passedReason = Reason.None, CancellationToken cancellationToken = default);
-    
+
     /// <summary>
     /// Unsuspends a single character.
     /// </summary>
     /// <param name="character">The character to unsuspend.</param>
+    /// <param name="reason"></param>
+    /// <param name="cancellationToken"></param>
     /// <returns>If the character was successfully unsuspended.</returns>
-    public bool Unsuspend(GameCharacter character);
-    
+    public Task<bool> Unsuspend(GameCharacter character, Reason reason = Reason.None, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Unsuspends multiple characters at once.
     /// </summary>
     /// <param name="characters">The character(s) to unsuspend.</param>
+    /// <param name="reason"></param>
+    /// <param name="cancellationToken"></param>
     /// <returns>The number of characters that were unsuspended.</returns>
-    public int Unsuspend(IEnumerable<GameCharacter> characters);
+    public Task<int> Unsuspend(IEnumerable<GameCharacter> characters, Reason reason = Reason.None, CancellationToken cancellationToken = default);
 }

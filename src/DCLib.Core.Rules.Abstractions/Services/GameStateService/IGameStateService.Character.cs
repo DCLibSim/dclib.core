@@ -24,6 +24,7 @@ public partial interface IGameStateService
     /// from unsuspending yet.
     /// </remarks>
     /// <param name="characters">The characters to unsuspend.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>How many characters were unsuspended.</returns>
-    public int Unsuspend(IEnumerable<GameCharacterId> characters);
+    public Task<int> Unsuspend(IEnumerable<GameCharacterId> characters, CancellationToken cancellationToken = default);
 }

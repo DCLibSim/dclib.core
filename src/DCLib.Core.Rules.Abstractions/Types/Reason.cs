@@ -39,6 +39,10 @@ public enum Reason : ulong
     /// </summary>
     Block = 1 << 6,
     /// <summary>
+    /// A character is unsuspended because of the unsuspend phase, rather than just during it.
+    /// </summary>
+    UnsuspendPhase = 1 << 7,
+    /// <summary>
     /// Something was caused by specifically battle.
     /// </summary>
     Battle = 1 << 10,

@@ -11,24 +11,24 @@ using Rules.Repositories.GameCharacterRepository;
 public class UnsuspendShould
 {
     [Fact]
-    public void UnsuspendASuspendedCharacter()
+    public async Task UnsuspendASuspendedCharacter()
     {
         var (setup, characterId) = NewScenario();
         var characters = setup.GetRequiredService<IGameCharacterRepository>();
         characters.SetSuspended(characterId, Position.Suspended);
 
-        var unsuspended = setup.GetRequiredService<IGameStateService>().Unsuspend([characterId]);
+        var unsuspended = await setup.GetRequiredService<IGameStateService>().Unsuspend([characterId]);
 
         Assert.Equal(1, unsuspended);
         Assert.Equal(Position.Unsuspended, characters.Get(characterId)!.Suspended);
     }
 
     [Fact]
-    public void NotCountACharacterThatIsAlreadyUnsuspended()
+    public async Task NotCountACharacterThatIsAlreadyUnsuspended()
     {
         var (setup, characterId) = NewScenario();
 
-        var unsuspended = setup.GetRequiredService<IGameStateService>().Unsuspend([characterId]);
+        var unsuspended = await setup.GetRequiredService<IGameStateService>().Unsuspend([characterId]);
 
         Assert.Equal(0, unsuspended);
     }
