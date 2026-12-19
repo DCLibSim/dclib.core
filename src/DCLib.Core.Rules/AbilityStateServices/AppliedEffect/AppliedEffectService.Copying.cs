@@ -175,7 +175,7 @@ internal sealed partial class AppliedEffectService
                     referencePlayer: service.GetHandlerPlayer(ability),
                     locationSelf: ability.TargetLocation.Owner,
                     locationOpponent: ability.TargetLocation.Opponent,
-                    filter: character => EvaluateTarget(ability, null, character.CharacterIdentifier, null, null))
+                    filter: character => EvaluateTarget(ability, null, character.Id, null, null))
             ];
         }
 
@@ -262,14 +262,14 @@ internal sealed partial class AppliedEffectService
         {
             // The value of the granting ability is the number of copies each character receives. An ability without a Value function grants one.
             var copies = Math.Max(
-                GetAbilityValue(ability, null, character.CharacterIdentifier, null, abilityToCopy, Reason.None) ?? 1,
+                GetAbilityValue(ability, null, character.Id, null, abilityToCopy, Reason.None) ?? 1,
                 0);
             for (var copyIndex = 0; copyIndex < copies; copyIndex++)
             {
-                CopyAbilityToCharacter(character.CharacterIdentifier, abilityToCopy, ability, newTypeModifier, copyIndex: copyIndex);
+                CopyAbilityToCharacter(character.Id, abilityToCopy, ability, newTypeModifier, copyIndex: copyIndex);
             }
 
-            UnregisterSurplusGrantedCopies(ability, character.CharacterIdentifier, copies);
+            UnregisterSurplusGrantedCopies(ability, character.Id, copies);
         }
     }
 

@@ -35,16 +35,16 @@ internal sealed class QueryCharacterService : IQueryCharacterService
     public CardTypes GetCardTypes(GameCharacter character)
     {
         var topCard = cardRepository.Get(character.TopCard)
-                      ?? throw new NullReferenceException($"Top card of character {character.CharacterIdentifier} not found");
+                      ?? throw new NullReferenceException($"Top card of character {character.Id} not found");
         var cardTypes = topCard.CardData.CardType;
 
         // Add any card types granted by applied effects.
-        var addTypeEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier,
+        var addTypeEffects = appliedEffectService.GetAppliedEffectsFor(character.Id,
             AppliedEffect.AddCardTypes);
 
         return addTypeEffects
             .Select(e =>
-                appliedEffectService.GetAbilityValue(e, null, character.CharacterIdentifier, null, null, Reason.None))
+                appliedEffectService.GetAbilityValue(e, null, character.Id, null, null, Reason.None))
             .OfType<int>()
             .Aggregate(cardTypes,
                 (current,
@@ -66,7 +66,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
     {
         // TODO: Check for applied effects that modify the colour of a character.
         var baseColour = cardRepository.Get(character.TopCard)?.CardData.CharacterColour
-            ?? throw new InvalidGameStateException($"Top card of character {character.CharacterIdentifier} not found");
+            ?? throw new InvalidGameStateException($"Top card of character {character.Id} not found");
         return baseColour;
     }
 
@@ -85,12 +85,12 @@ internal sealed class QueryCharacterService : IQueryCharacterService
         }
 
         // Check if a new DP value is being created which overrides the existing DP value from the card.
-        var createDpEffect = appliedEffectService.GetLastAppliedEffectsForCharacter(character.CharacterIdentifier,
+        var createDpEffect = appliedEffectService.GetLastAppliedEffectsFor(character.Id,
             AppliedEffect.CreateOriginalDp);
         var createDpValue = createDpEffect is not null && createDpEffect.Value is not null
             ? appliedEffectService.GetAbilityValue(createDpEffect,
                 null,
-                character.CharacterIdentifier,
+                character.Id,
                 null,
                 null,
                 Reason.None)
@@ -110,12 +110,12 @@ internal sealed class QueryCharacterService : IQueryCharacterService
         // Check if the Digimon has had its original DP changed.
         // If the changeDpValue is null then we should use the card's original DP.
         // If the changeDpValue is less than 0, then we treat it as having that much original DP.
-        var changeDpEffect = appliedEffectService.GetLastAppliedEffectsForCharacter(character.CharacterIdentifier,
+        var changeDpEffect = appliedEffectService.GetLastAppliedEffectsFor(character.Id,
             AppliedEffect.ChangeOriginalDp);
         var changeDpValue = changeDpEffect is not null
             ? appliedEffectService.GetAbilityValue(changeDpEffect,
                 null,
-                character.CharacterIdentifier,
+                character.Id,
                 null,
                 null,
                 Reason.None)
@@ -124,12 +124,12 @@ internal sealed class QueryCharacterService : IQueryCharacterService
 
         // Get all effects that add or subtract a DP value, and get the total sum.
         // Abilities that don't return a value (have a no value function, or return null) should be treated as returning 0.
-        var updateDpEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier,
+        var updateDpEffects = appliedEffectService.GetAppliedEffectsFor(character.Id,
             AppliedEffect.UpdateDp);
         var total = updateDpEffects
             .Select(a => appliedEffectService.GetAbilityValue(a,
                 null,
-                character.CharacterIdentifier,
+                character.Id,
                 null,
                 null,
                 Reason.None) ?? 0)
@@ -137,13 +137,13 @@ internal sealed class QueryCharacterService : IQueryCharacterService
             .Sum();
 
         // Get all effects that set a minimum DP value, and the highest value.
-        var minimumDpEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier,
+        var minimumDpEffects = appliedEffectService.GetAppliedEffectsFor(character.Id,
             AppliedEffect.SetMinimumDp);
         var minimumDp = minimumDpEffects
             .Select(a => appliedEffectService.GetAbilityValue(
                 a,
                 null,
-                character.CharacterIdentifier,
+                character.Id,
                 null,
                 null,
                 Reason.None) ?? 0)
@@ -170,7 +170,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
     public int[] GetNames(GameCharacter character)
     {
         var topCard = cardRepository.Get(character.TopCard)
-            ?? throw new InvalidGameStateException($"Top card of character {character.CharacterIdentifier} not found");
+            ?? throw new InvalidGameStateException($"Top card of character {character.Id} not found");
         
         // TODO: Get card name aliases added by abilities.
         
@@ -187,12 +187,12 @@ internal sealed class QueryCharacterService : IQueryCharacterService
             return 0;
         }
 
-        var updateLinkEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier,
+        var updateLinkEffects = appliedEffectService.GetAppliedEffectsFor(character.Id,
             AppliedEffect.UpdateMaximumLinks);
         var updateLinkTotal = updateLinkEffects
             .Select(a => appliedEffectService.GetAbilityValue(a,
                 null,
-                character.CharacterIdentifier,
+                character.Id,
                 null,
                 null,
                 Reason.None) ?? 0)
@@ -213,12 +213,12 @@ internal sealed class QueryCharacterService : IQueryCharacterService
 
         // A Digimon checks 1 security by default. Each applied effect adds to (or, when negative, subtracts from).
         // Abilities that don't return a value (have a no value function, or return null) should be treated as returning 0.
-        var updateSecurityAttackEffects = appliedEffectService.GetAppliedEffectsForCharacter(attacker.CharacterIdentifier,
+        var updateSecurityAttackEffects = appliedEffectService.GetAppliedEffectsFor(attacker.Id,
             AppliedEffect.UpdateSecurityAttack);
         var total = updateSecurityAttackEffects
             .Select(a => appliedEffectService.GetAbilityValue(a,
                 null,
-                attacker.CharacterIdentifier,
+                attacker.Id,
                 null,
                 null,
                 Reason.None) ?? 0)
@@ -231,7 +231,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
     }
 
     public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true) =>
-        gameFieldRepository.GetCharacterController(character.CharacterIdentifier) == gameStateRepository.GetTurnPlayer()
+        gameFieldRepository.GetCharacterController(character.Id) == gameStateRepository.GetTurnPlayer()
         && IsDigimon(character)
         && (!checkAttackCost || IsAbleToPayAttackCost(character));
 
@@ -243,9 +243,9 @@ internal sealed class QueryCharacterService : IQueryCharacterService
 
     public bool IsCanBlock(GameCharacter character)
     {
-        if (!appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier,
+        if (!appliedEffectService.GetAppliedEffectsFor(character.Id,
                 AppliedEffect.Block).Any()
-            || appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier,
+            || appliedEffectService.GetAppliedEffectsFor(character.Id,
                 AppliedEffect.CannotBlock).Any())
         {
             return false;
@@ -258,7 +258,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
     {
         // Make sure character is either unsuspended and has no effects that prevent it from suspending.
         return character.Suspended is Position.Unsuspended
-               && !appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier,
+               && !appliedEffectService.GetAppliedEffectsFor(character.Id,
                    AppliedEffect.CannotSuspend).Any();
     }
 
@@ -266,7 +266,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
     {
         // A Digimon is classified as a Character whose top card is either a Digimon card or Digi-Egg card.
         var topCard = cardRepository.Get(character.TopCard)
-                      ?? throw new NullReferenceException($"Top card of character {character.CharacterIdentifier} not found");
+                      ?? throw new NullReferenceException($"Top card of character {character.Id} not found");
         var topCardType = topCard.CardData.CardType;
         if ((topCardType & (CardTypes.DigiEgg | CardTypes.Digimon)) != 0)
         {
@@ -275,13 +275,13 @@ internal sealed class QueryCharacterService : IQueryCharacterService
 
         // Otherwise, we check the applied effects to see if the Digimon type has been added.
         // Simply loop through all of the applied effects to find the earliest return of a Digimon type as the return value.
-        var addTypeEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier,
+        var addTypeEffects = appliedEffectService.GetAppliedEffectsFor(character.Id,
             AppliedEffect.AddCardTypes);
         foreach (var addTypeEffect in addTypeEffects)
         {
             var evaluatedValue = appliedEffectService.GetAbilityValue(addTypeEffect,
                 null,
-                character.CharacterIdentifier,
+                character.Id,
                 null,
                 null,
                 Reason.None);
@@ -298,7 +298,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
     public bool IsLocation(GameCharacter character, Location location)
     {
         // Check that the character is part of any passed in location.
-        return (gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier) & location) > 0;
+        return (gameFieldRepository.GetCharacterLocation(character.Id) & location) > 0;
     }
 
     public bool IsRemoved(GameCharacterId characterId)
@@ -311,7 +311,7 @@ internal sealed class QueryCharacterService : IQueryCharacterService
     public bool IsTamer(GameCharacter character)
     {
         var topCard = cardRepository.Get(character.TopCard)
-                      ?? throw new NullReferenceException($"Top card of character {character.CharacterIdentifier} not found");
+                      ?? throw new NullReferenceException($"Top card of character {character.Id} not found");
         if (topCard.CardData.CardType.HasFlag(CardTypes.Tamer))
         {
             return true;
@@ -319,13 +319,13 @@ internal sealed class QueryCharacterService : IQueryCharacterService
 
         // Otherwise, we check the applied effects to see if the Tamer type has been added.
         // Simply loop through all of the applied effects to find the earliest return of a Digimon type as the return value.
-        var addTypeEffects = appliedEffectService.GetAppliedEffectsForCharacter(character.CharacterIdentifier,
+        var addTypeEffects = appliedEffectService.GetAppliedEffectsFor(character.Id,
             AppliedEffect.AddCardTypes);
         foreach (var addTypeEffect in addTypeEffects)
         {
             var evaluatedValue = appliedEffectService.GetAbilityValue(addTypeEffect,
                 null,
-                character.CharacterIdentifier,
+                character.Id,
                 null,
                 null,
                 Reason.None);

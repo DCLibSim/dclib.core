@@ -67,7 +67,7 @@ internal sealed class PuzzleHandler : IPuzzleHandler
     public GameCardId AddCardToCharacter(Card card, GameCharacterId characterId, Location location)
     {
         var character = queryCharacterService.GetCharacter(characterId);
-        var player = queryCharacterService.GetController(character.CharacterIdentifier);
+        var player = queryCharacterService.GetController(character.Id);
         switch (location & Location.Character)
         {
             case Location.TopCard:
@@ -120,7 +120,7 @@ internal sealed class PuzzleHandler : IPuzzleHandler
     public GameCharacterId CreateCharacterOnField(Player player, GameCardId topCard, Location location)
     {
         var gameCard = queryCardService.GetCardById(topCard);
-        return moveZoneService.CreateCharacter(gameCard, player, location)?.CharacterIdentifier
+        return moveZoneService.CreateCharacter(gameCard, player, location)?.Id
             ?? throw new InvalidGameOperationException($"Failed to create character from card {topCard}.");
     }
 }

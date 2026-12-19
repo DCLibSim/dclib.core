@@ -87,8 +87,8 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
     {
         var character = new GameCharacter { TopCard = topCardId, Suspended = Position.Unsuspended };
 
-        characters.Add(character.CharacterIdentifier, character);
-        cardCharacterMap.Add(topCardId, character.CharacterIdentifier);
+        characters.Add(character.Id, character);
+        cardCharacterMap.Add(topCardId, character.Id);
         return character;
     }
 
@@ -96,8 +96,8 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
     {
         var character = new GameCharacter { TopCard = topCardId, Suspended = Position.Unsuspended };
 
-        characters.Add(character.CharacterIdentifier, character);
-        cardCharacterMap.TryAdd(topCardId, character.CharacterIdentifier);
+        characters.Add(character.Id, character);
+        cardCharacterMap.TryAdd(topCardId, character.Id);
         return character;
     }
 

@@ -79,7 +79,7 @@ internal sealed class AttackService
         var counterProps = new EventProperties
         {
             TriggerEvents = [TriggerEvent.Counter],
-            TargetCharacters = attacker is not null ? [attacker.CharacterIdentifier] : [],
+            TargetCharacters = attacker is not null ? [attacker.Id] : [],
             TargetPlayer = defendingPlayer,
             ReasonPlayer = attackingPlayer,
             EventReason = Reason.Rule,
@@ -97,18 +97,79 @@ internal sealed class AttackService
     
     public async Task BlockWithTarget(GameCharacter blocker, CancellationToken cancellationToken)
     {
-        gameStateRepository.SetAttackTarget(blocker.CharacterIdentifier);
-        
-        var blockingPlayer = gameFieldRepository.GetCharacterController(blocker.CharacterIdentifier)
-            ?? throw new InvalidGameStateException("Could not find controller of the blocking character.");
-        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
+        if (!CanBlockWithTarget(blocker))
+        {
+            // As the blocker is unable to block this attack, nothing will happen.
+            return;
+        }
+
+        var blockingPlayer = queryCharacterService.GetController(blocker.Id);
+        var eventProperties = new EventProperties
         {
             TriggerEvents = [TriggerEvent.Block],
-            TargetCharacters = [blocker.CharacterIdentifier],
-            TargetPlayer = Player.InvertPlayer(blockingPlayer),
+            TargetCharacters = [blocker.Id],
+            TargetPlayer = null,
             ReasonPlayer = blockingPlayer,
             EventReason = Reason.Rule
-        }, cancellationToken);
+        };
+        var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(eventProperties, cancellationToken);
+        if (interruptResult.CancelAction || interruptResult.CancelledOnCharacters.Contains(blocker.Id))
+        {
+            // The blocking operation was cancelled, so nothing else can happen.
+            return;
+        }
+        
+        abilityActivateService.SetExecutingProcedure(TriggerEvent.Block, blockingPlayer);
+        if (!(await characterActionService.Suspend(blocker, Reason.Rule | Reason.Block, cancellationToken: cancellationToken)))
+        {
+            // Suspending failed, so the block cannot happen.
+            return;
+        }
+        
+        gameStateRepository.SetAttackTarget(blocker.Id);
+        await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(eventProperties, cancellationToken);
+    }
+
+    public bool CanBlockWithTarget(GameCharacter blocker)
+    {
+        var attackState = gameStateRepository.GetAttackState();
+        if (attackState is null)
+        {
+            // There is no attack under-way, so it cannot block.
+            return false;
+        }
+
+        var (attacker, target, _, step, _, defender) = attackState.Deconstruct();
+        if (queryCharacterService.GetController(blocker.Id) != defender || target == blocker.Id || step is not AttackStep.Blocker || attacker is null)
+        {
+            // A blocker can only block for its own player.
+            // A blocker cannot block if it is its own target.
+            // It must be the block-step to block the attack.
+            // if the attacker has already been removed, the block-step will be skipped.
+            return false;
+        }
+
+        if (!appliedEffectService.ExistsAppliedEffectFor(blocker.Id, [AppliedEffect.Block], null, attacker, null, null, Reason.None))
+        {
+            // The character must have the blocker effect to enable it to block.
+            return false;
+        }
+
+        if (appliedEffectService.ExistsAppliedEffectFor(attacker.Value, [AppliedEffect.CannotRedirect], null, blocker.Id, defender, null, Reason.Rule | Reason.Block))
+        {
+            // If the attacker has an effect that makes its own attack unable to redirected, nothing can block.
+            return false;
+        }
+
+        // The blocker must be able to suspend and must not be affected by an effect preventing it from blocking.
+        return !appliedEffectService.ExistsAppliedEffectFor(
+            blocker.Id,
+            [AppliedEffect.CannotBlock, AppliedEffect.CannotSuspend],
+            null,
+            attacker.Value,
+            null,
+            null,
+            Reason.Block | Reason.Rule);
     }
 
     /// <summary>
@@ -136,14 +197,14 @@ internal sealed class AttackService
             return false;
         }
 
-        var attackingPlayer = gameFieldRepository.GetCharacterController(attacker.CharacterIdentifier)
+        var attackingPlayer = gameFieldRepository.GetCharacterController(attacker.Id)
             ?? throw new InvalidGameStateException("Could not find controller for character.");
         var eventProperties = new EventProperties
         {
             TriggerEvents = [TriggerEvent.AttackDeclaration],
             TargetCharacters = attackTarget is null
-                ? [attacker.CharacterIdentifier]
-                : [attacker.CharacterIdentifier, attackTarget.CharacterIdentifier],
+                ? [attacker.Id]
+                : [attacker.Id, attackTarget.Id],
             TargetCards = [],
             TargetPlayer = targetPlayer,
             // If there is no reason, it is because an attack was done via a game state action which is a rule.
@@ -153,8 +214,8 @@ internal sealed class AttackService
         };
 
         var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(eventProperties, cancellationToken);
-        if (interruptResult.CancelAction || interruptResult.CancelledOnCharacters.Contains(attacker.CharacterIdentifier)
-            || (attackTarget is not null && interruptResult.CancelledOnCharacters.Contains(attackTarget.CharacterIdentifier)))
+        if (interruptResult.CancelAction || interruptResult.CancelledOnCharacters.Contains(attacker.Id)
+            || (attackTarget is not null && interruptResult.CancelledOnCharacters.Contains(attackTarget.Id)))
         {
             return false;
         }
@@ -164,19 +225,19 @@ internal sealed class AttackService
         abilityActivateService.SetExecutingProcedure(TriggerEvent.AttackDeclaration, attackingPlayer);
         try
         {
-            if (!await characterActionService.Suspend(attacker, cancellationToken))
+            if (!await characterActionService.Suspend(attacker, cancellationToken: cancellationToken))
             {
                 return false;
             }
 
             var started = attackTarget is not null
                 ? gameStateRepository.StartAttack(
-                    attacker.CharacterIdentifier,
+                    attacker.Id,
                     attackingPlayer,
-                    attackTarget.CharacterIdentifier,
-                    gameFieldRepository.GetCharacterController(attackTarget.CharacterIdentifier)
+                    attackTarget.Id,
+                    gameFieldRepository.GetCharacterController(attackTarget.Id)
                         ?? throw new InvalidGameStateException("Could not find controller for character."))
-                : gameStateRepository.StartAttack(attacker.CharacterIdentifier, attackingPlayer, targetPlayer!.Value);
+                : gameStateRepository.StartAttack(attacker.Id, attackingPlayer, targetPlayer!.Value);
             if (!started)
             {
                 return false;
@@ -215,7 +276,7 @@ internal sealed class AttackService
             return false;
         }
 
-        var attackingPlayer = queryCharacterService.GetController(attacker.CharacterIdentifier);
+        var attackingPlayer = queryCharacterService.GetController(attacker.Id);
         var defendingPlayer = Player.InvertPlayer(attackingPlayer);
 
         // Materialised before the first await: the filter can be a script callback.
@@ -223,11 +284,11 @@ internal sealed class AttackService
             .Where(target => filter?.Invoke(target) ?? true)
             .Select(queryCharacterService.GetCharacter)
             .Where(target => IsAbleToAttackTarget(attacker, target))
-            .Select(target => new AttackAction(attacker.CharacterIdentifier, target.CharacterIdentifier))
+            .Select(target => new AttackAction(attacker.Id, target.Id))
             .ToList();
         if (canTargetPlayer && IsAbleToAttackPlayer(attacker, true))
         {
-            options.Add(new AttackAction(attacker.CharacterIdentifier, null));
+            options.Add(new AttackAction(attacker.Id, null));
         }
 
         if (options.Count == 0)
@@ -262,10 +323,10 @@ internal sealed class AttackService
             var characterTargets = gameFieldRepository.GetCharactersInBattleArea(opponent)
                 .Select(queryCharacterService.GetCharacter)
                 .Where(target => IsAbleToAttackTarget(attacker, target))
-                .Select(target => (attacker.CharacterIdentifier, (GameCharacterId?)target.CharacterIdentifier));
+                .Select(target => (CharacterIdentifier: attacker.Id, (GameCharacterId?)target.Id));
 
             return IsAbleToAttackPlayer(attacker)
-                ? [(attacker.CharacterIdentifier, null), ..characterTargets]
+                ? [(attacker.Id, null), ..characterTargets]
                 : characterTargets;
         }
     }
@@ -300,7 +361,7 @@ internal sealed class AttackService
             .Select(queryCharacterService.GetCharacter)
             .Where(queryCharacterService.IsCanBlock);
 
-        return validBlockers.Select(blocker => blocker.CharacterIdentifier);
+        return validBlockers.Select(blocker => blocker.Id);
     }
 
     public bool EnablePiercingChecks() => gameStateRepository.SetAttackPiercingApplied();
@@ -329,7 +390,7 @@ internal sealed class AttackService
         // TODO: Check that the attacker does not have an effect that prevents its attack target from being changed.
 
         // We do not need to check effects that prevent attacking, as those effects do not affect changing attack targets.
-        gameStateRepository.SetAttackTarget(newTarget.CharacterIdentifier);
+        gameStateRepository.SetAttackTarget(newTarget.Id);
         return true;
     }
 
@@ -400,7 +461,7 @@ internal sealed class AttackService
             await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
             {
                 TriggerEvents = [TriggerEvent.WinBattle],
-                TargetCharacters = [ battleWinner.CharacterIdentifier ],
+                TargetCharacters = [ battleWinner.Id ],
                 EventReason = Reason.Battle | Reason.Rule,
             }, cancellationToken);
         }
@@ -409,7 +470,7 @@ internal sealed class AttackService
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster( new EventProperties
         {
             TriggerEvents = [TriggerEvent.EndOfBattle],
-            TargetCharacters = [attacker.CharacterIdentifier, attackTarget.CharacterIdentifier],
+            TargetCharacters = [attacker.Id, attackTarget.Id],
             EventReason = Reason.Battle,
         }, cancellationToken);
         
@@ -436,7 +497,7 @@ internal sealed class AttackService
             await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
             {
                 TriggerEvents = [TriggerEvent.WinBattle],
-                TargetCharacters = [attacker.CharacterIdentifier],
+                TargetCharacters = [attacker.Id],
                 EventReason = Reason.Battle
             }, cancellationToken);
         }
@@ -448,7 +509,7 @@ internal sealed class AttackService
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(new EventProperties
         {
             TriggerEvents = [TriggerEvent.EndOfBattle],
-            TargetCharacters = [attacker.CharacterIdentifier],
+            TargetCharacters = [attacker.Id],
             EventReason = Reason.Battle
         }, cancellationToken);
         
@@ -545,9 +606,9 @@ internal sealed class AttackService
         }
 
         // Make sure no effects stop the charater from attacking a player.
-        var attackedPlayer = Player.InvertPlayer(queryCharacterService.GetController(attacker.CharacterIdentifier));
-        return !appliedEffectService.ExistsAppliedEffectForCharacter(
-                attacker.CharacterIdentifier,
+        var attackedPlayer = Player.InvertPlayer(queryCharacterService.GetController(attacker.Id));
+        return !appliedEffectService.ExistsAppliedEffectFor(
+                attacker.Id,
                 [AppliedEffect.CannotAttack],
                 null,
                 null,
@@ -564,19 +625,19 @@ internal sealed class AttackService
             return false;
         }
 
-        if (target.Suspended is Position.Unsuspended && appliedEffectService.GetAppliedEffectsForCharacter(attacker.CharacterIdentifier, AppliedEffect.CanAttackUnsuspended)
-            .All(a => appliedEffectService.GetAbilityValue(a, null, target.CharacterIdentifier, null, null, Reason.None) is null or 0))
+        if (target.Suspended is Position.Unsuspended && appliedEffectService.GetAppliedEffectsFor(attacker.Id, AppliedEffect.CanAttackUnsuspended)
+            .All(a => appliedEffectService.GetAbilityValue(a, null, target.Id, null, null, Reason.None) is null or 0))
         {
             // If the Digimon is unsuspended, an effect needs to be applied that allows it to attack that unsuspended Digimon.
             return false;
         }
         
         // Make sure that no effects exist that stop it from attacking the Digimon.
-        return !appliedEffectService.ExistsAppliedEffectForCharacter(
-            attacker.CharacterIdentifier,
+        return !appliedEffectService.ExistsAppliedEffectFor(
+            attacker.Id,
             [AppliedEffect.CannotAttack],
             null,
-            target.CharacterIdentifier,
+            target.Id,
             null,
             null,
             Reason.None);
@@ -585,7 +646,7 @@ internal sealed class AttackService
     private bool IsOpposingDigimon(GameCharacter attacker, GameCharacter target) =>
         queryCharacterService.IsDigimon(target)
         && queryCharacterService.IsLocation(target, Location.BattleArea)
-        && queryCharacterService.GetController(target.CharacterIdentifier) != queryCharacterService.GetController(attacker.CharacterIdentifier);
+        && queryCharacterService.GetController(target.Id) != queryCharacterService.GetController(attacker.Id);
 
     public async Task ProceedToCounterStep(Player attackingPlayer, CancellationToken cancellationToken)
     {
@@ -657,7 +718,7 @@ internal sealed class AttackService
         // so the attack ends. Going back to reveal another security is not possible anyway: an attack never moves back to an earlier step.
         if (attacker is null || !queryCharacterService.IsLocation(attacker, Location.BattleArea))
         {
-            await ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
+            await ProceedToEndOfAttack(attacker?.Id, attackingPlayer);
             return;
         }
 
@@ -672,7 +733,7 @@ internal sealed class AttackService
             return;
         }
                 
-        await ProceedToEndOfAttack(attacker?.CharacterIdentifier, attackingPlayer);
+        await ProceedToEndOfAttack(attacker?.Id, attackingPlayer);
     }
 
     public void ProceedToSecurityConcluded() =>

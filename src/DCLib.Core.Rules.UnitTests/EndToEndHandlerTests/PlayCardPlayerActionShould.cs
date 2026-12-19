@@ -186,10 +186,10 @@ public class PlayCardPlayerActionShould
         Assert.True(handler.IsCharacter, "Handler should be a character for instance-type abilities after play.");
 
         var handlerCharacter = handler.Match(
-            cardId => characterRepository.GetCharacterFromCard(cardId)!.CharacterIdentifier,
+            cardId => characterRepository.GetCharacterFromCard(cardId)!.Id,
             characterId => characterId,
             player => throw new InvalidOperationException("Unexpected player handler"));
 
-        Assert.Equal(createdCharacter!.CharacterIdentifier, handlerCharacter);
+        Assert.Equal(createdCharacter!.Id, handlerCharacter);
     }
 }

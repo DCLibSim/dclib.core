@@ -27,7 +27,7 @@ public sealed class AddBottomDigivolutionCardShould
 
         var cardId = new GameCardId();
 
-        var result = repository.AddBottomDigivolutionCard(character.CharacterIdentifier, cardId);
+        var result = repository.AddBottomDigivolutionCard(character.Id, cardId);
 
         Assert.True(result);
         Assert.Equal(cardId, character.DigivolutionCards[^1]);
@@ -44,10 +44,10 @@ public sealed class AddBottomDigivolutionCardShould
         var second = new GameCardId();
         var bottom = new GameCardId();
 
-        repository.AddTopDigivolutionCard(character.CharacterIdentifier, first);
-        repository.AddTopDigivolutionCard(character.CharacterIdentifier, second);
+        repository.AddTopDigivolutionCard(character.Id, first);
+        repository.AddTopDigivolutionCard(character.Id, second);
 
-        repository.AddBottomDigivolutionCard(character.CharacterIdentifier, bottom);
+        repository.AddBottomDigivolutionCard(character.Id, bottom);
 
         Assert.Equal(new[] { second, first, bottom }, character.DigivolutionCards);
     }
@@ -61,11 +61,11 @@ public sealed class AddBottomDigivolutionCardShould
 
         var cardId = new GameCardId();
 
-        repository.AddBottomDigivolutionCard(character.CharacterIdentifier, cardId);
+        repository.AddBottomDigivolutionCard(character.Id, cardId);
 
         var resolvedInstance = repository.GetCharacterFromCard(cardId);
 
         Assert.NotNull(resolvedInstance);
-        Assert.Equal(character.CharacterIdentifier, resolvedInstance!.CharacterIdentifier);
+        Assert.Equal(character.Id, resolvedInstance!.Id);
     }
 }

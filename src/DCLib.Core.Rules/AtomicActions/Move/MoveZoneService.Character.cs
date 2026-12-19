@@ -29,15 +29,15 @@ internal partial class MoveZoneService
             throw new ArgumentOutOfRangeException(nameof(index), index, "The index must be FieldIndex.Last or a position in the stack.");
         }
 
-        if (character.CharacterIdentifier.Equals(into.CharacterIdentifier))
+        if (character.Id.Equals(into.Id))
         {
             return false;
         }
 
         var topCard = gameCardRepository.Get(character.TopCard)
-            ?? throw new NullReferenceException($"Top card {character.TopCard} not found for character {character.CharacterIdentifier}. Character was invalid.");
+            ?? throw new NullReferenceException($"Top card {character.TopCard} not found for character {character.Id}. Character was invalid.");
         var intoTopCard = gameCardRepository.Get(into.TopCard)
-            ?? throw new NullReferenceException($"Top card {into.TopCard} not found for character {into.CharacterIdentifier}. Character was invalid.");
+            ?? throw new NullReferenceException($"Top card {into.TopCard} not found for character {into.Id}. Character was invalid.");
         if ((topCard.CardData.CardType | intoTopCard.CardData.CardType).HasFlag(CardTypes.Token))
         {
             return false;
@@ -45,15 +45,15 @@ internal partial class MoveZoneService
 
         // Only the top card is kept. Everything else the character holds is trashed.
         var bottomCards = character.DigivolutionCards.Concat(character.LinkedCards).ToArray();
-        if ((gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier) & Location.Field) != 0)
+        if ((gameFieldRepository.GetCharacterLocation(character.Id) & Location.Field) != 0)
         {
-            resetService.ResetEventForCharacters([character.CharacterIdentifier], ResetEvent.LeaveZone);
-            resetService.ResetEventForCharacters([character.CharacterIdentifier], ResetEvent.LeaveZoneStackResolved);
+            resetService.ResetEventForCharacters([character.Id], ResetEvent.LeaveZone);
+            resetService.ResetEventForCharacters([character.Id], ResetEvent.LeaveZoneStackResolved);
         }
 
         // The character stops existing, which also unmaps all of its cards so they can be moved on their own.
-        gameCharacterRepository.Remove(character.CharacterIdentifier);
-        gameFieldRepository.RemoveCharacter(character.CharacterIdentifier);
+        gameCharacterRepository.Remove(character.Id);
+        gameFieldRepository.RemoveCharacter(character.Id);
 
         foreach (var cardId in bottomCards)
         {
@@ -78,7 +78,7 @@ internal partial class MoveZoneService
         var discarded = 0;
         foreach (var character in characters.ToArray())
         {
-            if (!gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier).HasFlag(Location.Playing))
+            if (!gameFieldRepository.GetCharacterLocation(character.Id).HasFlag(Location.Playing))
             {
                 // Already entered the field or already discarded.
                 continue;
@@ -102,8 +102,8 @@ internal partial class MoveZoneService
                 gameFieldRepository.UnrevealCard(character.TopCard);
             }
 
-            gameFieldRepository.RemoveCharacter(character.CharacterIdentifier);
-            gameCharacterRepository.Remove(character.CharacterIdentifier);
+            gameFieldRepository.RemoveCharacter(character.Id);
+            gameCharacterRepository.Remove(character.Id);
             discarded++;
         }
 
@@ -138,9 +138,9 @@ internal partial class MoveZoneService
     public GameCharacter CreateCharacter(GameCard gameCard, Player toField, Location location)
     {
         var character = gameCharacterRepository.Create(gameCard.GlobalId);
-        gameFieldRepository.AddCharacter(toField, character.CharacterIdentifier, location);
+        gameFieldRepository.AddCharacter(toField, character.Id, location);
         var card = gameCardRepository.Get(gameCard.GlobalId)
-                   ?? throw new InvalidGameStateException($"Card with id {gameCard.GlobalId} not found when creating character {character.CharacterIdentifier}.");
+                   ?? throw new InvalidGameStateException($"Card with id {gameCard.GlobalId} not found when creating character {character.Id}.");
         if (location.HasFlag(Location.Playing))
         {
             // The card being played leaves its zone for the playing zone. It is moved directly, as it is the only card of the character.
@@ -178,7 +178,7 @@ internal partial class MoveZoneService
         }
 
         var character = gameCharacterRepository.CreateProvisional(gameCard.GlobalId);
-        gameFieldRepository.AddCharacter(toField, character.CharacterIdentifier, Location.Playing);
+        gameFieldRepository.AddCharacter(toField, character.Id, Location.Playing);
         return character;
     }
     
@@ -229,14 +229,14 @@ internal partial class MoveZoneService
             ReasonAbility = reasonAbility?.AbilityIdentifier,
             ReasonPlayer = reasonPlayer,
             TargetCards = [],
-            TargetCharacters = gameCharacters.Select(c => c.CharacterIdentifier),
+            TargetCharacters = gameCharacters.Select(c => c.Id),
             TargetPlayer = null,
             TriggerEvents = [TriggerEvent.Deleted],
         };
         
         // Remove characters that cannot be deleted, leave the field, or are immune to the effect.
         gameCharacters = gameCharacters.Where(c => CanBeAffectedByAction(c, initialEvent, AppliedEffect.CannotDelete, AppliedEffect.CannotLeaveField));
-        var filteredEvent = initialEvent with { TargetCharacters = gameCharacters.Select(c => c.CharacterIdentifier).ToList() };
+        var filteredEvent = initialEvent with { TargetCharacters = gameCharacters.Select(c => c.Id).ToList() };
         
         // Trigger interruptive effects and resolve the result of the interruption.
         var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(filteredEvent, cancellationToken);
@@ -249,8 +249,8 @@ internal partial class MoveZoneService
         if (interruptResult.CancelledOnCharacters.Count > 0)
         {
             // If some characters were cancelled, then we should only delete the remaining characters.
-            gameCharacters = gameCharacters.ExceptBy(interruptResult.CancelledOnCharacters, c => c.CharacterIdentifier);
-            filteredEvent = filteredEvent with { TargetCharacters = gameCharacters.Select(c => c.CharacterIdentifier) };
+            gameCharacters = gameCharacters.ExceptBy(interruptResult.CancelledOnCharacters, c => c.Id);
+            filteredEvent = filteredEvent with { TargetCharacters = gameCharacters.Select(c => c.Id) };
         }
         
         // Perform Deletion of the Character(s).
@@ -262,7 +262,7 @@ internal partial class MoveZoneService
         }
         
         var results = await MoveCharactersOutOfField(gameCharacters, Location.Trash, cancellationToken);
-        resetService.ResetEventForCharacters(results.Select(c => c.CharacterIdentifier), ResetEvent.LeaveZone);
+        resetService.ResetEventForCharacters(results.Select(c => c.Id), ResetEvent.LeaveZone);
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent, cancellationToken);
         return results.Count;
     }
@@ -289,7 +289,7 @@ internal partial class MoveZoneService
             ReasonAbility = reasonAbility?.AbilityIdentifier,
             ReasonPlayer = reasonPlayer,
             TargetCards = [],
-            TargetCharacters = characters.Select(c => c.CharacterIdentifier).ToList(),
+            TargetCharacters = characters.Select(c => c.Id).ToList(),
             TargetPlayer = null,
             TriggerEvents = [TriggerEvent.ToHand],
         };
@@ -298,7 +298,7 @@ internal partial class MoveZoneService
         characters = characters
             .Where(c => CanBeAffectedByAction(c, initialEvent, AppliedEffect.CannotToHand, AppliedEffect.CannotLeaveField))
             .ToList();
-        var filteredEvent = initialEvent with { TargetCharacters = characters.Select(c => c.CharacterIdentifier).ToList() };
+        var filteredEvent = initialEvent with { TargetCharacters = characters.Select(c => c.Id).ToList() };
 
         // Trigger interruptive effects and resolve the result of the interruption.
         var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(filteredEvent, cancellationToken);
@@ -311,8 +311,8 @@ internal partial class MoveZoneService
         if (interruptResult.CancelledOnCharacters.Count > 0)
         {
             // If some characters were cancelled, then we should only return the remaining characters.
-            characters = characters.ExceptBy(interruptResult.CancelledOnCharacters, c => c.CharacterIdentifier).ToList();
-            filteredEvent = filteredEvent with { TargetCharacters = characters.Select(c => c.CharacterIdentifier).ToList() };
+            characters = characters.ExceptBy(interruptResult.CancelledOnCharacters, c => c.Id).ToList();
+            filteredEvent = filteredEvent with { TargetCharacters = characters.Select(c => c.Id).ToList() };
         }
 
         if (characters.Count == 0)
@@ -321,7 +321,7 @@ internal partial class MoveZoneService
         }
 
         var results = await MoveCharactersOutOfField(characters, Location.Hand, cancellationToken);
-        resetService.ResetEventForCharacters(results.Select(c => c.CharacterIdentifier), ResetEvent.LeaveZone);
+        resetService.ResetEventForCharacters(results.Select(c => c.Id), ResetEvent.LeaveZone);
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEvent, cancellationToken);
         return results.Count;
     }
@@ -344,8 +344,8 @@ internal partial class MoveZoneService
             additionalAppliedEffects = [.. additionalAppliedEffects, AppliedEffect.ImmuneToEffect];
         }
         
-        var appliedEffects = appliedEffectService.GetAppliedEffectsForCharacter(
-            c.CharacterIdentifier,
+        var appliedEffects = appliedEffectService.GetAppliedEffectsFor(
+            c.Id,
             additionalAppliedEffects);
         
         // The listed applied effects evaluated should inherently be negating-style (prevention) effects, meaning a value of 1 means that it invalidates the action.
@@ -355,7 +355,7 @@ internal partial class MoveZoneService
             var resolvedValue = appliedEffectService.GetAbilityValue(
                 a,
                 null,
-                c.CharacterIdentifier,
+                c.Id,
                 null,
                 eventProperties.ReasonAbility,
                 eventProperties.EventReason);
@@ -380,7 +380,7 @@ internal partial class MoveZoneService
     /// <returns>True if merged. False, with nothing changed, if the characters are the same, either has a token, or the other character could not leave the field.</returns>
     public async Task<bool> MergeCharacters(GameCharacter into, GameCharacter other, CancellationToken cancellationToken = default)
     {
-        if (into.CharacterIdentifier.Equals(other.CharacterIdentifier))
+        if (into.Id.Equals(other.Id))
         {
             return false;
         }
@@ -401,7 +401,7 @@ internal partial class MoveZoneService
             ReasonAbility = reasonAbility?.AbilityIdentifier,
             ReasonPlayer = reasonPlayer,
             TargetCards = [],
-            TargetCharacters = [other.CharacterIdentifier],
+            TargetCharacters = [other.Id],
             TargetPlayer = null,
             TriggerEvents = [TriggerEvent.None],
         };
@@ -412,14 +412,14 @@ internal partial class MoveZoneService
         }
 
         var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(leaveEvent, cancellationToken);
-        if (interruptResult.CancelAction || interruptResult.CancelledOnCharacters.Contains(other.CharacterIdentifier))
+        if (interruptResult.CancelAction || interruptResult.CancelledOnCharacters.Contains(other.Id))
         {
             return false;
         }
 
         // Interrupts may have changed the stacks, so read both characters again.
-        var survivor = gameCharacterRepository.Get(into.CharacterIdentifier);
-        var leaving = gameCharacterRepository.Get(other.CharacterIdentifier);
+        var survivor = gameCharacterRepository.Get(into.Id);
+        var leaving = gameCharacterRepository.Get(other.Id);
         if (survivor is null || leaving is null)
         {
             return false;
@@ -429,12 +429,12 @@ internal partial class MoveZoneService
         stack.AddRange(leaving.DigivolutionCards);
         var linked = leaving.LinkedCards.ToList();
 
-        resetService.ResetEventForCharacters([leaving.CharacterIdentifier], ResetEvent.LeaveZone);
-        resetService.ResetEventForCharacters([leaving.CharacterIdentifier], ResetEvent.LeaveZoneStackResolved);
+        resetService.ResetEventForCharacters([leaving.Id], ResetEvent.LeaveZone);
+        resetService.ResetEventForCharacters([leaving.Id], ResetEvent.LeaveZoneStackResolved);
 
         // Unmaps all of the leaving character's cards, so they can be added to the survivor.
-        gameCharacterRepository.Remove(leaving.CharacterIdentifier);
-        gameFieldRepository.RemoveCharacter(leaving.CharacterIdentifier);
+        gameCharacterRepository.Remove(leaving.Id);
+        gameFieldRepository.RemoveCharacter(leaving.Id);
 
         foreach (var cardId in stack)
         {
@@ -443,7 +443,7 @@ internal partial class MoveZoneService
 
         foreach (var cardId in linked)
         {
-            gameCharacterRepository.AddLinkedCard(survivor.CharacterIdentifier, cardId);
+            gameCharacterRepository.AddLinkedCard(survivor.Id, cardId);
         }
 
         return true;
@@ -464,7 +464,7 @@ internal partial class MoveZoneService
     public async Task<bool> LinkCharacterToCharacter(GameCharacter into, GameCharacter other, CancellationToken cancellationToken = default)
     {
         var topCard = gameCardRepository.Get(other.TopCard);
-        if (into.CharacterIdentifier.Equals(other.CharacterIdentifier)
+        if (into.Id.Equals(other.Id)
             || topCard is null
             || topCard.CardData.CardType.HasFlag(CardTypes.Token))
         {
@@ -478,7 +478,7 @@ internal partial class MoveZoneService
             ReasonAbility = reasonAbility?.AbilityIdentifier,
             ReasonPlayer = reasonPlayer,
             TargetCards = [],
-            TargetCharacters = [other.CharacterIdentifier],
+            TargetCharacters = [other.Id],
             TargetPlayer = null,
             TriggerEvents = [TriggerEvent.None],
         };
@@ -489,7 +489,7 @@ internal partial class MoveZoneService
         }
 
         var interruptResult = await interruptiveHandler.TriggerInterruptiveAbilities(leaveEvent, cancellationToken);
-        if (interruptResult.CancelAction || interruptResult.CancelledOnCharacters.Contains(other.CharacterIdentifier))
+        if (interruptResult.CancelAction || interruptResult.CancelledOnCharacters.Contains(other.Id))
         {
             return false;
         }
@@ -497,10 +497,10 @@ internal partial class MoveZoneService
         var underneath = other.DigivolutionCards.Concat(other.LinkedCards).Select(id => gameCardRepository.Get(id)!).ToList();
         TrashCards(underneath, Reason.Rule);
 
-        resetService.ResetEventForCharacters([other.CharacterIdentifier], ResetEvent.LeaveZone);
-        resetService.ResetEventForCharacters([other.CharacterIdentifier], ResetEvent.LeaveZoneStackResolved);
-        gameCharacterRepository.Remove(other.CharacterIdentifier);
-        gameFieldRepository.RemoveCharacter(other.CharacterIdentifier);
+        resetService.ResetEventForCharacters([other.Id], ResetEvent.LeaveZone);
+        resetService.ResetEventForCharacters([other.Id], ResetEvent.LeaveZoneStackResolved);
+        gameCharacterRepository.Remove(other.Id);
+        gameFieldRepository.RemoveCharacter(other.Id);
 
         return LinkCardsToCharacter([topCard], into) == 1;
     }
@@ -515,8 +515,8 @@ internal partial class MoveZoneService
     {
         // Make sure that newLocation is either the battle area or breeding area, as those are the only two valid locations for this method.
         newLocation &= Location.Field;
-        var wasPlaying = gameFieldRepository.GetCharacterLocation(gameCharacter.CharacterIdentifier).HasFlag(Location.Playing);
-        var result = gameFieldRepository.MoveCharacter(gameCharacter.CharacterIdentifier, newLocation);
+        var wasPlaying = gameFieldRepository.GetCharacterLocation(gameCharacter.Id).HasFlag(Location.Playing);
+        var result = gameFieldRepository.MoveCharacter(gameCharacter.Id, newLocation);
         
         // If the character wasn't moved, then the rest of the cards in the stack should not be moved either.
         if (!result)
@@ -562,13 +562,13 @@ internal partial class MoveZoneService
     {
         var owner = gameCharacterRepository.GetCharacterFromCard(character.TopCard);
         if (owner is not null
-            && owner.CharacterIdentifier != character.CharacterIdentifier
-            && (gameFieldRepository.GetCharacterLocation(owner.CharacterIdentifier) & (Location.Field | Location.Playing)) != 0)
+            && owner.Id != character.Id
+            && (gameFieldRepository.GetCharacterLocation(owner.Id) & (Location.Field | Location.Playing)) != 0)
         {
-            DetachCardFromOtherCharacter(character.TopCard, character.CharacterIdentifier);
+            DetachCardFromOtherCharacter(character.TopCard, character.Id);
         }
 
-        gameCharacterRepository.ClaimTopCard(character.CharacterIdentifier);
+        gameCharacterRepository.ClaimTopCard(character.Id);
     }
 
     /// <summary>
@@ -579,7 +579,7 @@ internal partial class MoveZoneService
     {
         var character = gameCharacterRepository.GetCharacterFromCard(cardId);
         return character?.TopCard == cardId
-               && (gameFieldRepository.GetCharacterLocation(character.CharacterIdentifier) & Location.Field) != 0;
+               && (gameFieldRepository.GetCharacterLocation(character.Id) & Location.Field) != 0;
     }
 
     /// <summary>
@@ -602,7 +602,7 @@ internal partial class MoveZoneService
         {
             // Move the top card to the designated zone first.
             var topCard = gameCardRepository.Get(gameCharacter.TopCard)
-                ?? throw new NullReferenceException($"Top card with id {gameCharacter.TopCard} not found for character {gameCharacter.CharacterIdentifier}. Character was in an invalid state.");
+                ?? throw new NullReferenceException($"Top card with id {gameCharacter.TopCard} not found for character {gameCharacter.Id}. Character was in an invalid state.");
 
             // If the top card is a token, then we should remove it from the game instead of moving it to the new location.
             var isToken = topCard.CardData.CardType.HasFlag(CardTypes.Token);
@@ -619,7 +619,7 @@ internal partial class MoveZoneService
             // Move the character to a limbo zone, so we can save the state of the character until we clean it up
             // before reaching an open game state.
             var newCharacterLocation = isToken ? Location.Removed : Location.Removed | newLocation;
-            gameFieldRepository.MoveCharacter(gameCharacter.CharacterIdentifier, newCharacterLocation);
+            gameFieldRepository.MoveCharacter(gameCharacter.Id, newCharacterLocation);
             if (!isToken && newLocation == Location.Trash)
             {
                 trashedCards.Add(topCard.GlobalId);
@@ -629,7 +629,7 @@ internal partial class MoveZoneService
             foreach (var cardId in gameCharacter.AllCards.Where(id => id != topCard.GlobalId).ToArray())
             {
                 var gameCard = gameCardRepository.Get(cardId)
-                    ?? throw new NullReferenceException($"Card with id {cardId} not found for character {gameCharacter.CharacterIdentifier}.");
+                    ?? throw new NullReferenceException($"Card with id {cardId} not found for character {gameCharacter.Id}.");
 
                 // A token is removed from the game rather than reaching the trash, so it is not counted as trashed.
                 if (MoveCardBetweenZones(gameCard, Location.Trash) is MovedStatus.Moved)

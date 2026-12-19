@@ -68,7 +68,7 @@ internal sealed class ProcedureService : IProcedureService
                     handlerPlayer,
                     a.TargetLocation.Owner,
                     a.TargetLocation.Opponent,
-                    c => IsSatisfyTarget(a, null, c.CharacterIdentifier));
+                    c => IsSatisfyTarget(a, null, c.Id));
             })
             .Any(a => IsSatisfyCost(a, overrideCost));
     }
@@ -228,8 +228,8 @@ internal sealed class ProcedureService : IProcedureService
             handlerPlayer,
             ability.TargetLocation.Owner,
             ability.TargetLocation.Opponent,
-            c => IsSatisfyTarget(ability, null, c.CharacterIdentifier))
-            .Select(c => new ProcedureCardAction(ability.AbilityIdentifier, c.CharacterIdentifier));
+            c => IsSatisfyTarget(ability, null, c.Id))
+            .Select(c => new ProcedureCardAction(ability.AbilityIdentifier, c.Id));
     }
 
     private bool IsSatisfyTarget(RegisteredAbility ability, GameCardId? targetCard, GameCharacterId? targetCharacter)

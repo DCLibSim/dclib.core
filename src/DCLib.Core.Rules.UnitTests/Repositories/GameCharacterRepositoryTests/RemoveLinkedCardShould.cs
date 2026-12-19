@@ -12,9 +12,9 @@ public sealed class RemoveLinkedCardShould
         var character = repo.Create(new GameCardId());
         var linked = new GameCardId();
 
-        repo.AddLinkedCard(character.CharacterIdentifier, linked);
+        repo.AddLinkedCard(character.Id, linked);
 
-        Assert.True(repo.RemoveLinkedCard(character.CharacterIdentifier, linked));
+        Assert.True(repo.RemoveLinkedCard(character.Id, linked));
         Assert.Null(repo.GetCharacterFromCard(linked));
     }
 }

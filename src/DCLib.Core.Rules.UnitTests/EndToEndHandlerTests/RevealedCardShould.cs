@@ -800,7 +800,7 @@ public class RevealedCardShould
         // A card that is only being played must not be a character in the Battle Area yet.
         var character = setup.GetRequiredService<IGameCharacterRepository>().GetCharacterFromCard(cardId);
         var inBattleArea = character is not null
-            && fieldRepository.GetCharactersInBattleArea(Player0).Contains(character.CharacterIdentifier);
+            && fieldRepository.GetCharactersInBattleArea(Player0).Contains(character.Id);
         return new Observation(contentsList.Contains(cardId), targetable, fieldRepository.GetCardLocation(cardId), contentsList.Count, inBattleArea);
     }
 
@@ -821,7 +821,7 @@ public class RevealedCardShould
         // The card was moved by the play, so it is no longer revealed: it is the top card of a character on the field.
         var character = setup.GetRequiredService<IGameCharacterRepository>().GetCharacterFromCard(cardId);
         Assert.NotNull(character);
-        Assert.Contains(character.CharacterIdentifier, setup.GetRequiredService<IGameFieldRepository>().GetCharactersInBattleArea(Player0));
+        Assert.Contains(character.Id, setup.GetRequiredService<IGameFieldRepository>().GetCharactersInBattleArea(Player0));
         Assert.True(CardLocation(setup, cardId).HasFlag(Location.BattleArea | Location.TopCard));
         Assert.False(CardLocation(setup, cardId).HasFlag(Location.Revealed));
     }

@@ -90,6 +90,10 @@ public enum AppliedEffect : uint
     /// An applied effect that prevents handlers from activating abilities.
     /// </summary>
     CannotActivate = 213,
+    /// <summary>
+    /// An applied effect that prevents the attacker's attack from being redirected.
+    /// </summary>
+    CannotRedirect = 214,
     #endregion
 
     #region Modify Properties

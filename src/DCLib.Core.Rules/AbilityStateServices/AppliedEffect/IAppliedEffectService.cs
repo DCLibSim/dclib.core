@@ -14,6 +14,7 @@ internal interface IAppliedEffectService
 {
     /// <summary>
     /// Checks if any applied effect's value satisfies a particular condition.
+    /// Used for applied effects where any single applied effect would prevent something.
     /// </summary>
     /// <param name="cardId">The card to check for applied effects against.</param>
     /// <param name="appliedEffects">The applied effect types to check against.</param>
@@ -23,7 +24,7 @@ internal interface IAppliedEffectService
     /// <param name="targetAbility">The ability this value is targeting.</param>
     /// <param name="targetReason">The reason this value is targeting.</param>
     /// <returns>If any applied effect satisfies this condition for the card.</returns>
-    public bool ExistsAppliedEffectForCard(GameCardId cardId,
+    public bool ExistsAppliedEffectFor(GameCardId cardId,
         AppliedEffect[] appliedEffects,
         GameCardId? targetCard,
         GameCharacterId? targetCharacter,
@@ -33,6 +34,7 @@ internal interface IAppliedEffectService
 
     /// <summary>
     /// Checks if any applied effect's value satisfies a particular condition.
+    /// Used for applied effects where any single applied effect would prevent something.
     /// </summary>
     /// <param name="characterId">The character to check for applied effects against.</param>
     /// <param name="appliedEffects">The applied effect types to check against.</param>
@@ -42,7 +44,7 @@ internal interface IAppliedEffectService
     /// <param name="targetAbility">The ability this value is targeting.</param>
     /// <param name="targetReason">The reason this value is targeting.</param>
     /// <returns>If any applied effect satisfies this condition for the character.</returns>
-    public bool ExistsAppliedEffectForCharacter(GameCharacterId characterId,
+    public bool ExistsAppliedEffectFor(GameCharacterId characterId,
         AppliedEffect[] appliedEffects,
         GameCardId? targetCard,
         GameCharacterId? targetCharacter,
@@ -52,6 +54,7 @@ internal interface IAppliedEffectService
 
     /// <summary>
     /// Checks if any applied effect's value satisfies a particular condition.
+    /// Used for applied effects where any single applied effect would prevent something.
     /// </summary>
     /// <param name="player">The player to check for applied effects against.</param>
     /// <param name="appliedEffects">The applied effect types to check against.</param>
@@ -61,7 +64,7 @@ internal interface IAppliedEffectService
     /// <param name="targetAbility">The ability this value is targeting.</param>
     /// <param name="targetReason">The reason this value is targeting.</param>
     /// <returns>If any applied effect satisfies this condition for the player.</returns>
-    public bool ExistsAppliedEffectForPlayer(Player player,
+    public bool ExistsAppliedEffectFor(Player player,
         AppliedEffect[] appliedEffects,
         GameCardId? targetCard,
         GameCharacterId? targetCharacter,
@@ -81,7 +84,7 @@ internal interface IAppliedEffectService
     /// <param name="card">The card to query applied effects for.</param>
     /// <param name="appliedEffects">The type of applied effect to filter on.</param>
     /// <returns>An enumeration of ability identifiers that apply the specified effect to the card (ordered oldest to newest).</returns>
-    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCard(GameCardId card, params AppliedEffect[] appliedEffects);
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsFor(GameCardId card, params AppliedEffect[] appliedEffects);
 
     /// <summary>
     /// Gets all continuous abilities applying a specific effect to the specified character.
@@ -89,7 +92,7 @@ internal interface IAppliedEffectService
     /// <param name="character">The character to query applied effects for.</param>
     /// <param name="appliedEffects">The type of applied effect to filter on.</param>
     /// <returns>An enumeration of ability identifiers that apply the specified effect to the character (ordered oldest to newest).</returns>
-    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCharacter(GameCharacterId character, params AppliedEffect[] appliedEffects);
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsFor(GameCharacterId character, params AppliedEffect[] appliedEffects);
 
     /// <summary>
     /// Gets all continuous abilities applying a specific effect to the specified player.
@@ -97,31 +100,34 @@ internal interface IAppliedEffectService
     /// <param name="player">The player to query applied effects for.</param>
     /// <param name="appliedEffects">The type of applied effect to filter on.</param>
     /// <returns>An enumeration of ability identifiers that apply the specified effect to the player (ordered oldest to newest).</returns>
-    public IEnumerable<RegisteredAbility> GetAppliedEffectsForPlayer(Player player, params AppliedEffect[] appliedEffects);
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsFor(Player player, params AppliedEffect[] appliedEffects);
 
     /// <summary>
     /// Gets the most recently applied continuous ability of a specific effect type on the specified card.
+    /// Used for applied effects where the value is meant to overwrite another value.
     /// </summary>
     /// <param name="card">The card to query.</param>
     /// <param name="appliedEffect">The type of applied effect to filter on.</param>
     /// <returns>The ability identifier of the most recent ability applying the specified effect, or null if none are active.</returns>
-    public RegisteredAbility? GetLastAppliedEffectsForCard(GameCardId card, AppliedEffect appliedEffect);
+    public RegisteredAbility? GetLastAppliedEffectsFor(GameCardId card, AppliedEffect appliedEffect);
 
     /// <summary>
     /// Gets the most recently applied continuous ability of a specific effect type on the specified character.
+    /// Used for applied effects where the value is meant to overwrite another value.
     /// </summary>
     /// <param name="character">The character to query.</param>
     /// <param name="appliedEffect">The type of applied effect to filter on.</param>
     /// <returns>The ability identifier of the most recent ability applying the specified effect, or null if none are active.</returns>
-    public RegisteredAbility? GetLastAppliedEffectsForCharacter(GameCharacterId character, AppliedEffect appliedEffect);
+    public RegisteredAbility? GetLastAppliedEffectsFor(GameCharacterId character, AppliedEffect appliedEffect);
 
     /// <summary>
     /// Gets the most recently applied continuous ability of a specific effect type affecting the specified player.
+    /// Used for applied effects where the value is meant to overwrite another value.
     /// </summary>
     /// <param name="player">The player to query.</param>
     /// <param name="appliedEffect">The type of applied effect to filter on.</param>
     /// <returns>The ability identifier of the most recent ability applying the specified effect, or null if none are active.</returns>
-    public RegisteredAbility? GetLastAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect);
+    public RegisteredAbility? GetLastAppliedEffectsFor(Player player, AppliedEffect appliedEffect);
 
     /// <summary>
     /// Gets the evaluated value from an ability's <see cref="Ability.Value"/> function. Allows caching of an already evaluated ability.

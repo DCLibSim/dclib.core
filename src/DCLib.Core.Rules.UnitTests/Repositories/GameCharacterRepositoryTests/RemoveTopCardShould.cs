@@ -13,9 +13,9 @@ public sealed class RemoveTopCardShould
         var next = new GameCardId();
 
         var character = repo.Create(top);
-        repo.AddTopCard(character.CharacterIdentifier, next);
+        repo.AddTopCard(character.Id, next);
 
-        var removed = repo.RemoveTopCard(character.CharacterIdentifier);
+        var removed = repo.RemoveTopCard(character.Id);
 
         Assert.Equal(next, removed);
         Assert.Equal(top, character.TopCard);
@@ -29,6 +29,6 @@ public sealed class RemoveTopCardShould
         var repo = new GameCharacterRepository();
         var character = repo.Create(new GameCardId());
 
-        Assert.Null(repo.RemoveTopCard(character.CharacterIdentifier));
+        Assert.Null(repo.RemoveTopCard(character.Id));
     }
 }

@@ -152,7 +152,7 @@ internal sealed class AbilityActivateService : IAbilityActivateService
         // Check that the handler is allowed to activate the ability, and there is no applied effect that prevents activation.
         var handler = queryAbilityService.GetHandler(ability);
         var handlerPlayer = queryAbilityService.GetHandlerPlayer(ability);
-        var playerCannotActivate = appliedEffectService.GetAppliedEffectsForPlayer(handlerPlayer, AppliedEffect.CannotActivate)
+        var playerCannotActivate = appliedEffectService.GetAppliedEffectsFor(handlerPlayer, AppliedEffect.CannotActivate)
             .Any(effect => appliedEffectService.GetAbilityValue(effect, null, null, handlerPlayer, ability.AbilityIdentifier, Reason.None) is > 0);
         if (playerCannotActivate)
         {
@@ -161,10 +161,10 @@ internal sealed class AbilityActivateService : IAbilityActivateService
         
         // Check that the specific handler is allowed to activate the ability, and there is no applied effect that prevents activation for that handler.s
         var handlerCannotActivate = handler.Match(
-            onCharacter: character => appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.CannotActivate)
+            onCharacter: character => appliedEffectService.GetAppliedEffectsFor(character, AppliedEffect.CannotActivate)
                 .Any(effect => appliedEffectService.GetAbilityValue(effect, null, character, handlerPlayer, ability.AbilityIdentifier, Reason.None) is > 0),
             onPlayer: _ => false,
-            onCard: card => appliedEffectService.GetAppliedEffectsForCard(card, AppliedEffect.CannotActivate)
+            onCard: card => appliedEffectService.GetAppliedEffectsFor(card, AppliedEffect.CannotActivate)
                 .Any(effect => appliedEffectService.GetAbilityValue(effect, card, null, handlerPlayer, ability.AbilityIdentifier, Reason.None) is > 0));
         if (handlerCannotActivate)
         {

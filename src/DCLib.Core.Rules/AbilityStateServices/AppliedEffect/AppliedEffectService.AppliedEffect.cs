@@ -25,7 +25,7 @@ internal sealed partial class AppliedEffectService
 
     private readonly Dictionary<ValueCacheKey, int?> abilityValueCache = new();
 
-    public bool ExistsAppliedEffectForCard(GameCardId cardId,
+    public bool ExistsAppliedEffectFor(GameCardId cardId,
         AppliedEffect[] appliedEffects,
         GameCardId? targetCard,
         GameCharacterId? targetCharacter,
@@ -33,13 +33,13 @@ internal sealed partial class AppliedEffectService
         AbilityId? targetAbility,
         Reason targetReason)
     {
-        return GetAppliedEffectsForCard(cardId, appliedEffects)
+        return GetAppliedEffectsFor(cardId, appliedEffects)
             // For applied effects that would check whether an applied effect applies, they should always return 1 or something larger.
             // Null or 0 means that the applied effect does not applied.
             .Any(a => GetAbilityValue(a, targetCard, targetCharacter, targetPlayer, targetAbility, targetReason) is >= 1);
     }
     
-    public bool ExistsAppliedEffectForCharacter(GameCharacterId characterId,
+    public bool ExistsAppliedEffectFor(GameCharacterId characterId,
         AppliedEffect[] appliedEffects,
         GameCardId? targetCard,
         GameCharacterId? targetCharacter,
@@ -47,13 +47,13 @@ internal sealed partial class AppliedEffectService
         AbilityId? targetAbility,
         Reason targetReason)
     {
-        return GetAppliedEffectsForCharacter(characterId, appliedEffects)
+        return GetAppliedEffectsFor(characterId, appliedEffects)
             // For applied effects that would check whether an applied effect applies, they should always return 1 or something larger.
             // Null or 0 means that the applied effect does not applied.
             .Any(a => GetAbilityValue(a, targetCard, targetCharacter, targetPlayer, targetAbility, targetReason) is >= 1);
     }
     
-    public bool ExistsAppliedEffectForPlayer(Player player,
+    public bool ExistsAppliedEffectFor(Player player,
         AppliedEffect[] appliedEffects,
         GameCardId? targetCard,
         GameCharacterId? targetCharacter,
@@ -61,48 +61,48 @@ internal sealed partial class AppliedEffectService
         AbilityId? targetAbility,
         Reason targetReason)
     {
-        return GetAppliedEffectsForPlayer(player, appliedEffects)
+        return GetAppliedEffectsFor(player, appliedEffects)
             // For applied effects that would check whether an applied effect applies, they should always return 1 or something larger.
             // Null or 0 means that the applied effect does not applied.
             .Any(a => GetAbilityValue(a, targetCard, targetCharacter, targetPlayer, targetAbility, targetReason) is >= 1);
     }
     
-    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCard(GameCardId card, params AppliedEffect[] appliedEffects)
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsFor(GameCardId card, params AppliedEffect[] appliedEffects)
     {
         UpdateAppliedEffects();
         return FilterForRegisteredAppliedEffects(appliedEffectTracker.GetAppliedEffectsForCard(card), appliedEffects)
             .Where(a => IsApplicableDespiteImmunity(a, card));
     }
 
-    public IEnumerable<RegisteredAbility> GetAppliedEffectsForCharacter(GameCharacterId character, params AppliedEffect[] appliedEffects)
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsFor(GameCharacterId character, params AppliedEffect[] appliedEffects)
     {
         UpdateAppliedEffects();
         return FilterForRegisteredAppliedEffects(appliedEffectTracker.GetAppliedEffectsForCharacter(character), appliedEffects)
             .Where(a => IsApplicableDespiteImmunity(a, character));
     }
 
-    public IEnumerable<RegisteredAbility> GetAppliedEffectsForPlayer(Player player, params AppliedEffect[] appliedEffects)
+    public IEnumerable<RegisteredAbility> GetAppliedEffectsFor(Player player, params AppliedEffect[] appliedEffects)
     {
         UpdateAppliedEffects();
         return FilterForRegisteredAppliedEffects(appliedEffectTracker.GetAppliedEffectsForPlayer(player), appliedEffects);
     }
 
-    public RegisteredAbility? GetLastAppliedEffectsForCard(GameCardId card, AppliedEffect appliedEffect)
+    public RegisteredAbility? GetLastAppliedEffectsFor(GameCardId card, AppliedEffect appliedEffect)
     {
         // There is no UpdateAppliedEffects() here, as GetAppliedEffectsForCard already updates them before returning the effects.
-        return GetPrioritised(card, GetAppliedEffectsForCard(card, appliedEffect));
+        return GetPrioritised(card, GetAppliedEffectsFor(card, appliedEffect));
     }
 
-    public RegisteredAbility? GetLastAppliedEffectsForCharacter(GameCharacterId character, AppliedEffect appliedEffect)
+    public RegisteredAbility? GetLastAppliedEffectsFor(GameCharacterId character, AppliedEffect appliedEffect)
     {
         // There is no UpdateAppliedEffects() here, as GetAppliedEffectsForCharacter already updates them before returning the effects.
-        return GetPrioritised(character, GetAppliedEffectsForCharacter(character, appliedEffect));
+        return GetPrioritised(character, GetAppliedEffectsFor(character, appliedEffect));
     }
 
-    public RegisteredAbility? GetLastAppliedEffectsForPlayer(Player player, AppliedEffect appliedEffect)
+    public RegisteredAbility? GetLastAppliedEffectsFor(Player player, AppliedEffect appliedEffect)
     {
         // There is no UpdateAppliedEffects() here, as GetAppliedEffectsForPlayer already updates them before returning the effects.
-        return GetPrioritised(player, GetAppliedEffectsForPlayer(player, appliedEffect));
+        return GetPrioritised(player, GetAppliedEffectsFor(player, appliedEffect));
     }
 
     public RegisteredAbility GetPrioritisedAppliedEffect(AbilityHandler target, params RegisteredAbility[] appliedEffects)
@@ -218,10 +218,10 @@ internal sealed partial class AppliedEffectService
             referencePlayer: abilityHandlerPlayer,
             locationSelf: ability.TargetLocation.Owner,
             locationOpponent: ability.TargetLocation.Opponent,
-            filter: character => EvaluateTarget(ability, null, character.CharacterIdentifier, null, null));
+            filter: character => EvaluateTarget(ability, null, character.Id, null, null));
         foreach (var character in matchingCharacters)
         {
-            appliedEffectTracker.AddAppliedEffectToCharacter(ability.AbilityIdentifier, character.CharacterIdentifier);
+            appliedEffectTracker.AddAppliedEffectToCharacter(ability.AbilityIdentifier, character.Id);
         }
     }
 
@@ -279,7 +279,7 @@ internal sealed partial class AppliedEffectService
 
         // Applied Effects evaluated should inherently be negating-style (prevention) effects, meaning a value of 1 means that it invalidates the ability.
         // Check that all immunities resolve to 0.
-        var immuneEffectsForCard = GetAppliedEffectsForCard(card, AppliedEffect.ImmuneToEffect);
+        var immuneEffectsForCard = GetAppliedEffectsFor(card, AppliedEffect.ImmuneToEffect);
         return immuneEffectsForCard.All(a =>
             GetAbilityValue(a, card, null, null, ability.AbilityIdentifier, Reason.None) is null or 0);
     }
@@ -293,7 +293,7 @@ internal sealed partial class AppliedEffectService
 
         // Applied Effects evaluated should inherently be negating-style (prevention) effects, meaning a value of 1 means that it invalidates the ability.
         // Check that all immunities resolve to 0.
-        var immuneEffectsForCharacter = GetAppliedEffectsForCharacter(character, AppliedEffect.ImmuneToEffect);
+        var immuneEffectsForCharacter = GetAppliedEffectsFor(character, AppliedEffect.ImmuneToEffect);
         return immuneEffectsForCharacter.All(a =>
             GetAbilityValue(a, null, character, null, ability.AbilityIdentifier, Reason.None) is null or 0);
     }

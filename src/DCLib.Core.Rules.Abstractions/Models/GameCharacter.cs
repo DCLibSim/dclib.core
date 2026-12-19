@@ -16,7 +16,7 @@ public sealed class GameCharacter
     /// <summary>
     /// Unique identifier for this character.
     /// </summary>
-    public GameCharacterId CharacterIdentifier { get; init; } = new();
+    public GameCharacterId Id { get; init; } = new();
 
     /// <summary>
     /// Cards beneath the top card (digivolution sources).

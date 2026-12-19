@@ -13,7 +13,7 @@ public sealed class CreateShould
 
         var character = repo.Create(topCard);
 
-        Assert.NotNull(repo.Get(character.CharacterIdentifier));
+        Assert.NotNull(repo.Get(character.Id));
         Assert.Equal(topCard, character.TopCard);
         Assert.Equal(character, repo.GetCharacterFromCard(topCard));
     }

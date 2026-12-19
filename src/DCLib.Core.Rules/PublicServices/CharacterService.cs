@@ -68,7 +68,7 @@ internal sealed class CharacterService : ICharacterService
             index);
 
     public GameCharacterId? CreateCharacter(GameCardId cardId, Player player, Location location) =>
-        moveZoneService.CreateCharacter(queryCardService.GetCardById(cardId), player, location)?.CharacterIdentifier;
+        moveZoneService.CreateCharacter(queryCardService.GetCardById(cardId), player, location)?.Id;
 
     public Task<bool> MergeCharacters(GameCharacterId intoId, GameCharacterId otherId, CancellationToken cancellationToken = default) =>
         moveZoneService.MergeCharacters(

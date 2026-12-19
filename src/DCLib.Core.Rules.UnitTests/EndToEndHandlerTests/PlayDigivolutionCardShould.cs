@@ -29,7 +29,7 @@ public class PlayDigivolutionCardShould
         Assert.Equal(topCardId, characters.Get(characterId)!.TopCard);
         Assert.Empty(characters.Get(characterId)!.DigivolutionCards);
         var newCharacter = characters.GetCharacterFromCard(card)!;
-        Assert.NotEqual(characterId, newCharacter.CharacterIdentifier);
+        Assert.NotEqual(characterId, newCharacter.Id);
         Assert.Equal(card, newCharacter.TopCard);
     }
 
@@ -45,7 +45,7 @@ public class PlayDigivolutionCardShould
 
         var characters = scenario.Setup.GetRequiredService<IGameCharacterRepository>();
         Assert.Equal(0, played);
-        Assert.Equal(scenario.CharacterId, characters.GetCharacterFromCard(card)!.CharacterIdentifier);
+        Assert.Equal(scenario.CharacterId, characters.GetCharacterFromCard(card)!.Id);
         Assert.Contains(card, characters.Get(scenario.CharacterId)!.AllCards);
     }
 
@@ -61,7 +61,7 @@ public class PlayDigivolutionCardShould
         var characters = scenario.Setup.GetRequiredService<IGameCharacterRepository>();
         Assert.Equal(1, played);
         Assert.Equal(card, characters.GetCharacterFromCard(card)!.TopCard);
-        Assert.NotEqual(scenario.CharacterId, characters.GetCharacterFromCard(card)!.CharacterIdentifier);
+        Assert.NotEqual(scenario.CharacterId, characters.GetCharacterFromCard(card)!.Id);
         // The removed character keeps what it had, for abilities that look back at it.
         Assert.Equal([card], characters.Get(scenario.CharacterId)!.DigivolutionCards);
     }

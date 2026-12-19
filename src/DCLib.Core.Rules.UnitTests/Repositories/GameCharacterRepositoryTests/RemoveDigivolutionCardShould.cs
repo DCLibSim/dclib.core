@@ -13,10 +13,10 @@ public sealed class RemoveDigivolutionCardShould
         var card = new GameCardId();
         var card2 = new GameCardId();
 
-        repo.AddTopCard(character.CharacterIdentifier, card);
-        repo.AddTopCard(character.CharacterIdentifier, card2);
+        repo.AddTopCard(character.Id, card);
+        repo.AddTopCard(character.Id, card2);
 
-        Assert.True(repo.RemoveDigivolutionCard(character.CharacterIdentifier, card));
+        Assert.True(repo.RemoveDigivolutionCard(character.Id, card));
         Assert.Null(repo.GetCharacterFromCard(card));
     }
 }

@@ -11,7 +11,7 @@ public sealed class GetValuesShould
         var repo = new GameCharacterRepository();
         var character = repo.Create(new GameCardId());
 
-        var result = repo.GetValues(character.CharacterIdentifier, new GameCharacterId());
+        var result = repo.GetValues(character.Id, new GameCharacterId());
 
         Assert.Single(result);
     }

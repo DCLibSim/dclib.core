@@ -14,10 +14,10 @@ public sealed class RemoveTopDigivolutionCardsShould
         var d1 = new GameCardId();
         var d2 = new GameCardId();
 
-        repo.AddTopCard(character.CharacterIdentifier, d1);
-        repo.AddTopCard(character.CharacterIdentifier, d2);
+        repo.AddTopCard(character.Id, d1);
+        repo.AddTopCard(character.Id, d2);
 
-        var removed = repo.RemoveTopDigivolutionCards(character.CharacterIdentifier, 1)!;
+        var removed = repo.RemoveTopDigivolutionCards(character.Id, 1)!;
 
         Assert.Single(removed);
         Assert.Null(repo.GetCharacterFromCard(removed[0]));

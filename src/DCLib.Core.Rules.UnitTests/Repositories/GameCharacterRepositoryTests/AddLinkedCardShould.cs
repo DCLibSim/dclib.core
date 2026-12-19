@@ -14,7 +14,7 @@ public sealed class AddLinkedCardShould
 
         var character = repo.Create(top);
 
-        var result = repo.AddLinkedCard(character.CharacterIdentifier, linked);
+        var result = repo.AddLinkedCard(character.Id, linked);
 
         Assert.True(result);
         Assert.Contains(linked, character.LinkedCards);

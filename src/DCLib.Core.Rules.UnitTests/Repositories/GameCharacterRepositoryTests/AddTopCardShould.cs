@@ -14,7 +14,7 @@ public sealed class AddTopCardShould
 
         var character = repo.Create(top);
 
-        var result = repo.AddTopCard(character.CharacterIdentifier, newTop);
+        var result = repo.AddTopCard(character.Id, newTop);
 
         Assert.True(result);
         Assert.Equal(newTop, character.TopCard);

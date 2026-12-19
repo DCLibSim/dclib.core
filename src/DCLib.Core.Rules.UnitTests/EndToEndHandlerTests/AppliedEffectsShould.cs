@@ -181,8 +181,8 @@ public class AppliedEffectsShould
         gameStateRepository.IncrementPhaseStep();
 
         // A alone receives the effect, so its procedure is unavailable while B remains eligible.
-        Assert.NotEmpty(appliedEffectService.GetAppliedEffectsForCharacter(characterIdA, AppliedEffect.CannotDigivolve));
-        Assert.Empty(appliedEffectService.GetAppliedEffectsForCharacter(characterIdB, AppliedEffect.CannotDigivolve));
+        Assert.NotEmpty(appliedEffectService.GetAppliedEffectsFor(characterIdA, AppliedEffect.CannotDigivolve));
+        Assert.Empty(appliedEffectService.GetAppliedEffectsFor(characterIdB, AppliedEffect.CannotDigivolve));
         IEnumerable<IGameStateAction>? availableActions = null;
         setup.ChooseProcedureActionOnce(actions => availableActions = actions, digivolveAbilityIdB);
         await puzzleHandler.HandleAsync();
@@ -256,7 +256,7 @@ public class AppliedEffectsShould
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
 
-        Assert.Equal(2, appliedEffectService.GetAppliedEffectsForCharacter(baseCharacterId, AppliedEffect.CannotDigivolve).Count());
+        Assert.Equal(2, appliedEffectService.GetAppliedEffectsFor(baseCharacterId, AppliedEffect.CannotDigivolve).Count());
         IEnumerable<IGameStateAction>? actionsWithBothSources = null;
         setup.CaptureOpenGameStateActionsOnce(actions => actionsWithBothSources = actions);
         await puzzleHandler.HandleAsync();
@@ -270,7 +270,7 @@ public class AppliedEffectsShould
         gameStateRepository.IncrementPhaseStep();
         gameStateRepository.SetMemory(player, 10);
 
-        Assert.Single(appliedEffectService.GetAppliedEffectsForCharacter(baseCharacterId, AppliedEffect.CannotDigivolve));
+        Assert.Single(appliedEffectService.GetAppliedEffectsFor(baseCharacterId, AppliedEffect.CannotDigivolve));
         IEnumerable<IGameStateAction>? actionsWithOneSource = null;
         setup.CaptureOpenGameStateActionsOnce(actions => actionsWithOneSource = actions);
         await puzzleHandler.HandleAsync();
@@ -291,7 +291,7 @@ public class AppliedEffectsShould
         var offeredProcedure = Assert.Single(actionsWithNoSources.OfType<ProcedureCardAction>());
         Assert.Equal(digivolveAbilityId, offeredProcedure.ProcedureAbilityId);
         Assert.Equal(baseCharacterId, offeredProcedure.GameCharacterId);
-        Assert.Empty(appliedEffectService.GetAppliedEffectsForCharacter(baseCharacterId, AppliedEffect.CannotDigivolve));
+        Assert.Empty(appliedEffectService.GetAppliedEffectsFor(baseCharacterId, AppliedEffect.CannotDigivolve));
         Assert.DoesNotContain(digivolutionCardId, gameFieldRepository.GetCardsInHand(player));
         Assert.Equal(digivolutionCardId, gameCharacterRepository.Get(baseCharacterId)!.TopCard);
     }
@@ -443,7 +443,7 @@ public class AppliedEffectsShould
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
 
-        Assert.NotEmpty(appliedEffectService.GetAppliedEffectsForCharacter(targetCharacterId, AppliedEffect.CannotDigivolve));
+        Assert.NotEmpty(appliedEffectService.GetAppliedEffectsFor(targetCharacterId, AppliedEffect.CannotDigivolve));
 
         IEnumerable<IGameStateAction>? actionsWhileBlocked = null;
         setup.CaptureOpenGameStateActionsOnce(actions => actionsWhileBlocked = actions);
@@ -457,7 +457,7 @@ public class AppliedEffectsShould
             gameCharacterRepository.Get(targetCharacterId)!,
             Location.BreedingArea));
 
-        Assert.Empty(appliedEffectService.GetAppliedEffectsForCharacter(targetCharacterId, AppliedEffect.CannotDigivolve));
+        Assert.Empty(appliedEffectService.GetAppliedEffectsFor(targetCharacterId, AppliedEffect.CannotDigivolve));
         gameStateRepository.SetMemory(player, 15);
         IEnumerable<IGameStateAction>? actionsAfterLeavingBattleArea = null;
         setup.ChooseProcedureActionOnce(actions => actionsAfterLeavingBattleArea = actions, digivolveAbilityId);
@@ -568,7 +568,7 @@ public class AppliedEffectsShould
         Assert.True(copiedAbility.AbilityTypeModifier.HasFlag(AbilityTypeModifier.Inherited));
         Assert.Equal(copiedSourceCardId, copiedAbility.Handler.Value);
 
-        Assert.NotEmpty(appliedEffectService.GetAppliedEffectsForCharacter(copySourceCharacterId, AppliedEffect.CannotDigivolve));
+        Assert.NotEmpty(appliedEffectService.GetAppliedEffectsFor(copySourceCharacterId, AppliedEffect.CannotDigivolve));
 
         IEnumerable<IGameStateAction>? actionsWhileBlocked = null;
         setup.CaptureOpenGameStateActionsOnce(actions => actionsWhileBlocked = actions);
@@ -583,7 +583,7 @@ public class AppliedEffectsShould
             Location.BreedingArea));
         gameStateRepository.IncrementPhaseStep();
 
-        Assert.Empty(appliedEffectService.GetAppliedEffectsForCharacter(copySourceCharacterId, AppliedEffect.CannotDigivolve));
+        Assert.Empty(appliedEffectService.GetAppliedEffectsFor(copySourceCharacterId, AppliedEffect.CannotDigivolve));
         gameStateRepository.SetMemory(player, 20);
         IEnumerable<IGameStateAction>? actionsAfterLeavingBattleArea = null;
         setup.ChooseProcedureActionOnce(actions => actionsAfterLeavingBattleArea = actions, digivolveAbilityId);
@@ -674,7 +674,7 @@ public class AppliedEffectsShould
         gameStateRepository.AdvanceToPhase(TurnPhase.Main);
         gameStateRepository.IncrementPhaseStep();
 
-        Assert.NotEmpty(appliedEffectService.GetAppliedEffectsForCharacter(targetCharacterId, AppliedEffect.CannotDigivolve));
+        Assert.NotEmpty(appliedEffectService.GetAppliedEffectsFor(targetCharacterId, AppliedEffect.CannotDigivolve));
 
         IEnumerable<IGameStateAction>? actionsWhileBlocked = null;
         setup.CaptureOpenGameStateActionsOnce(actions => actionsWhileBlocked = actions);
@@ -689,7 +689,7 @@ public class AppliedEffectsShould
             Location.BreedingArea));
         gameStateRepository.IncrementPhaseStep();
 
-        Assert.Empty(appliedEffectService.GetAppliedEffectsForCharacter(targetCharacterId, AppliedEffect.CannotDigivolve));
+        Assert.Empty(appliedEffectService.GetAppliedEffectsFor(targetCharacterId, AppliedEffect.CannotDigivolve));
         gameStateRepository.SetMemory(player, 20);
         IEnumerable<IGameStateAction>? actionsAfterLeavingBattleArea = null;
         setup.ChooseProcedureActionOnce(actions => actionsAfterLeavingBattleArea = actions, digivolveAbilityId);

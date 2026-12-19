@@ -117,7 +117,7 @@ internal sealed class PlayCardService
         {
             TriggerEvents = [TriggerEvent.Played],
             TargetCards = [.. gameCards.Select(c => c.GlobalId)],
-            TargetCharacters = associatedCharacters.Select(c => c.Value.CharacterIdentifier),
+            TargetCharacters = associatedCharacters.Select(c => c.Value.Id),
             TargetPlayer = playToField,
             ReasonAbility = reasonAbility?.AbilityIdentifier,
             ReasonPlayer = reasonPlayer,
@@ -137,7 +137,7 @@ internal sealed class PlayCardService
         var filteredTargetCards = eventProperties.TargetCards.Except(interruptResult.CancelledOnCards);
         var filteredTargetCharacters = eventProperties.TargetCharacters.Except(interruptResult.CancelledOnCharacters);
         var filteredAssociatedCharacters = associatedCharacters
-            .Where(c => filteredTargetCards.Contains(c.Key) && filteredTargetCharacters.Contains(c.Value.CharacterIdentifier))
+            .Where(c => filteredTargetCards.Contains(c.Key) && filteredTargetCharacters.Contains(c.Value.Id))
             .ToDictionary();
 
         // Characters that were cancelled on never get played.
@@ -157,7 +157,7 @@ internal sealed class PlayCardService
         var filteredEventProperties = eventProperties with
         {
             TargetCards = filteredAssociatedCharacters.Keys,
-            TargetCharacters = filteredAssociatedCharacters.Values.Select(c => c.CharacterIdentifier),
+            TargetCharacters = filteredAssociatedCharacters.Values.Select(c => c.Id),
         };
         var secondResult =
             await interruptiveHandler.TriggerInterruptiveAbilities(filteredEventProperties with { TriggerEvents = [TriggerEvent.PlayInterrupt] },
@@ -175,12 +175,12 @@ internal sealed class PlayCardService
         filteredTargetCards = filteredTargetCards.Except(secondResult.CancelledOnCards);
         filteredTargetCharacters = filteredTargetCharacters.Except(secondResult.CancelledOnCharacters);
         filteredAssociatedCharacters = filteredAssociatedCharacters
-            .Where(c => filteredTargetCards.Contains(c.Key) && filteredTargetCharacters.Contains(c.Value.CharacterIdentifier))
+            .Where(c => filteredTargetCards.Contains(c.Key) && filteredTargetCharacters.Contains(c.Value.Id))
             .ToDictionary();
         filteredEventProperties = filteredEventProperties with
         {
             TargetCards = filteredAssociatedCharacters.Keys,
-            TargetCharacters = filteredAssociatedCharacters.Values.Select(c => c.CharacterIdentifier),
+            TargetCharacters = filteredAssociatedCharacters.Values.Select(c => c.Id),
         };
         
         // Characters that were cancelled on never get played.

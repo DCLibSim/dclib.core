@@ -121,7 +121,7 @@ public sealed class SourcePropertyCheckerShould
         Assert.False(characterService.IsTamer(character));
         Assert.DoesNotContain(
             digimonTypeEffect,
-            appliedEffectService.GetAppliedEffectsForCharacter(protectedCharacter, AppliedEffect.AddCardTypes)
+            appliedEffectService.GetAppliedEffectsFor(protectedCharacter, AppliedEffect.AddCardTypes)
                 .Select(ability => ability.AbilityIdentifier));
 
         // When the immunity stops applying, the same Digimon effect is applied immediately.
@@ -130,7 +130,7 @@ public sealed class SourcePropertyCheckerShould
         appliedEffectService.GetActiveContinuousAbilities();
         Assert.Contains(
             digimonTypeEffect,
-            appliedEffectService.GetAppliedEffectsForCharacter(protectedCharacter, AppliedEffect.AddCardTypes)
+            appliedEffectService.GetAppliedEffectsFor(protectedCharacter, AppliedEffect.AddCardTypes)
                 .Select(ability => ability.AbilityIdentifier));
         Assert.True(characterService.IsTamer(characterService.GetCharacter(protectedCharacter)!));
     }
@@ -426,7 +426,7 @@ public sealed class SourcePropertyCheckerShould
 
         Assert.Contains(
             typeEffect,
-            appliedEffectService.GetAppliedEffectsForCharacter(character, AppliedEffect.AddCardTypes)
+            appliedEffectService.GetAppliedEffectsFor(character, AppliedEffect.AddCardTypes)
                 .Select(effect => effect.AbilityIdentifier));
         Assert.True(characterService.IsTamer(characterService.GetCharacter(character)!));
         Assert.True(abilityService.GetSourceCardTypes(ability).HasFlag(CardTypes.Tamer));

@@ -12,7 +12,7 @@ public sealed class SetSuspendedShould
         var repo = new GameCharacterRepository();
         var character = repo.Create(new GameCardId());
 
-        Assert.True(repo.SetSuspended(character.CharacterIdentifier, Position.Suspended));
+        Assert.True(repo.SetSuspended(character.Id, Position.Suspended));
         Assert.Equal(Position.Suspended, character.Suspended);
     }
 
@@ -22,7 +22,7 @@ public sealed class SetSuspendedShould
         var repo = new GameCharacterRepository();
         var character = repo.Create(new GameCardId());
 
-        Assert.False(repo.SetSuspended(character.CharacterIdentifier, Position.Unsuspended));
+        Assert.False(repo.SetSuspended(character.Id, Position.Unsuspended));
     }
 
     [Fact]

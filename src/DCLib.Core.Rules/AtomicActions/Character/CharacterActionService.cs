@@ -30,21 +30,22 @@ internal sealed class CharacterActionService : ICharacterActionService
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
-    public async Task<bool> Suspend(GameCharacter character, CancellationToken cancellationToken = default)
+    public async Task<bool> Suspend(GameCharacter character, Reason passedReason = Reason.None, CancellationToken cancellationToken = default)
     {
-        return await Suspend([character], cancellationToken) > 0;
+        return await Suspend([character], cancellationToken: cancellationToken) > 0;
     }
 
-    public async Task<int> Suspend(HashSet<GameCharacter> characters, CancellationToken cancellationToken = default)
+    public async Task<int> Suspend(HashSet<GameCharacter> characters, Reason passedReason = Reason.None, CancellationToken cancellationToken = default)
     {
-        var (reasonAbility, reasonPlayer, reason) = abilityActivateService.GetExecutingReasonProperties();
+        var (reasonAbility, reasonPlayer, executingReason) = abilityActivateService.GetExecutingReasonProperties();
+        var reason = executingReason | passedReason;
         // Get all characters that aren't affected by a 'Cannot Suspend' effect.
         var suspendableCharacters = characters
             // A character that is already suspended cannot be suspended again. 
             .Where(c => c.Suspended is not Position.Suspended)
             // Make sure all the characters we are attempting to suspend are not affected by a 'Cannot Suspend' effect that affects the reason they are suspending.
-            .Where(c => !appliedEffectService.ExistsAppliedEffectForCharacter(
-                c.CharacterIdentifier,
+            .Where(c => !appliedEffectService.ExistsAppliedEffectFor(
+                c.Id,
                 [AppliedEffect.CannotSuspend],
                 null,
                 null,
@@ -57,7 +58,7 @@ internal sealed class CharacterActionService : ICharacterActionService
         {
             TriggerEvents = [TriggerEvent.Suspended],
             TargetCards = [],
-            TargetCharacters = [.. suspendableCharacters.Select(c => c.CharacterIdentifier)],
+            TargetCharacters = [.. suspendableCharacters.Select(c => c.Id)],
             TargetPlayer = null,
             EventReason = reason is Reason.None ? Reason.Rule : reason,
             ReasonAbility = reasonAbility?.AbilityIdentifier,
@@ -70,7 +71,7 @@ internal sealed class CharacterActionService : ICharacterActionService
             return 0;
         }
         
-        suspendableCharacters = [.. suspendableCharacters.Where(c => !interruptResult.CancelledOnCharacters.Contains(c.CharacterIdentifier))];
+        suspendableCharacters = [.. suspendableCharacters.Where(c => !interruptResult.CancelledOnCharacters.Contains(c.Id))];
         if (suspendableCharacters.Count == 0)
         {
             return 0;
@@ -84,7 +85,7 @@ internal sealed class CharacterActionService : ICharacterActionService
             suspendedCharacters.Add(character);
         }
 
-        var filteredEventProperties = eventProperties with { TargetCharacters = [.. suspendedCharacters.Select(c => c.CharacterIdentifier)] };
+        var filteredEventProperties = eventProperties with { TargetCharacters = [.. suspendedCharacters.Select(c => c.Id)] };
 
         // The event records what caused the suspension. If nothing is executing, it was done by the rules.
         await triggeredAbilityStackService.AddTriggeredAbilitiesToCluster(filteredEventProperties, cancellationToken);

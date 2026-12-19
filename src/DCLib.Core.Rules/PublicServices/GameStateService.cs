@@ -74,7 +74,7 @@ internal sealed class GameStateService : IGameStateService
     }
 
     public Task<int> Suspend(IEnumerable<GameCharacterId> characters, CancellationToken cancellationToken = default) =>
-        characterActionService.Suspend([.. characters.Select(queryCharacterService.GetCharacter)], cancellationToken);
+        characterActionService.Suspend([.. characters.Select(queryCharacterService.GetCharacter)], cancellationToken: cancellationToken);
 
     public int Unsuspend(IEnumerable<GameCharacterId> characters) =>
         characterActionService.Unsuspend([.. characters.Select(queryCharacterService.GetCharacter)]);
@@ -173,9 +173,9 @@ internal sealed class GameStateService : IGameStateService
             player,
             playerLocation,
             opponentLocation,
-            (character) => filterFunc(character.CharacterIdentifier),
+            (character) => filterFunc(character.Id),
             exclude)
-            .Select(c => c.CharacterIdentifier)
+            .Select(c => c.Id)
             .ToList(); // Materialise once: the filter is a Lua callback and must not be re-run on every enumeration.
         return await selectionService.SelectCharacters(player, selectableCharacters, min, max, cancellationToken);
     }
@@ -232,9 +232,9 @@ internal sealed class GameStateService : IGameStateService
                 player,
                 playerLocation,
                 opponentLocation,
-                character => filterFunc(character.CharacterIdentifier),
+                character => filterFunc(character.Id),
                 exclude)
-            .Select(c => c.CharacterIdentifier)
+            .Select(c => c.Id)
             .ToList()
             .AsReadOnly();
     }
