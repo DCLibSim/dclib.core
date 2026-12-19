@@ -257,10 +257,10 @@ public sealed class SelectionServiceGroupShould
             index == options.Length || options[index].Any(value => used.Add(value) && (Assign(index + 1) || !used.Remove(value)));
     }
 
+    private static GameCardId[] Cards(int count) => Enumerable.Range(0, count).Select(_ => new GameCardId(Guid.NewGuid())).ToArray();
+
     private static IEnumerable<Colour> ColoursOf(Colour colours) =>
         Enum.GetValues<Colour>().Where(colour => colour != Colour.None && colours.HasFlag(colour));
-
-    private static GameCardId[] Cards(int count) => Enumerable.Range(0, count).Select(_ => new GameCardId(Guid.NewGuid())).ToArray();
 
     private void PlayerPicksFirstOffered() =>
         gameMessageService.ChooseCard(player, Arg.Any<IReadOnlyList<GameCardId>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())

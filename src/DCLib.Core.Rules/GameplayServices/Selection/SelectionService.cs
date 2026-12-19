@@ -20,24 +20,6 @@ internal sealed class SelectionService : ISelectionService
         return Select(from, min, max, (remaining, cancellable) => 
             gameMessageService.ChooseAbility(player, remaining, cancellable, cancellationToken));
     }
-        
-
-    public Task<IReadOnlyList<GameCardId>> SelectCards(Player player, IReadOnlyList<GameCardId> from, int min, int max, CancellationToken cancellationToken = default)
-    {
-        return Select(from, min, max, (remaining, cancellable) => 
-            gameMessageService.ChooseCard(player, remaining, cancellable, cancellationToken));
-    }
-
-    public Task<IReadOnlyList<GameCharacterId>> SelectCharacters(
-        Player player,
-        IReadOnlyList<GameCharacterId> from,
-        int min,
-        int max,
-        CancellationToken cancellationToken = default)
-    {
-        return Select(from, min, max, (remaining, cancellable) =>
-            gameMessageService.ChooseCharacter(player, remaining, cancellable, cancellationToken));
-    }
 
     public Task<IReadOnlyList<GameCardId>> SelectCardGroup(
         Player player,
@@ -51,6 +33,12 @@ internal sealed class SelectionService : ISelectionService
             gameMessageService.ChooseCard(player, remaining, cancellable, cancellationToken));
     }
 
+    public Task<IReadOnlyList<GameCardId>> SelectCards(Player player, IReadOnlyList<GameCardId> from, int min, int max, CancellationToken cancellationToken = default)
+    {
+        return Select(from, min, max, (remaining, cancellable) => 
+            gameMessageService.ChooseCard(player, remaining, cancellable, cancellationToken));
+    }
+
     public Task<IReadOnlyList<GameCharacterId>> SelectCharacterGroup(
         Player player,
         IReadOnlyList<GameCharacterId> from,
@@ -60,6 +48,17 @@ internal sealed class SelectionService : ISelectionService
         CancellationToken cancellationToken = default)
     {
         return SelectGroup(from, groupCheck, min, max, (remaining, cancellable) =>
+            gameMessageService.ChooseCharacter(player, remaining, cancellable, cancellationToken));
+    }
+
+    public Task<IReadOnlyList<GameCharacterId>> SelectCharacters(
+        Player player,
+        IReadOnlyList<GameCharacterId> from,
+        int min,
+        int max,
+        CancellationToken cancellationToken = default)
+    {
+        return Select(from, min, max, (remaining, cancellable) =>
             gameMessageService.ChooseCharacter(player, remaining, cancellable, cancellationToken));
     }
 
