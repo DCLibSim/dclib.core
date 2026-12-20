@@ -18,6 +18,7 @@ internal static class LuaCharacter
             .CreateFunction<GetController, GetController.Request>("GetController")
             .CreateFunction<IsColourFunction, IsColourFunction.Request>("IsColour")
             .CreateFunction<IsLevelFunction, IsLevelFunction.Request>("IsLevel")
+            .CreateFunction<IsLevelOrLowerFunction, IsLevelOrLowerFunction.Request>("IsLevelOrLower")
             .CreateFunction<IsNameFunction, IsNameFunction.Request>("IsName")
             .CreateFunction<GetTopCardFunction, GetTopCardFunction.Request>("GetTopCard")
             .CreateFunction<AddToDigivolutionCardFunction, AddToDigivolutionCardFunction.Request>("AddToDigivolutionCard")

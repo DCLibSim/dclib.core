@@ -12,6 +12,7 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<GetController>();
         services.AddScoped<IsColourFunction>();
         services.AddScoped<IsLevelFunction>();
+        services.AddScoped<IsLevelOrLowerFunction>();
         services.AddScoped<IsNameFunction>();
         services.AddScoped<GetTopCardFunction>();
         services.AddScoped<AddToDigivolutionCardFunction>();

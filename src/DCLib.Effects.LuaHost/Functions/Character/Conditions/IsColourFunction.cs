@@ -8,6 +8,10 @@ using DCLib.Effects.LuaHost.Converters.ParameterConverters;
 using DCLib.Effects.LuaHost.Converters.TypeConverters;
 using NuLua;
 
+/// <summary>
+/// <c>character:IsColour(colours)</c>: whether the character has AT LEAST ONE of the colours in the mask, so <c>COLOUR_RED | COLOUR_YELLOW</c> is
+/// "red or yellow". A single colour is the usual case. An empty mask (0) is false.
+/// </summary>
 internal sealed class IsColourFunction : ILuaFunction<IsColourFunction.Request>
 {
     private readonly ILuaFuncArgumentsReader argumentsReader;
@@ -28,5 +32,5 @@ internal sealed class IsColourFunction : ILuaFunction<IsColourFunction.Request>
     public Request Decode(LuaFuncArguments args) => argumentsReader.Read<Request>(args);
 
     public LuaValue Handle(Request request) =>
-        (characterService.GetColour(request.CharacterId) & request.Colour) == request.Colour;
+        (characterService.GetColour(request.CharacterId) & request.Colour) != 0;
 }

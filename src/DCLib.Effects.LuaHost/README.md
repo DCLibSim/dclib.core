@@ -56,7 +56,8 @@ s.bonus = 1000
 | `Game.PlayCards(cards, player[, location[, cost]])` | `player` plays a CardGroup (or one card) from wherever it is, through the normal play (interrupts, `[On Play]`). `cost` replaces the play cost: `0` plays it for free. Returns how many were played |
 | `card:RegisterAbility(ability)` | Register an ability made with `Ability.Create` on the card (also on a character, and `Game.RegisterAbility` for a player's) |
 | `card:GetOptionColour()`, `card:GetSetId()`, `card:GetUseCost()` | The colour flags an Option needs the player to control to be Used (0 if not an Option), the set number such as `"ST1-03"` (the key of the card's `CardScripts` table), and the Use cost (nil if none) |
-| `character:IsColour(colour)`, `character:IsLevel(level)`, `character:IsName(cardName)` | Query a character |
+| `character:IsColour(colour)`, `character:IsLevel(level)`, `character:IsName(cardName)` | Query a character. `IsColour` accepts a mask and is true for at least one of its colours (`COLOUR_RED \| COLOUR_YELLOW` is red or yellow), as on a card |
+| `character:IsLevelOrLower(level)`, `card:IsLevelOrLower(level)` | Whether the level is the level or lower (false with no level) |
 | `character:IsDigimon()`, `character:IsTamer()` | Whether the character is a Digimon, or a Tamer |
 | `character:Link(card)` | Link `card` to the character, as a Link Procedure's operation does. Only moves the card. False if the character cannot have links or the move is refused |
 | `character:CanDeclareAttack()` | Whether the character can declare an attack at all, whatever the target |

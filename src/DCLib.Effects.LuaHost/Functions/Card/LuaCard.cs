@@ -18,6 +18,7 @@ internal static class LuaCard
             .CreateFunction<IsName, IsName.Request>("IsName")
             .CreateFunction<IsColourFunction, IsColourFunction.Request>("IsColour")
             .CreateFunction<IsLevelFunction, IsLevelFunction.Request>("IsLevel")
+            .CreateFunction<IsLevelOrLowerFunction, IsLevelOrLowerFunction.Request>("IsLevelOrLower")
             .CreateFunction<GetControllerFunction, GetControllerFunction.Request>("GetController")
             .CreateFunction<GetDpFunction, GetDpFunction.Request>("GetDP")
             .CreateFunction<GetLevelFunction, GetLevelFunction.Request>("GetLevel")

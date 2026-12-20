@@ -13,6 +13,7 @@ internal static class ServiceCollectionExtensions
         services.TryAddScoped<IsName>();
         services.TryAddScoped<IsColourFunction>();
         services.TryAddScoped<IsLevelFunction>();
+        services.TryAddScoped<IsLevelOrLowerFunction>();
         services.TryAddScoped<GetControllerFunction>();
         services.TryAddScoped<GetDpFunction>();
         services.TryAddScoped<GetLevelFunction>();

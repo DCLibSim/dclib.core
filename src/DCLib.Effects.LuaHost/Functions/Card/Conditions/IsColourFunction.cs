@@ -8,7 +8,10 @@ using DCLib.Core.Data.Types;
 using DCLib.Effects.LuaHost.Builder;
 using NuLua;
 
-/// <summary><c>card:IsColour(colour)</c>: whether the colour is one of the colours printed on the card.</summary>
+/// <summary>
+/// <c>card:IsColour(colours)</c>: whether the card has AT LEAST ONE of the colours in the mask, so <c>COLOUR_RED | COLOUR_YELLOW</c> is "red or yellow".
+/// A single colour is the usual case. An empty mask (0) is false.
+/// </summary>
 internal sealed class IsColourFunction : ILuaFunction<IsColourFunction.Request>
 {
     private readonly ICardService cardService;
@@ -27,5 +30,5 @@ internal sealed class IsColourFunction : ILuaFunction<IsColourFunction.Request>
     public Request Decode(LuaFuncArguments args) => requestReader.Read<Request>(args);
 
     public LuaValue Handle(Request request) =>
-        (cardService.GetColour(request.CardId) & request.Colour) == request.Colour;
+        (cardService.GetColour(request.CardId) & request.Colour) != 0;
 }
