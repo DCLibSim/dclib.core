@@ -276,4 +276,16 @@ internal sealed class GameCharacterRepository : IGameCharacterRepository
         character.Suspended = suspended;
         return true;
     }
+
+    public bool SetTurnPlayed(GameCharacterId characterId, int? turnPlayed)
+    {
+        var character = characters.GetValueOrDefault(characterId);
+        if (character is null || character.TurnPlayed == turnPlayed)
+        {
+            return false;
+        }
+
+        character.TurnPlayed = turnPlayed;
+        return true;
+    }
 }

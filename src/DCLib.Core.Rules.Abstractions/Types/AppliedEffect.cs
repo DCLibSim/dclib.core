@@ -44,6 +44,15 @@ public enum AppliedEffect : uint
     /// It does not denote whether the character has the <see cref="AbilityKeyword.Reboot"/> or ability.
     /// </remarks>
     Reboot = 5,
+    /// <summary>
+    /// A continuous effect that allows a specified character to attack in the turn it was played, which is how &lt;Rush&gt; works.
+    /// </summary>
+    /// <remarks>
+    /// A character that was played (put onto the field by <c>PlayCards</c>) cannot attack in the turn it was played in.
+    /// This effect lifts that restriction. It applies when its value is 1 or more, and an ability without a Value function does not apply.
+    /// A Rush keyword ability is a continuous ability with <see cref="AbilityKeyword.Rush"/> as its keyword and this as its effect.
+    /// </remarks>
+    Rush = 6,
     #endregion
     
     #region Prevention Effects

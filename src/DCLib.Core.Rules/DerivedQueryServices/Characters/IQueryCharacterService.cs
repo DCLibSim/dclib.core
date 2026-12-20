@@ -87,6 +87,10 @@ internal interface IQueryCharacterService
     /// <summary>
     /// Checks if a character is able to attack.
     /// </summary>
+    /// <remarks>
+    /// A character that was put onto the field by the play rules (<c>PlayCardService.PlayCards</c>) cannot attack for the rest of the turn it was played in,
+    /// unless an applied effect allows it (<see cref="AppliedEffect.Rush"/>, which is how &lt;Rush&gt; works).
+    /// </remarks>
     /// <param name="character">The character that would attack.</param>
     /// <param name="checkAttackCost">
     /// If <c>true</c>, the character must also be able to pay its attack cost

@@ -233,7 +233,20 @@ internal sealed class QueryCharacterService : IQueryCharacterService
     public bool IsAbleToAttack(GameCharacter character, bool checkAttackCost = true) =>
         gameFieldRepository.GetCharacterController(character.Id) == gameStateRepository.GetTurnPlayer()
         && IsDigimon(character)
+        && (!WasPlayedThisTurn(character) || CanAttackWhenPlayed(character))
         && (!checkAttackCost || IsAbleToPayAttackCost(character));
+
+    /// <summary>
+    /// Whether the character was put onto the field by the play rules in the current turn. Such a character cannot attack.
+    /// </summary>
+    private bool WasPlayedThisTurn(GameCharacter character) =>
+        character.TurnPlayed == gameStateRepository.GetTurnCount();
+
+    /// <summary>
+    /// Whether an applied effect lets the character attack in the turn it was played, such as &lt;Rush&gt;.
+    /// </summary>
+    private bool CanAttackWhenPlayed(GameCharacter character) =>
+        appliedEffectService.ExistsAppliedEffectFor(character.Id, [AppliedEffect.Rush], null, character.Id, null, null, Reason.None);
 
     public bool IsAbleToPayAttackCost(GameCharacter character)
     {

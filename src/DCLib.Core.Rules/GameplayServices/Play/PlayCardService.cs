@@ -12,6 +12,7 @@ using DCLib.Core.Rules.DerivedQueryServices.Cards;
 using DerivedAbilityServices.Activate;
 using InterruptiveHandler;
 using Models;
+using Repositories.GameCharacterRepository;
 using Repositories.GameStateRepository;
 
 /// <summary>
@@ -19,6 +20,7 @@ using Repositories.GameStateRepository;
 /// </summary>
 internal sealed class PlayCardService
 {
+    private readonly IGameCharacterRepository characterRepository;
     private readonly IGameStateRepository gameStateRepository;
     private readonly IAbilityActivateService abilityActivateService;
     private readonly IImmediateAbilityService immediateAbilityService;
@@ -30,6 +32,7 @@ internal sealed class PlayCardService
     private readonly ITriggeredAbilityStackService triggeredAbilityStackService;
 
     public PlayCardService(
+        IGameCharacterRepository characterRepository,
         IGameStateRepository gameStateRepository,
         IAbilityActivateService abilityActivateService,
         IInterruptiveHandler interruptiveHandler,
@@ -40,6 +43,7 @@ internal sealed class PlayCardService
         IQueryCardService queryCardService,
         ITriggeredAbilityStackService triggeredAbilityStackService)
     {
+        this.characterRepository = characterRepository;
         this.gameStateRepository = gameStateRepository;
         this.abilityActivateService = abilityActivateService;
         this.immediateAbilityService = immediateAbilityService;
@@ -218,6 +222,10 @@ internal sealed class PlayCardService
             foreach (var character in filteredAssociatedCharacters)
             {
                 moveZoneService.MoveCharacterBetweenField(character.Value, location ?? Location.BattleArea);
+
+                // A character put onto the field by the play rules cannot attack in the turn it was played in.
+                // The turn is on the character, so digivolving it does not clear it.
+                characterRepository.SetTurnPlayed(character.Value.Id, gameStateRepository.GetTurnCount());
                 successfulPlays++;
             }
         }

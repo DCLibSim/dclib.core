@@ -185,6 +185,15 @@ internal interface IGameCharacterRepository
     public bool SetSuspended(GameCharacterId characterId, Position suspended);
 
     /// <summary>
+    /// Sets the turn the specified character was played in.
+    /// </summary>
+    /// <param name="characterId">The character that was played.</param>
+    /// <param name="turnPlayed">The turn count of the turn it was played in, or <c>null</c> to clear it.</param>
+    /// <returns>If the character's turn played has changed.</returns>
+    [MutatesGameState]
+    public bool SetTurnPlayed(GameCharacterId characterId, int? turnPlayed);
+
+    /// <summary>
     /// Creates the character for a card that is being played. The card has not left where it is, so if a character already holds it,
     /// that character keeps holding it until <see cref="ClaimTopCard"/> is called.
     /// </summary>

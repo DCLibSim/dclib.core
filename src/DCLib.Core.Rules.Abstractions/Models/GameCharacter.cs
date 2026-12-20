@@ -44,6 +44,16 @@ public sealed class GameCharacter
     public Position Suspended { get; set; }
 
     /// <summary>
+    /// The turn count (the game's turn counter when the character was played) of the turn this character was put onto the field by the play rules,
+    /// or <c>null</c> if it was never played that way.
+    /// </summary>
+    /// <remarks>
+    /// Only playing a card (<c>PlayCards</c>) sets it. A character that arrives by any other means, such as moving out of the Breeding Area, has none.
+    /// A character cannot attack while this is the current turn count, unless an effect allows it.
+    /// </remarks>
+    public int? TurnPlayed { get; set; }
+
+    /// <summary>
     /// The card currently defining this character.
     /// </summary>
     public required GameCardId TopCard { get; set; }
