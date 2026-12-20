@@ -51,7 +51,6 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<UnrevealCardsFunction>();
         services.AddScoped<CreateCharacterFunction>();
         services.AddScoped<PerformProcedureFunction>();
-        services.AddScoped<DnaDigivolveFunction>();
         services.AddScoped<RaiseEventFunction>();
         return services;
     }

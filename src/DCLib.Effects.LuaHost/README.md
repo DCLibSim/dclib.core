@@ -54,7 +54,6 @@ s.bonus = 1000
 | `Game.EnablePiercing()` | Applies <Piercing> to the attack in progress; false when there is none or it was already applied |
 | `Game.GainMemory(player, amount[, reason])` | `player` gains `amount` memory (from their own perspective); a negative amount is memory lost. Returns how much it changed. `reason` is accepted but not used yet |
 | `Game.PlayCards(cards, player[, location[, cost]])` | `player` plays a CardGroup (or one card) from wherever it is, through the normal play (interrupts, `[On Play]`). `cost` replaces the play cost: `0` plays it for free. Returns how many were played |
-| `Game.DNADigivolve({ player, handler, cards, characters, skip_requirements, override_cost })` | `Game.PerformProcedure` with the trigger fixed to `TRIGGER_DIGIVOLVED` and the reason to `REASON_DNA_DIGIVOLVE` |
 | `card:RegisterAbility(ability)` | Register an ability made with `Ability.Create` on the card (also on a character, and `Game.RegisterAbility` for a player's) |
 | `card:GetOptionColour()`, `card:GetSetId()`, `card:GetUseCost()` | The colour flags an Option needs the player to control to be Used (0 if not an Option), the set number such as `"ST1-03"` (the key of the card's `CardScripts` table), and the Use cost (nil if none) |
 | `character:IsColour(colour)`, `character:IsLevel(level)`, `character:IsName(cardName)` | Query a character |

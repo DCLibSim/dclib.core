@@ -55,7 +55,6 @@ internal static class LuaGame
             .CreateAsyncFunction<PlayCardsFunction, PlayCardsFunction.Request>("PlayCards")
             .CreateFunction<CreateCharacterFunction, CreateCharacterFunction.Request>("CreateCharacter")
             .CreateAsyncFunction<PerformProcedureFunction, ProcedureRequest>("PerformProcedure")
-            .CreateAsyncFunction<DnaDigivolveFunction, ProcedureRequest>("DNADigivolve")
             .CreateAsyncFunction<RaiseEventFunction, RaiseEventFunction.Request>("RaiseEvent")
             .RegisterHandlerFunctions();
         return builder;

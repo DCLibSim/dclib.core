@@ -8,7 +8,7 @@ if not DnaDigivolve then Game.LoadScript("DnaDigivolve.lua") end
 --DnaDigivolve.Register takes, and it is read with DnaDigivolve.Requirements. The field character can meet either requirement,
 --and the hand card meets the other.
 --The card must also register that DNA Digivolution Procedure (DnaDigivolve.Register): Blast DNA Digivolution does not have a Procedure of its own,
---it performs the card's through Game.DNADigivolve (Game.PerformProcedure with the trigger Digivolved and the reason DNA Digivolve). The engine
+--it performs the card's through Game.PerformProcedure with the trigger Digivolved and the reason DNA Digivolve. The engine
 --finds the Procedure, pays its cost (so the cost is the DNA Digivolution's, and the Blast ability has no value of its own) and raises Digivolved,
 --as it does from the Main phase. The field character is the target character and the hand card is a target card, and the Procedure's operation
 --puts the two materials in requirement order (see DnaDigivolve.Operation).
@@ -49,8 +49,9 @@ BlastDnaDigivolve.Register = function(spec)
         local selectedCard = Game.SelectMatchingCard(player, meets, player, LOCATION_HAND, 0, 1, 1, CardGroup.New(self:GetHandler()))
         local handCard = CardGroup.ToTable(selectedCard)[1]
         if not handCard then return end
-        Game.DNADigivolve({
-            player = player, handler = self:GetHandler(), cards = handCard, characters = field, skip_requirements = true
+        Game.PerformProcedure({
+            player = player, handler = self:GetHandler(), trigger = TRIGGER_DIGIVOLVED, reason = REASON_DNA_DIGIVOLVE,
+            cards = handCard, characters = field, skip_requirements = true
         })
     end
 

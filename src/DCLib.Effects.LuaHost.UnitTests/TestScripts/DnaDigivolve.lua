@@ -12,7 +12,7 @@ DnaDigivolve.Requirements = function(spec)
 end
 
 --What every DNA Digivolution does once the new Digimon holds its cards: it draws one card, as a normal Digivolution does.
---The engine raises Digivolved afterwards, whether the Procedure is performed from the Main phase or by an effect (Game.DNADigivolve).
+--The engine raises Digivolved afterwards, whether the Procedure is performed from the Main phase or by an effect (Game.PerformProcedure).
 DnaDigivolve.Finish = function(player, merged)
     Game.DrawCards(player, 1)
 end

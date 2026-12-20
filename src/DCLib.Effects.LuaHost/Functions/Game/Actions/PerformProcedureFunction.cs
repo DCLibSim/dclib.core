@@ -22,8 +22,10 @@ using DCLib.Effects.LuaHost.Functions.Game;
 /// <c>skip_requirements</c> (default false) skips the Procedure's activation condition and target function when it is found, for an effect that
 /// has already made sure its targets are acceptable. <c>override_cost</c> (optional) is a memory cost that replaces the Procedure's own.
 /// It returns true if the Procedure succeeded.
+/// <c>trigger</c> and <c>reason</c> are always given by the script. A script that performs one kind of Procedure often, such as a DNA Digivolution,
+/// wraps this function in its own Lua utility with those two fixed.
 /// </summary>
-internal class PerformProcedureFunction : IAsyncLuaFunction<ProcedureRequest>
+internal sealed class PerformProcedureFunction : IAsyncLuaFunction<ProcedureRequest>
 {
     private readonly ILuaFuncArgumentsReader argumentsReader;
     private readonly ILuaConverter<GameCardId> cardConverter;
@@ -60,9 +62,9 @@ internal class PerformProcedureFunction : IAsyncLuaFunction<ProcedureRequest>
         return new ProcedureRequest(
             (Player) procedure.Player,
             procedure.Handler,
-            FixedTrigger ?? procedure.Trigger
+            procedure.Trigger
                 ?? throw new InvalidLuaDataTypeException<ProcedureRequest>("A Procedure needs a 'trigger' (the trigger event it raises)."),
-            FixedReason ?? procedure.Reason
+            procedure.Reason
                 ?? throw new InvalidLuaDataTypeException<ProcedureRequest>("A Procedure needs a 'reason' (its exact reason modifier)."),
             ReadTargets(table["cards"], cardConverter, cardGroupConverter),
             ReadTargets(table["characters"], characterConverter, characterGroupConverter),
@@ -81,12 +83,6 @@ internal class PerformProcedureFunction : IAsyncLuaFunction<ProcedureRequest>
             request.SkipRequirements,
             request.OverrideCost,
             cancellationToken);
-
-    /// <summary>The trigger event a re-mapped function fixes, or null if the script gives it.</summary>
-    protected virtual TriggerEvent? FixedTrigger => null;
-
-    /// <summary>The reason modifier a re-mapped function fixes, or null if the script gives it.</summary>
-    protected virtual Reason? FixedReason => null;
 
     // nil is no targets, a single id is one target, and anything else is a group.
     private static IReadOnlyList<TId> ReadTargets<TId>(
