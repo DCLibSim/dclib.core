@@ -87,6 +87,10 @@ internal sealed class CreateAbilityFunction : ILuaFunction<CreateAbilityFunction
 
         [LuaTableField("reset_countdown", Required = false)]
         public int? ResetCountdown { get; init; }
+
+        /// <summary>The activation count limit, <c>{ count = 1 }</c> for once per turn. See <c>LuaActivationCountLimitConverter</c>.</summary>
+        [LuaTableField("count_limit", Required = false)]
+        public ActivationCountLimit? CountLimit { get; init; }
     }
 
     public CreateAbilityFunction(
@@ -168,6 +172,11 @@ internal sealed class CreateAbilityFunction : ILuaFunction<CreateAbilityFunction
         if (request.Reset is { } reset)
         {
             abilityService.SetResetInformation(abilityId, reset, request.ResetCountdown ?? 0);
+        }
+
+        if (request.CountLimit is { } countLimit)
+        {
+            abilityService.SetActivationLimit(abilityId, countLimit);
         }
 
         if (request.Keyword is { } keyword)

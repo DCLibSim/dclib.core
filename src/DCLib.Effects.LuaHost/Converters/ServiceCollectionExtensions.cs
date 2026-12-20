@@ -56,6 +56,7 @@ internal static class ServiceCollectionExtensions
         services.TryAddScoped<ILuaConverter<TargetFunc>, LuaTargetFuncConverter>();
         services.TryAddScoped<ILuaConverter<TargetRange>, LuaTargetRangeConverter>();
         services.TryAddScoped<ILuaConverter<StringIdentifier>, LuaStringIdentifierConverter>();
+        services.TryAddScoped<ILuaConverter<ActivationCountLimit>, LuaActivationCountLimitConverter>();
         return services;
     }
     
